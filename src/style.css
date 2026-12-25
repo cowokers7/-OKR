@@ -59,3 +59,16 @@
 .coach-no-data{padding:18px;background:#f7f8fa;border-radius:9px;color:#7d8796;font-size:12px;text-align:center}
 .coach-more{font-size:11px;color:#929aaa;margin:12px 2px 0}
 @media(max-width:600px){.dashboard-coaching{padding:16px}.dashboard-coaching-head{flex-direction:column}.coach-summary{gap:7px}.coach-summary>div{padding:10px}.coach-summary b{font-size:19px}.dashboard-coaching-item{gap:8px;padding:10px}.coach-level{flex-basis:36px}.coach-progress{font-size:12px}}
+
+
+/* Objective and key result editing controls */
+.detail-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-left:auto}
+.edit-action,.delete-action{border:1px solid #dfe4ec;border-radius:8px;padding:8px 11px;background:#fff;color:#526174;font-size:12px;font-weight:700;white-space:nowrap}
+.edit-action:hover{background:#f2f4ff;border-color:#c7cff8;color:#4f63d5}
+.delete-action{border-color:#f1d9d8;color:#b3443d}
+.delete-action:hover{background:#fff2f1;border-color:#e9b8b5}
+.kr-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.kr-controls .kr-edit{margin-right:3px}
+.edit-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.edit-date-grid label{min-width:0}
+@media(max-width:640px){.detail-actions{width:100%;justify-content:flex-start}.detail-actions .history-move-btn{margin-left:0}.kr-controls{width:100%;justify-content:flex-start}.edit-date-grid{grid-template-columns:1fr}}
