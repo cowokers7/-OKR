@@ -85,3 +85,19 @@ button svg{vertical-align:middle}
 .detail-actions .edit-action svg,.detail-actions .delete-action svg,.detail-actions .history-move-btn svg{width:16px;height:16px;flex:0 0 16px;stroke-width:2}
 .detail-actions .edit-action,.detail-actions .delete-action{color:#526174}
 .detail-actions .history-move-btn{color:#fff!important}
+
+/* KR initiative management */
+.initiative-section{margin-top:16px;padding:14px;border:1px solid #e5eaf0;border-radius:11px;background:#fbfcfd}
+.initiative-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+.initiative-head>div{display:grid;gap:3px}.initiative-head b{font-size:13px;color:#263244}.initiative-head small{font-size:11px;color:#8791a0}
+.initiative-add{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #d8e6dc;border-radius:8px;background:#eff8f1;color:#187447;font-size:12px;font-weight:700}
+.initiative-add svg{width:15px;height:15px}
+.initiative-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin-top:8px;border:1px solid #e8edf1;border-radius:9px;background:#fff}
+.initiative-main{min-width:0;display:grid;gap:5px}.initiative-main>b{font-size:13px;color:#263244}.initiative-main>small{font-size:12px;color:#788393;line-height:1.5}
+.initiative-meta{display:flex;flex-wrap:wrap;gap:12px;margin-top:2px}.initiative-meta span{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#7b8796}.initiative-meta svg{width:13px;height:13px}
+.initiative-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.initiative-status{padding:5px 8px;border-radius:20px;font-size:10px;font-weight:800;white-space:nowrap;background:#f0f2f5;color:#647084}
+.initiative-status.in_progress{background:#edf4ff;color:#3568b8}.initiative-status.completed{background:#edf8f0;color:#237343}.initiative-status.on_hold{background:#fff5e8;color:#97600c}
+.initiative-empty{margin:0;padding:12px;border-radius:8px;background:#f4f6f8;color:#8791a0;font-size:12px}
+.initiative-modal{max-height:calc(100vh - 40px);overflow:auto}
+@media(max-width:640px){.initiative-section{padding:11px}.initiative-item{align-items:flex-start;flex-direction:column}.initiative-actions{width:100%;justify-content:flex-start}.initiative-head{align-items:flex-start}.initiative-add{white-space:nowrap}.initiative-meta{gap:8px}}
