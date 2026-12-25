@@ -4,10 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "prepare:sources": "node scripts/prepare-sources.mjs",
-    "predev": "npm run prepare:sources",
     "dev": "vite --host 0.0.0.0",
-    "prebuild": "npm run prepare:sources",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0"
   },
