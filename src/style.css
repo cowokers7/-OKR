@@ -72,3 +72,10 @@
 .edit-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .edit-date-grid label{min-width:0}
 @media(max-width:640px){.detail-actions{width:100%;justify-content:flex-start}.detail-actions .history-move-btn{margin-left:0}.kr-controls{width:100%;justify-content:flex-start}.edit-date-grid{grid-template-columns:1fr}}
+
+/* Unified Lucide icon system */
+svg.lucide{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand svg{width:22px;height:22px;flex-basis:22px}
+.empty svg{width:24px;height:24px;flex-basis:24px}
+.icon-btn svg,.mobile-menu svg{width:18px;height:18px;flex-basis:18px}
+button svg{vertical-align:middle}
