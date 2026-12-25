@@ -7,3 +7,7 @@
 .history-move-btn{margin-left:auto;background:#16834a!important;color:#fff!important;border:1px solid #16834a!important;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
 .history-move-btn:hover{background:#116b3b!important;border-color:#116b3b!important}
 @media(max-width:560px){.detail-toolbar{align-items:center}.history-move-btn{padding:9px 12px;font-size:13px}}
+
+
+.kr-period{display:block;margin-top:5px;color:#64748b}.kr-dates{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px}.kr-dates label,.kr-date-field{display:flex;flex-direction:column;gap:4px;color:#64748b;font-size:12px}.kr-dates input,.kr-date-field input{min-width:135px;padding:7px 9px;border:1px solid #d7dee8;border-radius:8px;background:#fff;color:#172033}.kr-date-field{min-width:135px}
+@media(max-width:640px){.kr-dates{width:100%}.kr-dates label{flex:1;min-width:125px}.kr-date-field{min-width:100%}}
