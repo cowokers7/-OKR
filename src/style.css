@@ -79,3 +79,9 @@ svg.lucide{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;stroke-width
 .empty svg{width:24px;height:24px;flex-basis:24px}
 .icon-btn svg,.mobile-menu svg{width:18px;height:18px;flex-basis:18px}
 button svg{vertical-align:middle}
+
+/* Consistent objective action icon sizing and color */
+.detail-actions .edit-action,.detail-actions .delete-action,.detail-actions .history-move-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px}
+.detail-actions .edit-action svg,.detail-actions .delete-action svg,.detail-actions .history-move-btn svg{width:16px;height:16px;flex:0 0 16px;stroke-width:2}
+.detail-actions .edit-action,.detail-actions .delete-action{color:#526174}
+.detail-actions .history-move-btn{color:#fff!important}
