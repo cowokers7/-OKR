@@ -14,3 +14,14 @@
 
 
 .ai-panel{margin:18px 0}.ai-panel>h3{display:flex;align-items:center;gap:8px}.ai-panel form{display:flex;flex-direction:column;gap:12px}.ai-panel textarea{width:100%;min-height:100px;resize:vertical;padding:13px;border:1px solid #d7dee8;border-radius:10px;font:inherit}.ai-panel form button{align-self:flex-start}.ai-answer{margin-top:20px;padding:18px;border:1px solid #dce5ef;border-radius:12px;background:#f8fafc}.ai-answer pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7;color:#243247;margin:10px 0 0}
+
+
+/* AI insights embedded in OKR management */
+.ai-insights{margin:18px 0 24px;border:1px solid #dce8e2;background:linear-gradient(135deg,#f7fbf8 0%,#ffffff 72%)}
+.ai-insights-head{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.ai-insights-head h3{display:flex;align-items:center;gap:9px;margin:0 0 6px}
+.ai-insights-head .muted{margin:0}
+.ai-insights .ai-answer{margin-top:18px}
+.ai-insights .ai-answer pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;font:inherit;margin:0}
+.ai-empty{margin-top:16px;padding:15px 17px;border-radius:10px;background:#f5f7f6;color:#65736b;font-size:14px}
+@media(max-width:640px){.ai-insights-head{align-items:stretch;flex-direction:column}.ai-insights-head .primary{width:100%}}
