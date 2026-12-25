@@ -34,3 +34,28 @@
 .kr-guidance.warning{background:#fff7e8;color:#8a5b0a}
 .kr-guidance.danger{background:#fff0ef;color:#a3342c}
 .kr-guidance.neutral{background:#f1f4f7;color:#526477}
+
+
+/* Dashboard coaching overview */
+.dashboard-coaching{background:#fff;border:1px solid #e5e9f0;border-radius:14px;padding:22px;margin:0 0 34px}
+.dashboard-coaching-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.dashboard-coaching-head h3{font-size:19px;margin:5px 0 6px;letter-spacing:-.4px}
+.dashboard-coaching-head p{margin:0;color:#8791a0;font-size:12px;line-height:1.6}
+.coach-eyebrow{font-size:10px;letter-spacing:1.3px;font-weight:800;color:#778397}
+.coach-total{white-space:nowrap;background:#f1f3f7;color:#647084;border-radius:20px;padding:7px 11px;font-size:11px;font-weight:700}
+.coach-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.coach-summary>div{background:#f7f8fa;border:1px solid #edf0f3;border-radius:10px;padding:12px 14px}
+.coach-summary b,.coach-summary span{display:block}
+.coach-summary b{font-size:22px;margin-bottom:3px}
+.coach-summary span{font-size:11px;color:#7d8796}
+.dashboard-coaching-list{display:grid;gap:8px}
+.dashboard-coaching-item{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #e9edf1;border-left:4px solid #aab4c0;border-radius:9px;background:#fff;padding:12px 14px;color:#263244}
+.dashboard-coaching-item:hover{background:#fafbfc;border-color:#cbd3dd}
+.dashboard-coaching-item.danger{border-left-color:#d45a50}.dashboard-coaching-item.warning{border-left-color:#d69a35}.dashboard-coaching-item.good{border-left-color:#29966a}.dashboard-coaching-item.neutral{border-left-color:#8293a6}
+.coach-level{flex:0 0 42px;text-align:center;font-size:10px;font-weight:800;color:#687487;background:#f0f2f5;border-radius:6px;padding:6px 3px}
+.danger .coach-level{background:#fff0ef;color:#a3342c}.warning .coach-level{background:#fff7e8;color:#8a5b0a}.good .coach-level{background:#edf8f0;color:#236b3b}
+.coach-copy{display:grid;gap:4px;min-width:0;flex:1}.coach-copy b{font-size:12px;overflow-wrap:anywhere}.coach-copy strong{font-size:12px}.coach-copy small{font-size:11px;line-height:1.5;color:#788393}
+.coach-progress{font-size:13px;font-weight:800;white-space:nowrap;color:#5368dc}
+.coach-no-data{padding:18px;background:#f7f8fa;border-radius:9px;color:#7d8796;font-size:12px;text-align:center}
+.coach-more{font-size:11px;color:#929aaa;margin:12px 2px 0}
+@media(max-width:600px){.dashboard-coaching{padding:16px}.dashboard-coaching-head{flex-direction:column}.coach-summary{gap:7px}.coach-summary>div{padding:10px}.coach-summary b{font-size:19px}.dashboard-coaching-item{gap:8px;padding:10px}.coach-level{flex-basis:36px}.coach-progress{font-size:12px}}
