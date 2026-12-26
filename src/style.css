@@ -110,3 +110,6 @@ button svg{vertical-align:middle}
 .org-node-card>label{display:flex;align-items:center;gap:7px;margin-left:auto;font-size:11px;color:#7b8495}
 .org-node-card select{max-width:180px;padding:7px 9px;border:1px solid #e1e5ed;border-radius:7px;background:#fff;color:#263244;font-size:11px}
 @media(max-width:640px){.org-node-card>label{width:100%;margin-left:0;justify-content:space-between}.org-node-card select{max-width:65%}}
+
+.grade-panel,.grade-preview{margin:18px 0;padding:18px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}.grade-panel h3{margin:0 0 10px}.grade-preview b{font-size:16px}.grade-preview p,.grade-preview small,.grade-panel p{display:block;color:#64748b;font-size:13px;line-height:1.55;margin:10px 0 0}.grade-badge{display:inline-flex;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;background:#e2e8f0;color:#334155;white-space:nowrap}.grade-review-controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px}.grade-review-controls input{width:120px;padding:9px;border:1px solid #cbd5e1;border-radius:8px}.obj-top{flex-wrap:wrap}
+@media(max-width:600px){.grade-review-controls{align-items:stretch}.grade-review-controls button{flex:1}}
