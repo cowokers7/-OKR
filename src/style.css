@@ -277,3 +277,45 @@ td small{font-size:10px}
  .modal-head{top:-20px}
  .initiative-actions{gap:5px}
 }
+
+
+/* KR = measurable result / Initiative = execution action */
+.kr-list{gap:15px}
+.kr{display:block;padding:0;overflow:hidden;border:1px solid #e3e8f0;border-radius:14px;box-shadow:0 2px 8px #1c2a4406}
+.kr-main{padding:18px 19px 15px}
+.kr-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.kr-type-label,.initiative-kicker{display:block;margin-bottom:6px;font-size:9px;line-height:1.3;font-weight:800;letter-spacing:1.15px;color:#8490a2}
+.kr-title-row>div:first-child{min-width:0}
+.kr-title-row>div:first-child>b{font-size:15px;line-height:1.5;color:#202b3c}
+.kr-result{display:flex;align-items:baseline;gap:4px;white-space:nowrap;color:#8a94a3}
+.kr-result strong{font-size:18px;color:#4f63d8;font-variant-numeric:tabular-nums}
+.kr-result span{font-size:11px}
+.kr-progress{height:5px;margin:13px 0 12px;overflow:hidden;border-radius:10px;background:#edf0f5}
+.kr-progress i{display:block;height:100%;border-radius:10px;background:#6377e8}
+.kr-meta{display:flex;align-items:center;gap:8px;color:#929bab;font-size:10px}
+.kr-meta label{margin:0}
+.kr-meta input{width:130px;min-width:0;padding:6px 8px;border:1px solid #e4e8ef;border-radius:7px;background:#fff;color:#667085;font-size:10px}
+.kr-main .kr-guidance{margin-top:13px}
+.initiative-section{margin:0;padding:14px 19px 16px;border:0;border-top:1px solid #edf0f4;border-radius:0;background:#f8f9fc}
+.initiative-head{align-items:center;margin:0 0 11px}
+.initiative-head>div{display:grid;gap:3px}
+.initiative-kicker{margin:0;color:#4f63d8}
+.initiative-head b{font-size:13px;color:#263244}
+.initiative-head small{font-size:10px;color:#8791a0}
+.initiative-add{flex:0 0 auto;background:#fff;border-color:#dfe4ed;color:#4f60c3}
+.initiative-item{padding:11px 12px;margin-top:7px;background:#fff}
+.initiative-empty{background:#fff;border:1px dashed #e0e5ed;color:#8791a0}
+.kr-controls{padding:12px 19px;border-top:1px solid #edf0f4;background:#fff}
+.kr-edit label{display:flex;align-items:center;gap:7px;font-size:10px;color:#7c8797}
+.kr-edit input{width:86px}
+@media(max-width:640px){
+ .kr-main{padding:15px 13px 13px}
+ .kr-title-row{align-items:flex-start;flex-direction:column;gap:8px}
+ .kr-result{align-self:flex-end;margin-top:-4px}
+ .kr-meta{flex-wrap:wrap}
+ .kr-meta input{width:118px}
+ .initiative-section{padding:13px}
+ .initiative-head{align-items:flex-start;flex-direction:column}
+ .initiative-add{width:100%;justify-content:center}
+ .kr-controls{padding:11px 13px}
+}
