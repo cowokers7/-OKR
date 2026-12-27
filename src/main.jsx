@@ -30,15 +30,17 @@ function App(){
   const [weeklyActual,weeklyTarget]=pair(weekly);
   const readNamedCount=(labels)=>{
     const names=labels.join('|');
-    const first=new RegExp('(?:'+names+')\\\\s*(?:건수|수)?\\\\s*[:：=]?\\\\s*([0-9]+(?:[,.][0-9]+)?)','i');
-    const reverse=new RegExp('([0-9]+(?:[,.][0-9]+)?)\\\\s*(?:회|건)?\\\\s*(?:'+names+')','i');
+    const first=new RegExp('(?:'+names+')\\s*(?:건수|수)?\\s*[:：=]?\\s*([0-9]+(?:[,.][0-9]+)?)','i');
+    const reverse=new RegExp('([0-9]+(?:[,.][0-9]+)?)\\s*(?:회|건)?\\s*(?:'+names+')','i');
     const m=String(activity||'').match(first)||String(activity||'').match(reverse);
     return m?Number(m[1].replace(',','.')):null;
   };
   let contacts=readNamedCount(['컨택','접촉']);
   let closes=readNamedCount(['클로즈','클로징']);
+  const leadingContact=String(activity||'').match(/^\\s*([0-9]+(?:[,.][0-9]+)?)/);
+  if(contacts===null&&leadingContact)contacts=Number(leadingContact[1].replace(',','.'));
   if(contacts===null||closes===null){
-    const simple=String(activity||'').match(/([0-9]+(?:[.][0-9]+)?)\\\\s*[\\\\/／]\\\\s*([0-9]+(?:[.][0-9]+)?)/);
+    const simple=String(activity||'').match(/([0-9]+(?:[.][0-9]+)?)\\s*[\/／]\\s*([0-9]+(?:[.][0-9]+)?)/);
     if(simple){if(contacts===null)contacts=Number(simple[1]);if(closes===null)closes=Number(simple[2]);}
   }
   const codes={};let inCodes=false;
@@ -56,12 +58,11 @@ async function saveDailyReport(e){
   const{data,error}=await db.from('daily_performance_reports').insert(payload).select('*,teams(name)').single();
   if(error){N('실적 저장 실패: '+error.message);return}
   PerformanceReports([data,...performanceReports]);
-  const content='잘된 점: '+parsed.good_point+'\\n개선점: '+parsed.improvement_point+'\\n다음 행동: '+(parsed.next_action||'다음 활동에서 개선점 적용');
+  const content='잘된 점: '+parsed.good_point+'\n개선점: '+parsed.improvement_point+'\n다음 행동: '+(parsed.next_action||'다음 활동에서 개선점 적용');
   const{data:growth,error:growthError}=await db.from('growth_entries').insert({author_id:session.user.id,entry_type:'reflection',content,good_point:parsed.good_point,improvement_point:parsed.improvement_point,next_action:parsed.next_action||'다음 활동에서 개선점 적용'}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();
   if(growthError){N('실적은 저장됐지만 성장기록 저장에 실패했습니다: '+growthError.message);return}
   GrowthEntries([growth,...growthEntries].slice(0,100));RawDailyReport('');N('보고서 1건 저장 완료 · 컨택 '+parsed.contacts+'회 / 클로즈 '+parsed.closes+'회');
-}
-function sendRecognition(e){e.preventDefault();if(!recognitionTarget||recognitionText.trim().length<3){N('인정할 팀원과 구체적인 피드백을 입력해 주세요.');return}const{data,error}=await db.from('growth_entries').insert({author_id:session.user.id,target_user_id:recognitionTarget,entry_type:'recognition',content:recognitionText.trim()}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();if(error){N('칭찬 피드백 저장 실패: '+error.message);return}GrowthEntries([data,...growthEntries].slice(0,12));RecognitionText('');N('팀원의 성취를 인정했습니다.')}
+}function sendRecognition(e){e.preventDefault();if(!recognitionTarget||recognitionText.trim().length<3){N('인정할 팀원과 구체적인 피드백을 입력해 주세요.');return}const{data,error}=await db.from('growth_entries').insert({author_id:session.user.id,target_user_id:recognitionTarget,entry_type:'recognition',content:recognitionText.trim()}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();if(error){N('칭찬 피드백 저장 실패: '+error.message);return}GrowthEntries([data,...growthEntries].slice(0,12));RecognitionText('');N('팀원의 성취를 인정했습니다.')}
  function startGrowthEdit(entry){EditingGrowthId(entry.id);EditingGrowthText(entry.content)}
  async function cancelGrowthEdit(){EditingGrowthId(null);EditingGrowthText('')}
  async function saveGrowthEdit(entry){const content=editingGrowthText.trim();if(content.length<3){N('내용은 3자 이상 입력해 주세요.');return}const lines=content.split('\n');const field=(label)=>{const line=lines.find(x=>x.startsWith(label+':'));return line?line.slice(label.length+1).trim():null};const{data,error}=await db.from('growth_entries').update({content,good_point:field('잘된 점'),improvement_point:field('개선점'),next_action:field('다음 행동')}).eq('id',entry.id).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();if(error){N('수정 실패: '+error.message);return}GrowthEntries(growthEntries.map(x=>x.id===entry.id?data:x));EditingGrowthId(null);EditingGrowthText('');N('기록을 수정했습니다.')}
