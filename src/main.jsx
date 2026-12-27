@@ -11,6 +11,28 @@ function App(){
  const admin=profile?.system_role==='admin';const teamLeader=profile?.system_role==='team_leader';const canManageObjective=o=>admin||o?.owner_id===session?.user?.id||(teamLeader&&visibleTeamIds.has(o?.team_id));
  useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>S(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>S(s));if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session?.user)load();else{P(null);O([])}},[session]);
+
+ useEffect(()=>{
+  // Keep an in-app history entry so Android's system Back button
+  // navigates within the app instead of immediately closing the PWA.
+  const pushGuard=()=>window.history.pushState({okrBackGuard:true},'',window.location.href);
+  pushGuard();
+  const handleBack=()=>{
+   if(dailyReportModal){DailyReportModal(false);EditingPerformanceId(null);RawDailyReport('');}
+   else if(initiativeModal){closeInitiative();}
+   else if(krModal){KRModal(false);}
+   else if(rewardModal){RewardModal(false);}
+   else if(modal){Modal(false);}
+   else if(editType){closeEdit();}
+   else if(mobile){Mobile(false);}
+   else if(page!=='home'){Page('home');Selected(null);}
+   // Re-arm the guard after every Back action, including on the dashboard.
+   pushGuard();
+  };
+  window.addEventListener('popstate',handleBack);
+  return()=>window.removeEventListener('popstate',handleBack);
+ },[dailyReportModal,initiativeModal,krModal,rewardModal,modal,editType,mobile,page]);
+
  async function load(){B(true);N('');const id=session.user.id;const{data:p,error:pe}=await db.from('profiles').select('*').eq('id',id).maybeSingle();if(pe){P(null);N('회원 정보를 불러오지 못했습니다: '+pe.message);B(false);return}if(!p){P(null);N('회원 프로필이 없습니다. 관리자에게 문의해 주세요.');B(false);return}let profileData=p;if(p.team_id){const{data:team,error:te}=await db.from('teams').select('name').eq('id',p.team_id).maybeSingle();if(!te&&team)profileData={...p,teams:team}}P(profileData);if(p.status!=='approved'){B(false);return}const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));const[a,m,t,g,pr]=await Promise.all([db.from('objectives').select('*,key_results(*,initiatives(*)),profiles!objectives_owner_id_fkey(full_name),teams(name)').order('created_at',{ascending:false}),db.from('profiles').select('id,full_name,email,system_role,role_label,status,team_id').order('created_at'),db.from('teams').select('*').order('name'),db.from('growth_entries').select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').gte('created_at',weekStart.toISOString()).order('created_at',{ascending:false}).limit(100),db.from('daily_performance_reports').select('*,teams(name)').gte('report_date',new Date(Date.now()-30*86400000).toLocaleDateString('en-CA')).order('report_date',{ascending:false}).limit(100)]);if(a.error)N(a.error.message);else{const rows=a.data||[];O(rows);const teamIds=[...new Set(rows.map(o=>o.team_id).filter(Boolean))];const counts=await Promise.all(teamIds.map(async teamId=>{const{data,error}=await db.rpc('get_objective_team_headcount',{target_team_id:teamId});return [teamId,error?null:Number(data)]}));OC(Object.fromEntries(counts.filter(([,count])=>count!==null)));}if(m.error)N('팀원 목록 오류: '+m.error.message);else M(m.data||[]);if(t.error)N('팀 목록 오류: '+t.error.message);else T(t.data||[]);if(!g.error)GrowthEntries(g.data||[]);if(!pr.error)PerformanceReports(pr.data||[]);else N('실적 데이터를 불러오지 못했습니다: '+pr.error.message);B(false)}
  function parseDailyReport(raw=''){
   const normalized=String(raw||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/[\u00a0\u2007\u202f]/g,' ');
