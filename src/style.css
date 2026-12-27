@@ -364,3 +364,11 @@ td small{font-size:10px}
 .growth-entry small{font-size:10px;color:#98a1af}
 .growth-empty{margin:0;font-size:11px;color:#8791a0;line-height:1.6}
 @media(max-width:640px){.growth-hub{padding:15px;margin-bottom:22px}.growth-milestone-intro{align-items:flex-start;flex-direction:column;gap:3px}.growth-milestone-grid{gap:6px}.growth-milestone-grid>div{padding:8px}.growth-milestone-grid strong{font-size:19px}.growth-hub-columns{grid-template-columns:1fr}.growth-form>p{min-height:0}}
+
+.growth-entry-body{flex:1;min-width:0}
+.growth-entry-actions{display:flex;align-items:center;gap:12px;margin-top:7px}
+.growth-text-action{padding:2px 0;border:0;background:transparent;color:#5265bd;font-size:10px;font-weight:700;cursor:pointer}
+.growth-text-action.danger{color:#c24a4a}
+.growth-edit-box{margin-top:8px}
+.growth-edit-box textarea{width:100%;min-height:78px;padding:9px 10px;border:1px solid #dce3ee;border-radius:8px;background:#fff;color:#344054;font:inherit;font-size:12px;line-height:1.55;resize:vertical}
+.growth-edit-box .growth-entry-actions button{min-height:30px;padding:6px 12px;font-size:10px}
