@@ -497,7 +497,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   <div className="goal-member-list">{weeklyGoalSummary.report&&<div><span>{profile?.full_name||'나'}</span><b>{weeklyGoalSummary.actual.toLocaleString('ko-KR')} / {weeklyGoalSummary.target.toLocaleString('ko-KR')}</b><em>{weeklyGoalSummary.rate}%</em></div>}</div>
  </section>
  <section className="goal-analysis-card">
-  <div className="goal-analysis-head"><div><h4>월간 목표 분석</h4><small>{localDate(goalMonthStart).replace(/-/g,'.')} ~ {localDate(goalToday).replace(/-/g,'.')}</small></div><span className={monthlyGoalSummary.rate>=100?'goal-status achieved':'goal-status'}>{goalStatusLabel(monthlyGoalSummary.rate)}</span></div>
+  <div className="goal-analysis-head"><div><h4>월간 목표 분석</h4><small>{localDate(selectedCycleStart).replace(/-/g,'.')} ~ {localDate(selectedCycleEnd).replace(/-/g,'.')}</small></div><span className={monthlyGoalSummary.rate>=100?'goal-status achieved':'goal-status'}>{goalStatusLabel(monthlyGoalSummary.rate)}</span></div>
   <div className="goal-analysis-primary"><strong>{monthlyGoalSummary.rate}%</strong><span>개인 목표 달성률</span></div>
   <div className="goal-analysis-metrics"><div><small>현재 실적</small><b>{monthlyGoalSummary.actual.toLocaleString('ko-KR')}</b></div><div><small>월간 목표</small><b>{monthlyGoalSummary.target.toLocaleString('ko-KR')}</b></div><div><small>남은 목표</small><b>{monthlyGoalSummary.remaining.toLocaleString('ko-KR')}</b></div></div>
   <p className="goal-analysis-insight">{goalInsight(monthlyGoalSummary,'월간')}</p>
