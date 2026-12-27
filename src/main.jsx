@@ -209,6 +209,7 @@ async function saveDailyReport(e){
     DailyAiReport(parsed);
     DailyAiError('AI 분석에 실패해 기본 자동 인식으로 저장합니다. '+(error?.message||''));
   }
+  try{
   if(!rawDailyReport.trim()||!parsed.member_name){N('업무일지 전체 내용을 붙여넣어 주세요.');return}
   if(parsed.contacts===null||parsed.closes===null){N('컨택 또는 클로즈 수치를 인식하지 못했습니다. 입력창의 자동 인식 결과를 확인해 주세요.');return}
   if(!parsed.good_point||!parsed.improvement_point){N('잘된 점과 개선점 항목을 확인해 주세요.');return}
@@ -234,7 +235,7 @@ async function saveDailyReport(e){
   RawDailyReport('');
   EditingPerformanceId(null);
   N((isEditing?'일일 실적 수정 완료':existing?'기존 업무일지 수정 완료':'업무일지 1건 저장 완료')+' · 컨택 '+parsed.contacts+'회 / 클로즈 '+parsed.closes+'회');
-  DailyAiBusy(false);
+  }finally{DailyAiBusy(false)}
 }
  async function sendRecognition(e){e.preventDefault();if(!recognitionTarget||recognitionText.trim().length<3){N('인정할 팀원과 구체적인 피드백을 입력해 주세요.');return}const{data,error}=await db.from('growth_entries').insert({author_id:session.user.id,target_user_id:recognitionTarget,entry_type:'recognition',content:recognitionText.trim()}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();if(error){N('칭찬 피드백 저장 실패: '+error.message);return}GrowthEntries([data,...growthEntries].slice(0,12));RecognitionText('');N('팀원의 성취를 인정했습니다.')}
  function startGrowthEdit(entry){EditingGrowthId(entry.id);EditingGrowthText(entry.content)}
