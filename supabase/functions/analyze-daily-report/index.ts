@@ -67,6 +67,42 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return json({ error: "AI_NOT_CONFIGURED", message: "AI API 키가 아직 설정되지 않았습니다." }, 503);
   const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
+  if (body.mode === "personal_growth") {
+    const reports = body.reports && typeof body.reports === "object" ? body.reports : null;
+    if (!reports) return json({ error: "REPORTS_REQUIRED", message: "개인 분석 데이터가 없습니다." }, 400);
+    const serialized = JSON.stringify(reports);
+    if (serialized.length > 18000) return json({ error: "REPORTS_TOO_LONG", message: "분석 데이터가 너무 많습니다." }, 413);
+    const personalPrompt = [
+      "당신은 한국어 펀드레이징 캠페이너의 개인 성장 코치입니다.",
+      "입력된 한 사람의 업무일지만 근거로 일간·주간·월간 개인 분석을 작성하세요. 팀 비교나 순위는 절대 언급하지 마세요.",
+      "development_amount_manwon의 단위는 만원입니다. 숫자 20은 20만원이며 20억이 아닙니다. 원/억원으로 임의 환산하지 마세요.",
+      "summary는 해당 기간의 실적과 행동 패턴을 1~2문장으로 요약하세요.",
+      "growth_elements에는 대화, 컨택, 클로즈, 실행량, 현장 운영에서 실제 기록으로 확인되는 성장 요소를 작성하세요.",
+      "positive_signals에는 잘된 점과 수치에서 확인되는 긍정 신호를 작성하세요. 기록에 없는 장점은 만들지 마세요.",
+      "next_focus에는 다음 기간에 실천할 행동을 구체적으로 한두 가지 제안하세요. 비난하거나 과장하지 마세요.",
+      "데이터가 없거나 부족한 기간은 부족하다고 명시하고 추측하지 마세요. 배열은 근거가 있을 때 최대 4개, 없으면 빈 배열입니다.",
+      "분석 데이터:", serialized
+    ].join("\n");
+    let response: Response;
+    try {
+      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Analyze only the single person's supplied records. Never invent facts." }] }, contents: [{ role: "user", parts: [{ text: personalPrompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 2200, responseMimeType: "application/json", responseJsonSchema: growthSchema } })
+      });
+    } catch { return json({ error: "AI_NETWORK_ERROR", message: "AI 서비스에 연결하지 못했습니다." }, 503); }
+    if (!response.ok) {
+      if (response.status === 429) return json({ error: "AI_QUOTA_EXCEEDED", message: "무료 AI 사용 한도에 도달했습니다." }, 429);
+      return json({ error: "AI_PROVIDER_ERROR", message: "AI 개인 분석 서비스에서 응답 오류가 발생했습니다." }, 503);
+    }
+    let providerData: any;
+    try { providerData = await response.json(); } catch { return json({ error: "AI_INVALID_RESPONSE" }, 502); }
+    const output = providerData?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim();
+    try {
+      const parsed = JSON.parse(output || "");
+      if (!parsed || !parsed.daily || !parsed.weekly || !parsed.monthly) throw new Error("Invalid personal report");
+      return json({ reports: parsed, model, usage: providerData.usageMetadata || null });
+    } catch { return json({ error: "AI_INVALID_JSON", message: "AI가 올바른 개인 분석 형식을 반환하지 않았습니다." }, 502); }
+  }
   if (body.mode === "team_growth") {
     const reports = body.reports && typeof body.reports === "object" ? body.reports : null;
     if (!reports) return json({ error: "REPORTS_REQUIRED", message: "성장 분석 데이터가 없습니다." }, 400);
