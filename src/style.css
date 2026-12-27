@@ -422,7 +422,7 @@ td small{font-size:10px}
 .performance-checks label{display:flex;align-items:center;gap:6px;font-size:11px;color:#667386}
 .performance-codes{display:flex;flex-direction:column;gap:5px;font-size:10px;color:#687588}
 .performance-codes textarea{resize:vertical}
-.report-template-btn{align-self:flex-start;border:1px solid #d9e1eb;border-radius:7px;background:#fff;color:#536174;padding:7px 10px;font-size:11px;font-weight:650;cursor:pointer}.report-template-btn:hover{background:#f0f4f8}
+
 .report-parse-preview{display:grid;gap:8px;padding:12px;border:1px solid #dfe5ec;border-radius:9px;background:#fff}
 .report-parse-preview>b{font-size:12px;color:#344054}
 .report-parse-preview>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -436,6 +436,18 @@ td small{font-size:10px}
 .performance-list{margin-top:15px}
 .performance-list> b{display:block;margin-bottom:8px;font-size:12px;color:#344054}
 .performance-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #edf0f4}
+.report-form-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.report-form-actions .secondary{border:1px solid #d9e1eb;border-radius:7px;background:#fff;color:#536174;padding:9px 12px;font-size:12px;font-weight:650;cursor:pointer}
+.performance-list-items{max-height:460px;overflow-y:auto;padding-right:4px}
+.performance-row-identity{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.performance-row-side{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:0}
+.performance-actions{display:flex;gap:6px}
+.performance-actions button{border:1px solid #dce3eb;border-radius:6px;background:#fff;padding:5px 9px;font-size:10px;font-weight:650;cursor:pointer}
+.performance-edit-btn{color:#405b80}
+.performance-delete-btn{color:#b43c3c}
+.performance-actions button:hover{background:#f3f6f9}
+@media(max-width:640px){.performance-row{align-items:flex-start;flex-direction:column}.performance-row-side{width:100%;align-items:flex-start}.performance-numbers{justify-content:flex-start}}
+
 .performance-row>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
 .performance-row>div:first-child b{font-size:11px;color:#344054}
 .performance-row small{font-size:10px;color:#98a1af;overflow-wrap:anywhere}
