@@ -640,3 +640,20 @@ header h2{font-size:18px}
 .dashboard-secondary-stats{margin-top:0}
 @media(max-width:900px){.dashboard-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-main-grid{grid-template-columns:1fr}.dashboard-team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.dashboard-kpi-grid{gap:8px}.dashboard-kpi{padding:13px}.dashboard-kpi b{font-size:24px}.dashboard-card{padding:15px}.dashboard-objective-meter{flex-basis:112px;gap:6px}.dashboard-team-grid{grid-template-columns:1fr}.dashboard-initiative-stats{grid-template-columns:repeat(2,1fr)}}
+
+
+/* Compact icon actions: match the app's neutral control style */
+.performance-actions .icon-action,
+.growth-entry-actions .icon-action{
+ display:inline-flex;align-items:center;justify-content:center;
+ width:30px;height:30px;min-width:30px;padding:0;
+ border:1px solid #dce3eb;border-radius:8px;background:#fff;
+ color:#52657d;transition:background .15s,border-color .15s,color .15s;
+}
+.performance-actions .icon-action:hover,
+.growth-entry-actions .icon-action:hover{background:#f3f6f9;border-color:#cbd5e1;color:#344054}
+.performance-actions .icon-action.performance-delete-btn,
+.growth-entry-actions .icon-action.performance-delete-btn{color:#a94b4b}
+.performance-actions .icon-action.performance-delete-btn:hover,
+.growth-entry-actions .icon-action.performance-delete-btn:hover{background:#fff5f5;border-color:#efcccc;color:#a33333}
+.growth-entry-actions{gap:6px;margin-top:0}
