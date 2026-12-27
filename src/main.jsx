@@ -302,7 +302,7 @@ async function saveDailyReport(e){
  const weeklyGoalSummary=summarizeGoalProgress(weeklyGoalRows,'weekly_actual','weekly_target');
  const monthlyGoalSummary=summarizeGoalProgress(monthlyGoalRows,'monthly_actual','monthly_target');
  const goalStatusLabel=rate=>rate>=100?'목표 달성':rate>=80?'목표 근접':rate>=50?'추가 집중 필요':'달성 속도 점검 필요';
- const goalInsight=(summary,label)=>!summary.report?label+' 목표 데이터가 아직 없습니다. 업무일지를 등록하면 개인 실적 분석이 표시됩니다.':summary.rate>=100?label+' 목표를 달성했습니다. 현재 성과를 유지하고 다음 목표를 준비하세요.':label+' 목표까지 '+summary.remaining.toLocaleString('ko-KR')+'이 남았습니다. 남은 기간 동안 하루 평균 '+(summary.remaining/Math.max(1,Math.ceil((new Date(label==='주간'?goalWeekStart:goalMonthStart).getTime()-goalToday.getTime())/-86400000)+1)).toFixed(1)+'의 실적이 추가로 필요합니다.';
+ const goalInsight=(summary,label)=>!summary.report?label+' 목표 데이터가 아직 없습니다. 업무일지를 등록하면 개인 실적 분석이 표시됩니다.':summary.rate>=100?label+' 목표를 달성했습니다. 현재 성과를 유지하고 다음 목표를 준비하세요.':label+' 목표까지 '+summary.remaining.toLocaleString('ko-KR')+'이 남았습니다. 남은 기간 동안 부족한 실적을 보완하세요.';
  async function generateGrowthAiReport(sourceReports=performanceReports){
   if(!sourceReports.length||!profile?.team_id){GrowthAiError('분석할 업무일지 또는 팀 정보가 없습니다.');return}
   GrowthAiBusy(true);GrowthAiError('');
@@ -323,24 +323,6 @@ async function saveDailyReport(e){
   }catch(error){GrowthAiError('AI 성장 분석 저장에 실패했습니다. '+(error?.message||'잠시 후 다시 시도해 주세요.'))}
   finally{GrowthAiBusy(false)}
 }
-
-useEffect(()=>{
- if(page!=='weekly'||!session?.user||!profile||profile.status!=='approved'||!profile.team_id)return;
- let active=true;
- db.from('team_growth_ai_reports').select('reports,updated_at').eq('team_id',profile.team_id).maybeSingle().then(({data,error})=>{
-  if(!active)return;
-  if(error){GrowthAiError('저장된 AI 분석을 불러오지 못했습니다. '+error.message);return}
-  if(data?.reports){GrowthAiData(data.reports);return}
-  if(performanceReports.length){
-   const signature=performanceReports.map(r=>r.id).sort().join('|');
-   if(signature&&growthAiRequestKey.current!==signature){
-    growthAiRequestKey.current=signature;
-    generateGrowthAiReport(performanceReports);
-   }
-  }
- });
- return()=>{active=false};
-},[page,session?.user?.id,profile?.status,profile?.team_id,performanceReports]);
 
 async function addObjective(e){e.preventDefault();if(!objectiveStart||!objectiveEnd){N('목표 운영 시작일과 종료일을 설정해 주세요.');return}if(objectiveStart>objectiveEnd){N('목표 종료일은 시작일보다 빠를 수 없습니다.');return}const chosenTeam=admin?(objectiveTeam||profile.team_id||null):(profile.team_id||null);if(!chosenTeam){N('목표를 만들기 전에 팀을 배정해 주세요.');return}const{data,error}=await db.from('objectives').insert({title,description,period,start_date:objectiveStart,end_date:objectiveEnd,owner_id:session.user.id,team_id:chosenTeam}).select().single();if(error){N('목표 저장 실패: '+error.message);return}O([{...data,key_results:[],profiles:{full_name:profile.full_name},teams:{name:teams.find(t=>t.id===chosenTeam)?.name}},...objectives]);Title('');Desc('');ObjectiveStart('');ObjectiveEnd('');ObjectiveTeam(profile.team_id||'');Modal(false);N('목표 저장 완료.');}
  
@@ -372,7 +354,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  if(!session)return <div className="auth-wrap"><div className="auth-card"><div className="brand"><Target/> Champions OKR</div><h1>{mode==='login'?'다시 만나서 반가워요':'팀원 가입 신청'}</h1><p className="muted">팀의 목표와 성과를 한곳에서 관리하세요.</p>{mode==='signup'&&<div className="email-verification-guide"><b>이메일 인증 안내</b><p>가입 신청 후 입력한 이메일 주소로 인증 링크가 발송됩니다.</p><ol><li>받은편지함에서 인증 메일을 확인하세요.</li><li>메일의 인증 링크를 눌러 이메일 인증을 완료하세요.</li><li>메일이 보이지 않으면 스팸함도 확인해 주세요.</li></ol><small>이메일 인증을 마친 뒤 로그인할 수 있으며, 서비스 이용은 관리자 승인 후 가능합니다.</small></div>}{mode==='signup'&&<label>이름<input value={name} onChange={e=>Name(e.target.value)} placeholder="이름"/></label>}<label>이메일<input type="email" value={email} onChange={e=>E(e.target.value)} placeholder="name@company.com"/></label><label>비밀번호<input type="password" value={password} onChange={e=>W(e.target.value)} placeholder="8자 이상"/></label><button className="primary wide" disabled={busy} onClick={auth}>{busy?'처리 중...':mode==='login'?'로그인':'가입 신청'}</button><button className="text-btn" onClick={()=>Mode(mode==='login'?'signup':'login')}>{mode==='login'?'처음이신가요? 가입 신청':'로그인으로 돌아가기'}</button>{notice&&<p className="notice">{notice}</p>}</div></div>;
  if(busy&&!profile)return <div className="center">불러오는 중...</div>;
  if(!profile||profile.status!=='approved')return <div className="auth-wrap"><div className="auth-card"><div className="brand"><ShieldCheck/> 가입 승인 대기</div><h1>관리자 승인을 기다리고 있습니다.</h1><p className="muted">가입 신청은 접수됐습니다. 승인 후 서비스를 이용할 수 있습니다.</p>{notice&&<p className="notice">확인 정보: {notice}</p>}<p className="muted">계정 상태: {profile?profile.status:'회원 정보 조회 실패'}</p><button className="secondary wide" onClick={()=>db.auth.signOut()}>로그아웃</button></div></div>;
- return <div className="app"><aside className={mobile?'sidebar open':'sidebar'}><div className="brand"><Target/> Champions OKR</div><div className="workspace">● {profile.teams?.name||'전체 조직'}</div><nav><button className={page==='home'?'active':''} onClick={()=>{Page('home');Mobile(false)}}><LayoutDashboard/> 대시보드</button><button className={page==='okr'?'active':''} onClick={()=>{Page('okr');Selected(null);Mobile(false)}}><Target/> OKR 관리</button><button className={page==='history'?'active':''} onClick={()=>{Page('history');Selected(null);Mobile(false)}}><Archive/> 히스토리</button><button className={page==='weekly'?'active':''} onClick={()=>{Page('weekly');Selected(null);Mobile(false)}}><TrendingUp/> 주간 성장 리포트</button>{admin&&<><button className={page==='members'?'active':''} onClick={()=>{Page('members');Mobile(false)}}><Users/> 팀원 승인·관리</button><button className={page==='settings'?'active':''} onClick={()=>{Page('settings');Mobile(false)}}><Settings/> 조직 설정</button></>}</nav><div className="side-bottom"><b>{profile.full_name||profile.email}</b><small>{profile.role_label|| (admin?'관리자':'팀원')}</small><button className="logout" onClick={()=>db.auth.signOut()}><LogOut/> 로그아웃</button></div></aside><main><header><button className="mobile-menu" onClick={()=>Mobile(!mobile)}><Menu/></button><div><span className="eyebrow">TEAM PERFORMANCE</span><h2>{({home:'대시보드',okr:'OKR 관리',history:'완료된 목표 히스토리',weekly:'주간 팀 성장 리포트',members:'팀원 승인·관리',settings:'조직 설정'})[page]}</h2></div><button className="icon-btn" onClick={load}><RefreshCw size={18}/></button></header><section className="content">{notice&&<div className="notice-bar">{notice}<button onClick={()=>N('')}><X size={16}/></button></div>}
+ return <div className="app"><aside className={mobile?'sidebar open':'sidebar'}><div className="brand"><Target/> Champions OKR</div><div className="workspace">● {profile.teams?.name||'전체 조직'}</div><nav><button className={page==='home'?'active':''} onClick={()=>{Page('home');Mobile(false)}}><LayoutDashboard/> 대시보드</button><button className={page==='okr'?'active':''} onClick={()=>{Page('okr');Selected(null);Mobile(false)}}><Target/> OKR 관리</button><button className={page==='history'?'active':''} onClick={()=>{Page('history');Selected(null);Mobile(false)}}><Archive/> 히스토리</button><button className={page==='weekly'?'active':''} onClick={()=>{Page('weekly');Selected(null);Mobile(false)}}><TrendingUp/> 개인 실적 분석</button>{admin&&<><button className={page==='members'?'active':''} onClick={()=>{Page('members');Mobile(false)}}><Users/> 팀원 승인·관리</button><button className={page==='settings'?'active':''} onClick={()=>{Page('settings');Mobile(false)}}><Settings/> 조직 설정</button></>}</nav><div className="side-bottom"><b>{profile.full_name||profile.email}</b><small>{profile.role_label|| (admin?'관리자':'팀원')}</small><button className="logout" onClick={()=>db.auth.signOut()}><LogOut/> 로그아웃</button></div></aside><main><header><button className="mobile-menu" onClick={()=>Mobile(!mobile)}><Menu/></button><div><span className="eyebrow">TEAM PERFORMANCE</span><h2>{({home:'대시보드',okr:'OKR 관리',history:'완료된 목표 히스토리',weekly:'주간 팀 성장 리포트',members:'팀원 승인·관리',settings:'조직 설정'})[page]}</h2></div><button className="icon-btn" onClick={load}><RefreshCw size={18}/></button></header><section className="content">{notice&&<div className="notice-bar">{notice}<button onClick={()=>N('')}><X size={16}/></button></div>}
  {page==='home'&&<><div className="welcome"><div><h1>안녕하세요, {profile.full_name||'팀원'}님 👋</h1><p>목표 달성 현황과 지금 집중해야 할 실행 과제를 확인하세요.</p></div></div>
 <div className="dashboard-kpi-grid">
  <div className="dashboard-kpi"><span>활성 Objective</span><b>{visible.length}</b><small>진행 중인 목표</small></div>
