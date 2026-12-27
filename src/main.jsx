@@ -15,10 +15,14 @@ function App(){
  useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>S(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>S(s));if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session?.user)load();else{P(null);O([])}},[session]);
 
+ useEffect(()=>{window.history.replaceState({okrPage:'home'},'',window.location.href)},[]);
  useEffect(()=>{
-  // Each page navigation adds a history entry; dashboard is the exit boundary.
-  window.history.replaceState({okrPage:'home'},'',window.location.href);
+  // Keep the app inside its history boundary until the user is on the dashboard.
   const handleBack=(event)=>{
+   if(page==='home'){
+    window.history.pushState({okrPage:'home'},'',window.location.href);
+    return;
+   }
    if(dailyReportModal||initiativeModal||krModal||rewardModal||modal||editType||mobile){
     if(dailyReportModal){DailyReportModal(false);EditingPerformanceId(null);RawDailyReport('');}
     else if(initiativeModal){closeInitiative();}
