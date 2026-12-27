@@ -5,6 +5,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+const growthSchema = {
+  type: "OBJECT",
+  properties: {
+    daily: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
+    weekly: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
+    monthly: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] }
+  }, required: ["daily","weekly","monthly"]
+};
 const schema = {
   type: "OBJECT",
   properties: {
@@ -54,8 +62,44 @@ Deno.serve(async (req) => {
   if (authError || !authData.user) return json({ error: "INVALID_SESSION", message: "로그인 세션을 확인해 주세요." }, 401);
   const { data: profile, error: profileError } = await supabase.from("profiles").select("status").eq("id", authData.user.id).maybeSingle();
   if (profileError || profile?.status !== "approved") return json({ error: "NOT_APPROVED", message: "승인된 팀원만 AI 분석을 사용할 수 있습니다." }, 403);
-  let body: { report?: unknown };
+  let body: { report?: unknown; mode?: unknown; reports?: unknown };
   try { body = await req.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+  if (body.mode === "team_growth") {
+    const reports = body.reports && typeof body.reports === "object" ? body.reports : null;
+    if (!reports) return json({ error: "REPORTS_REQUIRED", message: "성장 분석 데이터가 없습니다." }, 400);
+    const serialized = JSON.stringify(reports);
+    if (serialized.length > 18000) return json({ error: "REPORTS_TOO_LONG", message: "분석 데이터가 너무 많습니다." }, 413);
+    const growthPrompt = [
+      "당신은 한국어 펀드레이징 팀의 성장 코치입니다.",
+      "입력된 업무일지 데이터만 근거로 일간·주간·월간 성장 리포트를 작성하세요.",
+      "summary는 핵심 흐름을 1~2문장으로 요약하세요.",
+      "growth_elements에는 실제 기록에서 확인되는 행동 개선, 시도, 실행력, 대화 역량 등 성장 요소를 작성하세요.",
+      "positive_signals에는 잘된 점과 실적 데이터에서 확인되는 긍정 신호를 작성하세요.",
+      "next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
+      "데이터가 부족한 기간은 부족하다고 명시하고 성장이나 성과를 만들어내지 마세요.",
+      "개인별 순위보다 팀의 행동 패턴과 성장에 집중하세요. 배열은 근거가 있을 때 최대 4개, 없으면 빈 배열입니다.",
+      "분석 데이터:", serialized
+    ].join("\n");
+    let growthResponse: Response;
+    try {
+      growthResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Ground every statement in supplied work logs." }] }, contents: [{ role: "user", parts: [{ text: growthPrompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 2200, responseMimeType: "application/json", responseJsonSchema: growthSchema } })
+      });
+    } catch { return json({ error: "AI_NETWORK_ERROR", message: "AI 서비스에 연결하지 못했습니다." }, 503); }
+    if (!growthResponse.ok) {
+      if (growthResponse.status === 429) return json({ error: "AI_QUOTA_EXCEEDED", message: "무료 AI 사용 한도에 도달했습니다." }, 429);
+      return json({ error: "AI_PROVIDER_ERROR", message: "AI 성장 분석 서비스에서 응답 오류가 발생했습니다." }, 503);
+    }
+    let growthProviderData: any;
+    try { growthProviderData = await growthResponse.json(); } catch { return json({ error: "AI_INVALID_RESPONSE" }, 502); }
+    const growthOutput = growthProviderData?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim();
+    try {
+      const parsed = JSON.parse(growthOutput || "");
+      if (!parsed || !parsed.daily || !parsed.weekly || !parsed.monthly) throw new Error("Invalid growth report");
+      return json({ reports: parsed, model, usage: growthProviderData.usageMetadata || null });
+    } catch { return json({ error: "AI_INVALID_JSON", message: "AI가 올바른 성장 리포트 형식을 반환하지 않았습니다." }, 502); }
+  }
   const report = typeof body.report === "string" ? body.report.trim() : "";
   if (!report) return json({ error: "REPORT_REQUIRED", message: "보고서 원문을 입력해 주세요." }, 400);
   if (report.length > 18000) return json({ error: "REPORT_TOO_LONG", message: "보고서 원문은 18,000자 이하로 입력해 주세요." }, 413);
