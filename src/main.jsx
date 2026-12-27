@@ -15,7 +15,11 @@ function App(){
  useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>S(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>S(s));if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session?.user)load();else{P(null);O([])}},[session]);
 
- useEffect(()=>{window.history.replaceState({okrPage:'home'},'',window.location.href)},[]);
+ useEffect(()=>{
+  // Keep a spare in-app history entry so Android/PWA back cannot exit at the root.
+  window.history.replaceState({okrPage:'home',okrGuard:true},'',window.location.href);
+  window.history.pushState({okrPage:'home',okrGuard:true},'',window.location.href);
+ },[]);
  useEffect(()=>{
   // Keep the app inside its history boundary until the user is on the dashboard.
   const handleBack=(event)=>{
