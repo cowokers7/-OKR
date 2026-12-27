@@ -226,8 +226,13 @@ async function saveDailyReport(e){
     :db.from('daily_performance_reports').insert(payload);
   const{data,error}=await writeQuery.select('*,teams(name)').single();
   if(error){N('실적 저장 실패: '+error.message);return}
-  PerformanceReports([data,...performanceReports.filter(r=>r.id!==data.id)]);
-  if(!existing)generateGrowthAiReport([data,...performanceReports.filter(r=>r.id!==data.id)]);
+  const nextPerformanceReports=[data,...performanceReports.filter(r=>r.id!==data.id)];
+  PerformanceReports(nextPerformanceReports);
+  if(!existing){
+   const signature=nextPerformanceReports.map(r=>r.id).sort().join('|');
+   growthAiRequestKey.current=signature;
+   generateGrowthAiReport(nextPerformanceReports);
+  }
   if(!existing){
     const content='잘된 점: '+parsed.good_point+'\n개선점: '+parsed.improvement_point;
     const{data:growth,error:growthError}=await db.from('growth_entries').insert({author_id:session.user.id,entry_type:'reflection',content,good_point:parsed.good_point,improvement_point:parsed.improvement_point}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();
@@ -308,10 +313,17 @@ useEffect(()=>{
  db.from('team_growth_ai_reports').select('reports,updated_at').eq('team_id',profile.team_id).maybeSingle().then(({data,error})=>{
   if(!active)return;
   if(error){GrowthAiError('저장된 AI 분석을 불러오지 못했습니다. '+error.message);return}
-  if(data?.reports)GrowthAiData(data.reports);
+  if(data?.reports){GrowthAiData(data.reports);return}
+  if(performanceReports.length){
+   const signature=performanceReports.map(r=>r.id).sort().join('|');
+   if(signature&&growthAiRequestKey.current!==signature){
+    growthAiRequestKey.current=signature;
+    generateGrowthAiReport(performanceReports);
+   }
+  }
  });
  return()=>{active=false};
-},[page,session?.user?.id,profile?.status,profile?.team_id]);
+},[page,session?.user?.id,profile?.status,profile?.team_id,performanceReports]);
 
 async function addObjective(e){e.preventDefault();if(!objectiveStart||!objectiveEnd){N('목표 운영 시작일과 종료일을 설정해 주세요.');return}if(objectiveStart>objectiveEnd){N('목표 종료일은 시작일보다 빠를 수 없습니다.');return}const chosenTeam=admin?(objectiveTeam||profile.team_id||null):(profile.team_id||null);if(!chosenTeam){N('목표를 만들기 전에 팀을 배정해 주세요.');return}const{data,error}=await db.from('objectives').insert({title,description,period,start_date:objectiveStart,end_date:objectiveEnd,owner_id:session.user.id,team_id:chosenTeam}).select().single();if(error){N('목표 저장 실패: '+error.message);return}O([{...data,key_results:[],profiles:{full_name:profile.full_name},teams:{name:teams.find(t=>t.id===chosenTeam)?.name}},...objectives]);Title('');Desc('');ObjectiveStart('');ObjectiveEnd('');ObjectiveTeam(profile.team_id||'');Modal(false);N('목표 저장 완료.');}
  
