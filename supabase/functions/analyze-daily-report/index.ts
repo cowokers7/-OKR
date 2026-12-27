@@ -75,9 +75,12 @@ Deno.serve(async (req) => {
     const growthPrompt = [
       "당신은 한국어 펀드레이징 팀의 성장 코치입니다.",
       "입력된 업무일지 데이터만 근거로 일간·주간·월간 성장 리포트를 작성하세요.",
+      "development_amount_manwon의 단위는 반드시 만원입니다. 숫자 20은 20만원이며 20억이 아닙니다. 숫자를 억원이나 원으로 임의 환산하지 마세요.",
+      "개발액을 문장에 쓸 때는 입력된 수치를 그대로 만원 단위로 표현하세요. 예: 합계 20이면 20만원, 20.5이면 20만 5천원입니다.",
+      "개발액 합계나 실적 수치를 언급할 때는 제공된 데이터로 직접 확인되는 값만 사용하고, 계산이 불확실하면 금액을 언급하지 마세요.",
       "summary는 핵심 흐름을 1~2문장으로 요약하세요.",
       "growth_elements에는 실제 기록에서 확인되는 행동 개선, 시도, 실행력, 대화 역량 등 성장 요소를 작성하세요.",
-      "positive_signals에는 잘된 점과 실적 데이터에서 확인되는 긍정 신호를 작성하세요.",
+      "positive_signals에는 잘된 점과 실적 데이터에서 확인되는 긍정 신호를 작성하세요. 금액 단위는 반드시 원문 데이터의 만원 단위를 유지하세요.",
       "next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
       "데이터가 부족한 기간은 부족하다고 명시하고 성장이나 성과를 만들어내지 마세요.",
       "개인별 순위보다 팀의 행동 패턴과 성장에 집중하세요. 배열은 근거가 있을 때 최대 4개, 없으면 빈 배열입니다.",
@@ -87,7 +90,7 @@ Deno.serve(async (req) => {
     try {
       growthResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Ground every statement in supplied work logs." }] }, contents: [{ role: "user", parts: [{ text: growthPrompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 2200, responseMimeType: "application/json", responseJsonSchema: growthSchema } })
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Ground every statement in supplied work logs. development_amount_manwon is a number expressed in units of 10,000 KRW (만원); never reinterpret it as 억원." }] }, contents: [{ role: "user", parts: [{ text: growthPrompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 2200, responseMimeType: "application/json", responseJsonSchema: growthSchema } })
       });
     } catch { return json({ error: "AI_NETWORK_ERROR", message: "AI 서비스에 연결하지 못했습니다." }, 503); }
     if (!growthResponse.ok) {
