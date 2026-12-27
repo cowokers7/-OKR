@@ -599,3 +599,8 @@ header h2{font-size:18px}
   .kr-evaluator-control select{max-width:65%}
   .grade-disclosure-content{padding:0 12px 12px}
 }
+
+/* AI-assisted daily report parsing */
+.ai-result-editor textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.55;min-height:220px}
+.ai-fallback-notice{display:block;padding:9px 11px;border-radius:8px;background:#fff7ed;color:#9a5b18;font-size:11px;line-height:1.5}
+.report-form-actions button:disabled{opacity:.55;cursor:not-allowed}
