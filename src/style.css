@@ -422,6 +422,7 @@ td small{font-size:10px}
 .performance-checks label{display:flex;align-items:center;gap:6px;font-size:11px;color:#667386}
 .performance-codes{display:flex;flex-direction:column;gap:5px;font-size:10px;color:#687588}
 .performance-codes textarea{resize:vertical}
+.report-template-btn{align-self:flex-start;border:1px solid #d9e1eb;border-radius:7px;background:#fff;color:#536174;padding:7px 10px;font-size:11px;font-weight:650;cursor:pointer}.report-template-btn:hover{background:#f0f4f8}
 .performance-form>.primary{align-self:flex-start}
 .performance-list{margin-top:15px}
 .performance-list> b{display:block;margin-bottom:8px;font-size:12px;color:#344054}
