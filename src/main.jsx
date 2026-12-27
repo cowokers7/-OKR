@@ -55,13 +55,22 @@ async function saveDailyReport(e){
   if(parsed.contacts===null||parsed.closes===null){N('컨택·클로즈 수치를 읽지 못했습니다. 예시처럼 “9.컨택: 10 / 클로즈: 5” 형식인지 확인해 주세요.');return}
   if(!parsed.good_point||!parsed.improvement_point){N('잘된 점과 개선점 항목을 확인해 주세요.');return}
   const payload={author_id:session.user.id,team_id:profile.team_id||null,report_date:parsed.report_date,campaign:parsed.campaign,location:parsed.location,monthly_actual:parsed.monthly_actual,monthly_target:parsed.monthly_target,weekly_actual:parsed.weekly_actual,weekly_target:parsed.weekly_target,sales:parsed.sales,field_hours:parsed.field_hours,development_amount:parsed.development_amount,contacts:parsed.contacts,closes:parsed.closes,good_point:parsed.good_point,improvement_point:parsed.improvement_point,next_action:parsed.next_action,history_uploaded:parsed.history_uploaded,agreement_uploaded:parsed.agreement_uploaded,last_codes:parsed.last_codes};
-  const{data,error}=await db.from('daily_performance_reports').insert(payload).select('*,teams(name)').single();
+  const{data:existing,error:lookupError}=await db.from('daily_performance_reports').select('id').eq('author_id',session.user.id).eq('report_date',parsed.report_date).order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(lookupError){N('기존 보고서 확인 실패: '+lookupError.message);return}
+  const writeQuery=existing
+    ? db.from('daily_performance_reports').update(payload).eq('id',existing.id)
+    : db.from('daily_performance_reports').insert(payload);
+  const{data,error}=await writeQuery.select('*,teams(name)').single();
   if(error){N('실적 저장 실패: '+error.message);return}
-  PerformanceReports([data,...performanceReports]);
-  const content='잘된 점: '+parsed.good_point+'\n개선점: '+parsed.improvement_point+'\n다음 행동: '+(parsed.next_action||'다음 활동에서 개선점 적용');
-  const{data:growth,error:growthError}=await db.from('growth_entries').insert({author_id:session.user.id,entry_type:'reflection',content,good_point:parsed.good_point,improvement_point:parsed.improvement_point,next_action:parsed.next_action||'다음 활동에서 개선점 적용'}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();
-  if(growthError){N('실적은 저장됐지만 성장기록 저장에 실패했습니다: '+growthError.message);return}
-  GrowthEntries([growth,...growthEntries].slice(0,100));RawDailyReport('');N('보고서 1건 저장 완료 · 컨택 '+parsed.contacts+'회 / 클로즈 '+parsed.closes+'회');
+  PerformanceReports([data,...performanceReports.filter(r=>r.id!==data.id)]);
+  if(!existing){
+    const content='잘된 점: '+parsed.good_point+'\n개선점: '+parsed.improvement_point+'\n다음 행동: '+(parsed.next_action||'다음 활동에서 개선점 적용');
+    const{data:growth,error:growthError}=await db.from('growth_entries').insert({author_id:session.user.id,entry_type:'reflection',content,good_point:parsed.good_point,improvement_point:parsed.improvement_point,next_action:parsed.next_action||'다음 활동에서 개선점 적용'}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();
+    if(growthError){N('실적은 저장됐지만 성장기록 저장에 실패했습니다: '+growthError.message);return}
+    GrowthEntries([growth,...growthEntries].slice(0,100));
+  }
+  RawDailyReport('');
+  N((existing?'기존 보고서 수정 완료':'보고서 1건 저장 완료')+' · 컨택 '+parsed.contacts+'회 / 클로즈 '+parsed.closes+'회');
 }
  async function sendRecognition(e){e.preventDefault();if(!recognitionTarget||recognitionText.trim().length<3){N('인정할 팀원과 구체적인 피드백을 입력해 주세요.');return}const{data,error}=await db.from('growth_entries').insert({author_id:session.user.id,target_user_id:recognitionTarget,entry_type:'recognition',content:recognitionText.trim()}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();if(error){N('칭찬 피드백 저장 실패: '+error.message);return}GrowthEntries([data,...growthEntries].slice(0,12));RecognitionText('');N('팀원의 성취를 인정했습니다.')}
  function startGrowthEdit(entry){EditingGrowthId(entry.id);EditingGrowthText(entry.content)}
