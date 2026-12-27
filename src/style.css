@@ -614,3 +614,29 @@ header h2{font-size:18px}
 .ai-report-long textarea{resize:vertical;line-height:1.5}
 .ai-report-editor .performance-checks{padding-top:4px}
 @media(max-width:640px){.ai-report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Focused OKR dashboard */
+.dashboard-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 18px}
+.dashboard-kpi{background:#fff;border:1px solid #e7eaf1;border-radius:13px;padding:17px 19px;min-width:0}
+.dashboard-kpi span,.dashboard-kpi small{display:block;color:#778397;font-size:12px}
+.dashboard-kpi b{display:block;font-size:29px;line-height:1.2;margin:9px 0 5px;font-variant-numeric:tabular-nums;color:#1d2939}
+.dashboard-kpi.is-alert b{color:#c34f48}
+.dashboard-main-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.9fr);gap:15px;margin-bottom:15px}
+.dashboard-card{background:#fff;border:1px solid #e7eaf1;border-radius:13px;padding:19px 20px;min-width:0;margin-bottom:15px}
+.dashboard-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.dashboard-card-head h3{font-size:15px;margin:0 0 5px;color:#263244}
+.dashboard-card-head p{font-size:11px;color:#8791a0;margin:0}
+.dashboard-card-count{font-size:11px;font-weight:800;color:#b34d45;background:#fff0ef;padding:6px 9px;border-radius:20px}
+.dashboard-objective-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;padding:13px 0;border:0;border-top:1px solid #eef0f4;background:transparent;color:inherit;cursor:pointer}
+.dashboard-objective-name{display:grid;gap:4px;min-width:0}.dashboard-objective-name b{font-size:12px;overflow-wrap:anywhere}.dashboard-objective-name small,.dashboard-team-item small{font-size:10px;color:#8993a2}
+.dashboard-objective-meter{display:flex;align-items:center;gap:9px;flex:0 0 150px}.dashboard-objective-meter i,.dashboard-team-item>i{height:6px;display:block;background:#edf0f5;border-radius:20px;overflow:hidden;flex:1}.dashboard-objective-meter em,.dashboard-team-item>i em{display:block;height:100%;background:#5c70dc;border-radius:20px}.dashboard-objective-meter>b{font-size:11px;min-width:34px;text-align:right;color:#5368d4}
+.dashboard-alert-row{width:100%;display:flex;align-items:center;gap:9px;padding:11px 0;border:0;border-top:1px solid #eef0f4;background:transparent;text-align:left;color:inherit;cursor:pointer}
+.dashboard-alert-row>b{font-size:9px;padding:5px 7px;border-radius:5px;background:#fff4e5;color:#96610d;flex:0 0 auto}.dashboard-alert-row.danger>b{background:#fff0ef;color:#b3443d}
+.dashboard-alert-row>span{display:grid;gap:3px;min-width:0;flex:1}.dashboard-alert-row strong{font-size:11px}.dashboard-alert-row small{font-size:10px;color:#8791a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dashboard-alert-row>em{font-size:11px;font-style:normal;font-weight:800;color:#5368d4}
+.dashboard-empty{font-size:12px;color:#8993a2;padding:13px 0;margin:0}
+.dashboard-team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dashboard-team-item{border:1px solid #edf0f4;border-radius:9px;padding:12px;min-width:0}.dashboard-team-item>div{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}.dashboard-team-item b{font-size:12px;overflow-wrap:anywhere}.dashboard-team-item strong{font-size:12px;color:#5368d4}.dashboard-team-item small{display:block;margin-top:7px}
+.dashboard-initiative-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.dashboard-initiative-stats>div{background:#f8f9fc;border-radius:9px;padding:13px}.dashboard-initiative-stats b,.dashboard-initiative-stats small{display:block}.dashboard-initiative-stats b{font-size:22px;color:#263244}.dashboard-initiative-stats small{font-size:10px;color:#8791a0;margin-top:3px}.dashboard-initiative-stats .is-alert b{color:#c34f48}
+.dashboard-secondary-stats{margin-top:0}
+@media(max-width:900px){.dashboard-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-main-grid{grid-template-columns:1fr}.dashboard-team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.dashboard-kpi-grid{gap:8px}.dashboard-kpi{padding:13px}.dashboard-kpi b{font-size:24px}.dashboard-card{padding:15px}.dashboard-objective-meter{flex-basis:112px;gap:6px}.dashboard-team-grid{grid-template-columns:1fr}.dashboard-initiative-stats{grid-template-columns:repeat(2,1fr)}}
