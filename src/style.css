@@ -423,6 +423,15 @@ td small{font-size:10px}
 .performance-codes{display:flex;flex-direction:column;gap:5px;font-size:10px;color:#687588}
 .performance-codes textarea{resize:vertical}
 .report-template-btn{align-self:flex-start;border:1px solid #d9e1eb;border-radius:7px;background:#fff;color:#536174;padding:7px 10px;font-size:11px;font-weight:650;cursor:pointer}.report-template-btn:hover{background:#f0f4f8}
+.report-parse-preview{display:grid;gap:8px;padding:12px;border:1px solid #dfe5ec;border-radius:9px;background:#fff}
+.report-parse-preview>b{font-size:12px;color:#344054}
+.report-parse-preview>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.report-parse-preview>div span{display:flex;flex-direction:column;gap:3px;color:#8a94a3;font-size:10px}
+.report-parse-preview>div strong{color:#344054;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.report-parse-preview>small{font-size:11px;font-weight:650}
+.report-parse-preview .preview-ok{color:#16804a}
+.report-parse-preview .preview-error{color:#c24135}
+@media(max-width:640px){.report-parse-preview>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .performance-form>.primary{align-self:flex-start}
 .performance-list{margin-top:15px}
 .performance-list> b{display:block;margin-bottom:8px;font-size:12px;color:#344054}
