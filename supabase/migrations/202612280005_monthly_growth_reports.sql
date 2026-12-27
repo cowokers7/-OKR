@@ -3,6 +3,7 @@ create table if not exists public.team_growth_monthly_reports (
   team_id uuid not null references public.teams(id) on delete cascade,
   report_month date not null,
   reports jsonb not null default '{}'::jsonb,
+  source_signature text not null default '',
   updated_at timestamptz not null default now(),
   constraint team_growth_monthly_reports_month_start check (extract(day from report_month) = 1),
   constraint team_growth_month_reports_unique unique (team_id, report_month)
