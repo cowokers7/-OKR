@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   const authorization = req.headers.get("Authorization") || "";
-  const token = authorization.replace(/^Bearer\\s+/i, "").trim();
+  const token = authorization.replace(/^Bearer\s+/i, "").trim();
   if (!token) return json({ error: "AUTH_REQUIRED", message: "로그인이 필요합니다." }, 401);
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const keyMapRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}";
@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
     "업로드 완료 표기는 Y/완료/업로드 등 명확한 긍정 표현만 true, N/미완료는 false, 미기재는 null입니다.",
     "campaign은 보고서에 별도 캠페인이 명시된 경우만 추출하고 없으면 null입니다.",
     "보고서 원문:", report
-  ].join("\\n");
+  ].join("\n");
   let response: Response;
   try {
     response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
