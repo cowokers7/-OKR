@@ -1,5 +1,5 @@
-const CACHE_NAME = 'team-okr-v1';
-const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon-192.png'];
+const CACHE_NAME = 'team-okr-v2';
+const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)));
