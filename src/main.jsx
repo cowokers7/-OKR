@@ -42,7 +42,7 @@ function App(){
    return m?number(m[1]):null;
   };
   const contacts=readCount(['컨택','접촉'],true);
-  const closes=readCount(['클로즈','클로징'],true)??(()=>{const m=activity.match(new RegExp('[/／]\\s*'+numeric+'\\s*$'));return m?number(m[1]):null})();
+  const closes=readCount(['클로즈','클로징'],false)??(()=>{const m=activity.match(new RegExp('[/／]\\s*'+numeric+'\\s*$'));return m?number(m[1]):null})();
   const codeHeader=lines.findIndex(x=>/^10\.\s*마지막코드/.test(x));
   const codes={};
   if(codeHeader>=0){for(const line of lines.slice(codeHeader+1)){const k=Math.max(line.indexOf(':'),line.indexOf('：'));if(k>0)codes[line.slice(0,k).trim()]=line.slice(k+1).trim()}}
