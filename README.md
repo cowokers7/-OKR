@@ -46,3 +46,13 @@ npm run dev
 - Secret key 또는 `service_role` 키를 프론트엔드에 넣지 마세요.
 - 사용자 데이터 접근은 Supabase RLS 정책으로 제어합니다.
 - SQL 적용 및 첫 관리자 지정 전에는 팀원에게 배포하지 마세요.
+
+## AI 일일 보고서 인식 (무료 한도 우선)
+- 일일 보고서 입력창에서 **AI로 보고서 분석**을 누르면 Supabase Edge Function이 Gemini API를 호출합니다.
+- Gemini API 키는 브라우저나 GitHub에 저장하지 않고 Supabase Edge Function Secret `GEMINI_API_KEY`에 저장합니다.
+- 기본 모델은 `gemini-3.5-flash-lite`이며 필요하면 `GEMINI_MODEL` Secret으로 변경할 수 있습니다.
+- Google AI Studio에서 API 키를 발급한 뒤 Supabase Dashboard → Edge Functions → Secrets에 `GEMINI_API_KEY`를 추가하세요. 무료 사용 가능 여부와 한도는 Google 계정/프로젝트별로 다를 수 있습니다.
+- 무료 한도 초과, 무료 티어 미지원, API 키 미설정 또는 네트워크 오류 시 기존 규칙 기반 파서 결과를 자동으로 편집창에 불러옵니다.
+- AI 분석 결과는 항목별 입력 폼에서 확인·수정할 수 있으며, 저장 전 필수값을 다시 검증합니다. AI가 확인하지 못한 값은 임의로 만들어내지 않도록 null로 반환합니다.
+- 배포: `supabase functions deploy analyze-daily-report`
+- Secret 등록: `supabase secrets set GEMINI_API_KEY=YOUR_KEY`
