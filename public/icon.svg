@@ -1,7 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#ffffff"/>
-  <g fill="#080808" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800">
-    <text x="256" y="226" font-size="58" letter-spacing="-2.5">Champions</text>
-    <text x="256" y="304" font-size="76" letter-spacing="1">OKR</text>
+  <defs>
+    <clipPath id="rounded">
+      <rect x="0" y="0" width="512" height="512" rx="104" ry="104"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#rounded)">
+    <rect width="512" height="512" fill="#ffffff"/>
+    <g fill="#080808" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800">
+      <text x="256" y="226" font-size="58" letter-spacing="-2.5">Champions</text>
+      <text x="256" y="304" font-size="76" letter-spacing="1">OKR</text>
+    </g>
   </g>
 </svg>
