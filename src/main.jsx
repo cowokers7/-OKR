@@ -83,7 +83,7 @@ function App(){
  }
  function updateDailyAiCodes(value){
   const codes={};
-  value.split('\\n').forEach(line=>{const i=Math.max(line.indexOf(':'),line.indexOf('：'));if(i>0){const name=line.slice(0,i).trim(),code=line.slice(i+1).trim();if(name&&code)codes[name]=code;}});
+  value.split('\n').forEach(line=>{const i=Math.max(line.indexOf(':'),line.indexOf('：'));if(i>0){const name=line.slice(0,i).trim(),code=line.slice(i+1).trim();if(name&&code)codes[name]=code;}});
   DailyAiReport(previous=>({...previous,last_codes:codes}));
  }
  function normalizeDailyAiReport(value){
@@ -276,7 +276,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  <label className="ai-report-long">잘된 점<textarea rows="3" value={dailyAiReport.good_point||''} onChange={e=>updateDailyAiField('good_point',e.target.value)}/></label>
  <label className="ai-report-long">개선점<textarea rows="3" value={dailyAiReport.improvement_point||''} onChange={e=>updateDailyAiField('improvement_point',e.target.value)}/></label>
  <label className="ai-report-long">다음 행동<textarea rows="2" value={dailyAiReport.next_action||''} onChange={e=>updateDailyAiField('next_action',e.target.value)}/></label>
- <label className="ai-report-long">마지막 코드<textarea rows="4" value={Object.entries(dailyAiReport.last_codes||{}).map(([name,value])=>name+': '+value).join('\\n')} onChange={e=>updateDailyAiCodes(e.target.value)} placeholder="월드비전: W1234567"/></label>
+ <label className="ai-report-long">마지막 코드<textarea rows="4" value={Object.entries(dailyAiReport.last_codes||{}).map(([name,value])=>name+': '+value).join('\n')} onChange={e=>updateDailyAiCodes(e.target.value)} placeholder="월드비전: W1234567"/></label>
  <div className="performance-checks">
   <label><input type="checkbox" checked={Boolean(dailyAiReport.history_uploaded)} onChange={e=>updateDailyAiField('history_uploaded',e.target.checked)}/> 히스토리 업로드 완료</label>
   <label><input type="checkbox" checked={Boolean(dailyAiReport.agreement_uploaded)} onChange={e=>updateDailyAiField('agreement_uploaded',e.target.checked)}/> 약정서 업로드 완료</label>
