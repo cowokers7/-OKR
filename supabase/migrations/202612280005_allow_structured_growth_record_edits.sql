@@ -1,0 +1,1 @@
+grant update (content, good_point, improvement_point, next_action) on table public.growth_entries to authenticated;
