@@ -1,0 +1,2 @@
+[functions.analyze-daily-report]
+verify_jwt = true
