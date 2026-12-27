@@ -25,7 +25,7 @@ function App(){
   const value=(label)=>{
    const line=labelLine(label);
    if(!line)return '';
-   return stripNumber(line).slice(label.length).replace(/^[:：]\s*/,'').trim();
+   return stripNumber(line).slice(label.length).replace(/^\s*[:：]?\s*/,'').trim();
   };
   const number=(v)=>{
    const m=String(v??'').replace(/,/g,'.').match(/[0-9]+(?:\.[0-9]+)?/);
