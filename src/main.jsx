@@ -313,8 +313,8 @@ async function saveDailyReport(e){
   const achieved=valid.filter(r=>Number(r[actualKey]||0)>=Number(r[targetKey])).length;
   return {members:latest,valid,totalActual,totalTarget,remaining:Math.max(0,totalTarget-totalActual),rate:totalTarget?Math.round(totalActual/totalTarget*100):0,achieved,below:Math.max(0,valid.length-achieved)};
  };
- const weeklyGoalRows=monthlyPerformanceReports.filter(r=>r.report_date>=localDate(goalWeekStart)&&r.report_date<=localDate(goalToday));
- const monthlyGoalRows=monthlyPerformanceReports.filter(r=>r.report_date>=localDate(goalMonthStart)&&r.report_date<=localDate(goalToday));
+ const weeklyGoalRows=memberReportRows.filter(r=>r.report_date>=localDate(goalWeekStart)&&r.report_date<=localDate(goalToday));
+ const monthlyGoalRows=memberReportRows.filter(r=>r.report_date>=localDate(goalMonthStart)&&r.report_date<=localDate(goalToday));
  const weeklyGoalSummary=summarizeGoalProgress(weeklyGoalRows,'weekly_actual','weekly_target');
  const monthlyGoalSummary=summarizeGoalProgress(monthlyGoalRows,'monthly_actual','monthly_target');
  const goalStatusLabel=rate=>rate>=100?'목표 달성':rate>=80?'목표 근접':rate>=50?'추가 집중 필요':'달성 속도 점검 필요';
