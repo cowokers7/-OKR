@@ -1,21 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#172554"/>
-      <stop offset="1" stop-color="#080f25"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffe7a3"/>
-      <stop offset="1" stop-color="#d5a638"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <circle cx="256" cy="235" r="143" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="3"/>
-  <path d="M256 83 278 129 329 119 326 171 373 194 345 238 373 282 326 305 329 357 278 347 256 393 234 347 183 357 186 305 139 282 167 238 139 194 186 171 183 119 234 129Z" fill="none" stroke="url(#gold)" stroke-width="9" stroke-linejoin="round"/>
-  <circle cx="256" cy="238" r="91" fill="#101b38" stroke="#fff" stroke-opacity=".9" stroke-width="11"/>
-  <circle cx="256" cy="238" r="57" fill="none" stroke="#718cff" stroke-width="12"/>
-  <circle cx="256" cy="238" r="23" fill="url(#gold)"/>
-  <path d="m214 244 29 29 59-70" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M147 422h218" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
-  <text x="256" y="459" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="31" font-weight="800" letter-spacing="3">CHAMPIONS</text>
+  <rect width="512" height="512" fill="#ffffff"/>
+  <g fill="#080808" text-anchor="middle" font-family="'Nanum Brush Script','Brush Script MT',serif" font-weight="900">
+    <text x="256" y="224" font-size="66" letter-spacing="-5">어제보다 나은</text>
+    <text x="256" y="337" font-size="142" letter-spacing="-9">오늘</text>
+  </g>
 </svg>
