@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
   if (authError || !authData.user) return json({ error: "INVALID_SESSION", message: "로그인 세션을 확인해 주세요." }, 401);
   const { data: profile, error: profileError } = await supabase.from("profiles").select("status").eq("id", authData.user.id).maybeSingle();
   if (profileError || profile?.status !== "approved") return json({ error: "NOT_APPROVED", message: "승인된 팀원만 AI 분석을 사용할 수 있습니다." }, 403);
-  let body: { report?: unknown; mode?: unknown; reports?: unknown };
+  let body: { report?: unknown; mode?: unknown; scope?: unknown; reports?: unknown };
   try { body = await req.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return json({ error: "AI_NOT_CONFIGURED", message: "AI API 키가 아직 설정되지 않았습니다." }, 503);
@@ -72,8 +72,11 @@ Deno.serve(async (req) => {
     if (!reports) return json({ error: "REPORTS_REQUIRED", message: "성장 분석 데이터가 없습니다." }, 400);
     const serialized = JSON.stringify(reports);
     if (serialized.length > 18000) return json({ error: "REPORTS_TOO_LONG", message: "분석 데이터가 너무 많습니다." }, 413);
+    const isIndividualGrowth = body.scope === "individual";
     const growthPrompt = [
-      "당신은 한국어 펀드레이징 팀의 성장 코치입니다.",
+      isIndividualGrowth
+        ? "당신은 한국어 펀드레이징 캠페이너를 코칭하는 개인 성장 코치입니다."
+        : "당신은 한국어 펀드레이징 팀의 성장 코치입니다.",
       "입력된 업무일지 데이터만 근거로 일간·주간·월간 성장 리포트를 작성하세요.",
       "development_amount_manwon의 단위는 반드시 만원입니다. 숫자 20은 20만원이며 20억이 아닙니다. 숫자를 억원이나 원으로 임의 환산하지 마세요.",
       "개발액을 문장에 쓸 때는 입력된 수치를 그대로 만원 단위로 표현하세요. 예: 합계 20이면 20만원, 20.5이면 20만 5천원입니다.",
@@ -83,7 +86,10 @@ Deno.serve(async (req) => {
       "positive_signals에는 잘된 점과 실적 데이터에서 확인되는 긍정 신호를 작성하세요. 금액 단위는 반드시 원문 데이터의 만원 단위를 유지하세요.",
       "next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
       "데이터가 부족한 기간은 부족하다고 명시하고 성장이나 성과를 만들어내지 마세요.",
-      "개인별 순위보다 팀의 행동 패턴과 성장에 집중하세요. 배열은 근거가 있을 때 최대 4개, 없으면 빈 배열입니다.",
+      isIndividualGrowth
+        ? "한 명의 캠페이너에 대한 분석입니다. 팀이나 다른 구성원과 비교하지 말고 해당 인원의 실행 습관, 성장 흐름, 개선점에 초점을 맞추세요."
+        : "개인별 순위보다 팀의 행동 패턴과 성장에 집중하세요.",
+      "배열은 근거가 있을 때 최대 4개, 없으면 빈 배열입니다.",
       "분석 데이터:", serialized
     ].join("\n");
     let growthResponse: Response;
