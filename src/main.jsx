@@ -19,14 +19,17 @@ function App(){
  useEffect(()=>{
   // Keep a spare in-app history entry so Android/PWA back cannot exit at the root.
   window.history.replaceState({okrPage:'home',okrGuard:true},'',window.location.href);
+  // Keep multiple in-app entries so Android/PWA does not exit after back actions.
+  window.history.pushState({okrPage:'home',okrGuard:true},'',window.location.href);
   window.history.pushState({okrPage:'home',okrGuard:true},'',window.location.href);
  },[]);
  useEffect(()=>{
   // Preserve an in-app history boundary and always return to the dashboard
   // when back is pressed from a non-dashboard screen.
   const handleBack=(event)=>{
-   // A real browser/PWA back action consumes one history entry. Immediately
-   // restore the guard, then route non-dashboard screens to the dashboard.
+   // Replenish multiple entries synchronously; some Android PWAs exit when
+   // only one guard entry is restored during popstate.
+   window.history.pushState({okrPage:pageRef.current,okrGuard:true},'',window.location.href);
    window.history.pushState({okrPage:pageRef.current,okrGuard:true},'',window.location.href);
    if(dailyReportModal||initiativeModal||krModal||rewardModal||modal||editType||mobile){
     if(dailyReportModal){DailyReportModal(false);EditingPerformanceId(null);RawDailyReport('');}
