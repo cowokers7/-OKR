@@ -235,7 +235,10 @@ async function saveDailyReport(e){
   }
   RawDailyReport('');
   EditingPerformanceId(null);
-  N((isEditing?'일일 실적 수정 완료':existing?'기존 업무일지 수정 완료':'업무일지 1건 저장 완료')+' · 컨택 '+parsed.contacts+'회 / 클로즈 '+parsed.closes+'회');
+  DailyAiReport(null);DailyAiResult(null);DailyAiError('');
+  DailyReportModal(false);
+  N('');
+  window.setTimeout(()=>window.alert('작성 완료되었습니다.'),0);
   }finally{DailyAiBusy(false)}
 }
  async function sendRecognition(e){e.preventDefault();if(!recognitionTarget||recognitionText.trim().length<3){N('인정할 팀원과 구체적인 피드백을 입력해 주세요.');return}const{data,error}=await db.from('growth_entries').insert({author_id:session.user.id,target_user_id:recognitionTarget,entry_type:'recognition',content:recognitionText.trim()}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();if(error){N('칭찬 피드백 저장 실패: '+error.message);return}GrowthEntries([data,...growthEntries].slice(0,12));RecognitionText('');N('팀원의 성취를 인정했습니다.')}
