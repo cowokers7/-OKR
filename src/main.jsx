@@ -227,6 +227,7 @@ async function saveDailyReport(e){
   const{data,error}=await writeQuery.select('*,teams(name)').single();
   if(error){N('실적 저장 실패: '+error.message);return}
   PerformanceReports([data,...performanceReports.filter(r=>r.id!==data.id)]);
+  if(!existing)generateGrowthAiReport([data,...performanceReports.filter(r=>r.id!==data.id)]);
   if(!existing){
     const content='잘된 점: '+parsed.good_point+'\n개선점: '+parsed.improvement_point;
     const{data:growth,error:growthError}=await db.from('growth_entries').insert({author_id:session.user.id,entry_type:'reflection',content,good_point:parsed.good_point,improvement_point:parsed.improvement_point}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();
@@ -280,8 +281,8 @@ async function saveDailyReport(e){
   return{level:'neutral',title:'정상 진행',message:'실적을 꾸준히 갱신하고 다음 점검일까지 필요한 실행량을 확인하세요.'};
  };
  const progress=o=>{const a=o.key_results||[];return a.length?Math.round(a.reduce((s,k)=>s+krProgress(k)/100,0)/a.length*100):0};const canManageKR=k=>admin||selected?.owner_id===session?.user?.id||(teamLeader&&visibleTeamIds.has(selected?.team_id));const visibleTeamIds=useMemo(()=>{const ids=new Set();if(profile?.team_id){ids.add(profile.team_id);let changed=true;while(changed){changed=false;for(const team of teams){if(team.parent_team_id&&ids.has(team.parent_team_id)&&!ids.has(team.id)){ids.add(team.id);changed=true;}}}}return ids;},[teams,profile?.team_id]);const readableTeamIds=useMemo(()=>{const ids=new Set(visibleTeamIds);let cursor=teams.find(t=>t.id===profile?.team_id);while(cursor?.parent_team_id&&!ids.has(cursor.parent_team_id)){ids.add(cursor.parent_team_id);cursor=teams.find(t=>t.id===cursor.parent_team_id);}return ids;},[teams,profile?.team_id,visibleTeamIds]);const scoped=useMemo(()=>admin?objectives:objectives.filter(o=>o.owner_id===session?.user?.id||readableTeamIds.has(o.team_id)),[objectives,admin,session,readableTeamIds]);const visible=scoped.filter(o=>o.objective_status!=='completed');const history=scoped.filter(o=>o.objective_status==='completed');const coachingItems=visible.flatMap(o=>(o.key_results||[]).map(k=>({...krGuidance(k),objectiveId:o.id,objectiveTitle:o.title,krTitle:k.title,progress:k.target_value>0?Math.round(Number(k.current_value||0)/Number(k.target_value)*100):0}))).sort((a,b)=>({danger:0,warning:1,good:2,neutral:3}[a.level]-({danger:0,warning:1,good:2,neutral:3}[b.level])));const weeklyKR=visible.flatMap(o=>(o.key_results||[]).map(k=>({id:k.id,title:k.title,objectiveTitle:o.title,progress:krProgress(k),current:k.current_value,target:k.target_value,unit:k.unit||'',direction:k.measurement_direction||'higher'})));const weeklyKRAvg=weeklyKR.length?Math.round(weeklyKR.reduce((sum,k)=>sum+k.progress,0)/weeklyKR.length):0;const weeklyReflections=growthEntries.filter(e=>e.entry_type==='reflection');const weeklyRecognitions=growthEntries.filter(e=>e.entry_type==='recognition');const monthStartDate=new Date();monthStartDate.setHours(0,0,0,0);monthStartDate.setDate(monthStartDate.getDate()-30);const monthlyPerformanceReports=performanceReports.filter(r=>r.report_date>=monthStartDate.toLocaleDateString('en-CA'));const monthRange=monthStartDate.toLocaleDateString('ko-KR',{month:'long',day:'numeric'})+' – '+new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric'});const rateFor=(actual,target)=>Number(target)>0?Math.round(Number(actual||0)/Number(target)*100):0;
- async function generateGrowthAiReport(){
-  if(!performanceReports.length){GrowthAiError('분석할 업무일지가 없습니다.');return}
+ async function generateGrowthAiReport(sourceReports=performanceReports){
+  if(!sourceReports.length||!profile?.team_id){GrowthAiError('분석할 업무일지 또는 팀 정보가 없습니다.');return}
   GrowthAiBusy(true);GrowthAiError('');
   const today=new Date();const iso=d=>d.toLocaleDateString('en-CA');
   const dayStart=new Date(today);dayStart.setHours(0,0,0,0);
@@ -289,26 +290,30 @@ async function saveDailyReport(e){
   const monthStart=new Date(today.getFullYear(),today.getMonth(),1);
   const inRange=(r,start)=>r.report_date>=iso(start)&&r.report_date<=iso(dayStart);
   const summarize=rows=>rows.map(r=>({date:r.report_date,member:members.find(m=>m.id===r.author_id)?.full_name||'팀원',sales:r.sales,contacts:r.contacts,closes:r.closes,field_hours:r.field_hours,development_amount:r.development_amount,good_point:r.good_point,improvement_point:r.improvement_point,location:r.location}));
-  const reports={daily:summarize(performanceReports.filter(r=>r.report_date===iso(dayStart))),weekly:summarize(performanceReports.filter(r=>inRange(r,weekStart))),monthly:summarize(performanceReports.filter(r=>inRange(r,monthStart)))};
+  const reports={daily:summarize(sourceReports.filter(r=>r.report_date===iso(dayStart))),weekly:summarize(sourceReports.filter(r=>inRange(r,weekStart))),monthly:summarize(sourceReports.filter(r=>inRange(r,monthStart)))};
   try{
    const{data,error}=await db.functions.invoke('analyze-daily-report',{body:{mode:'team_growth',reports}});
    if(error)throw error;
    if(!data?.reports)throw new Error(data?.message||'AI 성장 분석 결과를 받지 못했습니다.');
-   GrowthAiData(data.reports);N('일간·주간·월간 AI 성장 리포트를 생성했습니다.');
-  }catch(error){GrowthAiError('AI 성장 분석에 실패했습니다. '+(error?.message||'잠시 후 다시 시도해 주세요.'))}
+   const{error:saveError}=await db.from('team_growth_ai_reports').upsert({team_id:profile.team_id,reports:data.reports,updated_at:new Date().toISOString()},{onConflict:'team_id'});
+   if(saveError)throw saveError;
+   GrowthAiData(data.reports);N('새 업무일지 등록에 따라 AI 성장 분석을 갱신했습니다.');
+  }catch(error){GrowthAiError('AI 성장 분석 저장에 실패했습니다. '+(error?.message||'잠시 후 다시 시도해 주세요.'))}
   finally{GrowthAiBusy(false)}
- }
+}
 
- useEffect(()=>{
-  if(page!=='weekly'||!session?.user||!profile||profile.status!=='approved')return;
-  if(!performanceReports.length){GrowthAiData(null);GrowthAiError('분석할 업무일지가 아직 없습니다.');return;}
-  const signature=performanceReports.map(r=>[r.id,r.report_date,r.updated_at||r.created_at,r.sales,r.contacts,r.closes,r.good_point,r.improvement_point].join(':')).sort().join('|');
-  if(!signature||growthAiRequestKey.current===signature)return;
-  growthAiRequestKey.current=signature;
-  generateGrowthAiReport();
- },[page,session?.user?.id,profile?.status,performanceReports]);
+useEffect(()=>{
+ if(page!=='weekly'||!session?.user||!profile||profile.status!=='approved'||!profile.team_id)return;
+ let active=true;
+ db.from('team_growth_ai_reports').select('reports,updated_at').eq('team_id',profile.team_id).maybeSingle().then(({data,error})=>{
+  if(!active)return;
+  if(error){GrowthAiError('저장된 AI 분석을 불러오지 못했습니다. '+error.message);return}
+  if(data?.reports)GrowthAiData(data.reports);
+ });
+ return()=>{active=false};
+},[page,session?.user?.id,profile?.status,profile?.team_id]);
 
- async function addObjective(e){e.preventDefault();if(!objectiveStart||!objectiveEnd){N('목표 운영 시작일과 종료일을 설정해 주세요.');return}if(objectiveStart>objectiveEnd){N('목표 종료일은 시작일보다 빠를 수 없습니다.');return}const chosenTeam=admin?(objectiveTeam||profile.team_id||null):(profile.team_id||null);if(!chosenTeam){N('목표를 만들기 전에 팀을 배정해 주세요.');return}const{data,error}=await db.from('objectives').insert({title,description,period,start_date:objectiveStart,end_date:objectiveEnd,owner_id:session.user.id,team_id:chosenTeam}).select().single();if(error){N('목표 저장 실패: '+error.message);return}O([{...data,key_results:[],profiles:{full_name:profile.full_name},teams:{name:teams.find(t=>t.id===chosenTeam)?.name}},...objectives]);Title('');Desc('');ObjectiveStart('');ObjectiveEnd('');ObjectiveTeam(profile.team_id||'');Modal(false);N('목표 저장 완료.');}
+async function addObjective(e){e.preventDefault();if(!objectiveStart||!objectiveEnd){N('목표 운영 시작일과 종료일을 설정해 주세요.');return}if(objectiveStart>objectiveEnd){N('목표 종료일은 시작일보다 빠를 수 없습니다.');return}const chosenTeam=admin?(objectiveTeam||profile.team_id||null):(profile.team_id||null);if(!chosenTeam){N('목표를 만들기 전에 팀을 배정해 주세요.');return}const{data,error}=await db.from('objectives').insert({title,description,period,start_date:objectiveStart,end_date:objectiveEnd,owner_id:session.user.id,team_id:chosenTeam}).select().single();if(error){N('목표 저장 실패: '+error.message);return}O([{...data,key_results:[],profiles:{full_name:profile.full_name},teams:{name:teams.find(t=>t.id===chosenTeam)?.name}},...objectives]);Title('');Desc('');ObjectiveStart('');ObjectiveEnd('');ObjectiveTeam(profile.team_id||'');Modal(false);N('목표 저장 완료.');}
  
  function openInitiative(kr,item=null){InitiativeKR(kr);InitiativeEdit(item);InitiativeTitle(item?.title||'');InitiativeDescription(item?.description||'');InitiativeAssignee(item?.assigned_to||session.user.id);InitiativeStart(item?.start_date||'');InitiativeEnd(item?.end_date||'');InitiativeStatus(item?.status||'planned');InitiativeModal(true)}
 
