@@ -9,7 +9,7 @@
   "description": "팀의 목표와 핵심 결과를 한곳에서 관리하는 OKR 플랫폼",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "/icon.svg?v=4",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
