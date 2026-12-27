@@ -105,7 +105,7 @@ function App(){
    weekly_actual:weeklyActual,weekly_target:weeklyTarget,
    sales:number(value('세일즈'))||0,field_hours:number(value('필드시간')),
    development_amount:number(value('개발액')),contacts,closes,
-   good_point:value('잘된점'),improvement_point:improve,,
+   good_point:value('잘된점'),improvement_point:improve,
    last_codes:codes
   };
  }
@@ -167,7 +167,7 @@ function formatDailyReportForEdit(report){
     '5.잘된점: '+(report.good_point||''),
     '6.개선점: '+(report.improvement_point||'') ,
     '7.컨택: '+fmt(report.contacts)+' / 클로즈: '+fmt(report.closes),
-    '10.마지막코드:',
+    '8.마지막코드:',
     ...codes.map(([key,value])=>key+':'+(value??''))
   ].join('\n');
 }
