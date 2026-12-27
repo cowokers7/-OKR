@@ -278,33 +278,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
 </div>
 <div className="stats dashboard-secondary-stats"><div className="stat"><span>승인된 팀원</span><b>{admin?members.filter(m=>m.status==='approved').length:teamHeadcount(profile.team_id)}</b><small>현재 조회 권한 기준</small></div><div className="stat"><span>완료된 Objective</span><b>{history.length}</b><small>히스토리로 이동한 목표</small></div></div>
 
-<div className="dashboard-link-row">
-  <div><b>성장 기록과 팀 피드백</b><span>주간 성장 리포트에서 성장 기록과 인정 피드백을 확인합니다.</span></div>
-  <button type="button" className="link-btn" onClick={() => Page('weekly')}>주간 리포트 보기 →</button>
-</div>
-{(admin || teamLeader) && (
-  <details className="dashboard-disclosure">
-    <summary><span><b>팀원 성취 인정</b><small>구체적인 행동과 변화를 팀원에게 전달합니다.</small></span><em>리더 전용</em></summary>
-    <div className="disclosure-content">
-      <form className="growth-form recognition-form" onSubmit={sendRecognition}>
-        <label>인정할 팀원
-          <select required value={recognitionTarget} onChange={e => RecognitionTarget(e.target.value)}>
-            <option value="">팀원 선택</option>
-            {members.filter(m => m.status === 'approved' && m.id !== session.user.id && (admin || visibleTeamIds.has(m.team_id))).map(m => (
-              <option key={m.id} value={m.id}>{m.full_name || m.email}</option>
-            ))}
-          </select>
-        </label>
-        <label>인정 메시지
-          <textarea value={recognitionText} onChange={e => RecognitionText(e.target.value)} maxLength={1000} placeholder="어떤 행동이 좋았고 팀에 어떤 긍정적인 영향을 주었는지 작성해 주세요." />
-        </label>
-        <button className="primary" disabled={!recognitionTarget || recognitionText.trim().length < 3}>피드백 보내기</button>
-      </form>
-    </div>
-  </details>
-)}
-<details className="dashboard-disclosure">
-  <summary><span><b>목표 달성 코칭</b><small>현재 KR 중 확인이 필요한 항목과 진행 상태</small></span><em>{coachingItems.length}개 KR</em></summary><div className="dashboard-coaching"><div className="dashboard-coaching-head"><div><span className="coach-eyebrow">EXECUTION INSIGHTS</span><h3>목표 달성 코칭</h3><p>현재 KR의 실적과 기간을 바탕으로 점검이 필요한 항목과 잘 진행되는 항목을 안내합니다.</p></div><span className="coach-total">{coachingItems.length}개 KR 분석</span></div><div className="coach-summary"><div><b>{coachingItems.filter(x=>x.level==='danger').length}</b><span>긴급 점검</span></div><div><b>{coachingItems.filter(x=>x.level==='warning').length}</b><span>개선 필요</span></div><div><b>{coachingItems.filter(x=>x.level==='good').length}</b><span>좋은 흐름</span></div></div><div className="dashboard-coaching-list">{coachingItems.slice(0,6).map((item,i)=><button className={'dashboard-coaching-item '+item.level} key={item.objectiveId+'-'+i} onClick={()=>{const o=visible.find(x=>x.id===item.objectiveId);if(o){Selected(o);Page('okr')}}}><span className="coach-level">{item.level==='danger'?'긴급':item.level==='warning'?'주의':item.level==='good'?'우수':'안내'}</span><span className="coach-copy"><b>{item.objectiveTitle} · {item.krTitle}</b><strong>{item.title}</strong><small>{item.message}</small></span><span className="coach-progress">{item.progress}%</span></button>)}{!coachingItems.length&&<div className="coach-no-data">분석할 핵심 결과가 없습니다. OKR에 KR을 등록하면 실행 코칭이 표시됩니다.</div>}</div>{coachingItems.length>6&&<p className="coach-more">위험도가 높은 항목부터 6개를 표시합니다. 전체 항목은 각 Objective 상세 화면에서 확인할 수 있습니다.</p>}</div></details></>}
+</>}
  {page==='okr'&&<><div className="welcome"><div><h1>목표와 핵심 결과</h1><p>Objective를 정하고 측정 가능한 KR로 실행을 관리하세요.</p></div>{selected?canManageKR(null)&&<button type="button" className="primary" onClick={()=>KRModal(true)}><PlusCircle size={17}/> KR 추가</button>:<button className="primary" onClick={()=>{ObjectiveTeam(profile.team_id||'');Modal(true)}}><Plus size={17}/> Objective 추가</button>}</div>{selected?<><div className="detail"><div className="detail-toolbar"><button className="back" onClick={()=>Selected(null)}>← 전체 목표</button>{canManageObjective(selected)&&<div className="detail-actions"><button className="edit-action" onClick={()=>openObjectiveEdit(selected)}><Pencil/>목표 수정</button>{(admin||selected.owner_id===session.user.id)&&<><button className="delete-action" onClick={()=>deleteObjective(selected)}><Trash2/>목표 삭제</button><button className="history-move-btn" onClick={()=>setObjectiveStatus(selected,selected.objective_status==='completed'?'active':'completed')}><CheckCircle2/>{selected.objective_status==='completed'?'진행 중으로 복원':'목표 완료 · 히스토리 이동'}</button></>}</div>}</div><div className="detail-head"><div><span className="pill">{selected.period}</span><h2>{selected.title}</h2><p>{selected.description}</p><small className="objective-team-count">목표 소속팀 기준 승인 인원 · {objectiveHeadcount(selected)}명</small></div><b className="big-progress">{progress(selected)}%</b></div><div className="progress"><i style={{width:progress(selected)+'%'}}/></div><div className="section-head"><div><h3>핵심 결과 (KR)</h3><p>무엇을 얼마나 달성할지 숫자로 정합니다. 이니셔티브는 KR을 달성하기 위한 실행 과제입니다.</p></div></div><div className="kr-list">{(selected.key_results||[]).map(k=><div className="kr" key={k.id}>
   <div className="kr-main">
     <div className="kr-title-row">
