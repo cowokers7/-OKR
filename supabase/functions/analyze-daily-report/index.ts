@@ -64,6 +64,9 @@ Deno.serve(async (req) => {
   if (profileError || profile?.status !== "approved") return json({ error: "NOT_APPROVED", message: "승인된 팀원만 AI 분석을 사용할 수 있습니다." }, 403);
   let body: { report?: unknown; mode?: unknown; reports?: unknown };
   try { body = await req.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!apiKey) return json({ error: "AI_NOT_CONFIGURED", message: "AI API 키가 아직 설정되지 않았습니다." }, 503);
+  const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
   if (body.mode === "team_growth") {
     const reports = body.reports && typeof body.reports === "object" ? body.reports : null;
     if (!reports) return json({ error: "REPORTS_REQUIRED", message: "성장 분석 데이터가 없습니다." }, 400);
@@ -103,9 +106,6 @@ Deno.serve(async (req) => {
   const report = typeof body.report === "string" ? body.report.trim() : "";
   if (!report) return json({ error: "REPORT_REQUIRED", message: "보고서 원문을 입력해 주세요." }, 400);
   if (report.length > 18000) return json({ error: "REPORT_TOO_LONG", message: "보고서 원문은 18,000자 이하로 입력해 주세요." }, 413);
-  const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) return json({ error: "AI_NOT_CONFIGURED", message: "AI API 키가 아직 설정되지 않았습니다." }, 503);
-  const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
   const prompt = [
     "당신은 한국어 펀드레이징 팀의 일일 실적 보고서 구조화 도우미입니다.",
     "원문에 명시된 정보만 추출하고 추측하거나 계산해 채우지 마세요.",
