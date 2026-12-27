@@ -176,6 +176,8 @@ function startDailyReportEdit(report){
   if(report.author_id!==session?.user?.id){N('본인이 등록한 일일 실적만 수정할 수 있습니다.');return}
   EditingPerformanceId(report.id);
   RawDailyReport(formatDailyReportForEdit(report));DailyAiReport(null);DailyAiResult(null);DailyAiError('');
+  DailyReportModal(true);
+  SelectedPerformanceReport(null);
   N('업무일지를 입력창에 불러왔습니다. 내용을 수정한 뒤 저장해 주세요.');
 }
 async function deleteDailyReport(report){
