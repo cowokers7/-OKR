@@ -192,11 +192,15 @@ async function saveDailyReport(e){
   e.preventDefault();
   if(!rawDailyReport.trim()){N('업무일지 원문을 입력해 주세요.');return}
   if(dailyAiBusy)return;
+  const isEditing=Boolean(editingPerformanceId);
   DailyAiBusy(true);DailyAiError('');
   let parsed;
   try{
-    if(dailyAiReport){
-      // Save the result the user has already reviewed or corrected; do not overwrite it with a second AI pass.
+    if(isEditing){
+      // Editing an existing report must not depend on the external analysis service.
+      parsed=normalizeDailyAiReport(parseDailyReport(rawDailyReport));
+    }else if(dailyAiReport){
+      // Save the result the user has already reviewed or corrected; do not overwrite it with a second analysis pass.
       parsed=normalizeDailyAiReport(dailyAiReport);
     }else{
       const{data,error}=await db.functions.invoke('analyze-daily-report',{body:{report:rawDailyReport}});
@@ -207,7 +211,7 @@ async function saveDailyReport(e){
     }
   }catch(error){
     parsed=normalizeDailyAiReport(parseDailyReport(rawDailyReport));
-    DailyAiReport(parsed);
+    if(!isEditing)DailyAiReport(parsed);
     DailyAiError('분석에 실패해 기본 인식 방식으로 저장합니다. '+(error?.message||''));
   }
   try{
@@ -215,7 +219,6 @@ async function saveDailyReport(e){
   if(parsed.contacts===null||parsed.closes===null){N('컨택 또는 클로즈 수치를 인식하지 못했습니다. 입력창의 자동 인식 결과를 확인해 주세요.');return}
   if(!parsed.good_point||!parsed.improvement_point){N('잘된 점과 개선점 항목을 확인해 주세요.');return}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(parsed.report_date||''))){N('보고일을 확인해 주세요.');return}if(!Number.isInteger(parsed.contacts)||!Number.isInteger(parsed.closes)||parsed.contacts<0||parsed.closes<0){N('컨택·클로즈는 0 이상의 정수여야 합니다.');return}if(!parsed.good_point||!parsed.improvement_point){N('잘된 점과 개선점을 확인해 주세요.');return}const payload={author_id:session.user.id,team_id:profile.team_id||null,report_date:parsed.report_date,campaign:parsed.campaign||null,location:parsed.location||null,monthly_actual:parsed.monthly_actual,monthly_target:parsed.monthly_target,weekly_actual:parsed.weekly_actual,weekly_target:parsed.weekly_target,sales:Math.max(0,Math.trunc(Number(parsed.sales)||0)),field_hours:parsed.field_hours,development_amount:parsed.development_amount,contacts:parsed.contacts,closes:parsed.closes,good_point:parsed.good_point,improvement_point:parsed.improvement_point,last_codes:parsed.last_codes||{}};
-  const isEditing=Boolean(editingPerformanceId);
   const{data:existing,error:lookupError}=isEditing
     ?await db.from('daily_performance_reports').select('id').eq('id',editingPerformanceId).eq('author_id',session.user.id).maybeSingle()
     :await db.from('daily_performance_reports').select('id').eq('author_id',session.user.id).eq('report_date',parsed.report_date).order('created_at',{ascending:false}).limit(1).maybeSingle();
@@ -489,7 +492,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
 </div>)}</div>{!selected.key_results?.length&&<Empty text="첫 번째 핵심 결과를 추가하세요."/>}</div></>:<div className="okr-list">{visible.map(o=><ObjectiveCard key={o.id} o={o} progress={progress} onClick={()=>Selected(o)}/>)}{!visible.length&&<Empty text="아직 등록된 목표가 없습니다."/>}</div>}</>}
  {page==='history'&&<><div className="welcome"><div><h1>완료된 목표</h1><p>완료 처리한 Objective는 이곳에 보관됩니다. 필요하면 다시 진행 중으로 복원할 수 있습니다.</p></div></div><div className="okr-list">{history.map(o=><ObjectiveCard key={o.id} o={o} progress={progress} onClick={()=>{Selected(o);Page('okr')}}/>)}{!history.length&&<Empty text="완료된 목표가 없습니다."/>}</div></>}
 
- {page==='weekly'&&<><div className="welcome"><div><h1>성장 리포트</h1><p>{monthRange} · {profile.teams?.name||'전체 조직'} · 마지막 업무일지를 기준으로 주간·월간 목표를 분석합니다.</p></div><button type="button" className="secondary" onClick={()=>{EditingPerformanceId(null);RawDailyReport("");DailyAiReport(null);DailyAiResult(null);DailyAiError("");DailyReportModal(true)}}><Upload size={16}/> 업무일지 업로드</button></div>{dailyReportModal&&<div className="modal-bg" onClick={()=>DailyReportModal(false)}><div className="modal performance-upload-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>업무일지 업로드</h3><button type="button" onClick={()=>DailyReportModal(false)}><X/></button></div><div className="performance-panel"><div className="performance-panel-head"><div><span className="coach-eyebrow">DAILY WORK LOG INPUT</span><h3>업무일지 입력</h3><p>업무일지 원문을 붙여넣으면 실적 데이터로 자동 등록됩니다.</p></div></div><form className="performance-form" onSubmit={saveDailyReport}><label className="performance-codes"><span>업무일지 원문</span><textarea value={rawDailyReport} onChange={e=>{RawDailyReport(e.target.value);DailyAiReport(null);DailyAiResult(null);DailyAiError('')}} placeholder="업무일지 원문을 여기에 붙여넣으세요." rows="12"/></label>{dailyAiReport&&<div className="ai-report-editor">
+ {page==='weekly'&&<><div className="welcome"><div><h1>성장 리포트</h1><p>{monthRange} · {profile.teams?.name||'전체 조직'} · 마지막 업무일지를 기준으로 주간·월간 목표를 분석합니다.</p></div><button type="button" className="secondary" onClick={()=>{EditingPerformanceId(null);RawDailyReport("");DailyAiReport(null);DailyAiResult(null);DailyAiError("");DailyReportModal(true)}}><Upload size={16}/> 업무일지 업로드</button></div>{dailyReportModal&&<div className="modal-bg" onClick={()=>DailyReportModal(false)}><div className="modal performance-upload-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>{editingPerformanceId?'업무일지 수정':'업무일지 업로드'}</h3><button type="button" onClick={()=>DailyReportModal(false)}><X/></button></div><div className="performance-panel"><div className="performance-panel-head"><div><span className="coach-eyebrow">DAILY WORK LOG INPUT</span><h3>업무일지 입력</h3><p>{editingPerformanceId?'기존 업무일지 내용을 수정하고 저장하세요.':'업무일지 원문을 붙여넣으면 실적 데이터로 등록됩니다.'}</p></div></div><form className="performance-form" onSubmit={saveDailyReport}><label className="performance-codes"><span>업무일지 원문</span><textarea value={rawDailyReport} onChange={e=>{RawDailyReport(e.target.value);DailyAiReport(null);DailyAiResult(null);DailyAiError('')}} placeholder="업무일지 원문을 여기에 붙여넣으세요." rows="12"/></label>{dailyAiReport&&<div className="ai-report-editor">
  <b>인식 결과 확인 및 수정</b>
  <div className="ai-report-grid">
   <label>보고일<input type="date" value={dailyAiReport.report_date||''} onChange={e=>updateDailyAiField('report_date',e.target.value)}/></label>
