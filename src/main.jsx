@@ -1,4 +1,4 @@
-import React,{useEffect,useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import{createRoot}from'react-dom/client';
 import{createClient}from'@supabase/supabase-js';
 import{Target,LayoutDashboard,Users,Settings,LogOut,Plus,ShieldCheck,RefreshCw,Menu,X,Trash2,Save,CheckCircle2,Clock3,TrendingUp,Archive,Sparkles,Pencil,CalendarDays,UserRound,PlusCircle,Network,Upload}from'lucide-react';
@@ -10,7 +10,8 @@ function App(){
  useEffect(()=>{const closeTimer=window.setTimeout(()=>setShowOpener(false),1500);return()=>window.clearTimeout(closeTimer)},[]);
  const[session,S]=useState(null),[profile,P]=useState(null),[page,setPage]=useState('home'),[objectives,O]=useState([]),[members,M]=useState([]),[objectiveCounts,OC]=useState({}),[teams,T]=useState([]),[notice,N]=useState(''),[busy,B]=useState(false),[email,E]=useState(''),[password,W]=useState(''),[name,Name]=useState(''),[mode,Mode]=useState('login'),[mobile,Mobile]=useState(false),[modal,Modal]=useState(false),[krModal,KRModal]=useState(false),[rewardModal,RewardModal]=useState(false),[rewardKR,RewardKR]=useState(null),[rewardTitle,RewardTitle]=useState(''),[rewardDescription,RewardDescription]=useState(''),[rewardValue,RewardValue]=useState(''),[rewardUnit,RewardUnit]=useState('원'),[selected,Selected]=useState(null),[teamName,TN]=useState(''),[parentTeam,ParentTeam]=useState(''),[roleName,RN]=useState(''),[period,Period]=useState('2027-Q1'),[objectiveStart,ObjectiveStart]=useState(''),[objectiveEnd,ObjectiveEnd]=useState(''),[objectiveTeam,ObjectiveTeam]=useState(''),[title,Title]=useState(''),[description,Desc]=useState(''),[krTitle,KT]=useState(''),[target,TargetVal]=useState('10'),[current,Current]=useState('0'),[unit,Unit]=useState('건'),[krDirection,KRDirection]=useState('higher'),[krAverage,KRAverage]=useState('false'),[krStart,KRStart]=useState(''),[krEnd,KREnd]=useState(''),[aiQuestion,AIQuestion]=useState(''),[aiAnswer,AIAnswer]=useState(''),[aiBusy,AIBusy]=useState(false);const [coachByKR,CoachByKR]=useState({}),[coachBusy,CoachBusy]=useState(false),[coachSnapshot,CoachSnapshot]=useState(''),[editType,EditType]=useState(''),[editItem,EditItem]=useState(null),[editTitle,EditTitle]=useState(''),[editDescription,EditDescription]=useState(''),[editPeriod,EditPeriod]=useState('2027-Q1'),[editObjectiveStart,EditObjectiveStart]=useState(''),[editObjectiveEnd,EditObjectiveEnd]=useState(''),[editTarget,EditTarget]=useState('10'),[editCurrent,EditCurrent]=useState('0'),[editUnit,EditUnit]=useState('건'),[editDirection,EditDirection]=useState('higher'),[editAverage,EditAverage]=useState('false'),[editBaseline,EditBaseline]=useState('0'),[editStart,EditStart]=useState(''),[editEnd,EditEnd]=useState(''),[initiativeModal,InitiativeModal]=useState(false),[initiativeKR,InitiativeKR]=useState(null),[initiativeEdit,InitiativeEdit]=useState(null),[initiativeTitle,InitiativeTitle]=useState(''),[initiativeDescription,InitiativeDescription]=useState(''),[initiativeAssignee,InitiativeAssignee]=useState(''),[initiativeStart,InitiativeStart]=useState(''),[initiativeEnd,InitiativeEnd]=useState(''),[initiativeStatus,InitiativeStatus]=useState('planned');
  const [growthEntries,GrowthEntries]=useState([]),[growthText,GrowthText]=useState(''),[recognitionTarget,RecognitionTarget]=useState(''),[recognitionText,RecognitionText]=useState(''),[editingGrowthId,EditingGrowthId]=useState(null),[editingGrowthText,EditingGrowthText]=useState('');const [performanceReports,PerformanceReports]=useState([]),[rawDailyReport,RawDailyReport]=useState(''),[editingPerformanceId,EditingPerformanceId]=useState(null),[dailyAiReport,DailyAiReport]=useState(null),[dailyAiBusy,DailyAiBusy]=useState(false),[dailyAiError,DailyAiError]=useState(''),[dailyAiResult,DailyAiResult]=useState(null),[dailyReportModal,DailyReportModal]=useState(false);
- const Page=(nextPage)=>{if(nextPage!==page)window.history.pushState({okrPage:nextPage},'',window.location.href);setPage(nextPage);};
+ const pageRef=useRef(page);pageRef.current=page;
+ const Page=(nextPage)=>{if(nextPage!==pageRef.current){window.history.pushState({okrPage:nextPage,okrNavigation:true},'',window.location.href);pageRef.current=nextPage;}setPage(nextPage);};
  const admin=profile?.system_role==='admin';const teamLeader=profile?.system_role==='team_leader';const canManageObjective=o=>admin||o?.owner_id===session?.user?.id||(teamLeader&&visibleTeamIds.has(o?.team_id));
  useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>S(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>S(s));if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session?.user)load();else{P(null);O([])}},[session]);
@@ -23,8 +24,10 @@ function App(){
  useEffect(()=>{
   // Preserve an in-app history boundary and always return to the dashboard
   // when back is pressed from a non-dashboard screen.
-  const handleBack=()=>{
-   window.history.pushState({okrPage:page,okrGuard:true},'',window.location.href);
+  const handleBack=(event)=>{
+   // A real browser/PWA back action consumes one history entry. Immediately
+   // restore the guard, then route non-dashboard screens to the dashboard.
+   window.history.pushState({okrPage:pageRef.current,okrGuard:true},'',window.location.href);
    if(dailyReportModal||initiativeModal||krModal||rewardModal||modal||editType||mobile){
     if(dailyReportModal){DailyReportModal(false);EditingPerformanceId(null);RawDailyReport('');}
     else if(initiativeModal){closeInitiative();}
@@ -35,14 +38,15 @@ function App(){
     else if(mobile){Mobile(false);}
     return;
    }
-   if(page!=='home'){
+   if(pageRef.current!=='home'){
+    pageRef.current='home';
     setPage('home');
     Selected(null);
    }
   };
   window.addEventListener('popstate',handleBack);
   return()=>window.removeEventListener('popstate',handleBack);
- },[dailyReportModal,initiativeModal,krModal,rewardModal,modal,editType,mobile,page]);
+ },[dailyReportModal,initiativeModal,krModal,rewardModal,modal,editType,mobile]);
  async function load(){B(true);N('');const id=session.user.id;const{data:p,error:pe}=await db.from('profiles').select('*').eq('id',id).maybeSingle();if(pe){P(null);N('회원 정보를 불러오지 못했습니다: '+pe.message);B(false);return}if(!p){P(null);N('회원 프로필이 없습니다. 관리자에게 문의해 주세요.');B(false);return}let profileData=p;if(p.team_id){const{data:team,error:te}=await db.from('teams').select('name').eq('id',p.team_id).maybeSingle();if(!te&&team)profileData={...p,teams:team}}P(profileData);if(p.status!=='approved'){B(false);return}const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));const[a,m,t,g,pr]=await Promise.all([db.from('objectives').select('*,key_results(*,initiatives(*)),profiles!objectives_owner_id_fkey(full_name),teams(name)').order('created_at',{ascending:false}),db.from('profiles').select('id,full_name,email,system_role,role_label,status,team_id').order('created_at'),db.from('teams').select('*').order('name'),db.from('growth_entries').select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').gte('created_at',weekStart.toISOString()).order('created_at',{ascending:false}).limit(100),db.from('daily_performance_reports').select('*,teams(name)').gte('report_date',new Date(Date.now()-30*86400000).toLocaleDateString('en-CA')).order('report_date',{ascending:false}).limit(100)]);if(a.error)N(a.error.message);else{const rows=a.data||[];O(rows);const teamIds=[...new Set(rows.map(o=>o.team_id).filter(Boolean))];const counts=await Promise.all(teamIds.map(async teamId=>{const{data,error}=await db.rpc('get_objective_team_headcount',{target_team_id:teamId});return [teamId,error?null:Number(data)]}));OC(Object.fromEntries(counts.filter(([,count])=>count!==null)));}if(m.error)N('팀원 목록 오류: '+m.error.message);else M(m.data||[]);if(t.error)N('팀 목록 오류: '+t.error.message);else T(t.data||[]);if(!g.error)GrowthEntries(g.data||[]);if(!pr.error)PerformanceReports(pr.data||[]);else N('실적 데이터를 불러오지 못했습니다: '+pr.error.message);B(false)}
  function parseDailyReport(raw=''){
   const normalized=String(raw||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/[\u00a0\u2007\u202f]/g,' ');
