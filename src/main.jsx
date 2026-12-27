@@ -323,7 +323,7 @@ async function saveDailyReport(e){
   const monthRows=sourceReports.filter(r=>r.author_id===memberId&&String(r.report_date||'').startsWith(monthKey));
   const targetMember=members.find(m=>m.id===memberId)||(memberId===session?.user?.id?profile:null);
   const targetTeamId=targetMember?.team_id||(memberId===session?.user?.id?profile?.team_id:null);
-  if(!monthRows.length||!targetTeamId){GrowthAiError('선택한 팀원의 해당 월 업무일지가 없거나 소속 팀을 확인할 수 없습니다.');GrowthAiData(null);return}
+  if(!monthRows.length||(!targetTeamId&&!admin)){GrowthAiError('선택한 팀원의 해당 월 업무일지가 없거나 소속 팀을 확인할 수 없습니다.');GrowthAiData(null);return}
   GrowthAiBusy(true);GrowthAiError('');
   const latestDate=monthRows.reduce((latest,r)=>r.report_date>latest?r.report_date:latest,'');
   const dayStart=new Date(latestDate+'T00:00:00');
