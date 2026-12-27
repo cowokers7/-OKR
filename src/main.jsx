@@ -19,10 +19,6 @@ function App(){
  useEffect(()=>{
   // Keep the app inside its history boundary until the user is on the dashboard.
   const handleBack=(event)=>{
-   if(page==='home'){
-    window.history.pushState({okrPage:'home'},'',window.location.href);
-    return;
-   }
    if(dailyReportModal||initiativeModal||krModal||rewardModal||modal||editType||mobile){
     if(dailyReportModal){DailyReportModal(false);EditingPerformanceId(null);RawDailyReport('');}
     else if(initiativeModal){closeInitiative();}
@@ -32,6 +28,10 @@ function App(){
     else if(editType){closeEdit();}
     else if(mobile){Mobile(false);}
     window.history.pushState({okrPage:page},'',window.location.href);
+    return;
+   }
+   if(page==='home'){
+    window.history.pushState({okrPage:'home'},'',window.location.href);
     return;
    }
    const previousPage=event.state?.okrPage||'home';
