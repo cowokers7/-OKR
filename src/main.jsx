@@ -195,11 +195,16 @@ async function saveDailyReport(e){
   DailyAiBusy(true);DailyAiError('');
   let parsed;
   try{
-    const{data,error}=await db.functions.invoke('analyze-daily-report',{body:{report:rawDailyReport}});
-    if(error)throw error;
-    if(!data?.report)throw new Error(data?.message||'AI 분석 결과를 받지 못했습니다.');
-    parsed=normalizeDailyAiReport(data.report);
-    DailyAiReport(parsed);DailyAiResult(parsed);
+    if(dailyAiReport){
+      // Save the result the user has already reviewed or corrected; do not overwrite it with a second AI pass.
+      parsed=normalizeDailyAiReport(dailyAiReport);
+    }else{
+      const{data,error}=await db.functions.invoke('analyze-daily-report',{body:{report:rawDailyReport}});
+      if(error)throw error;
+      if(!data?.report)throw new Error(data?.message||'AI 분석 결과를 받지 못했습니다.');
+      parsed=normalizeDailyAiReport(data.report);
+      DailyAiReport(parsed);DailyAiResult(parsed);
+    }
   }catch(error){
     parsed=normalizeDailyAiReport(parseDailyReport(rawDailyReport));
     DailyAiReport(parsed);
