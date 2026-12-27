@@ -21,11 +21,9 @@ function App(){
   window.history.pushState({okrPage:'home',okrGuard:true},'',window.location.href);
  },[]);
  useEffect(()=>{
-  // Keep the app inside its history boundary until the user is on the dashboard.
-  const handleBack=(event)=>{
-   // Re-arm the history guard immediately on every back event. This prevents
-   // Android/PWA from consuming the last in-app entry and closing the app.
-   const previousPage=event.state?.okrPage||'home';
+  // Preserve an in-app history boundary and always return to the dashboard
+  // when back is pressed from a non-dashboard screen.
+  const handleBack=()=>{
    window.history.pushState({okrPage:page,okrGuard:true},'',window.location.href);
    if(dailyReportModal||initiativeModal||krModal||rewardModal||modal||editType||mobile){
     if(dailyReportModal){DailyReportModal(false);EditingPerformanceId(null);RawDailyReport('');}
@@ -37,9 +35,10 @@ function App(){
     else if(mobile){Mobile(false);}
     return;
    }
-   if(page==='home')return;
-   setPage(previousPage);
-   if(previousPage==='home')Selected(null);
+   if(page!=='home'){
+    setPage('home');
+    Selected(null);
+   }
   };
   window.addEventListener('popstate',handleBack);
   return()=>window.removeEventListener('popstate',handleBack);
