@@ -344,7 +344,7 @@ async function saveDailyReport(e){
 }
 
 useEffect(()=>{
- if(page!=='weekly'||!session?.user||!profile||profile.status!=='approved'||!selectedGrowthMemberId||!selectedGrowthMember?.team_id)return;
+ if(page!=='weekly'||!session?.user||!profile||profile.status!=='approved'||!selectedGrowthMemberId||(!selectedGrowthMember?.team_id&&!admin))return;
  let active=true;
  GrowthAiData(null);GrowthAiError('');
  db.from('personal_growth_monthly_reports').select('reports,source_signature,updated_at').eq('member_id',selectedGrowthMemberId).eq('report_month',selectedGrowthMonth+'-01').maybeSingle().then(({data,error})=>{
