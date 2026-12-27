@@ -16,15 +16,16 @@ function App(){
  function parseDailyReport(raw=''){
   const normalized=String(raw||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/[\u00a0\u2007\u202f]/g,' ');
   const lines=normalized.split('\n').map(x=>x.trim()).filter(Boolean);
-  const labelLine=(label)=>{
-   const re=new RegExp('^\\\\s*(?:\\\\d+\\\\s*[.)、]?\\\\s*)?'+label+'\\\\s*[:：]?\\\\s*(.*);
-   return lines.find(x=>re.test(x))||'';
-  };
+  const stripNumber=(line)=>line.replace(/^\d+\s*[.)、]?\s*/,'');
+  const labelLine=(label)=>lines.find(line=>{
+   const clean=stripNumber(line);
+   return clean.toLowerCase().startsWith(label.toLowerCase()) &&
+    (clean.length===label.length || /^[:：\s]/.test(clean.slice(label.length)));
+  })||'';
   const value=(label)=>{
    const line=labelLine(label);
    if(!line)return '';
-   const re=new RegExp('^\\\\s*(?:\\\\d+\\\\s*[.)、]?\\\\s*)?'+label+'\\\\s*[:：]?\\\\s*','i');
-   return line.replace(re,'').trim();
+   return stripNumber(line).slice(label.length).replace(/^[:：]\s*/,'').trim();
   };
   const number=(v)=>{
    const m=String(v??'').replace(/,/g,'.').match(/[0-9]+(?:\.[0-9]+)?/);
@@ -41,27 +42,17 @@ function App(){
    who=dateLine.replace(/[0-9]{4}\s*[./-]\s*[0-9]{1,2}\s*[./-]\s*[0-9]{1,2}/,'').replace(/\([^)]*\)/g,'').trim();
   }
   const place=bracket.includes('_')?bracket.slice(bracket.indexOf('_')+1).trim():bracket;
-  const monthly=value('월간목표'),weekly=value('주간목표');
   const pair=(v)=>{
    const m=String(v||'').match(/([0-9]+(?:[.,][0-9]+)?)\s*[/／]\s*([0-9]+(?:[.,][0-9]+)?)/);
    return m?[number(m[1]),number(m[2])]:[number(v),null];
   };
-  const [monthlyActual,monthlyTarget]=pair(monthly);
-  const [weeklyActual,weeklyTarget]=pair(weekly);
+  const [monthlyActual,monthlyTarget]=pair(value('월간목표'));
+  const [weeklyActual,weeklyTarget]=pair(value('주간목표'));
   const activity=value('컨택');
-  const numeric='([0-9]+(?:[,.][0-9]+)?)';
-  const readCount=(labels,leading=false)=>{
-   const names=labels.join('|');
-   const before=new RegExp('(?:'+names+')\\s*(?:건수|수)?\\s*[:：=]?\\s*'+numeric,'i');
-   const after=new RegExp(numeric+'\\s*(?:회|건)?\\s*(?:'+names+')','i');
-   const m=activity.match(before)||activity.match(after)||(leading?activity.match(new RegExp('^\\s*'+numeric+'(?=\\s*(?:[/／]|$))')):null);
-   return m?number(m[1]):null;
-  };
-  const contacts=readCount(['컨택','접촉'],true);
-  const closes=readCount(['클로즈','클로징'],false)??(()=>{
-   const m=activity.match(new RegExp('[/／]\\s*'+numeric+'\\s*$'));
-   return m?number(m[1]):null;
-  })();
+  const contactsMatch=activity.match(/^\s*([0-9]+(?:[,.][0-9]+)?)/)||activity.match(/컨택\s*[:：]?\s*([0-9]+(?:[,.][0-9]+)?)/i);
+  const closeMatch=activity.match(/클로즈\s*[:：]?\s*([0-9]+(?:[,.][0-9]+)?)/i)||activity.match(/[/／]\s*([0-9]+(?:[,.][0-9]+)?)\s*$/);
+  const contacts=contactsMatch?number(contactsMatch[1]):null;
+  const closes=closeMatch?number(closeMatch[1]):null;
   const codeHeader=lines.findIndex(x=>/^(?:\d+\s*[.)、]?\s*)?마지막코드\s*[:：]?$/i.test(x));
   const codes={};
   if(codeHeader>=0){
