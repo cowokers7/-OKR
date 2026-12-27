@@ -24,13 +24,9 @@ function App(){
   window.history.pushState({okrPage:'home',okrGuard:true},'',window.location.href);
  },[]);
  useEffect(()=>{
-  // Preserve an in-app history boundary and always return to the dashboard
-  // when back is pressed from a non-dashboard screen.
-  const handleBack=(event)=>{
-   // Replenish multiple entries synchronously; some Android PWAs exit when
-   // only one guard entry is restored during popstate.
-   window.history.pushState({okrPage:pageRef.current,okrGuard:true},'',window.location.href);
-   window.history.pushState({okrPage:pageRef.current,okrGuard:true},'',window.location.href);
+  // Back navigation is modeled as separate history steps:
+  // modal -> current page -> dashboard -> guarded dashboard.
+  const handleBack=()=>{
    if(dailyReportModal||initiativeModal||krModal||rewardModal||modal||editType||mobile){
     if(dailyReportModal){DailyReportModal(false);EditingPerformanceId(null);RawDailyReport('');}
     else if(initiativeModal){closeInitiative();}
@@ -46,6 +42,8 @@ function App(){
     setPage('home');
     Selected(null);
    }
+   // Keep one dashboard guard after consuming the previous history entry.
+   window.history.pushState({okrPage:'home',okrGuard:true},'',window.location.href);
   };
   window.addEventListener('popstate',handleBack);
   return()=>window.removeEventListener('popstate',handleBack);
@@ -319,7 +317,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
 <div className="stats dashboard-secondary-stats"><div className="stat"><span>승인된 팀원</span><b>{admin?members.filter(m=>m.status==='approved').length:teamHeadcount(profile.team_id)}</b><small>현재 조회 권한 기준</small></div><div className="stat"><span>완료된 Objective</span><b>{history.length}</b><small>히스토리로 이동한 목표</small></div></div>
 
 </>}
- {page==='okr'&&<><div className="welcome"><div><h1>목표와 핵심 결과</h1><p>Objective를 정하고 측정 가능한 KR로 실행을 관리하세요.</p></div>{selected?canManageKR(null)&&<button type="button" className="primary" onClick={()=>KRModal(true)}><PlusCircle size={17}/> KR 추가</button>:<button className="primary" onClick={()=>{ObjectiveTeam(profile.team_id||'');Modal(true)}}><Plus size={17}/> Objective 추가</button>}</div>{selected?<><div className="detail"><div className="detail-toolbar"><button className="back" onClick={()=>Selected(null)}>← 전체 목표</button>{canManageObjective(selected)&&<div className="detail-actions"><button className="edit-action" onClick={()=>openObjectiveEdit(selected)}><Pencil/>목표 수정</button>{(admin||selected.owner_id===session.user.id)&&<><button className="delete-action" onClick={()=>deleteObjective(selected)}><Trash2/>목표 삭제</button><button className="history-move-btn" onClick={()=>setObjectiveStatus(selected,selected.objective_status==='completed'?'active':'completed')}><CheckCircle2/>{selected.objective_status==='completed'?'진행 중으로 복원':'목표 완료 · 히스토리 이동'}</button></>}</div>}</div><div className="detail-head"><div><span className="pill">{selected.period}</span><h2>{selected.title}</h2><p>{selected.description}</p><small className="objective-team-count">목표 소속팀 기준 승인 인원 · {objectiveHeadcount(selected)}명</small></div><b className="big-progress">{progress(selected)}%</b></div><div className="progress"><i style={{width:progress(selected)+'%'}}/></div><div className="section-head"><div><h3>핵심 결과 (KR)</h3><p>무엇을 얼마나 달성할지 숫자로 정합니다. 이니셔티브는 KR을 달성하기 위한 실행 과제입니다.</p></div></div><div className="kr-list">{(selected.key_results||[]).map(k=><div className="kr" key={k.id}>
+ {page==='okr'&&<><div className="welcome"><div><h1>목표와 핵심 결과</h1><p>Objective를 정하고 측정 가능한 KR로 실행을 관리하세요.</p></div>{selected?canManageKR(null)&&<button type="button" className="primary" onClick={()=>KRModal(true)}><PlusCircle size={17}/> KR 추가</button>:<button className="primary" onClick={()=>{ObjectiveTeam(profile.team_id||'');window.history.pushState({okrPage:pageRef.current,okrModal:'objective'},'',window.location.href);Modal(true)}}><Plus size={17}/> Objective 추가</button>}</div>{selected?<><div className="detail"><div className="detail-toolbar"><button className="back" onClick={()=>Selected(null)}>← 전체 목표</button>{canManageObjective(selected)&&<div className="detail-actions"><button className="edit-action" onClick={()=>openObjectiveEdit(selected)}><Pencil/>목표 수정</button>{(admin||selected.owner_id===session.user.id)&&<><button className="delete-action" onClick={()=>deleteObjective(selected)}><Trash2/>목표 삭제</button><button className="history-move-btn" onClick={()=>setObjectiveStatus(selected,selected.objective_status==='completed'?'active':'completed')}><CheckCircle2/>{selected.objective_status==='completed'?'진행 중으로 복원':'목표 완료 · 히스토리 이동'}</button></>}</div>}</div><div className="detail-head"><div><span className="pill">{selected.period}</span><h2>{selected.title}</h2><p>{selected.description}</p><small className="objective-team-count">목표 소속팀 기준 승인 인원 · {objectiveHeadcount(selected)}명</small></div><b className="big-progress">{progress(selected)}%</b></div><div className="progress"><i style={{width:progress(selected)+'%'}}/></div><div className="section-head"><div><h3>핵심 결과 (KR)</h3><p>무엇을 얼마나 달성할지 숫자로 정합니다. 이니셔티브는 KR을 달성하기 위한 실행 과제입니다.</p></div></div><div className="kr-list">{(selected.key_results||[]).map(k=><div className="kr" key={k.id}>
   <div className="kr-main">
     <div className="kr-title-row">
       <div>
