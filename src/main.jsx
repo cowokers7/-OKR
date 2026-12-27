@@ -14,41 +14,76 @@ function App(){
  useEffect(()=>{if(session?.user)load();else{P(null);O([])}},[session]);
  async function load(){B(true);N('');const id=session.user.id;const{data:p,error:pe}=await db.from('profiles').select('*').eq('id',id).maybeSingle();if(pe){P(null);N('회원 정보를 불러오지 못했습니다: '+pe.message);B(false);return}if(!p){P(null);N('회원 프로필이 없습니다. 관리자에게 문의해 주세요.');B(false);return}let profileData=p;if(p.team_id){const{data:team,error:te}=await db.from('teams').select('name').eq('id',p.team_id).maybeSingle();if(!te&&team)profileData={...p,teams:team}}P(profileData);if(p.status!=='approved'){B(false);return}const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));const[a,m,t,ev,g,pr]=await Promise.all([db.from('objectives').select('*,key_results(*,initiatives(*)),profiles!objectives_owner_id_fkey(full_name),teams(name)').order('created_at',{ascending:false}),db.from('profiles').select('id,full_name,email,system_role,role_label,status,team_id').order('created_at'),db.from('teams').select('*').order('name'),db.from('key_result_evaluators').select('*'),db.from('growth_entries').select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').gte('created_at',weekStart.toISOString()).order('created_at',{ascending:false}).limit(100),db.from('daily_performance_reports').select('*,teams(name)').gte('report_date',new Date(Date.now()-30*86400000).toLocaleDateString('en-CA')).order('report_date',{ascending:false}).limit(100)]);if(a.error)N(a.error.message);else{const rows=a.data||[];O(rows);const teamIds=[...new Set(rows.map(o=>o.team_id).filter(Boolean))];const counts=await Promise.all(teamIds.map(async teamId=>{const{data,error}=await db.rpc('get_objective_team_headcount',{target_team_id:teamId});return [teamId,error?null:Number(data)]}));OC(Object.fromEntries(counts.filter(([,count])=>count!==null)));}if(m.error)N('팀원 목록 오류: '+m.error.message);else M(m.data||[]);if(t.error)N('팀 목록 오류: '+t.error.message);else T(t.data||[]);if(!ev.error)KREvaluators(ev.data||[]);if(!g.error)GrowthEntries(g.data||[]);if(!pr.error)PerformanceReports(pr.data||[]);else N('실적 데이터를 불러오지 못했습니다: '+pr.error.message);B(false)}
  function parseDailyReport(raw=''){
-  const normalized=String(raw||'').replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ');
-  const lines=normalized.split('\n').map(x=>x.trim()).filter(Boolean);
-  const findLine=(prefix)=>lines.find(x=>x.startsWith(prefix))||'';
-  const value=(prefix)=>{const line=findLine(prefix);if(!line)return '';const colon=Math.max(line.indexOf(':'),line.indexOf('：'));return colon>=0?line.slice(colon+1).trim():line.slice(prefix.length).trim()};
-  const number=(v)=>{const m=String(v??'').replace(/,/g,'.').match(/[0-9]+(?:\.[0-9]+)?/);return m?Number(m[0]):null};
-  const dateLine=lines.find(x=>/^[0-9]{4}\s*[./-]/.test(x))||'';
-  const dm=dateLine.match(/([0-9]{4})\s*[./-]\s*([0-9]{1,2})\s*[./-]\s*([0-9]{1,2})/);
+  const normalized=String(raw||'').replace(/^\\uFEFF/,'').replace(/\\r\\n?/g,'\\n').replace(/[\\u00a0\\u2007\\u202f]/g,' ');
+  const lines=normalized.split('\\n').map(x=>x.trim()).filter(Boolean);
+  const escapeRe=(s)=>String(s).replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');
+  const labelLine=(label)=>{
+   const re=new RegExp('^\\\\s*(?:\\\\d+\\\\s*[.)、]?\\\\s*)?'+escapeRe(label)+'\\\\s*[:：]?\\\\s*(.*)$','i');
+   return lines.find(x=>re.test(x))||'';
+  };
+  const value=(label)=>{
+   const line=labelLine(label);
+   if(!line)return '';
+   const re=new RegExp('^\\\\s*(?:\\\\d+\\\\s*[.)、]?\\\\s*)?'+escapeRe(label)+'\\\\s*[:：]?\\\\s*','i');
+   return line.replace(re,'').trim();
+  };
+  const number=(v)=>{
+   const m=String(v??'').replace(/,/g,'.').match(/[0-9]+(?:\\.[0-9]+)?/);
+   return m?Number(m[0]):null;
+  };
+  const dateLine=lines.find(x=>/[0-9]{4}\\s*[./-]\\s*[0-9]{1,2}\\s*[./-]\\s*[0-9]{1,2}/.test(x))||'';
+  const dm=normalized.match(/([0-9]{4})\\s*[./-]\\s*([0-9]{1,2})\\s*[./-]\\s*([0-9]{1,2})/);
   const reportDate=dm?dm[1]+'-'+dm[2].padStart(2,'0')+'-'+dm[3].padStart(2,'0'):new Date().toLocaleDateString('en-CA');
   const whoLine=lines.find(x=>x.includes('[')&&x.includes(']'))||'';
-  const identity=whoLine.match(/^(.+?)\s*\[\s*(.*?)\s*\]\s*$/);
-  const who=identity?identity[1].trim():'';
-  const bracket=identity?identity[2].trim():'';
+  const identity=whoLine.match(/^(.+?)\\s*\\[\\s*(.*?)\\s*\\]\\s*$/);
+  let who=identity?identity[1].trim():'';
+  const bracket=identity?identity[2].trim():whoLine.replace(/^\\[\\s*|\\s*\\]$/g,'').trim();
+  if(!who&&dateLine){
+   who=dateLine.replace(/[0-9]{4}\\s*[./-]\\s*[0-9]{1,2}\\s*[./-]\\s*[0-9]{1,2}/,'').replace(/\\([^)]*\\)/g,'').trim();
+  }
   const place=bracket.includes('_')?bracket.slice(bracket.indexOf('_')+1).trim():bracket;
-  const monthly=value('0.월간목표'),weekly=value('1.주간목표');
-  const pair=(v)=>{const m=String(v||'').match(/([0-9]+(?:[.,][0-9]+)?)\s*[/／]\s*([0-9]+(?:[.,][0-9]+)?)/);return m?[number(m[1]),number(m[2])]:[number(v),null]};
+  const monthly=value('월간목표'),weekly=value('주간목표');
+  const pair=(v)=>{
+   const m=String(v||'').match(/([0-9]+(?:[.,][0-9]+)?)\\s*[/／]\\s*([0-9]+(?:[.,][0-9]+)?)/);
+   return m?[number(m[1]),number(m[2])]:[number(v),null];
+  };
   const [monthlyActual,monthlyTarget]=pair(monthly);
   const [weeklyActual,weeklyTarget]=pair(weekly);
-  const activityLine=findLine('9.컨택');
-  const activity=activityLine.replace(/^9\.\s*컨택\s*[:：]?\s*/i,'').trim();
+  const activity=value('컨택');
   const numeric='([0-9]+(?:[,.][0-9]+)?)';
   const readCount=(labels,leading=false)=>{
    const names=labels.join('|');
-   const before=new RegExp('(?:'+names+')\\s*(?:건수|수)?\\s*[:：=]?\\s*'+numeric,'i');
-   const after=new RegExp(numeric+'\\s*(?:회|건)?\\s*(?:'+names+')','i');
-   const m=activity.match(before)||activity.match(after)||(leading?activity.match(new RegExp('^\\s*'+numeric+'(?=\\s*(?:[/／]|$))')):null);
+   const before=new RegExp('(?:'+names+')\\\\s*(?:건수|수)?\\\\s*[:：=]?\\\\s*'+numeric,'i');
+   const after=new RegExp(numeric+'\\\\s*(?:회|건)?\\\\s*(?:'+names+')','i');
+   const m=activity.match(before)||activity.match(after)||(leading?activity.match(new RegExp('^\\\\s*'+numeric+'(?=\\\\s*(?:[/／]|$))')):null);
    return m?number(m[1]):null;
   };
   const contacts=readCount(['컨택','접촉'],true);
-  const closes=readCount(['클로즈','클로징'],false)??(()=>{const m=activity.match(new RegExp('[/／]\\s*'+numeric+'\\s*$'));return m?number(m[1]):null})();
-  const codeHeader=lines.findIndex(x=>/^10\.\s*마지막코드/.test(x));
+  const closes=readCount(['클로즈','클로징'],false)??(()=>{
+   const m=activity.match(new RegExp('[/／]\\\\s*'+numeric+'\\\\s*$'));
+   return m?number(m[1]):null;
+  })();
+  const codeHeader=lines.findIndex(x=>/^(?:\\d+\\s*[.)、]?\\s*)?마지막코드\\s*[:：]?$/i.test(x));
   const codes={};
-  if(codeHeader>=0){for(const line of lines.slice(codeHeader+1)){const k=Math.max(line.indexOf(':'),line.indexOf('：'));if(k>0)codes[line.slice(0,k).trim()]=line.slice(k+1).trim()}}
-  const improve=value('6.개선점');
+  if(codeHeader>=0){
+   for(const line of lines.slice(codeHeader+1)){
+    const k=Math.max(line.indexOf(':'),line.indexOf('：'));
+    if(k>0){const key=line.slice(0,k).trim(),code=line.slice(k+1).trim();if(key&&code)codes[key]=code;}
+   }
+  }
+  const improve=value('개선점');
   const next=(improve.match(/재클로즈[^.!?。]*/)||[])[0]||'';
-  return{report_date:reportDate,member_name:who,location:place,campaign:null,monthly_actual:monthlyActual,monthly_target:monthlyTarget,weekly_actual:weeklyActual,weekly_target:weeklyTarget,sales:number(value('2.세일즈'))||0,field_hours:number(value('3.필드시간')),development_amount:number(value('4.개발액')),contacts,closes,good_point:value('5.잘된점'),improvement_point:improve,next_action:next,history_uploaded:value('7.히스토리 업로드 완료').toUpperCase()==='Y',agreement_uploaded:value('8.약정서 업로드 완료').toUpperCase()==='Y',last_codes:codes};
+  return{
+   report_date:reportDate,member_name:who,location:place,campaign:null,
+   monthly_actual:monthlyActual,monthly_target:monthlyTarget,
+   weekly_actual:weeklyActual,weekly_target:weeklyTarget,
+   sales:number(value('세일즈'))||0,field_hours:number(value('필드시간')),
+   development_amount:number(value('개발액')),contacts,closes,
+   good_point:value('잘된점'),improvement_point:improve,next_action:next,
+   history_uploaded:value('히스토리 업로드 완료').toUpperCase()==='Y',
+   agreement_uploaded:value('약정서 업로드 완료').toUpperCase()==='Y',
+   last_codes:codes
+  };
  }
  const dailyReportPreview=rawDailyReport.trim()?parseDailyReport(rawDailyReport):null;
 
