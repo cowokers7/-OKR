@@ -13,46 +13,50 @@ function App(){
  useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>S(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>S(s));if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session?.user)load();else{P(null);O([])}},[session]);
  async function load(){B(true);N('');const id=session.user.id;const{data:p,error:pe}=await db.from('profiles').select('*').eq('id',id).maybeSingle();if(pe){P(null);N('회원 정보를 불러오지 못했습니다: '+pe.message);B(false);return}if(!p){P(null);N('회원 프로필이 없습니다. 관리자에게 문의해 주세요.');B(false);return}let profileData=p;if(p.team_id){const{data:team,error:te}=await db.from('teams').select('name').eq('id',p.team_id).maybeSingle();if(!te&&team)profileData={...p,teams:team}}P(profileData);if(p.status!=='approved'){B(false);return}const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));const[a,m,t,ev,g,pr]=await Promise.all([db.from('objectives').select('*,key_results(*,initiatives(*)),profiles!objectives_owner_id_fkey(full_name),teams(name)').order('created_at',{ascending:false}),db.from('profiles').select('id,full_name,email,system_role,role_label,status,team_id').order('created_at'),db.from('teams').select('*').order('name'),db.from('key_result_evaluators').select('*'),db.from('growth_entries').select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').gte('created_at',weekStart.toISOString()).order('created_at',{ascending:false}).limit(100),db.from('daily_performance_reports').select('*,teams(name)').gte('report_date',new Date(Date.now()-30*86400000).toLocaleDateString('en-CA')).order('report_date',{ascending:false}).limit(100)]);if(a.error)N(a.error.message);else{const rows=a.data||[];O(rows);const teamIds=[...new Set(rows.map(o=>o.team_id).filter(Boolean))];const counts=await Promise.all(teamIds.map(async teamId=>{const{data,error}=await db.rpc('get_objective_team_headcount',{target_team_id:teamId});return [teamId,error?null:Number(data)]}));OC(Object.fromEntries(counts.filter(([,count])=>count!==null)));}if(m.error)N('팀원 목록 오류: '+m.error.message);else M(m.data||[]);if(t.error)N('팀 목록 오류: '+t.error.message);else T(t.data||[]);if(!ev.error)KREvaluators(ev.data||[]);if(!g.error)GrowthEntries(g.data||[]);if(!pr.error)PerformanceReports(pr.data||[]);else N('실적 데이터를 불러오지 못했습니다: '+pr.error.message);B(false)}
- function parseDailyReport(raw){
-  const lines=raw.split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
-  const get=(prefix)=>{const line=lines.find(x=>x.startsWith(prefix));if(!line)return '';const colon=Math.max(line.indexOf(':'),line.indexOf('：'));return colon>=0?line.slice(colon+1).trim():line.slice(prefix.length).trim()};
-  const num=(v)=>{const m=String(v??'').replace(/,/g,'').match(/[0-9]+(?:[.][0-9]+)?/);return m?Number(m[0]):null};
-  const dateLine=lines.find(x=>/^[0-9]{4}[./-]/.test(x));
-  const dm=(dateLine||'').match(/([0-9]{4})[./-]([0-9]{1,2})[./-]([0-9]{1,2})/);
+ function parseDailyReport(raw=''){
+  const normalized=String(raw||'').replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ');
+  const lines=normalized.split('\n').map(x=>x.trim()).filter(Boolean);
+  const findLine=(prefix)=>lines.find(x=>x.startsWith(prefix))||'';
+  const value=(prefix)=>{const line=findLine(prefix);if(!line)return '';const colon=Math.max(line.indexOf(':'),line.indexOf('：'));return colon>=0?line.slice(colon+1).trim():line.slice(prefix.length).trim()};
+  const number=(v)=>{const m=String(v??'').replace(/,/g,'.').match(/[0-9]+(?:\.[0-9]+)?/);return m?Number(m[0]):null};
+  const dateLine=lines.find(x=>/^[0-9]{4}\s*[./-]/.test(x))||'';
+  const dm=dateLine.match(/([0-9]{4})\s*[./-]\s*([0-9]{1,2})\s*[./-]\s*([0-9]{1,2})/);
   const reportDate=dm?dm[1]+'-'+dm[2].padStart(2,'0')+'-'+dm[3].padStart(2,'0'):new Date().toLocaleDateString('en-CA');
-  const whoLine=lines.find(x=>x.includes('[')&&x.endsWith(']'));
-  const who=whoLine?whoLine.slice(0,whoLine.indexOf('[')).trim():'';
-  const bracket=whoLine?whoLine.slice(whoLine.indexOf('[')+1,-1):'';
-  const place=bracket.includes('_')?bracket.slice(bracket.indexOf('_')+1).trim():bracket.trim();
-  const monthly=get('0.월간목표'),weekly=get('1.주간목표'),sales=get('2.세일즈'),hours=get('3.필드시간'),amount=get('4.개발액'),good=get('5.잘된점'),improve=get('6.개선점'),history=get('7.히스토리 업로드 완료'),agreement=get('8.약정서 업로드 완료'),activity=get('9.컨택');
-  const pair=(v)=>{const m=String(v||'').match(/([0-9]+(?:[.][0-9]+)?)[ ]*[/][ ]*([0-9]+(?:[.][0-9]+)?)/);return m?[Number(m[1]),Number(m[2])]:[num(v),null]};
+  const whoLine=lines.find(x=>x.includes('[')&&x.includes(']'))||'';
+  const identity=whoLine.match(/^(.+?)\s*\[\s*(.*?)\s*\]\s*$/);
+  const who=identity?identity[1].trim():'';
+  const bracket=identity?identity[2].trim():'';
+  const place=bracket.includes('_')?bracket.slice(bracket.indexOf('_')+1).trim():bracket;
+  const monthly=value('0.월간목표'),weekly=value('1.주간목표');
+  const pair=(v)=>{const m=String(v||'').match(/([0-9]+(?:[.,][0-9]+)?)\s*[/／]\s*([0-9]+(?:[.,][0-9]+)?)/);return m?[number(m[1]),number(m[2])]:[number(v),null]};
   const [monthlyActual,monthlyTarget]=pair(monthly);
   const [weeklyActual,weeklyTarget]=pair(weekly);
-  const readNamedCount=(labels)=>{
-    const names=labels.join('|');
-    const first=new RegExp('(?:'+names+')\\s*(?:건수|수)?\\s*[:：=]?\\s*([0-9]+(?:[,.][0-9]+)?)','i');
-    const reverse=new RegExp('([0-9]+(?:[,.][0-9]+)?)\\s*(?:회|건)?\\s*(?:'+names+')','i');
-    const m=String(activity||'').match(first)||String(activity||'').match(reverse);
-    return m?Number(m[1].replace(',','.')):null;
+  const activityLine=findLine('9.컨택');
+  const activity=activityLine.replace(/^9\.\s*컨택\s*[:：]?\s*/i,'').trim();
+  const numeric='([0-9]+(?:[,.][0-9]+)?)';
+  const readCount=(labels,leading=false)=>{
+   const names=labels.join('|');
+   const before=new RegExp('(?:'+names+')\\s*(?:건수|수)?\\s*[:：=]?\\s*'+numeric,'i');
+   const after=new RegExp(numeric+'\\s*(?:회|건)?\\s*(?:'+names+')','i');
+   const m=activity.match(before)||activity.match(after)||(leading?activity.match(new RegExp('^\\s*'+numeric+'(?=\\s*(?:[/／]|$))')):null);
+   return m?number(m[1]):null;
   };
-  let contacts=readNamedCount(['컨택','접촉']);
-  let closes=readNamedCount(['클로즈','클로징']);
-  const leadingContact=String(activity||'').match(/^\\s*([0-9]+(?:[,.][0-9]+)?)/);
-  if(contacts===null&&leadingContact)contacts=Number(leadingContact[1].replace(',','.'));
-  if(contacts===null||closes===null){
-    const simple=String(activity||'').match(/([0-9]+(?:[.][0-9]+)?)\\s*[\/／]\\s*([0-9]+(?:[.][0-9]+)?)/);
-    if(simple){if(contacts===null)contacts=Number(simple[1]);if(closes===null)closes=Number(simple[2]);}
-  }
-  const codes={};let inCodes=false;
-  for(const line of lines){if(line.startsWith('10.마지막코드')){inCodes=true;continue}if(inCodes){const k=line.indexOf(':');if(k>0)codes[line.slice(0,k).trim()]=line.slice(k+1).trim()}}
+  const contacts=readCount(['컨택','접촉'],true);
+  const closes=readCount(['클로즈','클로징'],true)??(()=>{const m=activity.match(new RegExp('[/／]\\s*'+numeric+'\\s*$'));return m?number(m[1]):null})();
+  const codeHeader=lines.findIndex(x=>/^10\.\s*마지막코드/.test(x));
+  const codes={};
+  if(codeHeader>=0){for(const line of lines.slice(codeHeader+1)){const k=Math.max(line.indexOf(':'),line.indexOf('：'));if(k>0)codes[line.slice(0,k).trim()]=line.slice(k+1).trim()}}
+  const improve=value('6.개선점');
   const next=(improve.match(/재클로즈[^.!?。]*/)||[])[0]||'';
-  return{report_date:reportDate,member_name:who,location:place,campaign:null,monthly_actual:monthlyActual,monthly_target:monthlyTarget,weekly_actual:weeklyActual,weekly_target:weeklyTarget,sales:num(sales)||0,field_hours:num(hours),development_amount:num(amount),contacts,closes,good_point:good,improvement_point:improve,next_action:next,history_uploaded:history.toUpperCase()==='Y',agreement_uploaded:agreement.toUpperCase()==='Y',last_codes:codes};
-}
+  return{report_date:reportDate,member_name:who,location:place,campaign:null,monthly_actual:monthlyActual,monthly_target:monthlyTarget,weekly_actual:weeklyActual,weekly_target:weeklyTarget,sales:number(value('2.세일즈'))||0,field_hours:number(value('3.필드시간')),development_amount:number(value('4.개발액')),contacts,closes,good_point:value('5.잘된점'),improvement_point:improve,next_action:next,history_uploaded:value('7.히스토리 업로드 완료').toUpperCase()==='Y',agreement_uploaded:value('8.약정서 업로드 완료').toUpperCase()==='Y',last_codes:codes};
+ }
+ const dailyReportPreview=rawDailyReport.trim()?parseDailyReport(rawDailyReport):null;
+
 async function saveDailyReport(e){
   e.preventDefault();
   const parsed=parseDailyReport(rawDailyReport);
   if(!rawDailyReport.trim()||!parsed.member_name){N('일일 보고서 전체 내용을 붙여넣어 주세요.');return}
-  if(parsed.contacts===null||parsed.closes===null){N('컨택·클로즈 수치를 읽지 못했습니다. 예시처럼 “9.컨택: 10 / 클로즈: 5” 형식인지 확인해 주세요.');return}
+  if(parsed.contacts===null||parsed.closes===null){N('컨택 또는 클로즈 수치를 인식하지 못했습니다. 입력창의 자동 인식 결과를 확인하고 “9.컨택: 15 / 클로즈: 7” 형식으로 수정해 주세요.');return}
   if(!parsed.good_point||!parsed.improvement_point){N('잘된 점과 개선점 항목을 확인해 주세요.');return}
   const payload={author_id:session.user.id,team_id:profile.team_id||null,report_date:parsed.report_date,campaign:parsed.campaign,location:parsed.location,monthly_actual:parsed.monthly_actual,monthly_target:parsed.monthly_target,weekly_actual:parsed.weekly_actual,weekly_target:parsed.weekly_target,sales:parsed.sales,field_hours:parsed.field_hours,development_amount:parsed.development_amount,contacts:parsed.contacts,closes:parsed.closes,good_point:parsed.good_point,improvement_point:parsed.improvement_point,next_action:parsed.next_action,history_uploaded:parsed.history_uploaded,agreement_uploaded:parsed.agreement_uploaded,last_codes:parsed.last_codes};
   const{data:existing,error:lookupError}=await db.from('daily_performance_reports').select('id').eq('author_id',session.user.id).eq('report_date',parsed.report_date).order('created_at',{ascending:false}).limit(1).maybeSingle();
@@ -144,7 +148,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  return <div className="app"><aside className={mobile?'sidebar open':'sidebar'}><div className="brand"><Target/> Champions OKR</div><div className="workspace">● {profile.teams?.name||'전체 조직'}</div><nav><button className={page==='home'?'active':''} onClick={()=>{Page('home');Mobile(false)}}><LayoutDashboard/> 대시보드</button><button className={page==='okr'?'active':''} onClick={()=>{Page('okr');Selected(null);Mobile(false)}}><Target/> OKR 관리</button><button className={page==='history'?'active':''} onClick={()=>{Page('history');Selected(null);Mobile(false)}}><Archive/> 히스토리</button><button className={page==='weekly'?'active':''} onClick={()=>{Page('weekly');Selected(null);Mobile(false)}}><TrendingUp/> 주간 성장 리포트</button>{admin&&<><button className={page==='members'?'active':''} onClick={()=>{Page('members');Mobile(false)}}><Users/> 팀원 승인·관리</button><button className={page==='settings'?'active':''} onClick={()=>{Page('settings');Mobile(false)}}><Settings/> 조직 설정</button></>}</nav><div className="side-bottom"><b>{profile.full_name||profile.email}</b><small>{profile.role_label|| (admin?'관리자':'팀원')}</small><button className="logout" onClick={()=>db.auth.signOut()}><LogOut/> 로그아웃</button></div></aside><main><header><button className="mobile-menu" onClick={()=>Mobile(!mobile)}><Menu/></button><div><span className="eyebrow">TEAM PERFORMANCE</span><h2>{({home:'대시보드',okr:'OKR 관리',history:'완료된 목표 히스토리',weekly:'주간 팀 성장 리포트',members:'팀원 승인·관리',settings:'조직 설정'})[page]}</h2></div><button className="icon-btn" onClick={load}><RefreshCw size={18}/></button></header><section className="content">{notice&&<div className="notice-bar">{notice}<button onClick={()=>N('')}><X size={16}/></button></div>}
  {page==='home'&&<><div className="welcome"><div><h1>안녕하세요, {profile.full_name||'팀원'}님 👋</h1><p>이번 기간의 목표 진행 상황을 확인하세요.</p></div><button className="primary" onClick={()=>{ObjectiveTeam(profile.team_id||'');Page('okr');Modal(true)}}><Plus size={17}/> 목표 만들기</button></div><div className="stats"><div className="stat"><span>활성 Objective</span><b>{visible.length}</b><small>등록된 목표</small></div><div className="stat"><span>핵심 결과</span><b>{visible.reduce((s,o)=>s+(o.key_results?.length||0),0)}</b><small>등록된 KR</small></div><div className="stat"><span>평균 달성률</span><b>{visible.length?Math.round(visible.reduce((s,o)=>s+progress(o),0)/visible.length):0}%</b><small>KR 평균</small></div><div className="stat"><span>팀원</span><b>{admin?members.filter(m=>m.status==='approved').length:teamHeadcount(profile.team_id)}</b><small>승인된 계정</small></div></div><details className="dashboard-disclosure">
   <summary><span><b>일일 실적 입력</b><small>보고서 원문 입력과 최근 실적 확인</small></span><em>{performanceReports.length}건</em></summary>
-  <div className="disclosure-content"><div className="performance-panel"><div className="performance-panel-head"><div><span className="coach-eyebrow">DAILY REPORT INPUT</span><h3>일일 보고서 입력</h3><p>기존 일일 보고서 전체를 붙여넣으면 실적과 성장기록으로 자동 분리됩니다.</p></div><span className="performance-count">한 번 입력</span></div><form className="performance-form" onSubmit={saveDailyReport}><label className="performance-codes"><span>일일 보고서 원문</span><textarea value={rawDailyReport} onChange={e=>RawDailyReport(e.target.value)} placeholder={'2026.12.25 (금)\n김동환 [ B_경북 영천시 ]\n0.월간목표: 1.5/70\n1.주간목표: 12/20\n2.세일즈: 1\n3.필드시간: 2.5시간\n4.개발액: 1.5\n5.잘된점: 크리스마스에도 be on time! 3스텝과 마지막 10초!\n6.개선점: 추위에 움츠러 들지말자!\n7.히스토리 업로드 완료: Y\n8.약정서 업로드 완료: Y\n9.컨택: 15 / 클로즈: 7\n10.마지막코드:\n월드비전:W2471190\n해비타트:HR2470405\n사랑밭:SB2470004'} rows="12"/></label><button type="button" className="report-template-btn" onClick={()=>RawDailyReport('2026.12.28 (월)\n이름 [ B_지역명 ]\n0.월간목표: 0/0\n1.주간목표: 0/0\n2.세일즈: 0\n3.필드시간: 0시간\n4.개발액: 0\n5.잘된점: 잘된 행동과 성과\n6.개선점: 다음 활동에서 개선할 점\n7.히스토리 업로드 완료: Y\n8.약정서 업로드 완료: Y\n9.컨택: 0 / 클로즈: 0\n10.마지막코드:\n월드비전:\n해비타트:\n사랑밭:')}>기본 양식 불러오기</button><button className="primary" disabled={!rawDailyReport.trim()}>보고서 등록 및 자동 분류</button></form><div className="performance-list"><b>최근 실적 데이터</b>{performanceReports.slice(0,5).map(r=><div className="performance-row" key={r.id}><div><b>{new Date(r.report_date+'T00:00:00').toLocaleDateString('ko-KR')} · {members.find(m=>m.id===r.author_id)?.full_name||'팀원'}</b><small>{r.location||r.campaign||'장소 미입력'}</small></div><div className="performance-numbers"><span>세일즈 <b>{r.sales}</b></span><span>컨택 <b>{r.contacts??'-'}</b></span><span>클로즈 <b>{r.closes??'-'}</b></span></div></div>)}{!performanceReports.length&&<p className="growth-empty">저장된 실적 데이터가 없습니다.</p>}</div></div></div></details>
+  <div className="disclosure-content"><div className="performance-panel"><div className="performance-panel-head"><div><span className="coach-eyebrow">DAILY REPORT INPUT</span><h3>일일 보고서 입력</h3><p>기존 일일 보고서 전체를 붙여넣으면 실적과 성장기록으로 자동 분리됩니다.</p></div><span className="performance-count">한 번 입력</span></div><form className="performance-form" onSubmit={saveDailyReport}><label className="performance-codes"><span>일일 보고서 원문</span><textarea value={rawDailyReport} onChange={e=>RawDailyReport(e.target.value)} placeholder={'2026.12.25 (금)\n김동환 [ B_경북 영천시 ]\n0.월간목표: 1.5/70\n1.주간목표: 12/20\n2.세일즈: 1\n3.필드시간: 2.5시간\n4.개발액: 1.5\n5.잘된점: 크리스마스에도 be on time! 3스텝과 마지막 10초!\n6.개선점: 추위에 움츠러 들지말자!\n7.히스토리 업로드 완료: Y\n8.약정서 업로드 완료: Y\n9.컨택: 15 / 클로즈: 7\n10.마지막코드:\n월드비전:W2471190\n해비타트:HR2470405\n사랑밭:SB2470004'} rows="12"/></label>{dailyReportPreview&&<div className="report-parse-preview"><b>자동 인식 결과</b><div><span>보고일 <strong>{dailyReportPreview.report_date}</strong></span><span>이름 <strong>{dailyReportPreview.member_name||'미인식'}</strong></span><span>지역 <strong>{dailyReportPreview.location||'미인식'}</strong></span><span>월간목표 <strong>{dailyReportPreview.monthly_actual??'-'} / {dailyReportPreview.monthly_target??'-'}</strong></span><span>주간목표 <strong>{dailyReportPreview.weekly_actual??'-'} / {dailyReportPreview.weekly_target??'-'}</strong></span><span>세일즈 <strong>{dailyReportPreview.sales}</strong></span><span>컨택 <strong>{dailyReportPreview.contacts??'인식 실패'}회</strong></span><span>클로즈 <strong>{dailyReportPreview.closes??'인식 실패'}회</strong></span><span>마지막 코드 <strong>{Object.keys(dailyReportPreview.last_codes||{}).length}개</strong></span></div><small className={dailyReportPreview.contacts===null||dailyReportPreview.closes===null||!dailyReportPreview.member_name?'preview-error':'preview-ok'}>{dailyReportPreview.contacts===null||dailyReportPreview.closes===null||!dailyReportPreview.member_name?'인식되지 않은 항목이 있습니다. 보고서를 저장하지 말고 원문을 확인해 주세요.':'컨택·클로즈 수치가 확인되었습니다. 이 값으로 저장됩니다.'}</small></div>}<button type="button" className="report-template-btn" onClick={()=>RawDailyReport('2026.12.28 (월)\n이름 [ B_지역명 ]\n0.월간목표: 0/0\n1.주간목표: 0/0\n2.세일즈: 0\n3.필드시간: 0시간\n4.개발액: 0\n5.잘된점: 잘된 행동과 성과\n6.개선점: 다음 활동에서 개선할 점\n7.히스토리 업로드 완료: Y\n8.약정서 업로드 완료: Y\n9.컨택: 0 / 클로즈: 0\n10.마지막코드:\n월드비전:\n해비타트:\n사랑밭:')}>기본 양식 불러오기</button><button className="primary" disabled={!rawDailyReport.trim()}>보고서 등록 및 자동 분류</button></form><div className="performance-list"><b>최근 실적 데이터</b>{performanceReports.slice(0,5).map(r=><div className="performance-row" key={r.id}><div><b>{new Date(r.report_date+'T00:00:00').toLocaleDateString('ko-KR')} · {members.find(m=>m.id===r.author_id)?.full_name||'팀원'}</b><small>{r.location||r.campaign||'장소 미입력'}</small></div><div className="performance-numbers"><span>세일즈 <b>{r.sales}</b></span><span>컨택 <b>{r.contacts??'-'}</b></span><span>클로즈 <b>{r.closes??'-'}</b></span></div></div>)}{!performanceReports.length&&<p className="growth-empty">저장된 실적 데이터가 없습니다.</p>}</div></div></div></details>
 <div className="dashboard-link-row">
   <div><b>성장 기록과 팀 피드백</b><span>주간 성장 리포트에서 성장 기록과 인정 피드백을 확인합니다.</span></div>
   <button type="button" className="link-btn" onClick={() => Page('weekly')}>주간 리포트 보기 →</button>
