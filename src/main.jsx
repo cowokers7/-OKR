@@ -294,7 +294,7 @@ async function saveDailyReport(e){
   const weekStart=new Date(dayStart);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
   const monthStart=new Date(today.getFullYear(),today.getMonth(),1);
   const inRange=(r,start)=>r.report_date>=iso(start)&&r.report_date<=iso(dayStart);
-  const summarize=rows=>rows.map(r=>({date:r.report_date,member:members.find(m=>m.id===r.author_id)?.full_name||'팀원',sales:r.sales,contacts:r.contacts,closes:r.closes,field_hours:r.field_hours,development_amount:r.development_amount,good_point:r.good_point,improvement_point:r.improvement_point,location:r.location}));
+  const summarize=rows=>rows.map(r=>({date:r.report_date,member:members.find(m=>m.id===r.author_id)?.full_name||'팀원',sales:r.sales,contacts:r.contacts,closes:r.closes,field_hours:r.field_hours,development_amount_manwon:r.development_amount,good_point:r.good_point,improvement_point:r.improvement_point,location:r.location}));
   const reports={daily:summarize(sourceReports.filter(r=>r.report_date===iso(dayStart))),weekly:summarize(sourceReports.filter(r=>inRange(r,weekStart))),monthly:summarize(sourceReports.filter(r=>inRange(r,monthStart)))};
   try{
    const{data,error}=await db.functions.invoke('analyze-daily-report',{body:{mode:'team_growth',reports}});
