@@ -839,3 +839,11 @@ header h2{font-size:18px}
 .change-rise-action{display:flex;gap:8px;margin-top:8px;padding:8px 10px;background:#f1faf5;border-radius:7px;font-size:10px;line-height:1.5}
 .change-rise-action b{white-space:nowrap;color:#247448}
 .change-rise-action span{color:#596579}
+
+/* monthly-axis-v5 */
+
+/* Calendar-month axis: data points stay on their actual day positions */
+.change-daily-chart svg{min-height:86px}
+.change-chart-dates{display:grid;grid-template-columns:repeat(3,1fr);align-items:center}
+.change-chart-dates span:nth-child(2){text-align:center}
+.change-chart-dates span:last-child{text-align:right}
