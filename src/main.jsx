@@ -416,8 +416,16 @@ async function saveDailyReport(e){
   const targetTeamId=targetMember?.team_id||(memberId===session?.user?.id?profile?.team_id:null);
   if(!monthRows.length||(!targetTeamId&&!admin)){GrowthAiError('선택한 팀원의 해당 월 업무일지가 없거나 소속 팀을 확인할 수 없습니다.');GrowthAiData(null);return}
   GrowthAiBusy(true);GrowthAiError('');
-  const summarize=rows=>rows.map(r=>({date:r.report_date,member:targetMember?.full_name||'팀원',sales:r.sales,contacts:r.contacts,closes:r.closes,field_hours:r.field_hours,development_amount_manwon:r.development_amount,good_point:r.good_point,improvement_point:r.improvement_point,location:r.location}));
-  const reports={monthly:summarize(monthRows),change_comparison:goalChangeComparison.monthly,daily_rise_candidates:goalChangeComparison.monthly.current.rise_events,daily_drop_candidates:goalChangeComparison.monthly.current.drop_events};
+  const clipGrowthText=(value,max=220)=>String(value||'').slice(0,max);
+  const summarize=rows=>rows.map(r=>({date:r.report_date,member:targetMember?.full_name||'팀원',sales:r.sales,contacts:r.contacts,closes:r.closes,field_hours:r.field_hours,development_amount_manwon:r.development_amount,good_point:clipGrowthText(r.good_point),improvement_point:clipGrowthText(r.improvement_point),location:clipGrowthText(r.location,80)}));
+  const compactChangePeriod=period=>({
+   start:period.start,end:period.end,record_count:period.record_count,metrics:period.metrics,cumulative:period.cumulative,
+   daily:(period.daily||[]).map(day=>({date:day.date,record_count:day.record_count,metrics:day.metrics,good_points:(day.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,180)),improvement_points:(day.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,180))})),
+   rise_events:(period.rise_events||[]).slice(0,12).map(event=>({previous_date:event.previous_date,date:event.date,increases:event.increases,previous_work_log:{good_points:(event.previous_work_log?.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,160)),improvement_points:(event.previous_work_log?.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,160))},current_work_log:{good_points:(event.current_work_log?.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,160)),improvement_points:(event.current_work_log?.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,160))}})),
+   drop_events:(period.drop_events||[]).slice(0,12).map(event=>({previous_date:event.previous_date,date:event.date,declines:event.declines,previous_work_log:{good_points:(event.previous_work_log?.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,160)),improvement_points:(event.previous_work_log?.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,160))},current_work_log:{good_points:(event.current_work_log?.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,160)),improvement_points:(event.current_work_log?.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,160))}}))
+  });
+  const compactComparison={current:compactChangePeriod(goalChangeComparison.monthly.current),previous:compactChangePeriod(goalChangeComparison.monthly.previous)};
+  const reports={monthly:summarize(monthRows),change_comparison:compactComparison,daily_rise_candidates:compactComparison.current.rise_events,daily_drop_candidates:compactComparison.current.drop_events};
   try{
    const{data,error}=await db.functions.invoke('analyze-daily-report',{body:{mode:'team_growth',scope:'individual',reports}});
    if(error)throw error;
