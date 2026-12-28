@@ -158,7 +158,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Ground every statement in supplied work logs. development_amount_manwon is a number expressed in units of 10,000 KRW (만원); never reinterpret it as 억원." }] },
             contents: [{ role: "user", parts: [{ text: growthPrompt }] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 2200, responseMimeType: "application/json", responseJsonSchema: growthSchema }
+            generationConfig: { temperature: 0.2, maxOutputTokens: 3000, responseMimeType: "application/json" }
           })
         },
         model
@@ -178,18 +178,45 @@ Deno.serve(async (req) => {
       return json({ error: "AI_PROVIDER_ERROR", message: "AI 성장 분석 서비스에서 응답 오류가 발생했습니다." }, 503);
     }
     let growthProviderData: any;
-    try { growthProviderData = await growthResponse.json(); } catch { return json({ error: "AI_INVALID_RESPONSE" }, 502); }
+    try { growthProviderData = await growthResponse.json(); } catch { return json({ error: "AI_INVALID_RESPONSE", message: "AI 서비스 응답을 읽을 수 없습니다." }, 502); }
     const growthOutput = growthProviderData?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim();
     try {
-      const parsed = JSON.parse(growthOutput || "");
-      if (!parsed || !parsed.monthly) throw new Error("Invalid monthly growth report");
-      if (!parsed.change_analysis) parsed.change_analysis = {};
-      if (!parsed.change_analysis.daily_rise_analysis) parsed.change_analysis.daily_rise_analysis = { detected: false, summary: "일자별 상승 근거가 충분하지 않습니다.", rise_events: [] };
-      if (!parsed.change_analysis.daily_drop_analysis) parsed.change_analysis.daily_drop_analysis = { detected: false, summary: "일자별 하락 근거가 충분하지 않습니다.", drop_events: [] };
-      parsed.change_analysis.positive_reasons = (parsed.change_analysis.positive_reasons || []).filter((x: any) => x.period === "월간");
-      parsed.change_analysis.negative_reasons = (parsed.change_analysis.negative_reasons || []).filter((x: any) => x.period === "월간");
-      return json({ reports: { ...parsed, change_comparison: reports.change_comparison || null }, model, usage: growthProviderData.usageMetadata || null });
-    } catch { return json({ error: "AI_INVALID_JSON", message: "AI가 올바른 성장 리포트 형식을 반환하지 않았습니다." }, 502); }
+      const cleaned = String(growthOutput || "").replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "").trim();
+      const parsed = JSON.parse(cleaned);
+      const monthly = parsed?.monthly && typeof parsed.monthly === "object" ? parsed.monthly : null;
+      if (!monthly) {
+        console.error("Gemini growth response missing monthly object", { outputPreview: cleaned.slice(0, 1200), finishReason: growthProviderData?.candidates?.[0]?.finishReason });
+        return json({ error: "AI_INVALID_JSON", message: "분석 결과에 월간 성장 내용이 포함되지 않았습니다. 다시 시도해 주세요." }, 502);
+      }
+      const change = parsed.change_analysis && typeof parsed.change_analysis === "object" ? parsed.change_analysis : {};
+      const normalized = {
+        monthly: {
+          summary: String(monthly.summary || "업무일지에서 확인된 월간 성장 흐름을 정리했습니다."),
+          growth_elements: Array.isArray(monthly.growth_elements) ? monthly.growth_elements : [],
+          positive_signals: Array.isArray(monthly.positive_signals) ? monthly.positive_signals : [],
+          next_focus: String(monthly.next_focus || "다음 기간에도 현재의 긍정적인 실행 습관을 이어가세요.")
+        },
+        change_analysis: {
+          summary: String(change.summary || "확인 가능한 실적 변화와 업무일지를 기준으로 분석했습니다."),
+          positive_reasons: (Array.isArray(change.positive_reasons) ? change.positive_reasons : []).filter((x: any) => x?.period === "월간"),
+          negative_reasons: (Array.isArray(change.negative_reasons) ? change.negative_reasons : []).filter((x: any) => x?.period === "월간"),
+          daily_rise_analysis: change.daily_rise_analysis && typeof change.daily_rise_analysis === "object" ? {
+            detected: Boolean(change.daily_rise_analysis.detected),
+            summary: String(change.daily_rise_analysis.summary || "뚜렷한 상승 근거가 확인되지 않았습니다."),
+            rise_events: Array.isArray(change.daily_rise_analysis.rise_events) ? change.daily_rise_analysis.rise_events : []
+          } : { detected: false, summary: "일자별 상승 근거가 충분하지 않습니다.", rise_events: [] },
+          daily_drop_analysis: change.daily_drop_analysis && typeof change.daily_drop_analysis === "object" ? {
+            detected: Boolean(change.daily_drop_analysis.detected),
+            summary: String(change.daily_drop_analysis.summary || "뚜렷한 하락 근거가 확인되지 않았습니다."),
+            drop_events: Array.isArray(change.daily_drop_analysis.drop_events) ? change.daily_drop_analysis.drop_events : []
+          } : { detected: false, summary: "일자별 하락 근거가 충분하지 않습니다.", drop_events: [] }
+        }
+      };
+      return json({ reports: { ...normalized, change_comparison: reports.change_comparison || null }, model, usage: growthProviderData.usageMetadata || null });
+    } catch (error) {
+      console.error("Gemini growth JSON parse failed", { message: error instanceof Error ? error.message : String(error), outputPreview: String(growthOutput || "").slice(0, 1200), finishReason: growthProviderData?.candidates?.[0]?.finishReason });
+      return json({ error: "AI_INVALID_JSON", message: "AI 응답을 JSON으로 해석하지 못했습니다. 다시 시도해 주세요." }, 502);
+    }
   }
   const report = typeof body.report === "string" ? body.report.trim() : "";
   if (!report) return json({ error: "REPORT_REQUIRED", message: "보고서 원문을 입력해 주세요." }, 400);
