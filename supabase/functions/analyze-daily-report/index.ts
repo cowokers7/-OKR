@@ -5,13 +5,22 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+const changeReasonSchema = {
+  type: "OBJECT",
+  properties: {
+    period: { type: "STRING" }, factor: { type: "STRING" }, reason: { type: "STRING" }, evidence: { type: "STRING" }
+  },
+  required: ["period", "factor", "reason", "evidence"]
+};
 const growthSchema = {
   type: "OBJECT",
   properties: {
     daily: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
     weekly: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
-    monthly: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] }
-  }, required: ["daily","weekly","monthly"]
+    monthly: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
+    change_analysis: { type: "OBJECT", properties: { summary: { type: "STRING" }, positive_reasons: { type: "ARRAY", items: changeReasonSchema }, negative_reasons: { type: "ARRAY", items: changeReasonSchema } }, required: ["summary","positive_reasons","negative_reasons"] }
+  },
+  required: ["daily","weekly","monthly","change_analysis"]
 };
 const schema = {
   type: "OBJECT",
@@ -99,7 +108,7 @@ Deno.serve(async (req) => {
     const reports = body.reports && typeof body.reports === "object" ? body.reports : null;
     if (!reports) return json({ error: "REPORTS_REQUIRED", message: "성장 분석 데이터가 없습니다." }, 400);
     const serialized = JSON.stringify(reports);
-    if (serialized.length > 18000) return json({ error: "REPORTS_TOO_LONG", message: "분석 데이터가 너무 많습니다." }, 413);
+    if (serialized.length > 30000) return json({ error: "REPORTS_TOO_LONG", message: "분석 데이터가 너무 많습니다." }, 413);
     const isIndividualGrowth = body.scope === "individual";
     const growthPrompt = [
       isIndividualGrowth
@@ -118,6 +127,12 @@ Deno.serve(async (req) => {
         ? "한 명의 캠페이너에 대한 분석입니다. 팀이나 다른 구성원과 비교하지 말고 해당 인원의 실행 습관, 성장 흐름, 개선점에 초점을 맞추세요."
         : "개인별 순위보다 팀의 행동 패턴과 성장에 집중하세요.",
       "배열은 근거가 있을 때 최대 4개, 없으면 빈 배열입니다.",
+      "change_comparison에는 실제 업무일지로 집계한 현재 기간과 직전 동일 기간의 일별 실적 합계 및 잘된 점·개선점 기록이 포함되어 있습니다.",
+      "change_analysis에는 긍정적 변화의 이유와 부정적 변화의 이유를 구분하여 작성하세요. 각 이유는 period(주간 또는 월간), factor(핵심 변화 요인), reason(변화가 나타난 이유), evidence(업무일지 날짜·수치·기록에서 확인되는 근거)를 반드시 포함해야 합니다.",
+      "sales, contacts, closes, field_hours, development_amount_manwon의 기간 합계를 비교하고, 누적 실적인 weekly_actual·monthly_actual은 각 기간 마지막 기록의 값끼리 비교하세요. 누적 실적을 합산하지 마세요.",
+      "잘된 점과 개선점은 변화 원인을 설명하는 근거로 활용하세요. 업무일지 문장을 그대로 반복하지 말고 실제 지표 변화와 연결되는 경우에만 원인으로 설명하세요.",
+      "기록 건수만으로 실적이 개선되거나 악화되었다고 판단하지 말고, 업무일지가 없는 날을 0실적으로 간주하지 마세요.",
+      "비교 기간에 기록이 없거나 변화가 확인되지 않으면 해당 이유 배열은 빈 배열로 두고 summary에 비교 한계를 밝혀 주세요. 원인이나 성과를 추측하지 마세요.",
       "분석 데이터:", serialized
     ].join("\n");
     let growthResponse: Response;
@@ -155,7 +170,8 @@ Deno.serve(async (req) => {
     try {
       const parsed = JSON.parse(growthOutput || "");
       if (!parsed || !parsed.daily || !parsed.weekly || !parsed.monthly) throw new Error("Invalid growth report");
-      return json({ reports: parsed, model, usage: growthProviderData.usageMetadata || null });
+      if (!parsed.change_analysis) parsed.change_analysis = { summary: "업무일지 비교 결과를 확인할 수 없습니다.", positive_reasons: [], negative_reasons: [] };
+      return json({ reports: { ...parsed, change_comparison: reports.change_comparison || null }, model, usage: growthProviderData.usageMetadata || null });
     } catch { return json({ error: "AI_INVALID_JSON", message: "AI가 올바른 성장 리포트 형식을 반환하지 않았습니다." }, 502); }
   }
   const report = typeof body.report === "string" ? body.report.trim() : "";
