@@ -190,6 +190,30 @@ Deno.serve(async (req) => {
         return json({ error: "AI_INVALID_JSON", message: "분석 결과에 월간 성장 내용이 포함되지 않았습니다. 다시 시도해 주세요." }, 502);
       }
       const change = parsed.change_analysis && typeof parsed.change_analysis === "object" ? parsed.change_analysis : parsed;
+      const comparison = reports.change_comparison?.current || {};
+      const metricLabels: Record<string,string> = { sales:"세일즈", contacts:"컨택", closes:"클로즈", field_hours:"필드시간", development_amount_manwon:"개발액" };
+      const aiRise = change.daily_rise_analysis && typeof change.daily_rise_analysis === "object" ? change.daily_rise_analysis : {};
+      const aiDrop = change.daily_drop_analysis && typeof change.daily_drop_analysis === "object" ? change.daily_drop_analysis : {};
+      const buildEvents = (candidates: any[], aiEvents: any[], direction: "rise" | "drop") => (Array.isArray(candidates) ? candidates : []).map((candidate: any) => {
+        const matched = (Array.isArray(aiEvents) ? aiEvents : []).find((event: any) => event.date === candidate.date && event.previous_date === candidate.previous_date) || {};
+        const metricItems = direction === "rise" ? (candidate.increases || []) : (candidate.declines || []);
+        const metrics = metricItems.map((item: any) => item.label || metricLabels[item.metric] || item.metric);
+        const beforeNotes = [...(candidate.previous_work_log?.good_points || []), ...(candidate.previous_work_log?.improvement_points || [])].filter(Boolean);
+        const afterNotes = [...(candidate.current_work_log?.good_points || []), ...(candidate.current_work_log?.improvement_points || [])].filter(Boolean);
+        const notes = [...beforeNotes, ...afterNotes].slice(0,4);
+        const numericEvidence = metricItems.slice(0,4).map((item: any) => `${item.label || metricLabels[item.metric] || item.metric} ${item.previous}→${item.current}`).join(", ");
+        const fallbackEvidence = notes.length ? notes.join(" / ") : "해당 전후 업무일지에 변화 원인에 대한 구체적인 기록이 없습니다.";
+        return {
+          previous_date: candidate.previous_date,
+          date: candidate.date,
+          [direction === "rise" ? "raised_metrics" : "dropped_metrics"]: metrics,
+          reason: String(matched.reason || (direction === "rise" ? "전후 보고일을 비교했을 때 실적 지표가 상승했습니다." : "전후 보고일을 비교했을 때 실적 지표가 하락했습니다.")),
+          evidence: String(matched.evidence || (numericEvidence + ". 업무일지: " + fallbackEvidence)),
+          next_action: String(matched.next_action || (direction === "rise" ? "상승에 기여한 행동이 무엇인지 업무일지에 구체적으로 기록하고 반복하세요." : "하락한 지표와 관련된 업무일지를 점검하고 다음 보고일의 실행 행동을 하나 정하세요."))
+        };
+      });
+      const riseEvents = buildEvents(comparison.rise_events || reports.daily_rise_candidates || [], aiRise.rise_events || [], "rise");
+      const dropEvents = buildEvents(comparison.drop_events || reports.daily_drop_candidates || [], aiDrop.drop_events || [], "drop");
       const normalized = {
         monthly: {
           summary: String(monthly.summary || "업무일지에서 확인된 월간 성장 흐름을 정리했습니다."),
@@ -201,16 +225,16 @@ Deno.serve(async (req) => {
           summary: String(change.summary || "확인 가능한 실적 변화와 업무일지를 기준으로 분석했습니다."),
           positive_reasons: (Array.isArray(change.positive_reasons) ? change.positive_reasons : []).filter((x: any) => x?.period === "월간"),
           negative_reasons: (Array.isArray(change.negative_reasons) ? change.negative_reasons : []).filter((x: any) => x?.period === "월간"),
-          daily_rise_analysis: change.daily_rise_analysis && typeof change.daily_rise_analysis === "object" ? {
-            detected: Boolean(change.daily_rise_analysis.detected),
-            summary: String(change.daily_rise_analysis.summary || "뚜렷한 상승 근거가 확인되지 않았습니다."),
-            rise_events: Array.isArray(change.daily_rise_analysis.rise_events) ? change.daily_rise_analysis.rise_events : []
-          } : { detected: false, summary: "일자별 상승 근거가 충분하지 않습니다.", rise_events: [] },
-          daily_drop_analysis: change.daily_drop_analysis && typeof change.daily_drop_analysis === "object" ? {
-            detected: Boolean(change.daily_drop_analysis.detected),
-            summary: String(change.daily_drop_analysis.summary || "뚜렷한 하락 근거가 확인되지 않았습니다."),
-            drop_events: Array.isArray(change.daily_drop_analysis.drop_events) ? change.daily_drop_analysis.drop_events : []
-          } : { detected: false, summary: "일자별 하락 근거가 충분하지 않습니다.", drop_events: [] }
+          daily_rise_analysis: {
+            detected: riseEvents.length > 0,
+            summary: riseEvents.length ? `실제 업무일지가 있는 보고일 사이에서 상승한 지표를 ${riseEvents.length}개 구간 확인했습니다. 원인 설명은 업무일지 근거가 있는 범위에서만 제공합니다.` : "비교 가능한 연속 보고일에서 상승한 지표가 확인되지 않았습니다.",
+            rise_events: riseEvents
+          },
+          daily_drop_analysis: {
+            detected: dropEvents.length > 0,
+            summary: dropEvents.length ? `실제 업무일지가 있는 보고일 사이에서 하락한 지표를 ${dropEvents.length}개 구간 확인했습니다. 원인 설명은 업무일지 근거가 있는 범위에서만 제공합니다.` : "비교 가능한 연속 보고일에서 하락한 지표가 확인되지 않았습니다.",
+            drop_events: dropEvents
+          }
         }
       };
       return json({ reports: { ...normalized, change_comparison: reports.change_comparison || null }, model, usage: growthProviderData.usageMetadata || null });
