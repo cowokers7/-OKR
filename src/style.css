@@ -738,3 +738,26 @@ header h2{font-size:18px}
 .growth-month-filter select{min-width:150px;padding:9px 12px;border:1px solid #dfe4ec;border-radius:8px;background:#fff;color:#182230;font:inherit;font-size:13px}
 .growth-month-filter span{margin-left:auto;color:#8992a1;font-size:12px}
 @media(max-width:560px){.growth-month-filter{gap:8px;flex-wrap:wrap}.growth-month-filter select{flex:1;min-width:130px}.growth-month-filter span{width:100%;margin-left:0}}
+
+
+/* Visible data refresh feedback */
+.refresh-control{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ min-height:36px;padding:0 11px;border:1px solid #dce3eb;border-radius:9px;
+ background:#fff;color:#475569;font-size:11px;font-weight:750;white-space:nowrap;
+ cursor:pointer;transition:background .15s,border-color .15s,color .15s;
+}
+.refresh-control svg{flex:0 0 auto}
+.refresh-control:hover:not(:disabled){background:#f5f7fa;border-color:#cbd5e1}
+.refresh-control:disabled{cursor:wait;opacity:1}
+.refresh-control.loading{background:#eef4ff;border-color:#b9cdfb;color:#3159a5}
+.refresh-control.loading svg{animation:refresh-spin .85s linear infinite}
+.refresh-control.success{background:#edf8f1;border-color:#b8e2c6;color:#247448}
+.refresh-control.error{background:#fff1f0;border-color:#f0c2bf;color:#b33b35}
+.refresh-control small{padding-left:5px;border-left:1px solid currentColor;font-size:9px;font-variant-numeric:tabular-nums;opacity:.8}
+@keyframes refresh-spin{to{transform:rotate(360deg)}}
+@media(max-width:560px){
+ .refresh-control{gap:5px;min-height:34px;padding:0 8px;font-size:10px}
+ .refresh-control small{display:none}
+}
+@media(prefers-reduced-motion:reduce){.refresh-control.loading svg{animation:none}}
