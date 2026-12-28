@@ -7,10 +7,17 @@ const corsHeaders = {
 };
 const changeReasonSchema = {
   type: "OBJECT",
-  properties: {
-    period: { type: "STRING" }, factor: { type: "STRING" }, reason: { type: "STRING" }, evidence: { type: "STRING" }
-  },
+  properties: { period: { type: "STRING" }, factor: { type: "STRING" }, reason: { type: "STRING" }, evidence: { type: "STRING" } },
   required: ["period", "factor", "reason", "evidence"]
+};
+const dailyDropEventSchema = {
+  type: "OBJECT",
+  properties: {
+    previous_date: { type: "STRING" }, date: { type: "STRING" },
+    dropped_metrics: { type: "ARRAY", items: { type: "STRING" } },
+    reason: { type: "STRING" }, evidence: { type: "STRING" }, next_action: { type: "STRING" }
+  },
+  required: ["previous_date", "date", "dropped_metrics", "reason", "evidence", "next_action"]
 };
 const growthSchema = {
   type: "OBJECT",
@@ -18,7 +25,14 @@ const growthSchema = {
     daily: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
     weekly: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
     monthly: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
-    change_analysis: { type: "OBJECT", properties: { summary: { type: "STRING" }, positive_reasons: { type: "ARRAY", items: changeReasonSchema }, negative_reasons: { type: "ARRAY", items: changeReasonSchema } }, required: ["summary","positive_reasons","negative_reasons"] }
+    change_analysis: { type: "OBJECT", properties: {
+      summary: { type: "STRING" },
+      positive_reasons: { type: "ARRAY", items: changeReasonSchema },
+      negative_reasons: { type: "ARRAY", items: changeReasonSchema },
+      daily_drop_analysis: { type: "OBJECT", properties: {
+        detected: { type: "BOOLEAN" }, summary: { type: "STRING" }, drop_events: { type: "ARRAY", items: dailyDropEventSchema }
+      }, required: ["detected","summary","drop_events"] }
+    }, required: ["summary","positive_reasons","negative_reasons","daily_drop_analysis"] }
   },
   required: ["daily","weekly","monthly","change_analysis"]
 };
@@ -108,7 +122,7 @@ Deno.serve(async (req) => {
     const reports = body.reports && typeof body.reports === "object" ? body.reports : null;
     if (!reports) return json({ error: "REPORTS_REQUIRED", message: "성장 분석 데이터가 없습니다." }, 400);
     const serialized = JSON.stringify(reports);
-    if (serialized.length > 30000) return json({ error: "REPORTS_TOO_LONG", message: "분석 데이터가 너무 많습니다." }, 413);
+    if (serialized.length > 45000) return json({ error: "REPORTS_TOO_LONG", message: "분석 데이터가 너무 많습니다." }, 413);
     const isIndividualGrowth = body.scope === "individual";
     const growthPrompt = [
       isIndividualGrowth
@@ -127,12 +141,15 @@ Deno.serve(async (req) => {
         ? "한 명의 캠페이너에 대한 분석입니다. 팀이나 다른 구성원과 비교하지 말고 해당 인원의 실행 습관, 성장 흐름, 개선점에 초점을 맞추세요."
         : "개인별 순위보다 팀의 행동 패턴과 성장에 집중하세요.",
       "배열은 근거가 있을 때 최대 4개, 없으면 빈 배열입니다.",
-      "change_comparison에는 실제 업무일지로 집계한 현재 기간과 직전 동일 기간의 일별 실적 합계 및 잘된 점·개선점 기록이 포함되어 있습니다.",
-      "change_analysis에는 긍정적 변화의 이유와 부정적 변화의 이유를 구분하여 작성하세요. 각 이유는 period(주간 또는 월간), factor(핵심 변화 요인), reason(변화가 나타난 이유), evidence(업무일지 날짜·수치·기록에서 확인되는 근거)를 반드시 포함해야 합니다.",
-      "sales, contacts, closes, field_hours, development_amount_manwon의 기간 합계를 비교하고, 누적 실적인 weekly_actual·monthly_actual은 각 기간 마지막 기록의 값끼리 비교하세요. 누적 실적을 합산하지 마세요.",
-      "잘된 점과 개선점은 변화 원인을 설명하는 근거로 활용하세요. 업무일지 문장을 그대로 반복하지 말고 실제 지표 변화와 연결되는 경우에만 원인으로 설명하세요.",
-      "기록 건수만으로 실적이 개선되거나 악화되었다고 판단하지 말고, 업무일지가 없는 날을 0실적으로 간주하지 마세요.",
-      "비교 기간에 기록이 없거나 변화가 확인되지 않으면 해당 이유 배열은 빈 배열로 두고 summary에 비교 한계를 밝혀 주세요. 원인이나 성과를 추측하지 마세요.",
+      "change_comparison에는 현재 월간 주기와 직전 월간 주기의 일자별 실적 및 잘된 점·개선점 기록이 포함되어 있습니다. 주간 비교나 주간 분석은 하지 마세요.",
+      "daily_drop_candidates에는 연속된 실제 보고일 사이에 2개 이상 지표가 하락했거나 세일즈·클로즈·개발액 중 하나가 30% 이상 하락한 날짜쌍만 포함됩니다. 반드시 이 날짜쌍을 중심으로 전후 업무일지를 읽고 하락 이유를 분석하세요.",
+      "하락 이벤트의 날짜와 dropped_metrics는 입력된 후보에서만 가져오세요. 날짜를 새로 만들거나 누락일을 0으로 간주하지 마세요.",
+      "daily_drop_analysis.detected는 실제 하락 후보가 있고 업무일지 근거를 대조할 수 있을 때만 true로 설정하세요. 각 이벤트에는 previous_date, date, dropped_metrics, reason, evidence, next_action을 작성하세요.",
+      "업무일지의 잘된 점과 개선점에서 하락을 설명하는 정황을 찾아 실적 지표와 연결하세요. 직접적인 원인 근거가 없으면 원인을 단정하지 말고 기록만으로 원인을 특정하기 어렵다고 밝혀 주세요.",
+      "positive_reasons에는 월간 주기 중 실제로 개선된 지표와 행동의 이유를, negative_reasons에는 실제 하락·정체 흐름의 이유를 작성하세요. 각 이유의 period는 반드시 '월간'으로 지정하세요.",
+      "sales, contacts, closes, field_hours, development_amount_manwon은 날짜별 합계입니다. monthly_actual/monthly_target은 누적값이므로 합산하지 마세요.",
+      "업무일지의 긍정·개선 메모를 근거로 사용하되 원문을 그대로 반복하지 말고 변화와 연결되는 분석으로 작성하세요.",
+      "비교 데이터가 부족하면 daily_drop_analysis.detected=false, drop_events=[]로 반환하고 분석 한계를 summary에 적으세요. 추측으로 성과나 원인을 만들어내지 마세요.",
       "분석 데이터:", serialized
     ].join("\n");
     let growthResponse: Response;
@@ -170,7 +187,10 @@ Deno.serve(async (req) => {
     try {
       const parsed = JSON.parse(growthOutput || "");
       if (!parsed || !parsed.daily || !parsed.weekly || !parsed.monthly) throw new Error("Invalid growth report");
-      if (!parsed.change_analysis) parsed.change_analysis = { summary: "업무일지 비교 결과를 확인할 수 없습니다.", positive_reasons: [], negative_reasons: [] };
+      if (!parsed.change_analysis) parsed.change_analysis = {};
+      if (!parsed.change_analysis.daily_drop_analysis) parsed.change_analysis.daily_drop_analysis = { detected: false, summary: "일자별 하락 근거가 충분하지 않습니다.", drop_events: [] };
+      parsed.change_analysis.positive_reasons = (parsed.change_analysis.positive_reasons || []).filter((x: any) => x.period === "월간");
+      parsed.change_analysis.negative_reasons = (parsed.change_analysis.negative_reasons || []).filter((x: any) => x.period === "월간");
       return json({ reports: { ...parsed, change_comparison: reports.change_comparison || null }, model, usage: growthProviderData.usageMetadata || null });
     } catch { return json({ error: "AI_INVALID_JSON", message: "AI가 올바른 성장 리포트 형식을 반환하지 않았습니다." }, 502); }
   }
