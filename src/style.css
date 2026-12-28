@@ -760,3 +760,12 @@ header h2{font-size:18px}
  .refresh-control small{display:none}
 }
 @media(prefers-reduced-motion:reduce){.refresh-control.loading svg{animation:none}}
+
+.date-range-picker{position:relative;width:100%;}
+.date-range-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:9px 12px;border:1px solid #dce3eb;border-radius:9px;background:#fff;color:#334155;font:inherit;text-align:left;cursor:pointer}
+.date-range-popover{position:absolute;z-index:80;top:calc(100% + 7px);left:0;width:min(620px,calc(100vw - 48px));padding:12px;background:#fff;border:1px solid #dce3eb;border-radius:13px;box-shadow:0 14px 40px rgba(15,23,42,.18)}
+.range-calendar-head,.range-calendar-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.range-calendar-head span{font-size:12px;color:#64748b}.range-calendar-head button,.range-calendar-foot button{border:1px solid #e2e8f0;background:#f8fafc;border-radius:7px;padding:6px 10px;cursor:pointer}
+.range-months{display:grid;grid-template-columns:1fr 1fr;gap:16px}.range-month>b{display:block;text-align:center;margin:4px 0 10px;font-size:13px}
+.range-weekdays,.range-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.range-weekdays span{text-align:center;color:#94a3b8;font-size:11px;padding:4px 0}.range-days i{aspect-ratio:1}.range-days button{aspect-ratio:1;border:0;border-radius:7px;background:transparent;color:#334155;font-size:12px;cursor:pointer}.range-days button:hover,.range-days button.between{background:#eaf1ff}.range-days button.selected{background:#3159a5;color:#fff;font-weight:700}.range-calendar-foot{margin:10px 0 0}.range-field{display:block;margin:12px 0}.range-field>.date-range-picker{margin-top:7px}
+@media(max-width:560px){.range-months{gap:7px}.date-range-popover{width:min(540px,calc(100vw - 36px));padding:8px}.range-days button{font-size:11px}}
