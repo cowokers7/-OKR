@@ -64,7 +64,7 @@ function App(){
     else if(team)profileData={...p,teams:team};
    }
    P(profileData);
-   if(p.status!=='approved')return false;
+   if(p.status!=='approved'){N('계정 승인 대기 상태라 데이터를 불러올 수 없습니다.');RefreshState('error');return false;}
    const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
    const[a,m,t,g,pr]=await Promise.all([
     db.from('objectives').select('*,key_results(*,initiatives(*)),profiles!objectives_owner_id_fkey(full_name),teams(name)').order('created_at',{ascending:false}),
