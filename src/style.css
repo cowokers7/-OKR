@@ -785,3 +785,5 @@ header h2{font-size:18px}
 .kr-meta>.date-range-picker{flex:1;min-width:0}.kr-meta .date-range-trigger{min-height:38px}
 .range-field{display:block;margin:12px 0}.range-field>.date-range-picker{margin-top:7px}
 @media(max-width:560px){.date-range-popover{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:calc(100vw - 24px);max-height:85vh;overflow:auto;padding:14px}.range-months{gap:8px}.range-days{gap:1px}.range-days button{font-size:11px;border-radius:6px}.range-month h4{font-size:12px}.range-selection b{font-size:11px}}
+
+.growth-ai-error{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
