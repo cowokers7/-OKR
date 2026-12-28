@@ -43,7 +43,35 @@ const schema = {
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
+async function fetchGeminiWithRetry(url: string, init: RequestInit, model: string): Promise<Response> {
+  const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+  let lastNetworkError: unknown = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(url, init);
+      if (!retryableStatuses.has(response.status) || attempt === 3) return response;
+      console.warn("Gemini transient response; retrying", { attempt, status: response.status, model });
+      const retryAfterSeconds = Number(response.headers.get("retry-after") || 0);
+      await response.body?.cancel().catch(() => {});
+      const delayMs = retryAfterSeconds > 0
+        ? Math.min(retryAfterSeconds * 1000, 2000)
+        : 450 * attempt;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    } catch (error) {
+      lastNetworkError = error;
+      if (attempt === 3) throw error;
+      console.warn("Gemini network request failed; retrying", {
+        attempt,
+        model,
+        message: error instanceof Error ? error.message : String(error),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 450 * attempt));
+    }
+  }
+  throw lastNetworkError instanceof Error ? lastNetworkError : new Error("Gemini request failed after retries.");
+}
 Deno.serve(async (req) => {
+  try {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   const authorization = req.headers.get("Authorization") || "";
@@ -94,13 +122,31 @@ Deno.serve(async (req) => {
     ].join("\n");
     let growthResponse: Response;
     try {
-      growthResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Ground every statement in supplied work logs. development_amount_manwon is a number expressed in units of 10,000 KRW (만원); never reinterpret it as 억원." }] }, contents: [{ role: "user", parts: [{ text: growthPrompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 2200, responseMimeType: "application/json", responseJsonSchema: growthSchema } })
-      });
-    } catch { return json({ error: "AI_NETWORK_ERROR", message: "AI 서비스에 연결하지 못했습니다." }, 503); }
+      growthResponse = await fetchGeminiWithRetry(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Ground every statement in supplied work logs. development_amount_manwon is a number expressed in units of 10,000 KRW (만원); never reinterpret it as 억원." }] },
+            contents: [{ role: "user", parts: [{ text: growthPrompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 2200, responseMimeType: "application/json", responseJsonSchema: growthSchema }
+          })
+        },
+        model
+      );
+    } catch (error) {
+      console.error("Gemini growth network error after retries", error instanceof Error ? error.message : String(error));
+      return json({ error: "AI_NETWORK_ERROR", message: "AI 서비스 연결이 일시적으로 불안정합니다. 다시 시도해 주세요.", retryable: true }, 503);
+    }
     if (!growthResponse.ok) {
-      if (growthResponse.status === 429) return json({ error: "AI_QUOTA_EXCEEDED", message: "무료 AI 사용 한도에 도달했습니다." }, 429);
+      const providerError = await growthResponse.text().catch(() => "");
+      console.error("Gemini growth provider error", { status: growthResponse.status, body: providerError.slice(0, 1200), model });
+      if (growthResponse.status === 429) return json({ error: "AI_QUOTA_EXCEEDED", message: "AI 사용 한도에 도달했습니다. 잠시 후 다시 시도해 주세요." }, 429);
+      if (growthResponse.status === 400) return json({ error: "AI_REQUEST_INVALID", message: "성장 분석 요청 형식이 AI 서비스에서 거부되었습니다." }, 502);
+      if (growthResponse.status === 403) return json({ error: "AI_ACCESS_UNAVAILABLE", message: "AI API 접근 권한 또는 결제 설정을 확인해 주세요." }, 503);
+      if (growthResponse.status === 404) return json({ error: "AI_MODEL_NOT_FOUND", message: "설정된 AI 모델을 찾을 수 없습니다." }, 503);
+      if ([500, 502, 503, 504].includes(growthResponse.status)) return json({ error: "AI_TEMPORARILY_UNAVAILABLE", message: "AI 성장 분석 서비스가 일시적으로 혼잡합니다. 잠시 후 다시 시도해 주세요.", retryable: true }, 503);
       return json({ error: "AI_PROVIDER_ERROR", message: "AI 성장 분석 서비스에서 응답 오류가 발생했습니다." }, 503);
     }
     let growthProviderData: any;
@@ -141,8 +187,12 @@ Deno.serve(async (req) => {
     });
   } catch { return json({ error: "AI_NETWORK_ERROR", message: "AI 서비스에 연결하지 못했습니다." }, 503); }
   if (!response.ok) {
-    if (response.status === 429) return json({ error: "AI_QUOTA_EXCEEDED", message: "무료 AI 사용 한도에 도달했습니다." }, 429);
-    if (response.status === 403) return json({ error: "AI_ACCESS_UNAVAILABLE", message: "현재 Google 프로젝트에서 무료 AI API 사용이 허용되지 않습니다." }, 503);
+    const providerError = await response.text().catch(() => "");
+    console.error("Gemini report provider error", { status: response.status, body: providerError.slice(0, 1200), model });
+    if (response.status === 429) return json({ error: "AI_QUOTA_EXCEEDED", message: "AI 사용 한도에 도달했습니다. 잠시 후 다시 시도해 주세요." }, 429);
+    if (response.status === 403) return json({ error: "AI_ACCESS_UNAVAILABLE", message: "AI API 접근 권한 또는 결제 설정을 확인해 주세요." }, 503);
+    if (response.status === 404) return json({ error: "AI_MODEL_NOT_FOUND", message: "설정된 AI 모델을 찾을 수 없습니다." }, 503);
+    if (response.status === 400) return json({ error: "AI_REQUEST_INVALID", message: "AI 분석 요청 형식이 서비스에서 거부되었습니다." }, 502);
     return json({ error: "AI_PROVIDER_ERROR", message: "AI 분석 서비스에서 응답 오류가 발생했습니다. 기존 자동 인식을 사용할 수 있습니다." }, 503);
   }
   let providerData: any;
@@ -154,4 +204,8 @@ Deno.serve(async (req) => {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid object");
     return json({ report: parsed, model, usage: providerData.usageMetadata || null });
   } catch { return json({ error: "AI_INVALID_JSON", message: "AI가 올바른 보고서 형식을 반환하지 않았습니다." }, 502); }
+  } catch (error) {
+    console.error("analyze-daily-report unhandled error", error instanceof Error ? error.stack || error.message : String(error));
+    return json({ error: "INTERNAL_ANALYSIS_ERROR", message: "성장 분석 처리 중 서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." }, 500);
+  }
 });
