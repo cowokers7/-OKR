@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
       "상승한 날짜와 직전 날짜의 잘된 점·개선점을 비교하고 세일즈 대화, 컨택, 클로즈, 필드시간, 개발액 등 실제 수치 변화와 연결되는 요인을 분석하세요.",
       "상승의 원인을 업무일지에서 확인할 수 없다면 추측하지 말고 기록만으로 원인을 특정하기 어렵다고 밝히세요.",
       "daily_drop_candidates는 하락 후보입니다. daily_drop_analysis에도 입력된 날짜·dropped_metrics만 사용하고 reason, evidence, next_action을 작성하세요. 업무일지가 없는 날을 0으로 간주하지 마세요.",
-      "positive_reasons에는 월간 주기 중 실제로 개선된 행동과 지표의 이유를, negative_reasons에는 실제 하락·정체 흐름의 이유를 작성하세요. 각 이유의 period는 반드시 '월간'으로 지정하세요.",
+      "positive_reasons에는 월간 기간(매월 1일부터 말일까지) 중 실제로 개선된 행동과 지표의 이유를, negative_reasons에는 실제 하락·정체 흐름의 이유를 작성하세요. 각 이유의 period는 반드시 '월간'으로 지정하세요.",
       "sales, contacts, closes, field_hours, development_amount_manwon은 날짜별 합계입니다. monthly_actual/monthly_target은 누적값이므로 합산하지 마세요.",
       "업무일지의 긍정·개선 메모를 근거로 사용하되 원문을 그대로 반복하지 말고 변화와 연결되는 분석으로 작성하세요.",
       "비교 데이터가 부족하면 daily_rise_analysis.detected=false 및 rise_events=[], daily_drop_analysis.detected=false 및 drop_events=[]로 반환하고 분석 한계를 설명하세요. 추측으로 성과나 원인을 만들지 마세요.",
