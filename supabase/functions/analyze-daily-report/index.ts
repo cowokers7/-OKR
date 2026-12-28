@@ -119,7 +119,21 @@ Deno.serve(async (req) => {
   if (body.mode === "team_growth") {
     const reports = body.reports && typeof body.reports === "object" ? body.reports : null;
     if (!reports) return json({ error: "REPORTS_REQUIRED", message: "성장 분석 데이터가 없습니다." }, 400);
-    const serialized = JSON.stringify(reports);
+    const monthlyRows = Array.isArray((reports as any).monthly) ? (reports as any).monthly : [];
+    const weekendRows = monthlyRows.filter((row: any) => {
+      const date = String(row?.date || "");
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+      const day = new Date(date + "T00:00:00Z").getUTCDay();
+      return day === 0 || day === 6;
+    });
+    const weekendWork = {
+      workday_count: weekendRows.length,
+      dates: weekendRows.map((row: any) => String(row.date)),
+      saturday_count: weekendRows.filter((row: any) => new Date(String(row.date) + "T00:00:00Z").getUTCDay() === 6).length,
+      sunday_count: weekendRows.filter((row: any) => new Date(String(row.date) + "T00:00:00Z").getUTCDay() === 0).length
+    };
+    const analysisReports = { ...(reports as any), weekend_work: weekendWork };
+    const serialized = JSON.stringify(analysisReports);
     if (serialized.length > 45000) return json({ error: "REPORTS_TOO_LONG", message: "분석 데이터가 너무 많습니다." }, 413);
     const isIndividualGrowth = body.scope === "individual";
     const growthPrompt = [
@@ -133,6 +147,9 @@ Deno.serve(async (req) => {
       "monthly.summary는 해당 월의 핵심 성장 흐름을 1~2문장으로 요약하세요.",
       "monthly.growth_elements에는 실제 기록에서 확인되는 행동 개선, 시도, 실행력, 대화 역량 등 성장 요소를 작성하세요.",
       "monthly.positive_signals에는 잘된 점과 실적 데이터에서 확인되는 긍정 신호를 작성하세요. 금액 단위는 반드시 원문 데이터의 만원 단위를 유지하세요.",
+      "주말 근무 평가 기준: weekend_work에 토요일 또는 일요일 업무일지가 있으면 해당 날짜에 실제 업무 활동을 수행하고 기록한 점을 책임감·실행 의지·추가적인 노력의 긍정 신호로 인정하고 monthly.growth_elements 또는 monthly.positive_signals에 반드시 한 번 반영하세요. 확인된 주말 근무 일수를 근거로 제시하되, 업무일지에 없는 자발성·강제 여부·근무 시간은 추측하지 마세요.",
+      "주말 근무는 긍정적인 기여로 평가하되 실적의 질과 결과도 함께 고려하세요. 주말 근무만으로 성과가 높다고 단정하지 말고, 주말 근무 기록이 없다는 이유로 감점하거나 부정적으로 평가하지 마세요. 휴식과 지속 가능한 업무 균형도 존중하세요.",
+      "weekend_work.workday_count가 0이면 주말 근무에 대해 언급하지 말고 평가상 가점이나 감점을 주지 마세요.",
       "monthly.next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
       "한 명의 캠페이너에 대한 분석입니다. 팀이나 다른 구성원과 비교하지 말고 해당 인원의 실행 습관, 성장 흐름, 개선점에 초점을 맞추세요.",
       "배열은 각 항목을 최대 2개로 제한하고, 각 문장은 짧고 핵심적으로 작성하세요. JSON 출력 전체는 반드시 완결된 형태로 반환하세요.",
@@ -214,11 +231,14 @@ Deno.serve(async (req) => {
       });
       const riseEvents = buildEvents(comparison.rise_events || reports.daily_rise_candidates || [], aiRise.rise_events || [], "rise");
       const dropEvents = buildEvents(comparison.drop_events || reports.daily_drop_candidates || [], aiDrop.drop_events || [], "drop");
+      const weekendPositiveSignal = weekendWork.workday_count > 0
+        ? `주말 업무일지 ${weekendWork.workday_count}건(${weekendWork.dates.join(", ")})을 확인했습니다. 주말에도 업무 활동을 수행하고 기록한 점을 책임감과 실행 의지 측면에서 긍정적으로 평가합니다.`
+        : null;
       const normalized = {
         monthly: {
           summary: String(monthly.summary || "업무일지에서 확인된 월간 성장 흐름을 정리했습니다."),
-          growth_elements: Array.isArray(monthly.growth_elements) ? monthly.growth_elements : [],
-          positive_signals: Array.isArray(monthly.positive_signals) ? monthly.positive_signals : [],
+          growth_elements: [...(Array.isArray(monthly.growth_elements) ? monthly.growth_elements : []), ...(weekendPositiveSignal ? [weekendPositiveSignal] : [])],
+          positive_signals: [...(Array.isArray(monthly.positive_signals) ? monthly.positive_signals : []), ...(weekendPositiveSignal ? [weekendPositiveSignal] : [])],
           next_focus: String(monthly.next_focus || "다음 기간에도 현재의 긍정적인 실행 습관을 이어가세요.")
         },
         change_analysis: {
