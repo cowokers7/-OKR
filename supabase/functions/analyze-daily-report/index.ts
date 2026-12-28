@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
       "monthly.positive_signals에는 잘된 점과 실적 데이터에서 확인되는 긍정 신호를 작성하세요. 금액 단위는 반드시 원문 데이터의 만원 단위를 유지하세요.",
       "monthly.next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
       "한 명의 캠페이너에 대한 분석입니다. 팀이나 다른 구성원과 비교하지 말고 해당 인원의 실행 습관, 성장 흐름, 개선점에 초점을 맞추세요.",
-      "배열은 근거가 있을 때 최대 4개, 없으면 빈 배열입니다.",
+      "배열은 각 항목을 최대 2개로 제한하고, 각 문장은 짧고 핵심적으로 작성하세요. JSON 출력 전체는 반드시 완결된 형태로 반환하세요.",
       "daily_rise_candidates에는 실제 보고일 연속 구간 중 2개 이상 지표가 상승했거나 세일즈·클로즈·개발액 중 하나가 30% 이상 상승한 날짜쌍만 포함됩니다. 이 상승 이벤트를 분석하세요.",
       "daily_rise_analysis.detected는 상승 후보가 있고 전후 업무일지에서 상승 이유를 확인할 수 있을 때 true로 설정하세요. 각 이벤트에는 previous_date, date, raised_metrics, reason, evidence, next_action을 작성하세요.",
       "raised_metrics는 입력된 후보의 increases 배열에 있는 지표명만 사용하고, 날짜도 입력된 후보와 정확히 일치시켜야 합니다.",
@@ -158,7 +158,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Ground every statement in supplied work logs. development_amount_manwon is a number expressed in units of 10,000 KRW (만원); never reinterpret it as 억원." }] },
             contents: [{ role: "user", parts: [{ text: growthPrompt }] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 3000, responseMimeType: "application/json" }
+            generationConfig: { temperature: 0.1, maxOutputTokens: 7000, responseMimeType: "application/json" }
           })
         },
         model
