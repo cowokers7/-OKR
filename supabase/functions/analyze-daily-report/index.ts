@@ -10,31 +10,29 @@ const changeReasonSchema = {
   properties: { period: { type: "STRING" }, factor: { type: "STRING" }, reason: { type: "STRING" }, evidence: { type: "STRING" } },
   required: ["period", "factor", "reason", "evidence"]
 };
+const dailyRiseEventSchema = {
+  type: "OBJECT",
+  properties: { previous_date: { type: "STRING" }, date: { type: "STRING" }, raised_metrics: { type: "ARRAY", items: { type: "STRING" } }, reason: { type: "STRING" }, evidence: { type: "STRING" }, next_action: { type: "STRING" } },
+  required: ["previous_date", "date", "raised_metrics", "reason", "evidence", "next_action"]
+};
 const dailyDropEventSchema = {
   type: "OBJECT",
-  properties: {
-    previous_date: { type: "STRING" }, date: { type: "STRING" },
-    dropped_metrics: { type: "ARRAY", items: { type: "STRING" } },
-    reason: { type: "STRING" }, evidence: { type: "STRING" }, next_action: { type: "STRING" }
-  },
+  properties: { previous_date: { type: "STRING" }, date: { type: "STRING" }, dropped_metrics: { type: "ARRAY", items: { type: "STRING" } }, reason: { type: "STRING" }, evidence: { type: "STRING" }, next_action: { type: "STRING" } },
   required: ["previous_date", "date", "dropped_metrics", "reason", "evidence", "next_action"]
 };
 const growthSchema = {
   type: "OBJECT",
   properties: {
-    daily: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
-    weekly: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
     monthly: { type: "OBJECT", properties: { summary: { type: "STRING" }, growth_elements: { type: "ARRAY", items: { type: "STRING" } }, positive_signals: { type: "ARRAY", items: { type: "STRING" } }, next_focus: { type: "STRING" } }, required: ["summary","growth_elements","positive_signals","next_focus"] },
     change_analysis: { type: "OBJECT", properties: {
       summary: { type: "STRING" },
       positive_reasons: { type: "ARRAY", items: changeReasonSchema },
       negative_reasons: { type: "ARRAY", items: changeReasonSchema },
-      daily_drop_analysis: { type: "OBJECT", properties: {
-        detected: { type: "BOOLEAN" }, summary: { type: "STRING" }, drop_events: { type: "ARRAY", items: dailyDropEventSchema }
-      }, required: ["detected","summary","drop_events"] }
-    }, required: ["summary","positive_reasons","negative_reasons","daily_drop_analysis"] }
+      daily_rise_analysis: { type: "OBJECT", properties: { detected: { type: "BOOLEAN" }, summary: { type: "STRING" }, rise_events: { type: "ARRAY", items: dailyRiseEventSchema } }, required: ["detected","summary","rise_events"] },
+      daily_drop_analysis: { type: "OBJECT", properties: { detected: { type: "BOOLEAN" }, summary: { type: "STRING" }, drop_events: { type: "ARRAY", items: dailyDropEventSchema } }, required: ["detected","summary","drop_events"] }
+    }, required: ["summary","positive_reasons","negative_reasons","daily_rise_analysis","daily_drop_analysis"] }
   },
-  required: ["daily","weekly","monthly","change_analysis"]
+  required: ["monthly","change_analysis"]
 };
 const schema = {
   type: "OBJECT",
@@ -128,28 +126,26 @@ Deno.serve(async (req) => {
       isIndividualGrowth
         ? "당신은 한국어 펀드레이징 캠페이너를 코칭하는 개인 성장 코치입니다."
         : "당신은 한국어 펀드레이징 팀의 성장 코치입니다.",
-      "입력된 업무일지 데이터만 근거로 일간·주간·월간 성장 리포트를 작성하세요.",
+      "입력된 업무일지 데이터만 근거로 월간 성장 리포트만 작성하세요. 일간·주간 리포트는 생성하지 마세요.",
       "development_amount_manwon의 단위는 반드시 만원입니다. 숫자 20은 20만원이며 20억이 아닙니다. 숫자를 억원이나 원으로 임의 환산하지 마세요.",
       "개발액을 문장에 쓸 때는 입력된 수치를 그대로 만원 단위로 표현하세요. 예: 합계 20이면 20만원, 20.5이면 20만 5천원입니다.",
       "개발액 합계나 실적 수치를 언급할 때는 제공된 데이터로 직접 확인되는 값만 사용하고, 계산이 불확실하면 금액을 언급하지 마세요.",
-      "summary는 핵심 흐름을 1~2문장으로 요약하세요.",
-      "growth_elements에는 실제 기록에서 확인되는 행동 개선, 시도, 실행력, 대화 역량 등 성장 요소를 작성하세요.",
-      "positive_signals에는 잘된 점과 실적 데이터에서 확인되는 긍정 신호를 작성하세요. 금액 단위는 반드시 원문 데이터의 만원 단위를 유지하세요.",
-      "next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
-      "데이터가 부족한 기간은 부족하다고 명시하고 성장이나 성과를 만들어내지 마세요.",
-      isIndividualGrowth
-        ? "한 명의 캠페이너에 대한 분석입니다. 팀이나 다른 구성원과 비교하지 말고 해당 인원의 실행 습관, 성장 흐름, 개선점에 초점을 맞추세요."
-        : "개인별 순위보다 팀의 행동 패턴과 성장에 집중하세요.",
+      "monthly.summary는 해당 월의 핵심 성장 흐름을 1~2문장으로 요약하세요.",
+      "monthly.growth_elements에는 실제 기록에서 확인되는 행동 개선, 시도, 실행력, 대화 역량 등 성장 요소를 작성하세요.",
+      "monthly.positive_signals에는 잘된 점과 실적 데이터에서 확인되는 긍정 신호를 작성하세요. 금액 단위는 반드시 원문 데이터의 만원 단위를 유지하세요.",
+      "monthly.next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
+      "한 명의 캠페이너에 대한 분석입니다. 팀이나 다른 구성원과 비교하지 말고 해당 인원의 실행 습관, 성장 흐름, 개선점에 초점을 맞추세요.",
       "배열은 근거가 있을 때 최대 4개, 없으면 빈 배열입니다.",
-      "change_comparison에는 현재 월간 주기와 직전 월간 주기의 일자별 실적 및 잘된 점·개선점 기록이 포함되어 있습니다. 주간 비교나 주간 분석은 하지 마세요.",
-      "daily_drop_candidates에는 연속된 실제 보고일 사이에 2개 이상 지표가 하락했거나 세일즈·클로즈·개발액 중 하나가 30% 이상 하락한 날짜쌍만 포함됩니다. 반드시 이 날짜쌍을 중심으로 전후 업무일지를 읽고 하락 이유를 분석하세요.",
-      "하락 이벤트의 날짜와 dropped_metrics는 입력된 후보에서만 가져오세요. 날짜를 새로 만들거나 누락일을 0으로 간주하지 마세요.",
-      "daily_drop_analysis.detected는 실제 하락 후보가 있고 업무일지 근거를 대조할 수 있을 때만 true로 설정하세요. 각 이벤트에는 previous_date, date, dropped_metrics, reason, evidence, next_action을 작성하세요.",
-      "업무일지의 잘된 점과 개선점에서 하락을 설명하는 정황을 찾아 실적 지표와 연결하세요. 직접적인 원인 근거가 없으면 원인을 단정하지 말고 기록만으로 원인을 특정하기 어렵다고 밝혀 주세요.",
-      "positive_reasons에는 월간 주기 중 실제로 개선된 지표와 행동의 이유를, negative_reasons에는 실제 하락·정체 흐름의 이유를 작성하세요. 각 이유의 period는 반드시 '월간'으로 지정하세요.",
+      "daily_rise_candidates에는 실제 보고일 연속 구간 중 2개 이상 지표가 상승했거나 세일즈·클로즈·개발액 중 하나가 30% 이상 상승한 날짜쌍만 포함됩니다. 이 상승 이벤트를 분석하세요.",
+      "daily_rise_analysis.detected는 상승 후보가 있고 전후 업무일지에서 상승 이유를 확인할 수 있을 때 true로 설정하세요. 각 이벤트에는 previous_date, date, raised_metrics, reason, evidence, next_action을 작성하세요.",
+      "raised_metrics는 입력된 후보의 increases 배열에 있는 지표명만 사용하고, 날짜도 입력된 후보와 정확히 일치시켜야 합니다.",
+      "상승한 날짜와 직전 날짜의 잘된 점·개선점을 비교하고 세일즈 대화, 컨택, 클로즈, 필드시간, 개발액 등 실제 수치 변화와 연결되는 요인을 분석하세요.",
+      "상승의 원인을 업무일지에서 확인할 수 없다면 추측하지 말고 기록만으로 원인을 특정하기 어렵다고 밝히세요.",
+      "daily_drop_candidates는 하락 후보입니다. daily_drop_analysis에도 입력된 날짜·dropped_metrics만 사용하고 reason, evidence, next_action을 작성하세요. 업무일지가 없는 날을 0으로 간주하지 마세요.",
+      "positive_reasons에는 월간 주기 중 실제로 개선된 행동과 지표의 이유를, negative_reasons에는 실제 하락·정체 흐름의 이유를 작성하세요. 각 이유의 period는 반드시 '월간'으로 지정하세요.",
       "sales, contacts, closes, field_hours, development_amount_manwon은 날짜별 합계입니다. monthly_actual/monthly_target은 누적값이므로 합산하지 마세요.",
       "업무일지의 긍정·개선 메모를 근거로 사용하되 원문을 그대로 반복하지 말고 변화와 연결되는 분석으로 작성하세요.",
-      "비교 데이터가 부족하면 daily_drop_analysis.detected=false, drop_events=[]로 반환하고 분석 한계를 summary에 적으세요. 추측으로 성과나 원인을 만들어내지 마세요.",
+      "비교 데이터가 부족하면 daily_rise_analysis.detected=false 및 rise_events=[], daily_drop_analysis.detected=false 및 drop_events=[]로 반환하고 분석 한계를 설명하세요. 추측으로 성과나 원인을 만들지 마세요.",
       "분석 데이터:", serialized
     ].join("\n");
     let growthResponse: Response;
@@ -186,8 +182,9 @@ Deno.serve(async (req) => {
     const growthOutput = growthProviderData?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("").trim();
     try {
       const parsed = JSON.parse(growthOutput || "");
-      if (!parsed || !parsed.daily || !parsed.weekly || !parsed.monthly) throw new Error("Invalid growth report");
+      if (!parsed || !parsed.monthly) throw new Error("Invalid monthly growth report");
       if (!parsed.change_analysis) parsed.change_analysis = {};
+      if (!parsed.change_analysis.daily_rise_analysis) parsed.change_analysis.daily_rise_analysis = { detected: false, summary: "일자별 상승 근거가 충분하지 않습니다.", rise_events: [] };
       if (!parsed.change_analysis.daily_drop_analysis) parsed.change_analysis.daily_drop_analysis = { detected: false, summary: "일자별 하락 근거가 충분하지 않습니다.", drop_events: [] };
       parsed.change_analysis.positive_reasons = (parsed.change_analysis.positive_reasons || []).filter((x: any) => x.period === "월간");
       parsed.change_analysis.negative_reasons = (parsed.change_analysis.negative_reasons || []).filter((x: any) => x.period === "월간");
