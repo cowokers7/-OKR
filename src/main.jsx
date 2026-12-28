@@ -183,9 +183,8 @@ function startDailyReportEdit(report){
 async function deleteDailyReport(report){
   if(report.author_id!==session?.user?.id){N('본인이 등록한 일일 실적만 삭제할 수 있습니다.');return}
   if(!window.confirm(new Date(report.report_date+'T00:00:00').toLocaleDateString('ko-KR')+' 일일 실적을 삭제할까요?\n삭제한 실적은 복구할 수 없습니다.'))return;
-  const{data,error}=await db.from('daily_performance_reports').delete().eq('id',report.id).eq('author_id',session.user.id).select('id').maybeSingle();
+  const{error}=await db.from('daily_performance_reports').delete().eq('id',report.id).eq('author_id',session.user.id);
   if(error){N('일일 실적 삭제 실패: '+error.message);return}
-  if(!data){N('삭제할 업무일지를 찾지 못했거나 삭제 권한이 없습니다.');return}
   PerformanceReports(performanceReports.filter(r=>r.id!==report.id));
   if(editingPerformanceId===report.id){EditingPerformanceId(null);RawDailyReport('')}
   N('일일 실적을 삭제했습니다.');
