@@ -377,9 +377,6 @@ async function saveDailyReport(e){
  const previousMonthStart=new Date(goalMonthStart.getFullYear(),goalMonthStart.getMonth()-1,26);
  const previousMonthEnd=new Date(goalMonthStart.getFullYear(),goalMonthStart.getMonth(),25);
  const currentMonthEnd=goalToday<goalMonthEnd?goalToday:goalMonthEnd;
- const previousMonthStart=new Date(goalMonthStart.getFullYear(),goalMonthStart.getMonth()-1,26);
- const previousMonthEnd=new Date(goalMonthStart.getFullYear(),goalMonthStart.getMonth(),25);
- const currentMonthEnd=goalToday<goalMonthEnd?goalToday:goalMonthEnd;
  const changeMetricKeys=['sales','contacts','closes','field_hours','development_amount_manwon'];
  const changeMetricLabels={sales:'세일즈',contacts:'컨택',closes:'클로즈',field_hours:'필드시간',development_amount_manwon:'개발액'};
  const collectChangePeriod=(rows,start,end)=>{
