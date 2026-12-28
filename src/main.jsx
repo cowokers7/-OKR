@@ -398,11 +398,10 @@ async function saveDailyReport(e){
     return {metric:key,label:changeMetricLabels[key],previous:before,current:after,change:Math.abs(after-before),change_percent:before>0?Math.round(Math.abs(after-before)/before*100):null};
    });
    const increases=compare('rise'),declines=compare('drop');
-   const majorIncrease=increases.some(x=>['sales','closes','development_amount_manwon'].includes(x.metric)&&x.change_percent!==null&&x.change_percent>=30);
-   const majorDecline=declines.some(x=>['sales','closes','development_amount_manwon'].includes(x.metric)&&x.change_percent!==null&&x.change_percent>=30);
    const beforeLog={good_points:previous.good_points,improvement_points:previous.improvement_points},afterLog={good_points:current.good_points,improvement_points:current.improvement_points};
-   if(increases.length>=2||majorIncrease)riseEvents.push({previous_date:previous.date,date:current.date,increases,previous_work_log:beforeLog,current_work_log:afterLog});
-   if(declines.length>=2||majorDecline)dropEvents.push({previous_date:previous.date,date:current.date,declines,previous_work_log:beforeLog,current_work_log:afterLog});
+   // Any changed metric becomes a candidate. The AI explains it only when work-log evidence supports it.
+   if(increases.length>0)riseEvents.push({previous_date:previous.date,date:current.date,increases,previous_work_log:beforeLog,current_work_log:afterLog});
+   if(declines.length>0)dropEvents.push({previous_date:previous.date,date:current.date,declines,previous_work_log:beforeLog,current_work_log:afterLog});
   }
   const latest=[...periodRows].sort((x,y)=>String(x.report_date).localeCompare(String(y.report_date))).at(-1)||null;
   return {start:startText,end:endText,record_count:periodRows.length,metrics:totals,daily,rise_events:riseEvents,drop_events:dropEvents,cumulative:{monthly_actual:latest?Number(latest.monthly_actual||0):0,monthly_target:latest?Number(latest.monthly_target||0):0}};
@@ -418,8 +417,8 @@ async function saveDailyReport(e){
   GrowthAiBusy(true);GrowthAiError('');
   const clipGrowthText=(value,max=90)=>String(value||'').slice(0,max);
   const summarize=rows=>rows.slice(-31).map(r=>({date:r.report_date,member:targetMember?.full_name||'팀원',sales:r.sales,contacts:r.contacts,closes:r.closes,field_hours:r.field_hours,development_amount_manwon:r.development_amount,good_point:clipGrowthText(r.good_point),improvement_point:clipGrowthText(r.improvement_point)}));
-  const compactEvents=(events,key)=>events.slice(0,6).map(event=>({previous_date:event.previous_date,date:event.date,[key]:event[key]}));
-  const compactPeriod=period=>({start:period.start,end:period.end,record_count:period.record_count,metrics:period.metrics,cumulative:period.cumulative,daily:(period.daily||[]).map(day=>({date:day.date,record_count:day.record_count,metrics:day.metrics})),rise_events:compactEvents(period.rise_events||[],'increases'),drop_events:compactEvents(period.drop_events||[],'declines')});
+  const compactEvents=(events,key)=>events.slice(0,10).map(event=>({previous_date:event.previous_date,date:event.date,[key]:event[key],previous_work_log:{good_points:(event.previous_work_log?.good_points||[]).slice(0,2).map(x=>String(x).slice(0,140)),improvement_points:(event.previous_work_log?.improvement_points||[]).slice(0,2).map(x=>String(x).slice(0,140))},current_work_log:{good_points:(event.current_work_log?.good_points||[]).slice(0,2).map(x=>String(x).slice(0,140)),improvement_points:(event.current_work_log?.improvement_points||[]).slice(0,2).map(x=>String(x).slice(0,140))}}));
+  const compactPeriod=period=>({start:period.start,end:period.end,record_count:period.record_count,metrics:period.metrics,cumulative:period.cumulative,daily:(period.daily||[]).map(day=>({date:day.date,record_count:day.record_count,metrics:day.metrics,good_points:(day.good_points||[]).slice(0,2).map(x=>String(x).slice(0,120)),improvement_points:(day.improvement_points||[]).slice(0,2).map(x=>String(x).slice(0,120))})),rise_events:compactEvents(period.rise_events||[],'increases'),drop_events:compactEvents(period.drop_events||[],'declines')});
   const currentPeriod=compactPeriod(goalChangeComparison.monthly.current);
   const previousPeriod=compactPeriod(goalChangeComparison.monthly.previous);
   const reports={monthly:summarize(monthRows),change_comparison:{current:currentPeriod,previous:previousPeriod},daily_rise_candidates:currentPeriod.rise_events,daily_drop_candidates:currentPeriod.drop_events};
