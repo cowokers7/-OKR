@@ -145,9 +145,9 @@ Deno.serve(async (req) => {
       "개발액을 문장에 쓸 때는 입력된 수치를 그대로 만원 단위로 표현하세요. 예: 합계 20이면 20만원, 20.5이면 20만 5천원입니다.",
       "개발액 합계나 실적 수치를 언급할 때는 제공된 데이터로 직접 확인되는 값만 사용하고, 계산이 불확실하면 금액을 언급하지 마세요.",
       "monthly.summary는 해당 월의 핵심 성장 흐름을 1~2문장으로 요약하세요.",
-      "monthly.growth_elements에는 실제 기록에서 확인되는 행동 개선, 시도, 실행력, 대화 역량 등 성장 요소를 작성하세요.",
-      "monthly.positive_signals에는 잘된 점과 실적 데이터에서 확인되는 긍정 신호를 작성하세요. 금액 단위는 반드시 원문 데이터의 만원 단위를 유지하세요.",
-      "주말 근무 평가 기준: weekend_work에 토요일 또는 일요일 업무일지가 있으면 해당 날짜에 실제 업무 활동을 수행하고 기록한 점을 책임감·실행 의지·추가적인 노력의 긍정 신호로 인정하고 monthly.growth_elements 또는 monthly.positive_signals에 반드시 한 번 반영하세요. 확인된 주말 근무 일수를 근거로 제시하되, 업무일지에 없는 자발성·강제 여부·근무 시간은 추측하지 마세요.",
+      "monthly.growth_elements에는 다음에도 재현할 수 있는 역량·습관의 변화만 작성하세요. 예: 대화 기술 향상, 꾸준한 실행 습관, 피드백 반영. 단순히 실적이 좋았다는 사실이나 같은 내용을 반복하지 마세요.",
+      "monthly.positive_signals에는 이번 달에 실제로 나타난 구체적인 성과·결과만 작성하세요. 예: 세일즈 증가, 목표 달성, 주말 업무 기록. 역량이나 습관 설명은 growth_elements에만 쓰고 반복하지 마세요. 금액 단위는 반드시 원문 데이터의 만원 단위를 유지하세요.",
+      "주말 근무 평가 기준: weekend_work에 토요일 또는 일요일 업무일지가 있으면 실제 주말 업무 기록을 monthly.positive_signals에 한 번만 반영하세요. 확인된 주말 근무 일수를 근거로 제시하되, growth_elements에는 같은 주말 근무 사실을 반복하지 말고 그 기록만으로 확인되는 역량 변화가 있을 때만 별도 작성하세요. 업무일지에 없는 자발성·강제 여부·근무 시간은 추측하지 마세요.",
       "주말 근무는 긍정적인 기여로 평가하되 실적의 질과 결과도 함께 고려하세요. 주말 근무만으로 성과가 높다고 단정하지 말고, 주말 근무 기록이 없다는 이유로 감점하거나 부정적으로 평가하지 마세요. 휴식과 지속 가능한 업무 균형도 존중하세요.",
       "weekend_work.workday_count가 0이면 주말 근무에 대해 언급하지 말고 평가상 가점이나 감점을 주지 마세요.",
       "monthly.next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
@@ -232,13 +232,22 @@ Deno.serve(async (req) => {
       const riseEvents = buildEvents(comparison.rise_events || reports.daily_rise_candidates || [], aiRise.rise_events || [], "rise");
       const dropEvents = buildEvents(comparison.drop_events || reports.daily_drop_candidates || [], aiDrop.drop_events || [], "drop");
       const weekendPositiveSignal = weekendWork.workday_count > 0
-        ? `주말 업무일지 ${weekendWork.workday_count}건(${weekendWork.dates.join(", ")})을 확인했습니다. 주말에도 업무 활동을 수행하고 기록한 점을 책임감과 실행 의지 측면에서 긍정적으로 평가합니다.`
+        ? `주말 업무일지 ${weekendWork.workday_count}건(${weekendWork.dates.join(", ")})을 확인했습니다. 주말에도 업무 활동을 수행하고 기록한 점을 긍정적으로 평가합니다.`
         : null;
+      const uniqueItems = (items: any[]) => {
+        const seen = new Set<string>();
+        return items.map((item: any) => String(item || "").trim()).filter((item: string) => {
+          const key = item.toLowerCase().replace(/[\\s\\p{P}]/gu, "");
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      };
       const normalized = {
         monthly: {
           summary: String(monthly.summary || "업무일지에서 확인된 월간 성장 흐름을 정리했습니다."),
-          growth_elements: [...(Array.isArray(monthly.growth_elements) ? monthly.growth_elements : []), ...(weekendPositiveSignal ? [weekendPositiveSignal] : [])],
-          positive_signals: [...(Array.isArray(monthly.positive_signals) ? monthly.positive_signals : []), ...(weekendPositiveSignal ? [weekendPositiveSignal] : [])],
+          growth_elements: uniqueItems(Array.isArray(monthly.growth_elements) ? monthly.growth_elements : []),
+          positive_signals: uniqueItems([...(Array.isArray(monthly.positive_signals) ? monthly.positive_signals : []), ...(weekendPositiveSignal ? [weekendPositiveSignal] : [])]),
           next_focus: String(monthly.next_focus || "다음 기간에도 현재의 긍정적인 실행 습관을 이어가세요.")
         },
         change_analysis: {
