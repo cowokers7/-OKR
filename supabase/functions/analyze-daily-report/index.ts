@@ -136,7 +136,8 @@ Deno.serve(async (req) => {
       "monthly.next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
       "한 명의 캠페이너에 대한 분석입니다. 팀이나 다른 구성원과 비교하지 말고 해당 인원의 실행 습관, 성장 흐름, 개선점에 초점을 맞추세요.",
       "배열은 각 항목을 최대 2개로 제한하고, 각 문장은 짧고 핵심적으로 작성하세요. JSON 출력 전체는 반드시 완결된 형태로 반환하세요.",
-      "daily_rise_candidates에는 실제 보고일 연속 구간 중 2개 이상 지표가 상승했거나 세일즈·클로즈·개발액 중 하나가 30% 이상 상승한 날짜쌍만 포함됩니다. 이 상승 이벤트를 분석하세요.",
+      "응답은 반드시 최상위 monthly와 change_analysis 객체 두 개를 포함하고, daily_rise_analysis 및 daily_drop_analysis는 반드시 change_analysis 안에 넣으세요.",
+      "daily_rise_candidates와 daily_drop_candidates는 코드에서 실제 업무일지가 있는 연속 날짜끼리 비교해 지표가 하나라도 변한 날짜쌍입니다. 후보를 임의로 제외하지 말고 날짜·지표·수치를 그대로 분석하세요. 다만 업무일지에 원인이 없으면 원인을 추측하지 마세요.",
       "daily_rise_analysis.detected는 상승 후보가 있고 전후 업무일지에서 상승 이유를 확인할 수 있을 때 true로 설정하세요. 각 이벤트에는 previous_date, date, raised_metrics, reason, evidence, next_action을 작성하세요.",
       "raised_metrics는 입력된 후보의 increases 배열에 있는 지표명만 사용하고, 날짜도 입력된 후보와 정확히 일치시켜야 합니다.",
       "상승한 날짜와 직전 날짜의 잘된 점·개선점을 비교하고 세일즈 대화, 컨택, 클로즈, 필드시간, 개발액 등 실제 수치 변화와 연결되는 요인을 분석하세요.",
@@ -188,7 +189,7 @@ Deno.serve(async (req) => {
         console.error("Gemini growth response missing monthly object", { outputPreview: cleaned.slice(0, 1200), finishReason: growthProviderData?.candidates?.[0]?.finishReason });
         return json({ error: "AI_INVALID_JSON", message: "분석 결과에 월간 성장 내용이 포함되지 않았습니다. 다시 시도해 주세요." }, 502);
       }
-      const change = parsed.change_analysis && typeof parsed.change_analysis === "object" ? parsed.change_analysis : {};
+      const change = parsed.change_analysis && typeof parsed.change_analysis === "object" ? parsed.change_analysis : parsed;
       const normalized = {
         monthly: {
           summary: String(monthly.summary || "업무일지에서 확인된 월간 성장 흐름을 정리했습니다."),
