@@ -514,12 +514,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
       <div className="kr-admin-tools">
         {admin && <button type="button" className="edit-action" onClick={() => openRewardEditor(k)}>{k.reward_title ? '보상 수정' : '보상 설정'}</button>}
       </div>
-      <div className="kr-meta">
-        <span>기간</span>
-        <label><input aria-label="KR 시작일" type="date" value={k.start_date || ''} onChange={e => updateKRPeriod(k,'start_date',e.target.value)} /></label>
-        <span>~</span>
-        <label><input aria-label="KR 종료일" type="date" value={k.end_date || ''} onChange={e => updateKRPeriod(k,'end_date',e.target.value)} /></label>
-      </div>
+      <div className="kr-meta"><span>기간</span><DateRangePicker start={k.start_date||''} end={k.end_date||''} onChange={(a,b)=>{updateKRPeriod(k,'start_date',a);updateKRPeriod(k,'end_date',b)}}/></div>
       <div className={'kr-guidance ' + krGuidance(k).level}><b>{krGuidance(k).title}</b><span>{krGuidance(k).message}</span></div>
       <section className="initiative-section">
         <div className="initiative-head">
