@@ -416,16 +416,37 @@ async function saveDailyReport(e){
   const targetTeamId=targetMember?.team_id||(memberId===session?.user?.id?profile?.team_id:null);
   if(!monthRows.length||(!targetTeamId&&!admin)){GrowthAiError('선택한 팀원의 해당 월 업무일지가 없거나 소속 팀을 확인할 수 없습니다.');GrowthAiData(null);return}
   GrowthAiBusy(true);GrowthAiError('');
-  const clipGrowthText=(value,max=220)=>String(value||'').slice(0,max);
-  const summarize=rows=>rows.map(r=>({date:r.report_date,member:targetMember?.full_name||'팀원',sales:r.sales,contacts:r.contacts,closes:r.closes,field_hours:r.field_hours,development_amount_manwon:r.development_amount,good_point:clipGrowthText(r.good_point),improvement_point:clipGrowthText(r.improvement_point),location:clipGrowthText(r.location,80)}));
-  const compactChangePeriod=period=>({
-   start:period.start,end:period.end,record_count:period.record_count,metrics:period.metrics,cumulative:period.cumulative,
-   daily:(period.daily||[]).map(day=>({date:day.date,record_count:day.record_count,metrics:day.metrics,good_points:(day.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,180)),improvement_points:(day.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,180))})),
-   rise_events:(period.rise_events||[]).slice(0,12).map(event=>({previous_date:event.previous_date,date:event.date,increases:event.increases,previous_work_log:{good_points:(event.previous_work_log?.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,160)),improvement_points:(event.previous_work_log?.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,160))},current_work_log:{good_points:(event.current_work_log?.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,160)),improvement_points:(event.current_work_log?.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,160))}})),
-   drop_events:(period.drop_events||[]).slice(0,12).map(event=>({previous_date:event.previous_date,date:event.date,declines:event.declines,previous_work_log:{good_points:(event.previous_work_log?.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,160)),improvement_points:(event.previous_work_log?.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,160))},current_work_log:{good_points:(event.current_work_log?.good_points||[]).slice(0,2).map(x=>clipGrowthText(x,160)),improvement_points:(event.current_work_log?.improvement_points||[]).slice(0,2).map(x=>clipGrowthText(x,160))}}))
-  });
-  const compactComparison={current:compactChangePeriod(goalChangeComparison.monthly.current),previous:compactChangePeriod(goalChangeComparison.monthly.previous)};
-  const reports={monthly:summarize(monthRows),change_comparison:compactComparison,daily_rise_candidates:compactComparison.current.rise_events,daily_drop_candidates:compactComparison.current.drop_events};
+  const clipGrowthText=(value,max=90)=>String(value||'').slice(0,max);
+  const summarize=rows=>rows.slice(-31).map(r=>({date:r.report_date,member:targetMember?.full_name||'팀원',sales:r.sales,contacts:r.contacts,closes:r.closes,field_hours:r.field_hours,development_amount_manwon:r.development_amount,good_point:clipGrowthText(r.good_point),improvement_point:clipGrowthText(r.improvement_point)}));
+  const compactEvents=(events,key)=>events.slice(0,6).map(event=>({previous_date:event.previous_date,date:event.date,[key]:event[key]}));
+  const compactPeriod=period=>({start:period.start,end:period.end,record_count:period.record_count,metrics:period.metrics,cumulative:period.cumulative,daily:(period.daily||[]).map(day=>({date:day.date,record_count:day.record_count,metrics:day.metrics})),rise_events:compactEvents(period.rise_events||[],'increases'),drop_events:compactEvents(period.drop_events||[],'declines')});
+  const currentPeriod=compactPeriod(goalChangeComparison.monthly.current);
+  const previousPeriod=compactPeriod(goalChangeComparison.monthly.previous);
+  const reports={monthly:summarize(monthRows),change_comparison:{current:currentPeriod,previous:previousPeriod},daily_rise_candidates:currentPeriod.rise_events,daily_drop_candidates:currentPeriod.drop_events};
+  // The Edge Function rejects requests above 45 KB. Keep a safety margin even when source notes are unusually long.
+  let payloadSize=JSON.stringify(reports).length;
+  if(payloadSize>40000){
+   reports.monthly=reports.monthly.map(row=>({...row,good_point:clipGrowthText(row.good_point,35),improvement_point:clipGrowthText(row.improvement_point,35)}));
+   for(const period of [reports.change_comparison.current,reports.change_comparison.previous]){
+    period.daily=period.daily.slice(-16);
+    period.rise_events=period.rise_events.slice(0,3);
+    period.drop_events=period.drop_events.slice(0,3);
+   }
+   reports.daily_rise_candidates=reports.change_comparison.current.rise_events;
+   reports.daily_drop_candidates=reports.change_comparison.current.drop_events;
+   payloadSize=JSON.stringify(reports).length;
+  }
+  if(payloadSize>40000){
+   for(const period of [reports.change_comparison.current,reports.change_comparison.previous]){
+    period.daily=period.daily.slice(-8);
+    period.rise_events=period.rise_events.slice(0,1);
+    period.drop_events=period.drop_events.slice(0,1);
+   }
+   reports.daily_rise_candidates=reports.change_comparison.current.rise_events;
+   reports.daily_drop_candidates=reports.change_comparison.current.drop_events;
+   payloadSize=JSON.stringify(reports).length;
+  }
+  if(payloadSize>40000)throw new Error('분석 데이터가 여전히 너무 큽니다. 업무일지 내용을 더 줄여 다시 시도해 주세요.');
   try{
    const{data,error}=await db.functions.invoke('analyze-daily-report',{body:{mode:'team_growth',scope:'individual',reports}});
    if(error)throw error;
