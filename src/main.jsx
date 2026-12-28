@@ -446,7 +446,7 @@ async function saveDailyReport(e){
    reports.daily_drop_candidates=reports.change_comparison.current.drop_events;
    payloadSize=JSON.stringify(reports).length;
   }
-  if(payloadSize>40000)throw new Error('분석 데이터가 여전히 너무 큽니다. 업무일지 내용을 더 줄여 다시 시도해 주세요.');
+  if(payloadSize>40000){GrowthAiError('분석 데이터가 제한을 초과했습니다. 업무일지 원문을 줄여 다시 시도해 주세요.');GrowthAiBusy(false);return;}
   try{
    const{data,error}=await db.functions.invoke('analyze-daily-report',{body:{mode:'team_growth',scope:'individual',reports}});
    if(error)throw error;
