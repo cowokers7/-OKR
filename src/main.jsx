@@ -18,7 +18,7 @@ function PlayerCard({member,rows,previousRows,titles=[],onOpenTitles}){
   return [
    {name:'돌파력',value:hours>0?score(contacts/hours,8):null,detail:hours>0?'시간당 '+(contacts/hours).toFixed(1)+'명':'컨택·필드시간 기록 없음'},
    {name:'마무리',value:contacts>0?score(closes/contacts,0.5):null,detail:contacts>0?'클로즈율 '+(closes/contacts*100).toFixed(1)+'%':'컨택 기록 없음'},
-   {name:'화력',value:sales>0?score(dev/sales,50000):null,detail:sales>0?'건당 '+Math.round(dev/sales).toLocaleString('ko-KR')+'원':'세일즈 기록 없음'},
+   {name:'화력',value:sales>0?score(dev/sales,50):null,detail:sales>0?'건당 '+Math.round(dev/sales).toLocaleString('ko-KR')+'원':'세일즈 기록 없음'},
    {name:'지구력',value:attendance?Math.min(99,Math.round(40+Math.min(80,hours)/80*35+Math.min(20,days)/20*24)):null,detail:attendance?hours.toFixed(1)+'시간 · '+days+'일':'출근 기록 없음'},
    {name:'안정감',value:attendance?score(positive/attendance,1):null,detail:attendance?'제로 방어 '+(positive/attendance*100).toFixed(0)+'%':'출근 기록 없음'}
   ];
