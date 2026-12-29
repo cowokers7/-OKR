@@ -1543,3 +1543,16 @@ body{background:#F8FAFC}
 
 /* v12 targeted corrections */
 @media(min-width:641px){.spotlight-reactions>div{flex:0 0 auto}}
+
+
+/* v13 title book modal: reserve header space and scroll only the card list */
+.title-modal-bg{display:grid!important;place-items:center!important;padding:12px!important}
+.title-modal{height:calc(100dvh - 32px)!important;max-height:calc(100dvh - 32px)!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+.title-modal>.title-book-sticky{position:relative!important;top:auto!important;z-index:2!important;display:block!important;flex:0 0 auto!important;width:100%!important;background:#fff!important}
+.title-modal>.title-book-list{position:relative!important;display:block!important;flex:1 1 0!important;min-height:0!important;height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:14px 18px 18px!important}
+.title-modal .title-book-grid{position:relative!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+@media(max-width:600px){
+ .title-modal{height:calc(100dvh - 32px)!important;max-height:calc(100dvh - 32px)!important}
+ .title-modal>.title-book-list{padding:14px 18px 18px!important}
+ .title-modal .title-book-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
