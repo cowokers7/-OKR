@@ -1389,3 +1389,24 @@ body{background:#F8FAFC}
 
 /* Keep an expanded KR menu above neighboring KR cards. */
 .kr:has(details[open]){position:relative;z-index:40}
+
+
+/* Daily report coaching analysis */
+.daily-coach-top{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.daily-change-card,.daily-one-action-card{padding:16px;border:1px solid #E2E8F0;border-radius:16px;background:#fff}
+.daily-coach-label{font-size:12px;font-weight:800;color:#64748B;letter-spacing:.04em;margin-bottom:8px}
+.daily-change-card h3,.daily-one-action-card h3{font-size:17px;line-height:1.45;margin:0 0 10px}
+.daily-one-action-card p{margin:0 0 10px;color:#475569;line-height:1.55}
+.daily-metric-chips{display:flex;flex-wrap:wrap;gap:6px}
+.daily-metric-chips span,.daily-quote-chip,.daily-target-progress span,.goal-rate-badges em{display:inline-flex;align-items:center;border-radius:999px;padding:6px 9px;background:#F1F5F9;color:#334155;font-size:12px;font-weight:700}
+.daily-quote-chip{white-space:normal;border-radius:10px;background:#EEF2FF;color:#3730A3;line-height:1.45}
+.daily-target-progress{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.goal-rate-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.goal-rate-badges em{font-style:normal;background:#ECFDF5;color:#047857}
+.gap-badge{font-style:normal!important;font-size:11px!important;padding:4px 7px;border-radius:999px;background:#E2E8F0;color:#475569!important}
+.gap-badge.wide-gap{background:#FFF7ED;color:#C2410C!important}
+.place-change-badge{font-style:normal!important;font-size:11px!important;padding:4px 7px;border-radius:999px;background:#EFF6FF;color:#1D4ED8!important}
+.change-rise-date,.change-drop-date{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.change-three-rows{display:grid;gap:5px;margin:8px 0}
+.change-three-rows>div{display:flex;justify-content:space-between;padding:7px 9px;border-radius:8px;background:#F8FAFC;font-size:12px}
+@media(max-width:768px){.daily-coach-top{grid-template-columns:1fr}.daily-change-card,.daily-one-action-card{padding:14px}.goal-rate-badges{margin-top:6px}}
