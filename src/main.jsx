@@ -13,12 +13,12 @@ function PlayerCard({member,rows,previousRows,titles=[],onOpenTitles,preferredTi
  const uniqueDays=list=>new Set(list.map(r=>String(r.report_date||'').slice(0,10)).filter(Boolean)).size;
  const score=(value,max)=>value==null||!Number.isFinite(value)?null:Math.max(40,Math.min(99,Math.round(40+Math.max(0,value)/max*59)));
  const statsFor=list=>{
-  const contacts=sum(list,'contacts'),closes=sum(list,'closes'),sales=sum(list,'sales'),hours=sum(list,'field_hours'),dev=list.filter(r=>Number(r.development_amount)<100).reduce((a,r)=>a+n(r.development_amount),0),days=uniqueDays(list);
+  const contacts=sum(list,'contacts'),closes=sum(list,'closes'),sales=sum(list,'sales'),hours=sum(list,'field_hours'),normalDevRows=list.filter(r=>Number(r.development_amount)<100),devSales=sum(normalDevRows,'sales'),dev=normalDevRows.reduce((a,r)=>a+n(r.development_amount),0),days=uniqueDays(list);
   const positive=new Set(list.filter(r=>n(r.sales)>0).map(r=>String(r.report_date||'').slice(0,10))).size,attendance=days;
   return [
    {name:'돌파력',value:hours>0?score(contacts/hours,8):null,detail:hours>0?'시간당 '+(contacts/hours).toFixed(1)+'명':'컨택·필드시간 기록 없음'},
    {name:'마무리',value:contacts>0?score(closes/contacts,0.5):null,detail:contacts>0?'클로즈율 '+(closes/contacts*100).toFixed(1)+'%':'컨택 기록 없음'},
-   {name:'화력',value:sales>0?score(dev/sales,2.5):null,detail:sales>0?'건당 '+Math.round(dev/sales*10000).toLocaleString('ko-KR')+'원':'세일즈 기록 없음'},
+   {name:'화력',value:devSales>0?score(dev/devSales,2.5):null,detail:devSales>0?'건당 '+Math.round(dev/devSales*10000).toLocaleString('ko-KR')+'원':'세일즈 기록 없음'},
    {name:'지구력',value:attendance?Math.min(99,Math.round(40+Math.min(80,hours)/80*35+Math.min(20,days)/20*24)):null,detail:attendance?hours.toFixed(1)+'시간 · '+days+'일':'출근 기록 없음'},
    {name:'안정감',value:attendance?score(positive/attendance,1):null,detail:attendance?'제로 방어 '+(positive/attendance*100).toFixed(0)+'%':'출근 기록 없음'}
   ];
