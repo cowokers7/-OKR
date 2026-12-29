@@ -38,14 +38,14 @@ export function calculateFieldTitles(member:TitleMember, keyResults:any[], repor
  const bulldozer=own.some(r=>num(r.sales)>=4), ordered=[...own].sort((a,b)=>day(a.report_date).localeCompare(day(b.report_date)));
  const zeroIndex=ordered.findIndex(r=>num(r.sales)===0), zeroBreak=zeroIndex>=0&&ordered.slice(zeroIndex+1).some(r=>num(r.sales)>=1);
  const vals:Record<string,{ok:boolean;progress:number;hint:string}> = {
-  ace:{ok:teamMonthly.length>0&&(salesRank===1||devRank===1),progress:teamMonthly.length?Math.max(0,100-(aceRank-1)*20):0,hint:teamMonthly.length?'이번 달 실적 현재 '+aceRank+'위 · 1위 달성':'이번 달 실적 데이터가 쌓이면 순위를 계산해요.'},
+  ace:{ok:teamMonthly.length>0&&((sales>0&&salesRank===1)||(dev>0&&devRank===1)),progress:teamMonthly.length?Math.max(0,100-(aceRank-1)*20):0,hint:teamMonthly.length?'이번 달 실적 현재 '+aceRank+'위 · 1위 달성':'이번 달 실적 데이터가 쌓이면 순위를 계산해요.'},
   sniper:{ok:sales>0&&avgDev>=25000,progress:Math.min(100,avgDev/25000*100),hint:sales?Math.max(0,25000-avgDev).toLocaleString('ko-KR')+'원까지 남음':'이번 달 세일즈와 개발액 기록이 필요해요.'},
   clean:{ok:cleanUnlocked,progress:zeroTarget?cleanRate:Math.min(100,zeroSales30/15*100),hint:zeroTarget?'목표 달성률 '+Math.round(cleanRate)+'% · 100% 필요':'최근 30일 '+zeroSales30+'/15건 · 비고·즉탈 0건 조건 확인 필요'},
   closer:{ok:contacts>=30&&contactRate>=.35,progress:Math.min(100,contacts/30*100,contactRate/.35*100),hint:contacts<30?'컨택 '+contacts+'/30회 · '+(30-contacts)+'회 남음':'클로즈율 '+(contactRate*100).toFixed(1)+'% · 35% 필요'},
   openrun:{ok:ownKR.some(k=>pct(k)>=80),progress:Math.min(100,Math.max(0,...ownKR.map(pct))),hint:ownKR.length?'최고 달성률 '+Math.round(Math.max(...ownKR.map(pct)))+'% · 80% 필요':'담당 KR이 등록되면 달성률을 계산해요.'},
   rocket:{ok:(recentJoin&&firstMonthSales>=5)||(!recentJoin&&rocketRate>=1&&rocketRate<=20),progress:Math.min(100,recentJoin?firstMonthSales/5*100:rocketRate/20*100),hint:recentJoin?'첫 달 누적 '+firstMonthSales+'/5건':'첫 달성 구간 '+Math.round(rocketRate)+'% · 1~20%'},
   curve:{ok:curveGain>=10||curveRateGain>=10,progress:Math.min(100,Math.max(0,Math.max(curveGain,curveRateGain)/10*100)),hint:lastTwo.length===2?'직전 보고일 대비 세일즈 '+(curveGain>=0?'+':'')+curveGain.toFixed(1)+'% · 달성률 '+(curveRateGain>=0?'+':'')+curveRateGain.toFixed(1)+'%p · 10%p 필요':'비교할 보고일이 2개 이상 필요해요.'},
-  fieldking:{ok:ownContacts>=300||fieldRank>0&&fieldRank<=2,progress:ownContacts>=300?100:Math.max(0,100-(fieldRank-1)*35),hint:'월간 필드시간 '+ownField+'시간 · 현재 '+(fieldRank||'-')+'위 (상위 2명)'},
+  fieldking:{ok:ownContacts>=300||ownField>0&&fieldRank>0&&fieldRank<=2,progress:ownContacts>=300?100:Math.max(0,100-(fieldRank-1)*35),hint:'월간 필드시간 '+ownField+'시간 · 현재 '+(fieldRank||'-')+'위 (상위 2명)'},
   bulldozer:{ok:bulldozer,progress:bulldozer?100:Math.min(100,Math.max(0,...own.map(r=>num(r.sales)))/4*100),hint:'단일 보고일 최고 '+Math.max(0,...own.map(r=>num(r.sales)))+'건 · 4건 필요'},
   zerobreaker:{ok:zeroBreak,progress:zeroBreak?100:zeroIndex>=0?50:0,hint:zeroIndex>=0?'제로일 이후 다음 보고일 1건 이상 필요':'먼저 제로일과 다음 보고일 기록이 필요해요.'}
  };
