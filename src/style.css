@@ -1626,3 +1626,12 @@ body{background:#F8FAFC}
 }
 .report-tabs .report-upload-icon:hover{background:#eef4ff!important;color:#2846a8!important;border-color:#b8c8ed!important}
 .report-tabs .report-upload-icon:focus-visible{outline:2px solid #3157b7!important;outline-offset:2px!important}
+
+/* Upload shortcut: keep its descriptive label visible */
+.report-tabs .report-upload-icon{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 auto!important;gap:7px!important;width:auto!important;min-width:0!important;
+ height:42px!important;padding:0 14px!important;margin-left:2px!important;
+ border-radius:999px!important;white-space:nowrap!important;
+}
+.report-tabs .report-upload-icon span{font-size:12px!important;font-weight:700!important}
