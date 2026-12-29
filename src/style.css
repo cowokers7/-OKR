@@ -1614,3 +1614,15 @@ body{background:#F8FAFC}
  .growth-filter-row .growth-month-filter select{padding:8px 5px;font-size:11px}
  .growth-filter-row .growth-month-filter span{display:none}
 }
+
+/* Worklog upload shortcut sits beside the Player Card tab */
+.report-tabs .report-upload-icon{
+ display:inline-grid!important;place-items:center!important;
+ width:42px!important;height:42px!important;min-width:42px!important;
+ padding:0!important;margin-left:2px!important;
+ border:1px solid #dce3eb!important;border-radius:999px!important;
+ background:#fff!important;color:#475569!important;
+ cursor:pointer!important;
+}
+.report-tabs .report-upload-icon:hover{background:#eef4ff!important;color:#2846a8!important;border-color:#b8c8ed!important}
+.report-tabs .report-upload-icon:focus-visible{outline:2px solid #3157b7!important;outline-offset:2px!important}
