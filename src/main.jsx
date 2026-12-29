@@ -583,28 +583,20 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
       <div className="kr-meta"><span>기간</span><DateRangePicker start={k.start_date||''} end={k.end_date||''} onChange={(a,b)=>{updateKRPeriod(k,'start_date',a);updateKRPeriod(k,'end_date',b)}}/></div>
       <div className={'kr-guidance ' + krGuidance(k).level}><b>{krGuidance(k).title}</b><span>{krGuidance(k).message}</span></div>
       <section className="initiative-section">
-        <div className="initiative-head">
-          <div><b>실행 과제</b><small>이 KR을 달성하기 위해 실제로 할 일 · {(k.initiatives || []).length}개</small></div>
-          <button type="button" className="initiative-add" onClick={() => openInitiative(k)}><Plus size={15}/> 실행 과제 추가</button>
-        </div>
-        {(k.initiatives || []).map(i => (
-          <div className="initiative-item" key={i.id}>
-            <div className="initiative-main">
-              <b>{i.title}</b>
-              {i.description && <small>{i.description}</small>}
-              <div className="initiative-meta">
-                <span><UserRound size={13}/>{members.find(m => m.id === i.assigned_to)?.full_name || '담당자 미지정'}</span>
-                <span><CalendarDays size={13}/>{i.start_date || '미정'} ~ {i.due_date || '미정'}</span>
-              </div>
-            </div>
-            <div className="initiative-actions">
-              <span className={'initiative-status ' + i.status}>{({planned:'예정',in_progress:'진행 중',completed:'완료',on_hold:'보류'})[i.status] || i.status}</span>
-              <button type="button" className="edit-action" onClick={() => openInitiative(k,i)}>수정</button>
-              <button type="button" className="delete-action" onClick={() => deleteInitiative(k,i)}>삭제</button>
-            </div>
-          </div>
-        ))}
-        {!(k.initiatives || []).length && <p className="initiative-empty">등록된 실행 과제가 없습니다.</p>}
+        <div className="initiative-head"><div><b>실행 과제</b><small>결과 숫자 대신 매주 실행할 구체적 행동을 적으세요.</small></div></div>
+        <form className="initiative-quick-form" onSubmit={e=>addQuickInitiative(e,k)}>
+          <input aria-label="실행할 행동" value={quickInitiativeTitle} onChange={e=>QuickInitiativeTitle(e.target.value)} placeholder="예: 주 2회 반론 롤플레잉" />
+          <select aria-label="실행 과제 담당자" value={quickInitiativeAssignee||k.owner_id||session.user.id} onChange={e=>QuickInitiativeAssignee(e.target.value)}><option value="">담당자 미지정</option>{members.filter(m=>m.status==='approved'&&(!profile.team_id||m.team_id===profile.team_id||admin)).map(m=><option key={m.id} value={m.id}>{m.full_name||m.email}</option>)}</select>
+          <input aria-label="마감일" type="date" value={quickInitiativeDue} onChange={e=>QuickInitiativeDue(e.target.value)} />
+          <button className="primary" type="submit" disabled={quickInitiativeSaving}>{quickInitiativeSaving?'저장 중…':'추가'}</button>
+        </form>
+        <small className="initiative-help">결과 숫자 대신 매주 실행할 구체적 행동을 적으세요.</small>
+        {(k.initiatives||[]).map(i=>{const due=initiativeDue(i);return <article className={'initiative-item '+(i.status==='completed'?'is-completed':'')} key={i.id}>
+          <button type="button" className={'initiative-check '+(i.status==='completed'?'done':'')} disabled={!!initiativeBusy[i.id]} aria-label={i.status==='completed'?'완료 취소':'완료 처리'} onClick={()=>updateInitiativeStatus(k.id,i,i.status==='completed'?'planned':'completed')}>{i.status==='completed'?'✓':''}</button>
+          <div className="initiative-main"><button type="button" className="initiative-title-button" onClick={()=>openInitiative(k,i)}>{i.title}</button><div className="initiative-meta"><span><UserRound size={13}/>{members.find(m=>m.id===i.assigned_to)?.full_name||'담당자 미지정'}</span><span className={'initiative-due '+(due.rank===0?'late':'')}><CalendarDays size={13}/>{due.label}</span></div></div>
+          <div className="initiative-actions"><button type="button" className={'initiative-status status-cycle '+(i.status||'planned')} onClick={()=>updateInitiativeStatus(k.id,i,i.status==='planned'?'in_progress':i.status==='in_progress'?'completed':'planned')} disabled={!!initiativeBusy[i.id]}>{({planned:'예정',in_progress:'진행중',completed:'완료',on_hold:'보류'})[i.status]||'예정'}</button><button type="button" className="edit-action icon-action" aria-label="실행 과제 수정" title="수정" onClick={()=>openInitiative(k,i)}><Pencil size={15}/></button><button type="button" className="delete-action icon-action" aria-label="실행 과제 삭제" title="삭제" onClick={()=>deleteInitiative(k,i)}><Trash2 size={15}/></button></div>
+        </article>})}
+        {!(k.initiatives||[]).length&&<p className="initiative-empty">아직 실행 과제가 없어요. 첫 행동을 적어 보세요.</p>}
       </section>
       <div className="kr-controls">
         <div className="kr-edit"><label>현재 실적<input type="number" min="0" defaultValue={k.current_value} step="any" inputMode="decimal" onBlur={e => {if(Number(e.target.value) !== Number(k.current_value)) updateKR(k,e.target.value)}} /></label><span>{k.unit}</span></div>
