@@ -576,7 +576,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
     </div>
   </div>
   <details className="kr-details">
-    <summary><span>세부 실행 과제 보기</span><small>실행 과제 {(k.initiatives||[]).filter(i=>i.status==='completed').length}/{(k.initiatives||[]).length} 완료</small></summary>
+    <summary><span>세부 실행 과제 보기</span><small className="initiative-summary-badge">실행 과제 {(k.initiatives||[]).filter(i=>i.status==='completed').length}/{(k.initiatives||[]).length} 완료</small></summary>
     <div className="kr-details-body">
       <div className="kr-admin-tools">
         {admin && <button type="button" className="edit-action" onClick={() => openRewardEditor(k)}>{k.reward_title ? '보상 수정' : '보상 설정'}</button>}
