@@ -281,7 +281,7 @@ td small{font-size:10px}
 
 /* KR = measurable result / Initiative = execution action */
 .kr-list{gap:15px}
-.kr{display:block;padding:0;overflow:hidden;border:1px solid #e3e8f0;border-radius:14px;box-shadow:0 2px 8px #1c2a4406}
+.kr{display:block;padding:0;overflow:visible;border:1px solid #e3e8f0;border-radius:14px;box-shadow:0 2px 8px #1c2a4406}
 .kr-main{padding:18px 19px 15px}
 .kr-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .kr-type-label,.initiative-kicker{display:block;margin-bottom:6px;font-size:9px;line-height:1.3;font-weight:800;letter-spacing:1.15px;color:#8490a2}
@@ -1373,3 +1373,9 @@ body{background:#F8FAFC}
  .welcome-compact h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .okr-team-report>div span{min-width:110px}
 }
+
+/* Required QA fixes: unclipped KR menu, mobile initiative alignment, report status colors */
+.kr{overflow:visible!important}.kr-more-menu{z-index:20}.kr-more-menu>div{z-index:30}
+.okr-report-table td b.status-emerald{background:#ECFDF5!important;color:#047857!important}.okr-report-table td b.status-blue{background:#EFF6FF!important;color:#1D4ED8!important}.okr-report-table td b.status-amber{background:#FFFBEB!important;color:#B45309!important}.okr-report-table td b.status-gray{background:#F1F5F9!important;color:#64748B!important}
+.okr-team-report>div span{display:grid;gap:6px;min-width:120px}.team-report-progress{display:block;width:100%;height:6px;border-radius:999px;background:#E2E8F0;overflow:hidden}.team-report-progress em{display:block;height:100%;border-radius:999px;background:#10B981}
+@media(max-width:768px){.initiative-item{display:grid!important;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:6px 10px}.initiative-item>.initiative-check{grid-column:1!important;grid-row:1 / 3!important;align-self:center!important;justify-self:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:none!important;font-size:22px!important;line-height:1}.initiative-item>.initiative-main{grid-column:2!important;grid-row:1!important;min-width:0}.initiative-item>.initiative-actions{grid-column:2!important;grid-row:2!important;min-width:0;justify-content:flex-start}.welcome-compact{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:12px!important}.welcome-compact>div{flex:1;min-width:0}.welcome-compact h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.welcome-compact>.refresh-control{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px}}
