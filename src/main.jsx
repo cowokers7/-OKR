@@ -90,8 +90,9 @@ function App(){
   // Back navigation is modeled as separate history steps:
   // modal -> current page -> dashboard -> guarded dashboard.
   const handleBack=()=>{
-   if(dailyReportModal||initiativeModal||krModal||rewardModal||modal||editType||mobile){
-    if(dailyReportModal){DailyReportModal(false);EditingPerformanceId(null);RawDailyReport('');}
+   if(titleBookOpen||dailyReportModal||initiativeModal||krModal||rewardModal||modal||editType||mobile){
+    if(titleBookOpen){TitleBookOpen(false);}
+    else if(dailyReportModal){DailyReportModal(false);EditingPerformanceId(null);RawDailyReport('');}
     else if(initiativeModal){closeInitiative();}
     else if(krModal){KRModal(false);}
     else if(rewardModal){RewardModal(false);}
@@ -110,7 +111,7 @@ function App(){
   };
   window.addEventListener('popstate',handleBack);
   return()=>window.removeEventListener('popstate',handleBack);
- },[dailyReportModal,initiativeModal,krModal,rewardModal,modal,editType,mobile]);
+ },[titleBookOpen,dailyReportModal,initiativeModal,krModal,rewardModal,modal,editType,mobile]);
  async function load(){
   if(!db||!session?.user)return false;
   B(true);RefreshState('loading');N('');
