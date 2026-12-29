@@ -15,7 +15,7 @@ using (
       and (
         public.is_admin()
         or o.owner_id = auth.uid()
-        or owner_id = auth.uid()
+        or key_results.owner_id = auth.uid()
       )
   )
 )
@@ -27,7 +27,7 @@ with check (
       and (
         public.is_admin()
         or o.owner_id = auth.uid()
-        or owner_id = auth.uid()
+        or key_results.owner_id = auth.uid()
       )
   )
 );
