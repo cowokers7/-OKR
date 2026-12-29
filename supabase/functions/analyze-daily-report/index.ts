@@ -213,7 +213,7 @@ Deno.serve(async (req) => {
         const evidence = validText(matched.evidence) || (numericEvidence + (notes.length ? ". 업무일지: " + notes.join(" / ") : ""));
         const reason = validText(matched.reason);
         const nextAction = validText(matched.next_action);
-        return { previous_date:candidate.previous_date,date:candidate.date,gap_days:candidate.gap_days,[direction==="rise"?"raised_metrics":"dropped_metrics"]:metrics,reason,evidence,next_action:nextAction };
+        return { previous_date:candidate.previous_date,date:candidate.date,gap_days:candidate.gap_days,previous_location:candidate.previous_location||null,current_location:candidate.current_location||null,[direction==="rise"?"raised_metrics":"dropped_metrics"]:metrics,reason,evidence,next_action:nextAction };
       }).filter((event: any) => event.reason || event.evidence || event.next_action);
       const riseEvents = buildEvents(comparison.rise_events || reports.daily_rise_candidates || [], aiRise.rise_events || [], "rise");
       const dropEvents = buildEvents(comparison.drop_events || reports.daily_drop_candidates || [], aiDrop.drop_events || [], "drop");
@@ -258,6 +258,7 @@ Deno.serve(async (req) => {
         const a=Number(actual),t=Number(target),remaining=Number.isFinite(a)&&Number.isFinite(t)?Math.max(0,t-a):null;
         return {actual:actual??null,target:target??null,achievement_rate:Number.isFinite(a)&&t>0?Math.round(a/t*1000)/10:null,remaining,days_left:days,daily_required:remaining!==null&&days!==null&&days>0?Math.ceil(remaining/days*10)/10:null};
       };
+      const normalizeReasons = (items: any[]) => (Array.isArray(items) ? items : []).filter((item: any) => item?.period === "월간").map((item: any) => { const evidence = validText(item.evidence); const reason = validText(item.reason); return evidence && reason ? {...item,reason,evidence} : null; }).filter(Boolean).slice(0,2);
       const normalized = {
         headline,
         change_one: changeOne,
@@ -273,8 +274,8 @@ Deno.serve(async (req) => {
         },
         change_analysis: {
           summary: String(change.summary || "확인 가능한 실적 변화와 업무일지를 기준으로 분석했습니다."),
-          positive_reasons: (Array.isArray(change.positive_reasons) ? change.positive_reasons : []).filter((x: any) => x?.period === "월간"),
-          negative_reasons: (Array.isArray(change.negative_reasons) ? change.negative_reasons : []).filter((x: any) => x?.period === "월간"),
+          positive_reasons: normalizeReasons(change.positive_reasons),
+          negative_reasons: normalizeReasons(change.negative_reasons),
           daily_rise_analysis: {
             detected: riseEvents.length > 0,
             summary: riseEvents.length ? `실제 업무일지가 있는 보고일 사이에서 상승한 지표를 ${riseEvents.length}개 구간 확인했습니다. 원인 설명은 업무일지 근거가 있는 범위에서만 제공합니다.` : "비교 가능한 연속 보고일에서 상승한 지표가 확인되지 않았습니다.",
