@@ -14,7 +14,7 @@ function PlayerCard({member,rows,previousRows,titles=[]}){
  const score=(value,max)=>value==null||!Number.isFinite(value)?null:Math.max(40,Math.min(99,Math.round(40+Math.max(0,value)/max*59)));
  const statsFor=list=>{
   const contacts=sum(list,'contacts'),closes=sum(list,'closes'),sales=sum(list,'sales'),hours=sum(list,'field_hours'),dev=sum(list,'development_amount'),days=uniqueDays(list);
-  const positive=list.filter(r=>n(r.sales)>0).length,attendance=list.length;
+  const positive=new Set(list.filter(r=>n(r.sales)>0).map(r=>String(r.report_date||'').slice(0,10))).size,attendance=days;
   return [
    {name:'돌파력',value:hours>0?score(contacts/hours,8):null,detail:hours>0?(contacts/hours).toFixed(1)+'회/시간':'—'},
    {name:'마무리',value:contacts>0?score(closes/contacts,0.5):null,detail:contacts>0?(closes/contacts*100).toFixed(1)+'%':'—'},
@@ -555,7 +555,7 @@ useEffect(()=>{
   GrowthAiData(null);
  });
  return()=>{active=false};
-},[page,session?.user?.id,profile?.status,profile?.team_id,performanceReports,selectedGrowthMonth,selectedGrowthMemberId,selectedGrowthMember?.team_id]);
+},[page,reportTab,session?.user?.id,profile?.status,profile?.team_id,performanceReports,selectedGrowthMonth,selectedGrowthMemberId,selectedGrowthMember?.team_id]);
 
 async function addObjective(e){e.preventDefault();if(!objectiveStart||!objectiveEnd){N('목표 운영 시작일과 종료일을 설정해 주세요.');return}if(objectiveStart>objectiveEnd){N('목표 종료일은 시작일보다 빠를 수 없습니다.');return}const chosenTeam=admin?(objectiveTeam||profile.team_id||null):(profile.team_id||null);if(!chosenTeam){N('목표를 만들기 전에 팀을 배정해 주세요.');return}const{data,error}=await db.from('objectives').insert({title,description,period,start_date:objectiveStart,end_date:objectiveEnd,owner_id:session.user.id,team_id:chosenTeam}).select().single();if(error){N('목표 저장 실패: '+error.message);return}O([{...data,key_results:[],profiles:{full_name:profile.full_name},teams:{name:teams.find(t=>t.id===chosenTeam)?.name}},...objectives]);Title('');Desc('');ObjectiveStart('');ObjectiveEnd('');ObjectiveTeam(profile.team_id||'');Modal(false);N('목표 저장 완료.');}
  
@@ -675,7 +675,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  <details className="growth-ai-panel growth-ai-merged player-ai-details"><summary>AI 메모 보기</summary>
   <div className="growth-ai-content">
    <div className="growth-ai-status">{growthAiBusy?'월간 업무일지 분석 중...':growthAiData?'월간 분석 완료':'월간 업무일지 데이터 확인 중'}</div>
-   {growthAiError&&<div className="notice growth-ai-error"><span>{growthAiError}</span><button type="button" className="small-btn" onClick={()=>{growthAiRequestKey.current='';generateGrowthAiReport(performanceReports,selectedGrowthMonth,selectedGrowthMemberId)}} disabled={growthAiBusy}>다시 시도</button></div>}
+   {growthAiError&&<div className="notice growth-ai-error"><span>{growthAiError}</span></div>}
    {growthAiData&&<div className="daily-summary-card">
     {(growthAiData.one_line||growthAiData.good_point_summary?.text||growthAiData.next_one_action?.text)&&<div className="daily-summary-head">{growthAiData.target_progress?.monthly_rate!=null&&<span>월간 목표 {growthAiData.target_progress.monthly_rate}%</span>}{growthAiData.target_progress?.weekly_rate!=null&&<span>주간 목표 {growthAiData.target_progress.weekly_rate}%</span>}</div>}
     {growthAiData.one_line&&<div className="daily-summary-line"><small>한 줄 평</small><strong>{growthAiData.one_line}</strong></div>}
