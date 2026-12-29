@@ -325,7 +325,8 @@ async function saveDailyReport(e){
   const daysLeft=end?Math.ceil((end-today)/86400000):null;
   const totalDays=start&&end?Math.max(1,Math.ceil((end-start)/86400000)):null;
   const elapsed=start&&totalDays?Math.max(0,Math.min(1,(today-start)/86400000/totalDays))*100:null;
-  if(start&&today<start){const days=Math.ceil((start-today)/86400000);return{level:'neutral',title:'시작 전 (D-'+days+')',message:'목표 시작일까지 '+days+'일 남았습니다. 시작 전에 실행 과제와 담당자를 준비하세요.'};}\n  if(pct>=100)return{level:'good',title:'목표 달성',message:lower?'현재 '+current+unit+'로 목표 '+target+unit+' 이하를 달성했습니다. 측정 기준과 집계 기간을 확인하고 유지 관리하세요.':'목표 수치를 달성했습니다. 결과를 검증하고 성공 요인을 기록해 다음 OKR에 재사용하세요.'};
+  if(start&&today<start){const days=Math.ceil((start-today)/86400000);return{level:'neutral',title:'시작 전 (D-'+days+')',message:'목표 시작일까지 '+days+'일 남았습니다. 시작 전에 실행 과제와 담당자를 준비하세요.'};}
+  if(pct>=100)return{level:'good',title:'목표 달성',message:lower?'현재 '+current+unit+'로 목표 '+target+unit+' 이하를 달성했습니다. 측정 기준과 집계 기간을 확인하고 유지 관리하세요.':'목표 수치를 달성했습니다. 결과를 검증하고 성공 요인을 기록해 다음 OKR에 재사용하세요.'};
   if(lower){
    const gap=Math.max(0,current-target),reduction=baseline-current;
    if(current>baseline)return{level:'danger',title:'제로율 악화',message:'시작 기준 '+baseline+unit+'보다 현재 '+current+unit+'로 '+(current-baseline)+unit+' 높아졌습니다. 원인 구간을 분해하고 즉시 개선 조치를 정하세요.'};
