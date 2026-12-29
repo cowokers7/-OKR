@@ -78,8 +78,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const sales=monthly.reduce((s,r)=>s+r.sales,0),contacts=monthly.reduce((s,r)=>s+r.contacts,0),closes=monthly.reduce((s,r)=>s+r.closes,0),hours=monthly.reduce((s,r)=>s+r.field_hours,0),dev=monthly.reduce((s,r)=>s+r.development_amount,0);
   const validDevRows=monthly.filter(r=>!r.hasOutlierDevAmount),validSales=validDevRows.reduce((s,r)=>s+r.sales,0),validDev=validDevRows.reduce((s,r)=>s+r.development_amount,0),avgWon=validSales>0?validDev*10000/validSales:0;
   const activeMembers=allMembers.map(m=>{const rows=aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month)));const v=rows.reduce((s,r)=>s+r.sales,0),d=rows.reduce((s,r)=>s+r.development_amount,0);return{id:m.id,sales:v,dev:d,has:rows.length>0};}).filter(x=>x.has);
-  const myRank=activeMembers.filter(x=>x.sales>sales||x.sales===sales&&x.dev>dev).length+1;
-  const rankTie=activeMembers.filter(x=>x.sales===sales&&x.dev===dev).length>1;
+  const salesRank=activeMembers.filter(x=>x.sales>sales).length+1,devRank=activeMembers.filter(x=>x.dev>dev).length+1,myRank=Math.min(salesRank,devRank);
   const maxRankedSales=activeMembers.length?Math.max(...activeMembers.map(x=>x.sales)):0;
   const days=monthly.length, sumContacts=contacts,sumCloses=closes,contactRate=sumContacts>0?sumCloses/sumContacts:0;
   const maxDayContacts=Math.max(0,...monthly.map(r=>r.contacts)),maxDaySales=Math.max(0,...monthly.map(r=>r.sales));
@@ -105,7 +104,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const maxLocationDays=Math.max(0,...locationDays.values()),maxDelta=(()=>{const months=[...new Set(ownAll.map(r=>r.report_date.slice(0,7)))].sort();let best=0;for(let i=1;i<months.length;i++){const prev=ownAll.filter(r=>r.report_date.startsWith(months[i-1])),cur=ownAll.filter(r=>r.report_date.startsWith(months[i]));if(getPrevYearMonth(months[i])!==months[i-1]||prev.length<3||cur.length<3||prev.some(r=>r.hasOutlierDevAmount)||cur.some(r=>r.hasOutlierDevAmount))continue;const a=ovrFor(prev),b=ovrFor(cur);if(a!==null&&b!==null)best=Math.max(best,b-a);}return best;})();
   const lifetimeContacts=ownAll.reduce((s,r)=>s+r.contacts,0),lifetimeSales=ownAll.reduce((s,r)=>s+r.sales,0),hasOutlierDevAmount=ownAll.some(r=>r.hasOutlierDevAmount);
   const vals:Record<string,{ok:boolean;progress:number;hint:string}> = {
-    ace:{ok:days>0&&myRank===1,progress:days?100:0,hint:days?`현재 ${myRank}위 · 1위 필요`:"이번 달 기록이 필요해요"},
+    ace:{ok:days>0&&((sales>0&&salesRank===1)||(dev>0&&devRank===1)),progress:days?clamp(100-(myRank-1)*20):0,hint:days?`현재 ${myRank}위 · 1위 필요`:"이번 달 기록이 필요해요"},
     amount_sniper:{ok:validSales>0&&avgWon>=25000,progress:clamp(avgWon/25000*100),hint:`건당 ${Math.round(avgWon).toLocaleString()}원 · ${Math.max(0,Math.round(25000-avgWon)).toLocaleString()}원 더 필요`},
     clean_finisher:{ok:!!cleanKR&&cleanRate>=100,progress:cleanKR?clamp(cleanRate):0,hint:cleanKR?`목표 달성률 ${Math.round(cleanRate)}% · 100% 필요`:"목표 달성률 100% 필요"},
     closing_master:{ok:contacts>=30&&contactRate>=.35,progress:clamp(Math.min(contacts/30,contactRate/.35)*100),hint:contacts<30?`컨택 ${contacts}/30회 · ${30-contacts}회 남음`:`클로즈율 ${Math.round(contactRate*100)}% · 35% 필요`},
