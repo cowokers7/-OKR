@@ -3,7 +3,7 @@ export type TitleRarity = "EPIC" | "RARE" | "NORMAL";
 export type TitleTier = "normal" | "rare" | "epic";
 export interface TitleResult {
   id: string; name: string; icon: string; scope: TitleScope; rarity: TitleRarity;
-  unlocked: boolean; progress: number; condition: string; hint: string;
+  unlocked: boolean; progress: number; condition: string; hint: string; flavor: string;
   emoji: string; tier: TitleTier;
 }
 export type FieldTitle = TitleResult;
@@ -22,42 +22,62 @@ export function normalizeLocation(value: unknown): string {
   const raw = String(value ?? "").trim().replace(/^[A-Z]_/, "").trim();
   return !raw || raw === "-" ? "" : raw;
 }
-const defs: Array<{id:string;name:string;icon:string;scope:TitleScope;rarity:TitleRarity;condition:string}> = [
-  {id:"ace",name:"이달의 에이스",icon:"🔥",scope:"monthly",rarity:"EPIC",condition:"월 실적 1위"},
-  {id:"amount_sniper",name:"어마운트 저격수",icon:"🎯",scope:"monthly",rarity:"RARE",condition:"건당 평균 개발액 25,000원 이상"},
-  {id:"clean_finisher",name:"클린 피니셔",icon:"💎",scope:"monthly",rarity:"RARE",condition:"비고·즉탈 관련 KR 달성률 100% 이상"},
-  {id:"closing_master",name:"클로징 장인",icon:"🧠",scope:"monthly",rarity:"RARE",condition:"컨택 30회 및 클로즈율 35% 이상"},
-  {id:"openrun_killer",name:"오픈런 킬러",icon:"⚡",scope:"monthly",rarity:"NORMAL",condition:"담당 KR 달성률 80% 이상"},
-  {id:"rocket_start",name:"로켓 스타트",icon:"🚀",scope:"monthly",rarity:"NORMAL",condition:"첫 출근 이후 누적 세일즈 1건 이상"},
-  {id:"rising_curve",name:"상승 커브",icon:"📈",scope:"monthly",rarity:"NORMAL",condition:"연속 보고일 세일즈 또는 달성률 10%p 상승"},
-  {id:"field_king",name:"필드의 왕",icon:"🗣️",scope:"monthly",rarity:"NORMAL",condition:"컨택 300회 또는 필드시간 상위 2위"},
-  {id:"bulldozer",name:"불도저",icon:"🔥",scope:"monthly",rarity:"NORMAL",condition:"하루 세일즈 4건 이상"},
-  {id:"zero_breaker",name:"제로 브레이커",icon:"🛡️",scope:"monthly",rarity:"NORMAL",condition:"제로 세일즈 이후 세일즈 기록"},
-  {id:"perfect_attendance",name:"개근상",icon:"📅",scope:"monthly",rarity:"NORMAL",condition:"고유 출근일 20일 이상"},
-  {id:"iron_streak",name:"무적의 허리",icon:"🔗",scope:"monthly",rarity:"NORMAL",condition:"연속 출근 5일 이상"},
-  {id:"weekend_warrior",name:"주말 전사",icon:"🌅",scope:"monthly",rarity:"NORMAL",condition:"토요일 또는 일요일 출근"},
-  {id:"club_100h",name:"백시간 클럽",icon:"⏱️",scope:"monthly",rarity:"RARE",condition:"필드시간 100시간 이상"},
-  {id:"no_zero_week",name:"노제로 위크",icon:"🧱",scope:"monthly",rarity:"RARE",condition:"연속 5출근일 세일즈 1건 이상"},
-  {id:"sniper",name:"스나이퍼",icon:"🎯",scope:"monthly",rarity:"RARE",condition:"하루 컨택 20명 이상 및 전환율 50% 이상"},
-  {id:"machine_gun",name:"기관총 토크",icon:"💬",scope:"monthly",rarity:"NORMAL",condition:"하루 컨택 80명 이상"},
-  {id:"thousand_contacts",name:"천인참",icon:"⚔️",scope:"monthly",rarity:"EPIC",condition:"월 누적 컨택 1,000명 이상"},
-  {id:"sharpshooter",name:"백발백중",icon:"🏹",scope:"monthly",rarity:"RARE",condition:"5일 이상 출근 및 월 전환율 35% 이상"},
-  {id:"time_wizard",name:"시간의 마법사",icon:"⌛",scope:"monthly",rarity:"RARE",condition:"하루 6시간 이상 및 시간당 컨택 7명 이상"},
-  {id:"one_shot",name:"원샷원킬",icon:"💥",scope:"monthly",rarity:"RARE",condition:"하루 세일즈 1건 및 개발액 3만원 이상"},
-  {id:"hat_trick",name:"해트트릭",icon:"⚽",scope:"monthly",rarity:"NORMAL",condition:"하루 세일즈 3건 이상"},
-  {id:"focus_king",name:"포커스 킹",icon:"👑",scope:"monthly",rarity:"EPIC",condition:"하루 세일즈 5건 이상"},
-  {id:"monthly_finisher",name:"월간 완주자",icon:"🏁",scope:"monthly",rarity:"RARE",condition:"월간 목표 100% 이상"},
-  {id:"overachiever",name:"초과 달성자",icon:"🚀",scope:"monthly",rarity:"EPIC",condition:"월간 목표 120% 이상"},
-  {id:"first_step",name:"첫 발걸음",icon:"👟",scope:"lifetime",rarity:"NORMAL",condition:"누적 출근일 1일 이상"},
-  {id:"veteran",name:"베테랑 캠페이너",icon:"🎖️",scope:"lifetime",rarity:"NORMAL",condition:"누적 출근일 50일 이상"},
-  {id:"hundred_battles",name:"백전노장",icon:"🏅",scope:"lifetime",rarity:"RARE",condition:"누적 출근일 100일 이상"},
-  {id:"contact_collector",name:"컨택 수집가",icon:"📣",scope:"lifetime",rarity:"NORMAL",condition:"누적 컨택 1,000명 이상"},
-  {id:"contact_monster",name:"컨택 괴물",icon:"👹",scope:"lifetime",rarity:"EPIC",condition:"누적 컨택 5,000명 이상"},
-  {id:"half_century",name:"하프 센추리",icon:"⭐",scope:"lifetime",rarity:"RARE",condition:"누적 세일즈 50건 이상"},
-  {id:"centurion",name:"센추리온",icon:"🏛️",scope:"lifetime",rarity:"EPIC",condition:"누적 세일즈 100건 이상"},
-  {id:"nomad",name:"전국 유랑단",icon:"🗺️",scope:"lifetime",rarity:"RARE",condition:"서로 다른 지역 10곳 이상"},
-  {id:"local_boss",name:"터줏대감",icon:"📍",scope:"lifetime",rarity:"NORMAL",condition:"한 지역 누적 출근일 15일 이상"},
-  {id:"phoenix",name:"불사조",icon:"🦅",scope:"lifetime",rarity:"EPIC",condition:"월간 OVR 상승폭 10점 이상"}
+const defs: Array<{id:string;name:string;icon:string;scope:TitleScope;rarity:TitleRarity;condition:string;flavor:string}> = [
+  {id:"ace",name:"이달의 에이스",icon:"🔥",scope:"monthly",rarity:"EPIC",condition:"월 실적 1위",flavor:"이달의 주인공은 바로 당신! 다들 이번 달 활약을 부러운 눈으로 지켜보고 있어요."},
+  {id:"amount_sniper",name:"어마운트 저격수",icon:"🎯",scope:"monthly",rarity:"RARE",condition:"건당 평균 개발액 25,000원 이상",flavor:"건당 금액을 노리는 눈썰미, 영업장의 저격수다운 정확함이에요."},
+  {id:"clean_finisher",name:"클린 피니셔",icon:"💎",scope:"monthly",rarity:"RARE",condition:"비고·즉탈 관련 KR 달성률 100% 이상",flavor:"비고도 즉탈도 없이 깔끔하게 마무리하는 솜씨, 보는 사람까지 홀가분해요."},
+  {id:"closing_master",name:"클로징 장인",icon:"🧠",scope:"monthly",rarity:"RARE",condition:"컨택 30회 및 클로즈율 35% 이상",flavor:"컨택만큼 클로즈도 챙기는 계산된 수다. 상대의 마음을 여는 기술이네요."},
+  {id:"openrun_killer",name:"오픈런 킬러",icon:"⚡",scope:"monthly",rarity:"NORMAL",condition:"담당 KR 달성률 80% 이상",flavor:"문 열자마자 달려가는 속도감, 담당 목표도 어느새 성큼 다가섰어요."},
+  {id:"rocket_start",name:"로켓 스타트",icon:"🚀",scope:"monthly",rarity:"NORMAL",condition:"첫 출근 이후 누적 세일즈 1건 이상",flavor:"첫 출근 이후 첫 세일즈까지, 발사 카운트다운이 유난히 짧았네요."},
+  {id:"rising_curve",name:"상승 커브",icon:"📈",scope:"monthly",rarity:"NORMAL",condition:"연속 보고일 세일즈 또는 달성률 10%p 상승",flavor:"어제보다 나아진 오늘, 그 상승 곡선이 다음 기록까지 기대하게 해요."},
+  {id:"field_king",name:"필드의 왕",icon:"🗣️",scope:"monthly",rarity:"NORMAL",condition:"컨택 300회 또는 필드시간 상위 2위",flavor:"말 한마디로 현장을 이끄는 존재감, 이 구역에선 벌써 유명하시죠?"},
+  {id:"bulldozer",name:"불도저",icon:"🔥",scope:"monthly",rarity:"NORMAL",condition:"하루 세일즈 4건 이상",flavor:"하루에 4건이라니, 밀고 나가는 추진력은 정말 불도저급이에요."},
+  {id:"zero_breaker",name:"제로 브레이커",icon:"🛡️",scope:"monthly",rarity:"NORMAL",condition:"제로 세일즈 이후 세일즈 기록",flavor:"0의 벽을 깨고 다시 기록을 쌓기 시작했어요. 이 흐름 그대로 가시죠!"},
+  {id:"perfect_attendance",name:"개근상",icon:"📅",scope:"monthly",rarity:"NORMAL",condition:"고유 출근일 20일 이상",flavor:"한 달 내내 현장을 지킨 성실함, 출석부가 도장으로 빽빽하네요."},
+  {id:"iron_streak",name:"무적의 허리",icon:"🔗",scope:"monthly",rarity:"NORMAL",condition:"연속 출근 5일 이상",flavor:"연속 출근의 비결은 지치지 않는 허리? 쉬지 않고 이어진 발걸음이 대단해요."},
+  {id:"weekend_warrior",name:"주말 전사",icon:"🌅",scope:"monthly",rarity:"NORMAL",condition:"토요일 또는 일요일 출근",flavor:"주말에도 현장에 나서는 열정, 일요일 아침의 주인공이시네요."},
+  {id:"club_100h",name:"백시간 클럽",icon:"⏱️",scope:"monthly",rarity:"RARE",condition:"필드시간 100시간 이상",flavor:"한 달에 100시간 현장이라니, 시계를 봐도 믿기지 않으실 거예요."},
+  {id:"no_zero_week",name:"노제로 위크",icon:"🧱",scope:"monthly",rarity:"RARE",condition:"연속 5출근일 세일즈 1건 이상",flavor:"5일 연속으로 세일즈가 끊기지 않았다니, 꾸준함이 벽돌처럼 쌓였어요."},
+  {id:"sniper",name:"스나이퍼",icon:"🎯",scope:"monthly",rarity:"RARE",condition:"하루 컨택 20명 이상 및 전환율 50% 이상",flavor:"컨택한 분 중 절반이 클로즈라니, 한 발 한 발 정확한 화법이네요."},
+  {id:"machine_gun",name:"기관총 토크",icon:"💬",scope:"monthly",rarity:"NORMAL",condition:"하루 컨택 80명 이상",flavor:"하루에 80명이라니, 말문이 쉴 틈이 없었겠어요. 그 에너지 대단합니다!"},
+  {id:"thousand_contacts",name:"천인참",icon:"⚔️",scope:"monthly",rarity:"EPIC",condition:"월 누적 컨택 1,000명 이상",flavor:"한 달에 1,000명과 대화를 나눴다니, 사람 만나는 내공이 보통이 아니네요."},
+  {id:"sharpshooter",name:"백발백중",icon:"🏹",scope:"monthly",rarity:"RARE",condition:"5일 이상 출근 및 월 전환율 35% 이상",flavor:"꾸준히 나가며 전환율까지 챙겼어요. 노림수가 통하는 현장이네요."},
+  {id:"time_wizard",name:"시간의 마법사",icon:"⌛",scope:"monthly",rarity:"RARE",condition:"하루 6시간 이상 및 시간당 컨택 7명 이상",flavor:"6시간 넘게 시간당 7명, 시간을 다루는 솜씨가 마법 같아요."},
+  {id:"one_shot",name:"원샷원킬",icon:"💥",scope:"monthly",rarity:"RARE",condition:"하루 세일즈 1건 및 개발액 3만원 이상",flavor:"한 건으로 3만원 이상, 짧고 굵은 한 방이 제대로 통했어요."},
+  {id:"hat_trick",name:"해트트릭",icon:"⚽",scope:"monthly",rarity:"NORMAL",condition:"하루 세일즈 3건 이상",flavor:"하루 세 건 세일즈, 해트트릭 세리머니 한 번 하셔야겠네요."},
+  {id:"focus_king",name:"포커스 킹",icon:"👑",scope:"monthly",rarity:"EPIC",condition:"하루 세일즈 5건 이상",flavor:"하루에 다섯 건이라니, 집중력으로 왕좌에 오르셨네요."},
+  {id:"monthly_finisher",name:"월간 완주자",icon:"🏁",scope:"monthly",rarity:"RARE",condition:"월간 목표 100% 이상",flavor:"이번 달 목표를 끝까지 달려 완주했어요. 결승선을 끊는 기분이시죠?"},
+  {id:"overachiever",name:"초과 달성자",icon:"🚀",scope:"monthly",rarity:"EPIC",condition:"월간 목표 120% 이상",flavor:"목표 100%도 모자라 120%라니, 욕심이 아니라 실력이네요."},
+  {id:"first_step",name:"첫 발걸음",icon:"👟",scope:"lifetime",rarity:"NORMAL",condition:"누적 출근일 1일 이상",flavor:"모든 위대한 기록은 한 걸음에서 시작됐어요. 첫 도장 축하해요!"},
+  {id:"veteran",name:"베테랑 캠페이너",icon:"🎖️",scope:"lifetime",rarity:"NORMAL",condition:"누적 출근일 50일 이상",flavor:"누적 50일 현장 경력, 이제 현장의 지도가 머릿속에 그려지시겠네요."},
+  {id:"hundred_battles",name:"백전노장",icon:"🏅",scope:"lifetime",rarity:"RARE",condition:"누적 출근일 100일 이상",flavor:"100일 현장을 누볐다니, 어떤 고객을 만나도 흔들림이 없겠어요."},
+  {id:"contact_collector",name:"컨택 수집가",icon:"📣",scope:"lifetime",rarity:"NORMAL",condition:"누적 컨택 1,000명 이상",flavor:"1,000명과 인사를 나눴어요. 명함첩보다 넓은 인맥이네요."},
+  {id:"contact_monster",name:"컨택 괴물",icon:"👹",scope:"lifetime",rarity:"EPIC",condition:"누적 컨택 5,000명 이상",flavor:"5,000명이라니, 이제 동네에서 아는 사람이 없는 게 이상할 정도예요."},
+  {id:"half_century",name:"하프 센추리",icon:"⭐",scope:"lifetime",rarity:"RARE",condition:"누적 세일즈 50건 이상",flavor:"누적 50건 세일즈, 반백의 기록이 반짝반짝 빛나요."},
+  {id:"centurion",name:"센추리온",icon:"🏛️",scope:"lifetime",rarity:"EPIC",condition:"누적 세일즈 100건 이상",flavor:"100건 세일즈 달성! 로마의 백부장급 기록이네요."},
+  {id:"nomad",name:"전국 유랑단",icon:"🗺️",scope:"lifetime",rarity:"RARE",condition:"서로 다른 지역 10곳 이상",flavor:"서로 다른 지역 10곳, 이제는 어디를 가도 길을 묻지 않으시겠어요."},
+  {id:"local_boss",name:"터줏대감",icon:"📍",scope:"lifetime",rarity:"NORMAL",condition:"한 지역 누적 출근일 15일 이상",flavor:"이 동네 강아지도 이제 슬슬 인사할 것 같은데요?"},
+  {id:"phoenix",name:"불사조",icon:"🦅",scope:"lifetime",rarity:"EPIC",condition:"월간 OVR 상승폭 10점 이상",flavor:"월간 OVR이 10점이나 상승, 다시 일어나 더 높이 날아오르셨어요."},
+  {id:"rookie_grad",name:"루키 졸업",icon:"🐣",scope:"lifetime",rarity:"NORMAL",condition:"누적 출근 10일 이상",flavor:"누적 10일 출근, 이제 갓 태어난 병아리 딱지를 떼실 시간이에요."},
+  {id:"half_hundred_days",name:"반백의 필드",icon:"🧱",scope:"lifetime",rarity:"RARE",condition:"누적 출근 50일 이상",flavor:"누적 50일, 하루하루 벽돌처럼 쌓아 올린 필드 경험이네요."},
+  {id:"hours_300",name:"300시간 전설",icon:"⏱️",scope:"lifetime",rarity:"RARE",condition:"누적 현장 시간 300시간 이상",flavor:"현장에서 보낸 300시간, 시계 바늘이 다 기억하고 있어요."},
+  {id:"hours_1000",name:"1000시간 마스터",icon:"👑",scope:"lifetime",rarity:"EPIC",condition:"누적 현장 시간 1,000시간 이상",flavor:"1,000시간이면 어떤 현장도 내려다보는 마스터의 경지예요."},
+  {id:"talk_rookie",name:"수다쟁이 입문",icon:"🗣️",scope:"lifetime",rarity:"NORMAL",condition:"누적 컨택 500명 이상",flavor:"누적 500명과 대화, 이제 낯선 사람에게 말 거는 게 두렵지 않으시죠?"},
+  {id:"contact_10k",name:"만인의 친구",icon:"🌟",scope:"lifetime",rarity:"EPIC",condition:"누적 컨택 10,000명 이상",flavor:"누적 10,000명 컨택, 동네를 다 돌면 하루가 금방 가겠어요."},
+  {id:"closing_lover",name:"클로징 러버",icon:"🤝",scope:"lifetime",rarity:"NORMAL",condition:"누적 클로즈 100회 이상",flavor:"누적 100번의 클로즈, 악수하는 순간이 제일 설레시겠어요."},
+  {id:"handshake_god",name:"악수의 신",icon:"✨",scope:"lifetime",rarity:"RARE",condition:"누적 클로즈 500회 이상",flavor:"500번의 클로즈라니, 악수만 해도 주변에서 기운이 느껴지시나요?"},
+  {id:"first_harvest",name:"첫 수확",icon:"🌱",scope:"lifetime",rarity:"NORMAL",condition:"누적 세일즈 10건 이상",flavor:"누적 10건 세일즈, 뿌린 씨앗이 드디어 첫 열매를 맺었어요."},
+  {id:"legend_200",name:"레전드 200",icon:"🏆",scope:"lifetime",rarity:"EPIC",condition:"누적 세일즈 200건 이상",flavor:"누적 200건 세일즈, 이제 현장의 전설로 초대할 만하네요."},
+  {id:"million_field",name:"백만장자 필드",icon:"💰",scope:"lifetime",rarity:"RARE",condition:"누적 개발액 100만원 이상",flavor:"발바닥으로 찍어낸 100만원. 영수증은 없어도 기록은 남아요."},
+  {id:"three_million_club",name:"삼백클럽",icon:"💎",scope:"lifetime",rarity:"EPIC",condition:"누적 개발액 300만원 이상",flavor:"누적 개발액 300만원, 클럽 회원 자격 심사도 통과하셨네요."},
+  {id:"town_explorer",name:"동네 탐색꾼",icon:"🧭",scope:"lifetime",rarity:"NORMAL",condition:"서로 다른 지역 5곳 이상",flavor:"서로 다른 지역 5곳, 이제 골목마다 사정을 꿰고 계시겠네요."},
+  {id:"map_master",name:"대동여지도",icon:"📜",scope:"lifetime",rarity:"EPIC",condition:"서로 다른 지역 20곳 이상",flavor:"김정호 선생님도 지도 한 번 빌려 달라실 기세예요."},
+  {id:"alley_captain",name:"골목 대장",icon:"🚩",scope:"lifetime",rarity:"RARE",condition:"한 지역 누적 출근 30일 이상",flavor:"한 지역 30일, 이 골목은 이제 집 앞마당처럼 편하시겠어요?"},
+  {id:"weekend_artisan",name:"주말 누적 장인",icon:"🗓️",scope:"lifetime",rarity:"RARE",condition:"누적 주말(토·일) 출근 10일 이상",flavor:"주말 출근 10일, 남들이 쉴 때도 꾸준히 챙기는 성실함이에요."},
+  {id:"four_seasons",name:"사계절 러너",icon:"🍃",scope:"lifetime",rarity:"RARE",condition:"서로 다른 활동 월 4개월 이상",flavor:"네 달을 가로지른 열정, 계절이 바뀌어도 발걸음은 그대로였네요."},
+  {id:"half_year_runner",name:"반년 개근러",icon:"🔥",scope:"lifetime",rarity:"EPIC",condition:"서로 다른 활동 월 6개월 이상",flavor:"여섯 달 동안 현장에 스며든 열정, 이제 체질이 되셨나요?"},
+  {id:"multikill_artisan",name:"멀티킬 장인",icon:"🎯",scope:"lifetime",rarity:"RARE",condition:"하루 3건 이상 달성 누적 5회 이상",flavor:"하루 3건 이상을 다섯 번, 한 번의 운이 아닌 실력이에요."},
+  {id:"iron_stamina",name:"무쇠 체력",icon:"💪",scope:"lifetime",rarity:"NORMAL",condition:"하루 현장 8시간 이상 근무 누적 10일 이상",flavor:"하루 8시간 이상 10일, 지치지 않는 체력이 무쇠 같으시네요."}
 ];
 const pctKR=(kr:any)=>{const t=toNum(kr.target_value),c=toNum(kr.current_value),base=toNum(kr.baseline_value);if(t<=0)return 0;return Math.max(0,Math.min(100,kr.measurement_direction==="lower"?(base-c)/(base-t||1)*100:c/t*100));};
 function aggregate(rows:any[]){
@@ -103,6 +123,11 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const locationDays=new Map<string,number>();ownAll.forEach(r=>r.locations.forEach((loc:string)=>locationDays.set(loc,(locationDays.get(loc)||0)+1)));
   const maxLocationDays=Math.max(0,...locationDays.values()),maxDelta=(()=>{const months=[...new Set(ownAll.map(r=>r.report_date.slice(0,7)))].sort();let best=0;for(let i=1;i<months.length;i++){const prev=ownAll.filter(r=>r.report_date.startsWith(months[i-1])),cur=ownAll.filter(r=>r.report_date.startsWith(months[i]));if(getPrevYearMonth(months[i])!==months[i-1]||prev.length<3||cur.length<3||prev.some(r=>r.hasOutlierDevAmount)||cur.some(r=>r.hasOutlierDevAmount))continue;const a=ovrFor(prev),b=ovrFor(cur);if(a!==null&&b!==null)best=Math.max(best,b-a);}return best;})();
   const lifetimeContacts=ownAll.reduce((s,r)=>s+r.contacts,0),lifetimeSales=ownAll.reduce((s,r)=>s+r.sales,0),hasOutlierDevAmount=ownAll.some(r=>r.hasOutlierDevAmount);
+  const lifetimeCloses=ownAll.reduce((s,r)=>s+r.closes,0),lifetimeHours=ownAll.reduce((s,r)=>s+r.field_hours,0),lifetimeDev=ownAll.reduce((s,r)=>s+r.development_amount,0);
+  const weekendLifetimeDays=ownAll.filter(r=>{const [y,m,d]=r.report_date.split("-").map(Number);const dow=new Date(y,m-1,d).getDay();return dow===0||dow===6;}).length;
+  const activeMonthCount=new Set(ownAll.map(r=>r.report_date.slice(0,7))).size;
+  const multikillDays=ownAll.filter(r=>r.sales>=3).length;
+  const longDayCount=ownAll.filter(r=>r.field_hours>=8).length;
   const vals:Record<string,{ok:boolean;progress:number;hint:string}> = {
     ace:{ok:days>0&&((sales>0&&salesRank===1)||(dev>0&&devRank===1)),progress:days?clamp(100-(myRank-1)*20):0,hint:days?`현재 ${myRank}위 · 1위 필요`:"이번 달 기록이 필요해요"},
     amount_sniper:{ok:validSales>0&&avgWon>=25000,progress:clamp(avgWon/25000*100),hint:`건당 ${Math.round(avgWon).toLocaleString()}원 · ${Math.max(0,Math.round(25000-avgWon)).toLocaleString()}원 더 필요`},
@@ -138,8 +163,28 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     centurion:{ok:lifetimeSales>=100,progress:clamp(lifetimeSales/100*100),hint:`누적 세일즈 ${lifetimeSales}/100건`},
     nomad:{ok:locationDays.size>=10,progress:clamp(locationDays.size/10*100),hint:`서로 다른 지역 ${locationDays.size}/10곳`},
     local_boss:{ok:maxLocationDays>=15,progress:clamp(maxLocationDays/15*100),hint:`최다 지역 출근 ${maxLocationDays}/15일`},
-    phoenix:{ok:maxDelta>=10,progress:clamp(maxDelta/10*100),hint:`최고 월간 상승 +${maxDelta}점 · +10점 필요`}
+    phoenix:{ok:maxDelta>=10,progress:clamp(maxDelta/10*100),hint:`최고 월간 상승 +${maxDelta}점 · +10점 필요`},
+    rookie_grad:{ok:ownAll.length>=10,progress:clamp(ownAll.length/10*100),hint:`누적 출근 ${ownAll.length}/10일`},
+    half_hundred_days:{ok:ownAll.length>=50,progress:clamp(ownAll.length/50*100),hint:`누적 출근 ${ownAll.length}/50일`},
+    hours_300:{ok:lifetimeHours>=300,progress:clamp(lifetimeHours/300*100),hint:`누적 현장 시간 ${lifetimeHours.toFixed(1)}/300시간`},
+    hours_1000:{ok:lifetimeHours>=1000,progress:clamp(lifetimeHours/1000*100),hint:`누적 현장 시간 ${lifetimeHours.toFixed(1)}/1,000시간`},
+    talk_rookie:{ok:lifetimeContacts>=500,progress:clamp(lifetimeContacts/500*100),hint:`누적 컨택 ${lifetimeContacts.toLocaleString()}/500명`},
+    contact_10k:{ok:lifetimeContacts>=10000,progress:clamp(lifetimeContacts/10000*100),hint:`누적 컨택 ${lifetimeContacts.toLocaleString()}/10,000명`},
+    closing_lover:{ok:lifetimeCloses>=100,progress:clamp(lifetimeCloses/100*100),hint:`누적 클로즈 ${lifetimeCloses}/100회`},
+    handshake_god:{ok:lifetimeCloses>=500,progress:clamp(lifetimeCloses/500*100),hint:`누적 클로즈 ${lifetimeCloses}/500회`},
+    first_harvest:{ok:lifetimeSales>=10,progress:clamp(lifetimeSales/10*100),hint:`누적 세일즈 ${lifetimeSales}/10건`},
+    legend_200:{ok:lifetimeSales>=200,progress:clamp(lifetimeSales/200*100),hint:`누적 세일즈 ${lifetimeSales}/200건`},
+    million_field:{ok:lifetimeDev>=100,progress:clamp(lifetimeDev/100*100),hint:`누적 개발액 ${Math.round(lifetimeDev).toLocaleString()}/100만원`},
+    three_million_club:{ok:lifetimeDev>=300,progress:clamp(lifetimeDev/300*100),hint:`누적 개발액 ${Math.round(lifetimeDev).toLocaleString()}/300만원`},
+    town_explorer:{ok:locationDays.size>=5,progress:clamp(locationDays.size/5*100),hint:`서로 다른 지역 ${locationDays.size}/5곳`},
+    map_master:{ok:locationDays.size>=20,progress:clamp(locationDays.size/20*100),hint:`서로 다른 지역 ${locationDays.size}/20곳`},
+    alley_captain:{ok:maxLocationDays>=30,progress:clamp(maxLocationDays/30*100),hint:`최다 지역 출근 ${maxLocationDays}/30일`},
+    weekend_artisan:{ok:weekendLifetimeDays>=10,progress:clamp(weekendLifetimeDays/10*100),hint:`주말(토·일) 출근 ${weekendLifetimeDays}/10일`},
+    four_seasons:{ok:activeMonthCount>=4,progress:clamp(activeMonthCount/4*100),hint:`활동한 달 ${activeMonthCount}/4개월`},
+    half_year_runner:{ok:activeMonthCount>=6,progress:clamp(activeMonthCount/6*100),hint:`활동한 달 ${activeMonthCount}/6개월`},
+    multikill_artisan:{ok:multikillDays>=5,progress:clamp(multikillDays/5*100),hint:`하루 3건 이상 세일즈 ${multikillDays}/5회`},
+    iron_stamina:{ok:longDayCount>=10,progress:clamp(longDayCount/10*100),hint:`하루 8시간 이상 근무 ${longDayCount}/10일`}
   };
-  return defs.map(d=>{const v=vals[d.id];const rarityTier=d.rarity.toLowerCase() as TitleTier;return{id:d.id,name:d.name,icon:d.icon,emoji:d.icon,scope:d.scope,rarity:d.rarity,tier:rarityTier,condition:d.condition,unlocked:v.ok,progress:v.ok?100:clamp(v.progress),hint:v.ok?"획득 완료":v.hint};});
+  return defs.map(d=>{const v=vals[d.id];const rarityTier=d.rarity.toLowerCase() as TitleTier;return{id:d.id,name:d.name,icon:d.icon,emoji:d.icon,scope:d.scope,rarity:d.rarity,tier:rarityTier,condition:d.condition,flavor:d.flavor,unlocked:v.ok,progress:v.ok?100:clamp(v.progress),hint:v.ok?"획득 완료":v.hint};});
 }
 export function selectRepresentativeTitle(titles:FieldTitle[],preferred?:string|null){const rank={epic:3,rare:2,normal:1};const legacy:Record<string,string>={sniper:"amount_sniper",clean:"clean_finisher",closer:"closing_master",openrun:"openrun_killer",rocket:"rocket_start",curve:"rising_curve",fieldking:"field_king",zerobreaker:"zero_breaker"};const preferredId=preferred?(legacy[preferred]||preferred):null;return titles.find(t=>t.id===preferredId&&t.unlocked)||[...titles].filter(t=>t.unlocked).sort((a,b)=>rank[b.tier]-rank[a.tier])[0]||null;}
