@@ -1346,6 +1346,6 @@ body{background:#F8FAFC}
 .home-kr-title-line>strong{display:inline-flex;align-items:center;min-height:26px;padding:3px 8px;border-radius:9999px;font-size:12px}
 @media(max-width:768px){
  button,select,input,textarea{min-height:44px;min-width:44px}
- .home-confidence .confidence-help{min-height:32px;min-width:32px}
+ .home-confidence .confidence-help{min-height:44px;min-width:44px}
  .home-kr-actions .home-save{min-width:76px}
 }
