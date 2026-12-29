@@ -545,22 +545,14 @@ const growthSourceSignature=rows=>JSON.stringify([...rows].map(r=>({id:r.id,repo
 }
 
 useEffect(()=>{
- if(page!=='weekly'||!session?.user||!profile||profile.status!=='approved'||!selectedGrowthMemberId||(!selectedGrowthMember?.team_id&&!admin))return;
+ if(page!=='weekly'||reportTab!=='daily'||!session?.user||!profile||profile.status!=='approved'||!selectedGrowthMemberId||(!selectedGrowthMember?.team_id&&!admin))return;
  let active=true;
  GrowthAiData(null);GrowthAiError('');
  db.from('personal_growth_monthly_reports').select('reports,source_signature,updated_at').eq('member_id',selectedGrowthMemberId).eq('report_month',selectedGrowthMonth+'-01').maybeSingle().then(({data,error})=>{
   if(!active)return;
   if(error){GrowthAiError('월별 성장 분석을 불러오지 못했습니다. '+error.message);return}
   if(data?.reports&&data.source_signature===growthSourceSignature(monthlyPerformanceReports)){GrowthAiData(data.reports);return}
-  if(monthlyPerformanceReports.length){
-   const signature=selectedGrowthMemberId+'|'+selectedGrowthMonth+'|'+growthSourceSignature(monthlyPerformanceReports);
-   if(signature&&growthAiRequestKey.current!==signature){
-    growthAiRequestKey.current=signature;
-    generateGrowthAiReport(performanceReports,selectedGrowthMonth,selectedGrowthMemberId);
-   }
-  }else{
-   GrowthAiData(null);
-  }
+  GrowthAiData(null);
  });
  return()=>{active=false};
 },[page,session?.user?.id,profile?.status,profile?.team_id,performanceReports,selectedGrowthMonth,selectedGrowthMemberId,selectedGrowthMember?.team_id]);
