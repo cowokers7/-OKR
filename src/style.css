@@ -1584,3 +1584,19 @@ body{background:#F8FAFC}
  overflow-y:auto!important;
 }
 .title-modal .title-book-grid{margin:0!important}
+
+/* Player-card aligned growth report heading */
+.player-report-head{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;margin:0 0 12px!important;padding:14px 16px!important;
+ border-radius:13px!important;background:linear-gradient(120deg,#1e3152,#304d73)!important;
+ color:#fff!important;
+}
+.player-report-head>div{min-width:0}
+.player-report-head .player-card-kicker{display:block;margin-bottom:5px;color:#9cc7f8!important}
+.player-report-head h3{margin:0!important;color:#fff!important;font-size:17px!important;font-weight:900!important}
+.player-report-head .player-report-subtitle{display:block;margin-top:4px;color:#d7e4f4!important;font-size:11px!important;line-height:1.5}
+.player-report-head .player-report-count{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(255,255,255,.25);border-radius:999px;color:#dbeafe!important;font-size:9px!important;font-weight:900;letter-spacing:.08em}
+.player-report-head .goal-rate-badges{margin-top:9px!important}
+.player-report-head .goal-rate-badges em{background:rgba(255,255,255,.13)!important;color:#e8f1ff!important;border:1px solid rgba(255,255,255,.14);font-size:10px!important}
+@media(max-width:600px){.player-report-head{padding:12px!important;gap:8px!important}.player-report-head h3{font-size:15px!important}.player-report-head .player-report-count{font-size:8px!important}}
