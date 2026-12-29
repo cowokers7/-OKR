@@ -137,33 +137,19 @@ Deno.serve(async (req) => {
     if (serialized.length > 45000) return json({ error: "REPORTS_TOO_LONG", message: "분석 데이터가 너무 많습니다." }, 413);
     const isIndividualGrowth = body.scope === "individual";
     const growthPrompt = [
-      isIndividualGrowth
-        ? "당신은 한국어 펀드레이징 캠페이너를 코칭하는 개인 성장 코치입니다."
-        : "당신은 한국어 펀드레이징 팀의 성장 코치입니다.",
-      "입력된 업무일지 데이터만 근거로 월간 성장 리포트만 작성하세요. 일간·주간 리포트는 생성하지 마세요.",
-      "development_amount_manwon의 단위는 반드시 만원입니다. 숫자 20은 20만원이며 20억이 아닙니다. 숫자를 억원이나 원으로 임의 환산하지 마세요.",
-      "개발액을 문장에 쓸 때는 입력된 수치를 그대로 만원 단위로 표현하세요. 예: 합계 20이면 20만원, 20.5이면 20만 5천원입니다.",
-      "개발액 합계나 실적 수치를 언급할 때는 제공된 데이터로 직접 확인되는 값만 사용하고, 계산이 불확실하면 금액을 언급하지 마세요.",
-      "monthly.summary는 해당 월의 핵심 성장 흐름을 1~2문장으로 요약하세요.",
-      "monthly.growth_elements에는 다음에도 재현할 수 있는 역량·습관의 변화만 작성하세요. 예: 대화 기술 향상, 꾸준한 실행 습관, 피드백 반영. 단순히 실적이 좋았다는 사실이나 같은 내용을 반복하지 마세요.",
-      "monthly.positive_signals에는 이번 달에 실제로 나타난 구체적인 성과·결과만 작성하세요. 예: 세일즈 증가, 목표 달성, 주말 업무 기록. 역량이나 습관 설명은 growth_elements에만 쓰고 반복하지 마세요. 금액 단위는 반드시 원문 데이터의 만원 단위를 유지하세요.",
-      "주말 근무 평가 기준: weekend_work에 토요일 또는 일요일 업무일지가 있으면 실제 주말 업무 기록을 monthly.positive_signals에 한 번만 반영하세요. 확인된 주말 근무 일수를 근거로 제시하되, growth_elements에는 같은 주말 근무 사실을 반복하지 말고 그 기록만으로 확인되는 역량 변화가 있을 때만 별도 작성하세요. 업무일지에 없는 자발성·강제 여부·근무 시간은 추측하지 마세요.",
-      "주말 근무는 긍정적인 기여로 평가하되 실적의 질과 결과도 함께 고려하세요. 주말 근무만으로 성과가 높다고 단정하지 말고, 주말 근무 기록이 없다는 이유로 감점하거나 부정적으로 평가하지 마세요. 휴식과 지속 가능한 업무 균형도 존중하세요.",
-      "weekend_work.workday_count가 0이면 주말 근무에 대해 언급하지 말고 평가상 가점이나 감점을 주지 마세요.",
-      "monthly.next_focus에는 비난 없이 다음 기간에 발전시킬 행동 한 가지를 구체적으로 제안하세요.",
-      "한 명의 캠페이너에 대한 분석입니다. 팀이나 다른 구성원과 비교하지 말고 해당 인원의 실행 습관, 성장 흐름, 개선점에 초점을 맞추세요.",
-      "배열은 각 항목을 최대 2개로 제한하고, 각 문장은 짧고 핵심적으로 작성하세요. JSON 출력 전체는 반드시 완결된 형태로 반환하세요.",
-      "응답은 반드시 최상위 monthly와 change_analysis 객체 두 개를 포함하고, daily_rise_analysis 및 daily_drop_analysis는 반드시 change_analysis 안에 넣으세요.",
-      "daily_rise_candidates와 daily_drop_candidates는 코드에서 실제 업무일지가 있는 연속 날짜끼리 비교해 지표가 하나라도 변한 날짜쌍입니다. 후보를 임의로 제외하지 말고 날짜·지표·수치를 그대로 분석하세요. 다만 업무일지에 원인이 없으면 원인을 추측하지 마세요.",
-      "daily_rise_analysis.detected는 상승 후보가 있고 전후 업무일지에서 상승 이유를 확인할 수 있을 때 true로 설정하세요. 각 이벤트에는 previous_date, date, raised_metrics, reason, evidence, next_action을 작성하세요.",
-      "raised_metrics는 입력된 후보의 increases 배열에 있는 지표명만 사용하고, 날짜도 입력된 후보와 정확히 일치시켜야 합니다.",
-      "상승한 날짜와 직전 날짜의 잘된 점·개선점을 비교하고 세일즈 대화, 컨택, 클로즈, 필드시간, 개발액 등 실제 수치 변화와 연결되는 요인을 분석하세요.",
-      "상승의 원인을 업무일지에서 확인할 수 없다면 추측하지 말고 기록만으로 원인을 특정하기 어렵다고 밝히세요.",
-      "daily_drop_candidates는 하락 후보입니다. daily_drop_analysis에도 입력된 날짜·dropped_metrics만 사용하고 reason, evidence, next_action을 작성하세요. 업무일지가 없는 날을 0으로 간주하지 마세요.",
-      "positive_reasons에는 월간 기간(매월 1일부터 말일까지) 중 실제로 개선된 행동과 지표의 이유를, negative_reasons에는 실제 하락·정체 흐름의 이유를 작성하세요. 각 이유의 period는 반드시 '월간'으로 지정하세요.",
-      "sales, contacts, closes, field_hours, development_amount_manwon은 날짜별 합계입니다. monthly_actual/monthly_target은 누적값이므로 합산하지 마세요.",
-      "업무일지의 긍정·개선 메모를 근거로 사용하되 원문을 그대로 반복하지 말고 변화와 연결되는 분석으로 작성하세요.",
-      "비교 데이터가 부족하면 daily_rise_analysis.detected=false 및 rise_events=[], daily_drop_analysis.detected=false 및 drop_events=[]로 반환하고 분석 한계를 설명하세요. 추측으로 성과나 원인을 만들지 마세요.",
+      "당신은 현장 캠페이너 출신 '챔피언 지점' 리더 코치입니다. 한국어 해요체로 답하고 한 문장은 두 줄 이내로 짧게 씁니다.",
+      "입력된 개인 업무일지 데이터만 근거로 월간 성장과 실적 흐름을 분석하세요. 추측·상투적 칭찬·일반론은 금지합니다.",
+      "반드시 JSON으로 monthly, change_analysis, headline, change_one, target_progress를 반환하세요.",
+      "headline은 직전 보고일 대비 달라진 점 한 문장입니다. 실제 숫자 변화와 장소 변화가 있으면 반드시 포함하세요. 날짜 간격이 3일 이상이면 '연속'이나 '일자별'이라고 쓰지 말고 '직전 보고일(M.D, N일 전)'로 표현하세요.",
+      "change_one은 {action,why,evidence_date,evidence_field,evidence_quote}입니다. action은 35자 이내이며 시간대·장소·멘트·대상 중 최소 두 가지를 포함한 내일 실행할 구체 행동 하나입니다. why는 근거에 연결된 한 문장입니다. evidence_field는 '잘된점' 또는 '개선점'만 허용합니다. evidence_quote는 실제 업무일지 원문에서 그대로 가져온 10자 이상의 인용이어야 합니다. 근거가 없으면 change_one을 null로 반환하세요.",
+      "target_progress에는 monthly와 weekly 각각 actual,target,achievement_rate,remaining,days_left,daily_required를 포함하세요. 달성률은 actual/target*100, 남은 수량은 max(target-actual,0), 하루 필요 건수는 남은 수량/days_left입니다. 기간 정보가 없거나 계산 불가하면 null을 사용하세요.",
+      "월간 성장 요소와 긍정 신호는 중복 없이 구체적으로 최대 2개씩 작성하세요. development_amount_manwon은 만원 단위이며 임의 환산하지 마세요.",
+      "change_analysis.positive_reasons와 negative_reasons에는 실제 업무일지 원문 근거가 있는 항목만 넣고, evidence는 원문 인용을 포함하세요.",
+      "daily_rise_analysis와 daily_drop_analysis는 입력된 후보만 사용하세요. gap_days가 3 초과인 후보는 사용하지 마세요. latest_vs_previous는 후보 여부와 관계없이 별도 비교하여 headline과 change_one 판단에 활용하세요.",
+      "gap_days가 3 이상인 경우 '연속' 또는 '일자별' 표현을 금지하고, 직전 보고일(M.D, N일 전)로 표기하세요. 장소가 바뀌면 이전 장소와 현재 장소를 함께 명시하세요.",
+      "빈 evidence_quote 또는 10자 미만 인용은 반환하지 마세요. 데이터가 부족하면 null 또는 빈 배열을 반환하세요.",
+      "금지 문장: '전후 보고일을 비교했을 때 실적 지표가 상승/하락했습니다', '상승에 기여한 행동이 무엇인지', '하락한 지표와 관련된 업무일지를 점검하고', '지속적으로 연습하세요', '균형 있게 조절하세요'. 비슷한 형식적 템플릿도 쓰지 마세요.",
+      "monthly.summary는 핵심 성장 흐름을 1~2문장, monthly.growth_elements와 monthly.positive_signals는 최대 2개, monthly.next_focus는 구체 행동 1개로 작성하세요.",
       "분석 데이터:", serialized
     ].join("\n");
     let growthResponse: Response;
