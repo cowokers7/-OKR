@@ -469,6 +469,8 @@ const growthSourceSignature=rows=>JSON.stringify([...rows].map(r=>({id:r.id,repo
      if(!missing||attempt===1)break;
     }
     if(!data?.reports)throw new Error('성장 분석 결과를 받지 못했습니다.');
+    const latestSource=[...monthRows].sort((a,b)=>String(a.report_date).localeCompare(String(b.report_date))).at(-1);
+    if(latestSource){const actual=Number(latestSource.monthly_actual),target=Number(latestSource.monthly_target);const rate=Number.isFinite(actual)&&Number.isFinite(target)&&target>0?Math.round(actual/target*100):null;const location=String(latestSource.location||'').trim();const date=String(latestSource.report_date||'').slice(5).replace('-','.');const amount=Number.isFinite(actual)?String(actual):'-';const goal=Number.isFinite(target)?String(target):'-';data.reports.one_line=`${date} ${location?location+'에서 ':''}월간 목표 ${amount}/${goal}건${rate===null?'':' · '+rate+'%'} 달성`;}
     const{error:saveError}=await db.from('personal_growth_monthly_reports').upsertGrowthAiData(data.reports);N((targetMember?.full_name||'팀원')+'의 '+monthKey.replace('-','년 ')+'월 성장 분석을 저장했습니다.');
   }catch(error){
    let detail=error?.message||'잠시 후 다시 시도해 주세요.';
