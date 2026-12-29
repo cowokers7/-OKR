@@ -1168,3 +1168,5 @@ header h2{font-size:18px}
 }
 
 .shared-kr-toggle{display:flex;align-items:center;gap:9px;padding:8px 0;color:#176b45;font-weight:700}.shared-kr-toggle input{width:18px;height:18px;accent-color:#16834a}
+
+.streak-badge{display:inline-flex;align-items:center;min-height:24px;padding:3px 8px;border-radius:999px;background:#fff3dc;color:#9a6416;font-size:10px;font-weight:800;white-space:nowrap}
