@@ -113,6 +113,18 @@ function App(){
   window.addEventListener('popstate',handleBack);
   return()=>window.removeEventListener('popstate',handleBack);
  },[titleBookOpen,dailyReportModal,initiativeModal,krModal,rewardModal,modal,editType,mobile]);
+ const PERFORMANCE_PAGE_SIZE=1000;
+ async function fetchAllPerformanceReports(){
+  const all=[],seen=new Set();
+  for(let from=0;;from+=PERFORMANCE_PAGE_SIZE){
+   const{data,error}=await db.from('daily_performance_reports').select('*,teams(name)').order('report_date',{ascending:false}).order('id',{ascending:false}).range(from,from+PERFORMANCE_PAGE_SIZE-1);
+   if(error)return{data:all,error};
+   const rows=data||[],fresh=rows.filter(r=>!seen.has(r.id));
+   for(const r of fresh){seen.add(r.id);all.push(r);}
+   if(rows.length<PERFORMANCE_PAGE_SIZE||!fresh.length)break;
+  }
+  return{data:all,error:null};
+ }
  async function load(){
   if(!db||!session?.user)return false;
   B(true);RefreshState('loading');N('');
@@ -136,7 +148,7 @@ function App(){
     db.from('profiles').select('id,full_name,email,system_role,role_label,status,team_id,created_at').order('created_at'),
     db.from('teams').select('*').order('name'),
     db.from('growth_entries').select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').gte('created_at',weekStart.toISOString()).order('created_at',{ascending:false}).limit(100),
-    db.from('daily_performance_reports').select('*,teams(name)').order('report_date',{ascending:false}).limit(5000),
+    fetchAllPerformanceReports(),
     db.from('key_result_reactions').select('id,key_result_id,user_id,reaction,created_at'),
     db.from('key_result_checkins').select('id,key_result_id,changed_by,previous_value,current_value,created_at').order('created_at',{ascending:true})
    ]);
