@@ -1338,3 +1338,14 @@ body{background:#F8FAFC}
 .okr-report-table tbody tr{height:48px}
 .okr-report-table td,.okr-report-table th{font-variant-numeric:tabular-nums}
 @media(max-width:768px){.home-kr-info .start-count-badge{margin-top:2px}.home-kr-info .prestart-badge{margin-top:2px}.detail-head{max-height:180px}.admin-subnav{overflow-x:auto;flex-wrap:nowrap}.admin-subnav button{flex:0 0 auto;min-width:44px}}
+
+.status-emerald{background:#ECFDF5!important;color:#047857!important}
+.status-blue{background:#EFF6FF!important;color:#1D4ED8!important}
+.status-amber{background:#FFFBEB!important;color:#B45309!important}
+.status-gray{background:#F1F5F9!important;color:#64748B!important}
+.home-kr-title-line>strong{display:inline-flex;align-items:center;min-height:26px;padding:3px 8px;border-radius:9999px;font-size:12px}
+@media(max-width:768px){
+ button,select,input,textarea{min-height:44px;min-width:44px}
+ .home-confidence .confidence-help{min-height:32px;min-width:32px}
+ .home-kr-actions .home-save{min-width:76px}
+}
