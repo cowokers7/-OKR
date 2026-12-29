@@ -44,7 +44,7 @@ function PlayerCard({member,rows,previousRows,titles=[],onOpenTitles}){
  const titleNext=[...titles].filter(t=>!t.unlocked).sort((a,b)=>b.progress-a.progress)[0];
  const attendance=uniqueDays(rows),bestDate=best?.report_date?String(best.report_date).slice(5).replace('-','.'):null;
  const patternLocked=attendance<3;
- const fmt=v=>Number(v).toFixed(2).replace(/\. ?0+$/,'');
+ const fmt=v=>Number(v).toFixed(2).replace(/\.?0+$/,'');
  return <section className="player-experience">
   <article className="player-hero">
    <div className="player-card-top"><span className="player-card-kicker">CHAMPIONS · PLAYER PROFILE</span><span className={'player-tier tier-'+tier(ovr).toLowerCase()}>{tier(ovr)}</span></div>
@@ -561,7 +561,9 @@ useEffect(()=>{
   if(error){GrowthAiError('월별 성장 분석을 불러오지 못했습니다. '+error.message);return}
   if(data?.reports&&data.source_signature===growthSourceSignature(monthlyPerformanceReports)){GrowthAiData(data.reports);return}
   GrowthAiData(null);
-  if(monthlyPerformanceReports.length){const requestKey=selectedGrowthMemberId+'|'+selectedGrowthMonth+'|'+growthSourceSignature(monthlyPerformanceReports);if(growthAiRequestKey.current!==requestKey&&!growthAiBusy){growthAiRequestKey.current=requestKey;generateGrowthAiReport(performanceReports,selectedGrowthMonth,selectedGrowthMemberId);}}
+  if(!monthlyPerformanceReports.length){GrowthAiError('선택한 월에 분석할 업무일지가 없습니다.');return;}
+  const requestKey=selectedGrowthMemberId+'|'+selectedGrowthMonth+'|'+growthSourceSignature(monthlyPerformanceReports);
+  if(growthAiRequestKey.current!==requestKey&&!growthAiBusy){growthAiRequestKey.current=requestKey;generateGrowthAiReport(performanceReports,selectedGrowthMonth,selectedGrowthMemberId);}
  });
  return()=>{active=false};
 },[page,reportTab,session?.user?.id,profile?.status,profile?.team_id,performanceReports,selectedGrowthMonth,selectedGrowthMemberId,selectedGrowthMember?.team_id]);
@@ -683,8 +685,8 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  <PlayerCard member={selectedGrowthMember} rows={monthlyPerformanceReports} previousRows={performanceReports.filter(r=>r.author_id===selectedGrowthMemberId&&String(r.report_date||'').startsWith((()=>{const d=new Date(selectedGrowthMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)})()))} titles={titleDataByMember[selectedGrowthMemberId]||[]} onOpenTitles={()=>openTitleBook(selectedGrowthMemberId)}/>
  <details className="growth-ai-panel growth-ai-merged player-ai-details"><summary>AI 메모 보기</summary>
   <div className="growth-ai-content">
-   <div className="growth-ai-status">{growthAiBusy?'월간 업무일지 분석 중...':growthAiData?'월간 분석 완료':'월간 업무일지 데이터 확인 중'}</div>
-   {growthAiError&&<div className="notice growth-ai-error"><span>{growthAiError}</span></div>}
+   <div className="growth-ai-status">{growthAiBusy?'월간 업무일지 분석 중...':growthAiData?'월간 분석 완료':growthAiError?'분석 확인 필요':'월간 업무일지 데이터 확인 중'}</div>
+   {growthAiError&&<div className="notice growth-ai-error"><span>{growthAiError}</span>{monthlyPerformanceReports.length>0&&<button type="button" className="small-btn" disabled={growthAiBusy} onClick={()=>{growthAiRequestKey.current=selectedGrowthMemberId+'|'+selectedGrowthMonth+'|'+growthSourceSignature(monthlyPerformanceReports);generateGrowthAiReport(performanceReports,selectedGrowthMonth,selectedGrowthMemberId)}}>{growthAiBusy?'분석 중...':'분석 실행'}</button>}</div>}
    {growthAiData&&<div className="daily-summary-card">
     {(growthAiData.one_line||growthAiData.good_point_summary?.text||growthAiData.next_one_action?.text)&&<div className="daily-summary-head">{growthAiData.target_progress?.monthly_rate!=null&&<span>월간 목표 {growthAiData.target_progress.monthly_rate}%</span>}{growthAiData.target_progress?.weekly_rate!=null&&<span>주간 목표 {growthAiData.target_progress.weekly_rate}%</span>}</div>}
     {growthAiData.one_line&&<div className="daily-summary-line"><small>한 줄 평</small><strong>{growthAiData.one_line}</strong></div>}
