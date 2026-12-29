@@ -1170,3 +1170,14 @@ header h2{font-size:18px}
 .shared-kr-toggle{display:flex;align-items:center;gap:9px;padding:8px 0;color:#176b45;font-weight:700}.shared-kr-toggle input{width:18px;height:18px;accent-color:#16834a}
 
 .streak-badge{display:inline-flex;align-items:center;min-height:24px;padding:3px 8px;border-radius:999px;background:#fff3dc;color:#9a6416;font-size:10px;font-weight:800;white-space:nowrap}
+
+/* UX review: compact briefing and grouped check-in summary */
+.report-briefing{display:grid;gap:10px;margin:0 0 16px;padding:15px;background:#f7faf8;border:1px solid #dcebe2;border-radius:14px}
+.report-briefing .weekly-card-head{margin:0}
+.report-briefing-lines{display:grid;gap:8px}
+.report-briefing-lines p{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:start;margin:0;padding:9px 0;border-top:1px solid #e5eee8;font-size:12px;line-height:1.5}
+.report-briefing-lines p>b{color:#344054}
+.report-briefing-lines p>span{color:#475467}
+.okr-report-columns details{margin-top:8px}
+.okr-report-columns details summary{cursor:pointer;color:#475467;font-size:11px;font-weight:700}
+@media(max-width:640px){.report-briefing{padding:12px}.report-briefing-lines p{grid-template-columns:1fr;gap:3px}}
