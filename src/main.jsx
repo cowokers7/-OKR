@@ -70,7 +70,7 @@ function App(){
    const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
    const[a,m,t,g,pr,rr,ch]=await Promise.all([
     db.from('objectives').select('*,key_results(*,initiatives(*)),profiles!objectives_owner_id_fkey(full_name),teams(name)').order('created_at',{ascending:false}),
-    db.from('profiles').select('id,full_name,email,system_role,role_label,status,team_id').order('created_at'),
+    db.from('profiles').select('id,full_name,email,system_role,role_label,status,team_id,created_at').order('created_at'),
     db.from('teams').select('*').order('name'),
     db.from('growth_entries').select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').gte('created_at',weekStart.toISOString()).order('created_at',{ascending:false}).limit(100),
     db.from('daily_performance_reports').select('*,teams(name)').order('report_date',{ascending:false}).limit(5000),
