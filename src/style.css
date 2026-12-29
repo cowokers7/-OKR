@@ -1465,3 +1465,19 @@ body{background:#F8FAFC}
 .player-ai-details{margin:2px 0 10px}.player-ai-details>summary{cursor:pointer;list-style:none;padding:11px 14px;border:1px solid var(--border,#e2e8f0);border-radius:12px;font-size:12px;font-weight:800;background:var(--surface,#fff)}.player-ai-details[open]>summary{margin-bottom:10px}
 @media(max-width:600px){.player-experience{gap:10px;margin:10px 0 14px}.player-hero{padding:13px;border-radius:17px}.player-identity{margin:8px 0 10px}.player-identity h2{font-size:22px}.player-ovr strong{font-size:48px}.player-stats{gap:8px 10px}.player-stat b,.player-stat span{font-size:11px}.player-stat span small{display:block;margin:2px 0 0;text-align:right}.player-card-foot{margin-top:10px}.player-pattern-heading{display:block}.player-pattern-heading>span{display:block;margin-top:3px}.player-patterns{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.player-patterns article{padding:9px 7px;min-height:116px}.player-patterns small{font-size:9px}.player-patterns strong{font-size:12px}.player-patterns span,.player-patterns b{font-size:10px}.player-unlocks{grid-template-columns:1fr}.player-unlocks article{padding:10px}}
 @media(prefers-reduced-motion:reduce){.player-experience *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Player card detail, owned titles, coaching and collapsed source logs */
+.player-stat-detail{display:block;margin-top:3px;color:#8b93a1;font-size:11px;font-weight:500;line-height:1.4}
+.player-owned-titles{margin-top:16px;padding-top:13px;border-top:1px solid rgba(148,163,184,.18)}
+.player-owned-titles-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--text-primary,#e5e7eb);font-size:12px}
+.player-title-book-btn{border:0;background:transparent;color:var(--accent,#8b9cff);font-size:11px;font-weight:700;cursor:pointer;padding:4px 0}
+.player-owned-title-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.player-owned-titles>p{margin:8px 0 0;color:#9299a6;font-size:11px}
+.player-stat-coaching{margin:12px 0 20px;padding:11px 13px;border:1px solid rgba(148,163,184,.2);border-radius:11px;background:rgba(148,163,184,.06);color:var(--text-secondary,#aeb6c4);font-size:12px;line-height:1.65}
+.player-stat-coaching b{color:var(--text-primary,#f1f5f9)}
+.player-original-logs{margin-top:18px;border-top:1px solid rgba(148,163,184,.16);padding-top:10px}
+.player-original-logs>summary{display:inline-flex;align-items:center;gap:5px;cursor:pointer;list-style:none;color:#9299a6;font-size:11px;font-weight:600;padding:6px 0;user-select:none}
+.player-original-logs>summary::-webkit-details-marker{display:none}
+.player-original-logs[open]>summary{color:var(--text-primary,#d1d5db)}
+.player-original-logs-content{padding-top:8px}
+@media(max-width:640px){.player-owned-title-badges{gap:5px}.player-stat-coaching{font-size:11px}.player-original-logs-content .performance-row{align-items:flex-start;gap:8px}}
