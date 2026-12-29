@@ -435,21 +435,12 @@ async function saveDailyReport(e){
   // The Edge Function rejects requests above 45 KB. Keep a safety margin even when source notes are unusually long.
   let payloadSize=JSON.stringify(reports).length;
   if(payloadSize>40000){
-   reports.monthly=reports.monthly.map(row=>({...row,good_point:clipGrowthText(row.good_point,35),improvement_point:clipGrowthText(row.improvement_point,35)}));
+   // Only oversized payloads are reduced; preserve the newest dates first.
+   while(payloadSize>40000&&reports.monthly.length>8){reports.monthly.shift();payloadSize=JSON.stringify(reports).length;}
    for(const period of [reports.change_comparison.current,reports.change_comparison.previous]){
-    period.daily=period.daily.slice(-16);
-    period.rise_events=period.rise_events.slice(0,3);
-    period.drop_events=period.drop_events.slice(0,3);
-   }
-   reports.daily_rise_candidates=reports.change_comparison.current.rise_events;
-   reports.daily_drop_candidates=reports.change_comparison.current.drop_events;
-   payloadSize=JSON.stringify(reports).length;
-  }
-  if(payloadSize>40000){
-   for(const period of [reports.change_comparison.current,reports.change_comparison.previous]){
-    period.daily=period.daily.slice(-8);
-    period.rise_events=period.rise_events.slice(0,1);
-    period.drop_events=period.drop_events.slice(0,1);
+    while(payloadSize>40000&&period.daily.length>5){period.daily.shift();payloadSize=JSON.stringify(reports).length;}
+    while(payloadSize>40000&&period.rise_events.length>1){period.rise_events.shift();payloadSize=JSON.stringify(reports).length;}
+    while(payloadSize>40000&&period.drop_events.length>1){period.drop_events.shift();payloadSize=JSON.stringify(reports).length;}
    }
    reports.daily_rise_candidates=reports.change_comparison.current.rise_events;
    reports.daily_drop_candidates=reports.change_comparison.current.drop_events;
