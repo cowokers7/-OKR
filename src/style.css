@@ -1036,3 +1036,6 @@ header h2{font-size:18px}
  .home-initiative-row{gap:8px;padding:8px}
  .home-initiative-copy small{font-size:9px}
 }
+
+.initiative-empty-action{width:100%;text-align:left;cursor:pointer;font:inherit;font-size:11px}
+.initiative-empty-action:focus-visible{outline:2px solid #6879df;outline-offset:2px}
