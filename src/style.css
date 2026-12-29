@@ -1134,3 +1134,35 @@ header h2{font-size:18px}
 .kr-guidance.neutral{border-color:#dce3eb;background:#f7f9fb;color:#667085}
 .kr-guidance.warning{border-color:#f3d59a;background:#fff8e9;color:#9a650e}
 .kr-guidance.danger{border-color:#efb0a9;background:#fff2f0;color:#b54747}
+
+
+/* Champions QA follow-up */
+.spotlight-reactions button{min-height:44px;min-width:64px}
+.spotlight-reactions button.reacted{background:#e7f6ee;border-color:#65b58b;color:#176b45}
+.weekly-growth-spotlight{margin:16px 0;padding:16px;border:1px solid var(--ui-border);border-radius:14px;background:#fff}
+.weekly-growth-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #edf0f4}
+.weekly-growth-row>div{display:grid;gap:4px;min-width:0}
+.weekly-growth-row small{color:var(--ui-muted)}
+.weekly-growth-row strong{color:#16834a;white-space:nowrap}
+.okr-report-mobile-list{display:none}
+.kr-progress.status-emerald i{background:#15966a}
+.kr-progress.status-blue i{background:#4778d0}
+.kr-progress.status-amber i{background:#d69a32}
+.kr-progress.status-gray i{background:#98a2b3}
+@media(max-width:640px){
+ .okr-report-table-wrap{display:none}
+ .okr-report-mobile-list{display:grid;gap:9px}
+ .okr-report-mobile-card{display:grid;gap:7px;padding:12px;border:1px solid var(--ui-border);border-radius:11px;background:#fff;min-width:0}
+ .okr-report-mobile-card>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:center}
+ .okr-report-mobile-card>div:first-child span{font-size:10px;color:var(--ui-muted);text-align:right}
+ .okr-report-mobile-card p{margin:0;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+ .okr-report-mobile-progress{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--ui-muted)}
+ .okr-report-mobile-progress strong{color:#176b45}
+ .okr-report-mobile-card>i{height:6px;background:#edf0f4;border-radius:999px;overflow:hidden}
+ .okr-report-mobile-card>i em{display:block;height:100%;background:#15966a;border-radius:999px}
+ .okr-report-columns{grid-template-columns:1fr}
+ .okr-report-overview{padding:11px}
+ .kr-filter-chips select,.home-section-head select,.admin-subnav button{min-height:44px}
+ .initiative-check,.initiative-action,.kr-action,.status-badge{min-width:44px;min-height:44px}
+ .weekly-growth-row{align-items:flex-start}
+}
