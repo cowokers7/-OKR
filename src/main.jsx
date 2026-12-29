@@ -13,7 +13,7 @@ function PlayerCard({member,rows,previousRows,titles=[],onOpenTitles,preferredTi
  const uniqueDays=list=>new Set(list.map(r=>String(r.report_date||'').slice(0,10)).filter(Boolean)).size;
  const score=(value,max)=>value==null||!Number.isFinite(value)?null:Math.max(40,Math.min(99,Math.round(40+Math.max(0,value)/max*59)));
  const statsFor=list=>{
-  const contacts=sum(list,'contacts'),closes=sum(list,'closes'),sales=sum(list,'sales'),hours=sum(list,'field_hours'),dev=sum(list,'development_amount'),days=uniqueDays(list);
+  const contacts=sum(list,'contacts'),closes=sum(list,'closes'),sales=sum(list,'sales'),hours=sum(list,'field_hours'),dev=list.filter(r=>Number(r.development_amount)<100).reduce((a,r)=>a+n(r.development_amount),0),days=uniqueDays(list);
   const positive=new Set(list.filter(r=>n(r.sales)>0).map(r=>String(r.report_date||'').slice(0,10))).size,attendance=days;
   return [
    {name:'돌파력',value:hours>0?score(contacts/hours,8):null,detail:hours>0?'시간당 '+(contacts/hours).toFixed(1)+'명':'컨택·필드시간 기록 없음'},
