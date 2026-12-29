@@ -27,7 +27,7 @@ export function calculateFieldTitles(member:TitleMember, keyResults:any[], repor
  const zeroWords=/(비고|즉탈)/i, zeroTarget=ownKR.find(k=>zeroWords.test(String(k.title||'')+' '+String(k.description||'')));
  const recent=own.filter(r=>dateDiff(day(r.report_date),today)>=0&&dateDiff(day(r.report_date),today)<=30);
  const zeroSales30=recent.reduce((s,r)=>s+num(r.sales),0);
- const cleanRate=zeroTarget?pct(zeroTarget):0, zeroEvidence=recent.every(r=>/(비고|즉탈)\\s*[:：]?\\s*0/.test(String(r.good_point||'')+' '+String(r.improvement_point||''))), cleanUnlocked=!!zeroTarget&&cleanRate>=100||recent.length>0&&zeroSales30>=15&&zeroEvidence;
+ const cleanRate=zeroTarget?pct(zeroTarget):0, zeroEvidence=recent.length>0&&recent.every(r=>/(비고|즉탈)\\s*[:：]?\\s*0/.test(String(r.good_point||'')+' '+String(r.improvement_point||''))), cleanUnlocked=!!zeroTarget&&cleanRate>=100||recent.length>0&&zeroSales30>=15&&zeroEvidence, cleanProgress=zeroTarget?cleanRate:Math.min(100,zeroSales30/15*50+(zeroEvidence?50:0));
  const firstReport=own.map(r=>day(r.report_date)).sort()[0]||'', joined=day(member.created_at), recentJoin=joined?dateDiff(joined,today)<=45:true;
  const firstMonthRows=firstReport?own.filter(r=>day(r.report_date).slice(0,7)===firstReport.slice(0,7)):[], firstMonthSales=firstMonthRows.reduce((s,r)=>s+num(r.sales),0);
  const rocketRate=ownKR.reduce((best,k)=>Math.max(best,pct(k)),0);
@@ -39,8 +39,8 @@ export function calculateFieldTitles(member:TitleMember, keyResults:any[], repor
  const zeroIndex=ordered.findIndex(r=>num(r.sales)===0), zeroBreak=zeroIndex>=0&&ordered.slice(zeroIndex+1).some(r=>num(r.sales)>=1);
  const vals:Record<string,{ok:boolean;progress:number;hint:string}> = {
   ace:{ok:teamMonthly.length>0&&((sales>0&&salesRank===1)||(dev>0&&devRank===1)),progress:teamMonthly.length?Math.max(0,100-(aceRank-1)*20):0,hint:teamMonthly.length?'이번 달 실적 현재 '+aceRank+'위 · 1위 달성':'이번 달 실적 데이터가 쌓이면 순위를 계산해요.'},
-  sniper:{ok:sales>0&&avgDev>=25000,progress:Math.min(100,avgDev/25000*100),hint:sales?Math.max(0,25000-avgDev).toLocaleString('ko-KR')+'원까지 남음':'이번 달 세일즈와 개발액 기록이 필요해요.'},
-  clean:{ok:cleanUnlocked,progress:zeroTarget?cleanRate:Math.min(100,zeroSales30/15*100),hint:zeroTarget?'목표 달성률 '+Math.round(cleanRate)+'% · 100% 필요':'최근 30일 '+zeroSales30+'/15건 · 비고·즉탈 0건 조건 확인 필요'},
+  sniper:{ok:sales>0&&avgDev>=25000,progress:Math.min(100,avgDev/25000*100),hint:sales?Math.max(0,Math.round(25000-avgDev)).toLocaleString('ko-KR')+'원까지 남음':'이번 달 세일즈와 개발액 기록이 필요해요.'},
+  clean:{ok:cleanUnlocked,progress:cleanProgress,hint:zeroTarget?'목표 달성률 '+Math.round(cleanRate)+'% · 100% 필요':'최근 30일 '+zeroSales30+'/15건 · 비고·즉탈 0건 조건 확인 필요'},
   closer:{ok:contacts>=30&&contactRate>=.35,progress:Math.min(100,contacts/30*100,contactRate/.35*100),hint:contacts<30?'컨택 '+contacts+'/30회 · '+(30-contacts)+'회 남음':'클로즈율 '+(contactRate*100).toFixed(1)+'% · 35% 필요'},
   openrun:{ok:ownKR.some(k=>pct(k)>=80),progress:Math.min(100,Math.max(0,...ownKR.map(pct))),hint:ownKR.length?'최고 달성률 '+Math.round(Math.max(...ownKR.map(pct)))+'% · 80% 필요':'담당 KR이 등록되면 달성률을 계산해요.'},
   rocket:{ok:(recentJoin&&firstMonthSales>=5)||(!recentJoin&&rocketRate>=1&&rocketRate<=20),progress:Math.min(100,recentJoin?firstMonthSales/5*100:rocketRate/20*100),hint:recentJoin?'첫 달 누적 '+firstMonthSales+'/5건':'첫 달성 구간 '+Math.round(rocketRate)+'% · 1~20%'},
