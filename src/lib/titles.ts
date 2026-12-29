@@ -27,7 +27,7 @@ export function calculateFieldTitles(member:TitleMember, keyResults:any[], repor
  const zeroWords=/(비고|즉탈)/i, zeroTarget=ownKR.find(k=>zeroWords.test(String(k.title||'')+' '+String(k.description||'')));
  const recent=own.filter(r=>dateDiff(day(r.report_date),today)>=0&&dateDiff(day(r.report_date),today)<=30);
  const zeroSales30=recent.reduce((s,r)=>s+num(r.sales),0);
- const cleanRate=zeroTarget?pct(zeroTarget):0, zeroEvidence=recent.length>0&&recent.every(r=>/(비고|즉탈)\\s*[:：]?\\s*0/.test(String(r.good_point||'')+' '+String(r.improvement_point||''))), cleanUnlocked=!!zeroTarget&&cleanRate>=100||recent.length>0&&zeroSales30>=15&&zeroEvidence, cleanProgress=zeroTarget?cleanRate:Math.min(100,zeroSales30/15*50+(zeroEvidence?50:0));
+ const cleanRate=zeroTarget?pct(zeroTarget):0, zeroEvidence=recent.length>0&&recent.every(r=>/(비고|즉탈)\s*[:：]?\s*0/.test(String(r.good_point||'')+' '+String(r.improvement_point||''))), cleanUnlocked=!!zeroTarget&&cleanRate>=100||recent.length>0&&zeroSales30>=15&&zeroEvidence, cleanProgress=zeroTarget?cleanRate:Math.min(100,zeroSales30/15*50+(zeroEvidence?50:0));
  const firstReport=own.map(r=>day(r.report_date)).sort()[0]||'', joined=day(member.created_at), recentJoin=joined?dateDiff(joined,today)<=45:true;
  const firstMonthRows=firstReport?own.filter(r=>day(r.report_date).slice(0,7)===firstReport.slice(0,7)):[], firstMonthSales=firstMonthRows.reduce((s,r)=>s+num(r.sales),0);
  const rocketRate=ownKR.reduce((best,k)=>Math.max(best,pct(k)),0);
