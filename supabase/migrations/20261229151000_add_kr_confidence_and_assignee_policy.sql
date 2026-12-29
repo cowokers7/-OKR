@@ -103,6 +103,8 @@ begin
 end;
 $$;
 
+revoke all on function public.update_key_result_checkin(uuid,numeric) from public;
+revoke all on function public.update_key_result_confidence(uuid,text) from public;
 grant execute on function public.update_key_result_checkin(uuid,numeric) to authenticated;
 grant execute on function public.update_key_result_confidence(uuid,text) to authenticated;
 
