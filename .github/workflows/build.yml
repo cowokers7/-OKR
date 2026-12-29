@@ -14,3 +14,29 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
+      - name: Verify generated bundle text
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const needles = ['64yA6rWs', '7KeA7IKs', '67Cw7Jyo', '6rCA7KSR'].map(value => Buffer.from(value, 'base64').toString('utf8'));
+          const files = [];
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const file = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(file);
+              else if (/\\.(js|css|html|json)$/.test(entry.name)) files.push(file);
+            }
+          }
+          walk('dist');
+          const matches = [];
+          for (const file of files) {
+            const content = fs.readFileSync(file, 'utf8');
+            for (const needle of needles) if (content.includes(needle)) matches.push({ file, needle });
+          }
+          if (matches.length) {
+            console.error('Generated bundle text check failed:', matches);
+            process.exit(1);
+          }
+          console.log('Generated bundle text check passed: 0 matches.');
+          NODE
