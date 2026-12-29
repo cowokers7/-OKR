@@ -1320,3 +1320,21 @@ body{background:#F8FAFC}
  .quick-initiative-options{flex-basis:100%}
  .home-summary{padding:0}
 }
+
+.start-count-badge{display:inline-flex;width:max-content;padding:3px 7px;border-radius:9999px;background:#F1F5F9;color:#64748B;font-size:10px;font-style:normal;font-weight:600}
+.prestart-badge{margin-left:6px}
+.home-average>i{height:8px;border-radius:9999px;background:#E2E8F0;overflow:hidden}
+.home-average>i>em{height:8px;border-radius:9999px;background:#10B981}
+.home-objective>i{height:6px;border-radius:9999px;background:#E2E8F0;overflow:hidden}
+.home-objective>i>em{height:6px;border-radius:9999px;background:#10B981}
+.home-objective.voice-objective>i>em{background:#6366F1}
+.objective-card{border-radius:16px;border:1px solid #E2E8F0;background:#fff}
+.detail-head{border-radius:16px}
+.kr{border:1px solid #E2E8F0;border-radius:16px;background:#fff}
+.kr-progress{height:7px;border-radius:9999px;background:#F1F5F9;overflow:hidden}
+.kr-progress i{height:100%;border-radius:9999px}
+.admin-subnav button{min-height:44px;border-radius:9999px}
+.member-card{border:1px solid #E2E8F0;border-radius:16px;background:#fff}
+.okr-report-table tbody tr{height:48px}
+.okr-report-table td,.okr-report-table th{font-variant-numeric:tabular-nums}
+@media(max-width:768px){.home-kr-info .start-count-badge{margin-top:2px}.home-kr-info .prestart-badge{margin-top:2px}.detail-head{max-height:180px}.admin-subnav{overflow-x:auto;flex-wrap:nowrap}.admin-subnav button{flex:0 0 auto;min-width:44px}}
