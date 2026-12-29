@@ -1487,3 +1487,54 @@ body{background:#F8FAFC}
 .player-stat-coaching{color:#475569!important}
 .player-stat-coaching b,.player-stat-coaching strong{color:#0f172a!important}
 .title-modal-close{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;display:grid;place-items:center;flex:0 0 40px}
+
+
+/* v11 layout and readability refinements */
+.app-header.page-home{display:none!important}
+.title-book-sticky{display:block!important;position:sticky;top:0;z-index:3;width:100%;background:#fff;padding:14px 18px 12px}
+.title-modal .modal-head{position:static;width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0!important}
+.title-modal .modal-head h3{min-width:0;flex:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title-modal-close{position:static;flex:0 0 40px;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
+.title-book-summary{margin:7px 0 10px!important;color:#5B6575!important;font-weight:700}
+.title-book-filters{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;overflow:hidden;white-space:normal;padding:0;scrollbar-width:none}
+.title-book-filters::-webkit-scrollbar{display:none}
+.title-book-filters button{flex:1 1 0;min-width:0;min-height:40px;padding:0 7px}
+.title-book-list{min-height:160px}
+.title-book-grid:empty{display:grid;min-height:160px;place-items:center}
+.title-book-grid:empty::after{content:"해당 조건의 칭호가 아직 없어요";color:#526071;font-size:13px;font-weight:700;text-align:center;padding:20px}
+.title-hint{color:#526071!important}
+.title-book-card.locked .title-book-card-head b{color:#475569!important}
+.title-book-card.locked .title-progress b{color:#475569!important}
+.title-book-tags .rarity-epic{color:#854d0e!important}
+.title-book-tags .rarity-rare{color:#5b21b6!important}
+.title-book-tags .rarity-normal{color:#475569!important}
+.title-book-tags .scope-month{color:#1e40af!important}
+.title-book-tags .scope-life{color:#581c87!important}
+.title-equip-btn{min-height:44px!important}
+.player-patterns small,.player-patterns span{color:#475569!important}
+.player-owned-title-badges{align-items:center;min-height:28px}
+.player-title-more{min-height:44px!important;display:inline-flex;align-items:center;justify-content:center;padding:0 12px}
+.player-original-logs>summary{min-height:44px;align-items:center}
+.player-stat:last-child{grid-column:1/-1}
+.player-hero:has(.tier-ace) .player-stat i em{width:100%!important}
+.team-spotlight .home-section-head{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.team-spotlight .home-section-head>span{flex:0 0 auto;margin-left:auto}
+.spotlight-reactions button{width:auto;min-width:88px}
+.home-objective>span{display:block;min-height:37.7px}
+@media(max-width:600px){
+ .title-book-sticky{padding:12px}
+ .title-book-filters{gap:5px}
+ .title-book-filters button{min-height:40px;padding:0 4px;font-size:11px}
+ .player-patterns{grid-template-columns:1fr!important}
+ .player-patterns article{min-height:0}
+ .player-title-more{min-height:44px!important}
+ .player-original-logs>summary{min-height:44px}
+ .team-spotlight .home-section-head{flex-direction:row!important;align-items:center!important}
+ .team-spotlight .home-section-head>span{flex:0 0 auto;margin-left:auto;white-space:nowrap}
+ .home-objective>span{min-height:37.7px}
+}
+@media(max-width:768px){
+ .app-header.page-home{display:none!important}
+ .spotlight-reactions button{width:auto;min-width:88px}
+}
+@media(prefers-reduced-motion:reduce){.title-progress i em{transition:none!important}}
