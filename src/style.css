@@ -989,3 +989,55 @@ header h2{font-size:18px}
  .home-section-head select{max-width:125px}
  .admin-subnav{margin-top:-3px}
 }
+
+
+/* Initiative to-do experience */
+.initiative-quick-form{display:grid;grid-template-columns:minmax(180px,1fr) minmax(125px,.7fr) minmax(135px,.6fr) auto;gap:7px;margin:10px 0 5px}
+.initiative-quick-form input,.initiative-quick-form select{min-width:0;width:100%;padding:10px 11px;border:1px solid #dfe5ed;border-radius:9px;background:#fff;color:#263244;font:inherit;font-size:12px}
+.initiative-quick-form input:focus,.initiative-quick-form select:focus{outline:2px solid #cbd4ff;border-color:#6879df}
+.initiative-quick-form button{min-height:40px;padding:9px 15px}
+.initiative-help{display:block;margin:4px 0 10px;color:#8a94a3;font-size:10px}
+.initiative-item{display:flex;align-items:center;gap:10px}
+.initiative-check{flex:0 0 42px;width:42px;height:42px;min-width:42px;border:1px solid #d8deea;border-radius:12px;background:#fff;color:#fff;font-size:19px;font-weight:800;display:grid;place-items:center}
+.initiative-check.done{background:#279765;border-color:#279765;color:#fff}
+.initiative-main{flex:1;min-width:0}
+.initiative-title-button{border:0;background:transparent;padding:3px 0;text-align:left;color:#263244;font-weight:750;font-size:13px;line-height:1.45}
+.initiative-title-button:hover{color:#5268e8}
+.initiative-due{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:20px;background:#f0f3f8;color:#647084;font-size:10px;font-weight:800;white-space:nowrap}
+.initiative-due.late{background:#fff0f0;color:#c33f49}
+.initiative-item.is-completed .initiative-title-button{text-decoration:line-through;color:#9aa3af}
+.initiative-item.is-completed{opacity:.62}
+.initiative-status.status-cycle{min-width:58px;min-height:40px;border:0;cursor:pointer}
+.initiative-status.status-cycle.planned{background:#f0f2f5;color:#647084}
+.initiative-status.status-cycle.in_progress{background:#edf4ff;color:#3568b8}
+.initiative-status.status-cycle.completed{background:#edf8f0;color:#237343}
+.initiative-actions .icon-action{width:40px;height:40px;display:grid;place-items:center;padding:0}
+.active-filter{background:#e9edff;color:#4056c9}
+.home-initiatives{margin-top:22px;padding:20px;background:#fff;border:1px solid #e8ebf1;border-radius:14px}
+.home-initiative-list{display:grid;gap:7px}
+.home-initiative-row{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #edf0f4;border-radius:10px}
+.home-initiative-copy{min-width:0;flex:1;display:grid;gap:3px}
+.home-initiative-copy b{font-size:12px;line-height:1.4}
+.home-initiative-copy small{font-size:10px;color:#8791a0;white-space:normal}
+.home-initiative-row.completed{opacity:.65}
+.home-completed-initiatives{margin-top:12px}
+.home-completed-initiatives summary{cursor:pointer;color:#627086;font-size:11px;font-weight:700;padding:8px}
+.home-completed-initiatives .home-initiative-row{margin-top:6px}
+@media(max-width:640px){
+ .initiative-quick-form{grid-template-columns:1fr 1fr}
+ .initiative-quick-form input:first-child{grid-column:1/-1}
+ .initiative-quick-form button{width:100%}
+ .initiative-item{align-items:center;gap:8px;padding:9px}
+ .initiative-main{flex:1}
+ .initiative-actions{width:auto;display:flex;align-items:center;gap:4px}
+ .initiative-status.status-cycle{min-width:54px;padding:7px 6px;font-size:10px}
+ .initiative-actions .icon-action{width:40px;height:40px}
+ .home-initiatives{padding:14px}
+ .home-initiative-row{gap:8px;padding:8px}
+ .home-initiative-copy small{font-size:9px}
+}
+
+.initiative-empty-action{width:100%;text-align:left;cursor:pointer;font:inherit;font-size:11px}
+.initiative-empty-action:focus-visible{outline:2px solid #6879df;outline-offset:2px}
+
+.initiative-summary-badge{display:inline-flex;padding:4px 8px;border-radius:20px;background:#eef2ff;color:#4f60c3;font-weight:800;font-size:10px}
