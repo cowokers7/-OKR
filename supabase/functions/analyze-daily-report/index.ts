@@ -197,7 +197,12 @@ Deno.serve(async (req) => {
       const metricLabels: Record<string,string> = { sales:"세일즈", contacts:"컨택", closes:"클로즈", field_hours:"필드시간", development_amount_manwon:"개발액" };
       const aiRise = change.daily_rise_analysis && typeof change.daily_rise_analysis === "object" ? change.daily_rise_analysis : {};
       const aiDrop = change.daily_drop_analysis && typeof change.daily_drop_analysis === "object" ? change.daily_drop_analysis : {};
-      const buildEvents = (candidates: any[], aiEvents: any[], direction: "rise" | "drop") => (Array.isArray(candidates) ? candidates : []).map((candidate: any) => {
+      const bannedPhrases = ["전후 보고일을 비교했을 때 실적 지표가 상승했습니다","전후 보고일을 비교했을 때 실적 지표가 하락했습니다","상승에 기여한 행동이 무엇인지","하락한 지표와 관련된 업무일지를 점검하고","지속적으로 연습하세요","균형 있게 조절하세요"];
+      const validText = (value: any) => {
+        const text = String(value || "").trim();
+        return text && !bannedPhrases.some(phrase => text.includes(phrase)) ? text : "";
+      };
+      const buildEvents = (candidates: any[], aiEvents: any[], direction: "rise" | "drop") => (Array.isArray(candidates) ? candidates : []).filter((candidate: any) => Number(candidate.gap_days ?? 999) <= 2).map((candidate: any) => {
         const matched = (Array.isArray(aiEvents) ? aiEvents : []).find((event: any) => event.date === candidate.date && event.previous_date === candidate.previous_date) || {};
         const metricItems = direction === "rise" ? (candidate.increases || []) : (candidate.declines || []);
         const metrics = metricItems.map((item: any) => item.label || metricLabels[item.metric] || item.metric);
@@ -205,18 +210,31 @@ Deno.serve(async (req) => {
         const afterNotes = [...(candidate.current_work_log?.good_points || []), ...(candidate.current_work_log?.improvement_points || [])].filter(Boolean);
         const notes = [...beforeNotes, ...afterNotes].slice(0,4);
         const numericEvidence = metricItems.slice(0,4).map((item: any) => `${item.label || metricLabels[item.metric] || item.metric} ${item.previous}→${item.current}`).join(", ");
-        const fallbackEvidence = notes.length ? notes.join(" / ") : "해당 전후 업무일지에 변화 원인에 대한 구체적인 기록이 없습니다.";
-        return {
-          previous_date: candidate.previous_date,
-          date: candidate.date,
-          [direction === "rise" ? "raised_metrics" : "dropped_metrics"]: metrics,
-          reason: String(matched.reason || (direction === "rise" ? "전후 보고일을 비교했을 때 실적 지표가 상승했습니다." : "전후 보고일을 비교했을 때 실적 지표가 하락했습니다.")),
-          evidence: String(matched.evidence || (numericEvidence + ". 업무일지: " + fallbackEvidence)),
-          next_action: String(matched.next_action || (direction === "rise" ? "상승에 기여한 행동이 무엇인지 업무일지에 구체적으로 기록하고 반복하세요." : "하락한 지표와 관련된 업무일지를 점검하고 다음 보고일의 실행 행동을 하나 정하세요."))
-        };
-      });
+        const evidence = validText(matched.evidence) || (numericEvidence + (notes.length ? ". 업무일지: " + notes.join(" / ") : ""));
+        const reason = validText(matched.reason);
+        const nextAction = validText(matched.next_action);
+        return { previous_date:candidate.previous_date,date:candidate.date,gap_days:candidate.gap_days,[direction==="rise"?"raised_metrics":"dropped_metrics"]:metrics,reason,evidence,next_action:nextAction };
+      }).filter((event: any) => event.reason || event.evidence || event.next_action);
       const riseEvents = buildEvents(comparison.rise_events || reports.daily_rise_candidates || [], aiRise.rise_events || [], "rise");
       const dropEvents = buildEvents(comparison.drop_events || reports.daily_drop_candidates || [], aiDrop.drop_events || [], "drop");
+      const latestComparison = comparison.latest_vs_previous || {};
+      const latestGap = Number(latestComparison.gap_days || 0);
+      const latestDateLabel = latestComparison.previous_date ? new Date(String(latestComparison.previous_date)+"T00:00:00Z").toISOString().slice(5,10).replace("-",".") : "";
+      const latestVsPreviousLabel = latestGap >= 3 ? `직전 보고일(${latestDateLabel}, ${latestGap}일 전)` : "어제";
+      const headline = validText(parsed.headline) || (latestComparison.date ? `${latestVsPreviousLabel} 대비 세일즈 ${latestComparison.previous_metrics?.sales ?? "-"}건에서 ${latestComparison.current_metrics?.sales ?? "-"}건으로 바뀌었고, 장소는 ${latestComparison.previous_location || "미기록"}에서 ${latestComparison.current_location || "미기록"}으로 확인돼요.` : "비교할 직전 보고일 데이터가 아직 부족해요.");
+      const rawChangeOne = parsed.change_one && typeof parsed.change_one === "object" ? parsed.change_one : null;
+      const quote = String(rawChangeOne?.evidence_quote || "").trim();
+      const action = validText(rawChangeOne?.action);
+      const why = validText(rawChangeOne?.why);
+      const evidenceField = rawChangeOne?.evidence_field === "잘된점" || rawChangeOne?.evidence_field === "개선점" ? rawChangeOne.evidence_field : null;
+      const sourceRows = monthlyRows.filter((row: any) => String(row.date) === String(rawChangeOne?.evidence_date));
+      const sourceText = sourceRows.map((row: any) => rawChangeOne?.evidence_field === "잘된점" ? row.good_point : row.improvement_point).filter(Boolean).join("\n");
+      const validQuote = quote.length >= 10 && evidenceField && sourceText.includes(quote);
+      const changeOne = action && action.length <= 35 && why && validQuote ? {action,why,evidence_date:rawChangeOne.evidence_date,evidence_field:evidenceField,evidence_quote:quote} : null;
+      const targetProgress = parsed.target_progress && typeof parsed.target_progress === "object" ? parsed.target_progress : {
+        monthly:{actual:monthlyRows.at(-1)?.monthly_actual??null,target:monthlyRows.at(-1)?.monthly_target??null},
+        weekly:{actual:monthlyRows.at(-1)?.weekly_actual??null,target:monthlyRows.at(-1)?.weekly_target??null}
+      };
       const weekendPositiveSignal = weekendWork.workday_count > 0
         ? `주말 업무일지 ${weekendWork.workday_count}건(${weekendWork.dates.join(", ")})을 확인했습니다. 주말에도 업무 활동을 수행하고 기록한 점을 긍정적으로 평가합니다.`
         : null;
