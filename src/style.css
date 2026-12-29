@@ -1481,3 +1481,9 @@ body{background:#F8FAFC}
 .player-original-logs[open]>summary{color:var(--text-primary,#d1d5db)}
 .player-original-logs-content{padding-top:8px}
 @media(max-width:640px){.player-owned-title-badges{gap:5px}.player-stat-coaching{font-size:11px}.player-original-logs-content .performance-row{align-items:flex-start;gap:8px}}
+
+
+/* P0: player coaching is rendered on a light surface; keep text high contrast. */
+.player-stat-coaching{color:#475569!important}
+.player-stat-coaching b,.player-stat-coaching strong{color:#0f172a!important}
+.title-modal-close{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;display:grid;place-items:center;flex:0 0 40px}
