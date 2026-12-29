@@ -1166,3 +1166,5 @@ header h2{font-size:18px}
  .initiative-check,.initiative-action,.kr-action,.status-badge{min-width:44px;min-height:44px}
  .weekly-growth-row{align-items:flex-start}
 }
+
+.shared-kr-toggle{display:flex;align-items:center;gap:9px;padding:8px 0;color:#176b45;font-weight:700}.shared-kr-toggle input{width:18px;height:18px;accent-color:#16834a}
