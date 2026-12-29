@@ -1349,3 +1349,27 @@ body{background:#F8FAFC}
  .home-confidence .confidence-help{min-height:44px;min-width:44px}
  .home-kr-actions .home-save{min-width:76px}
 }
+
+
+/* Focused QA fixes */
+.kr{overflow:visible}
+.kr-more-menu{z-index:20}
+.kr-more-menu>div{z-index:21}
+.okr-report-table td b.status-emerald{background:#ECFDF5!important;color:#047857!important}
+.okr-report-table td b.status-blue{background:#EFF6FF!important;color:#1D4ED8!important}
+.okr-report-table td b.status-amber{background:#FFFBEB!important;color:#B45309!important}
+.okr-report-table td b.status-gray{background:#F1F5F9!important;color:#64748B!important}
+.okr-report-table td b{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px}
+.okr-team-report>div span{display:grid;gap:6px;min-width:120px}
+.team-report-progress{display:block;width:100%;height:6px;border-radius:999px;background:#E2E8F0;overflow:hidden}
+.team-report-progress em{display:block;height:100%;border-radius:999px;background:#10B981}
+@media(max-width:768px){
+ .initiative-item{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px 10px}
+ .initiative-item>.initiative-check{grid-column:1;grid-row:1 / span 2;align-self:center;justify-self:center;width:44px;height:44px;min-width:44px;min-height:44px;flex:none}
+ .initiative-item>.initiative-main,.initiative-item>.initiative-actions{grid-column:2;min-width:0}
+ .initiative-item>.initiative-actions{justify-content:flex-start}
+ .welcome-compact{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:12px}
+ .welcome-compact>div{min-width:0;flex:1}
+ .welcome-compact h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .okr-team-report>div span{min-width:110px}
+}
