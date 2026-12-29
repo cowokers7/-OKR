@@ -247,7 +247,24 @@ Deno.serve(async (req) => {
           return true;
         });
       };
+      const latestRow = monthlyRows.at(-1) || {};
+      const referenceDate = String(latestRow.date || "");
+      const dateObj = /^\\d{4}-\\d{2}-\\d{2}$/.test(referenceDate) ? new Date(referenceDate+"T00:00:00Z") : null;
+      const daysUntil = (end: Date | null) => dateObj && end ? Math.max(0,Math.ceil((end.getTime()-dateObj.getTime())/86400000)+1) : null;
+      const monthEnd = dateObj ? new Date(Date.UTC(dateObj.getUTCFullYear(),dateObj.getUTCMonth()+1,0)) : null;
+      const weekEnd = dateObj ? new Date(dateObj) : null;
+      if(weekEnd) weekEnd.setUTCDate(weekEnd.getUTCDate()+(7-((weekEnd.getUTCDay()+6)%7)-1));
+      const progressItem = (actual: any,target: any,days: number|null) => {
+        const a=Number(actual),t=Number(target),remaining=Number.isFinite(a)&&Number.isFinite(t)?Math.max(0,t-a):null;
+        return {actual:actual??null,target:target??null,achievement_rate:Number.isFinite(a)&&t>0?Math.round(a/t*1000)/10:null,remaining,days_left:days,daily_required:remaining!==null&&days!==null&&days>0?Math.ceil(remaining/days*10)/10:null};
+      };
       const normalized = {
+        headline,
+        change_one: changeOne,
+        target_progress: {
+          monthly: progressItem(latestRow.monthly_actual,latestRow.monthly_target,daysUntil(monthEnd)),
+          weekly: progressItem(latestRow.weekly_actual,latestRow.weekly_target,daysUntil(weekEnd))
+        },
         monthly: {
           summary: String(monthly.summary || "업무일지에서 확인된 월간 성장 흐름을 정리했습니다."),
           growth_elements: uniqueItems(Array.isArray(monthly.growth_elements) ? monthly.growth_elements : []),
