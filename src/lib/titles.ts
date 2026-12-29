@@ -23,7 +23,7 @@ export function calculateFieldTitles(member:TitleMember, keyResults:any[], repor
  const sales=monthly.reduce((s,r)=>s+num(r.sales),0), dev=monthly.reduce((s,r)=>s+num(r.development_amount),0), contacts=monthly.reduce((s,r)=>s+num(r.contacts),0), closes=monthly.reduce((s,r)=>s+num(r.closes),0);
  const teamMonthly=allMembers.map(m=>{const rows=allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month));return{id:m.id,sales:rows.reduce((s,r)=>s+num(r.sales),0),dev:rows.reduce((s,r)=>s+num(r.development_amount),0)}}).filter(x=>x.sales>0||x.dev>0);
  const salesRank=teamMonthly.filter(x=>x.sales>sales).length+1, devRank=teamMonthly.filter(x=>x.dev>dev).length+1, aceRank=Math.min(salesRank,devRank);
- const avgDev=sales>0?dev/sales:0, contactRate=contacts>0?closes/contacts:0;
+ const avgDev=sales>0?dev*10000/sales:0, contactRate=contacts>0?closes/contacts:0;
  const zeroWords=/(비고|즉탈)/i, zeroTarget=ownKR.find(k=>zeroWords.test(String(k.title||'')+' '+String(k.description||'')));
  const recent=own.filter(r=>dateDiff(day(r.report_date),today)>=0&&dateDiff(day(r.report_date),today)<=30);
  const zeroSales30=recent.reduce((s,r)=>s+num(r.sales),0);
