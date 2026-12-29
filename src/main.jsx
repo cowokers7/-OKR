@@ -628,26 +628,26 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   </div>
   <div className="change-daily-chart-grid">
    {[{key:'sales',label:'세일즈',unit:'회'},{key:'contacts',label:'컨택',unit:'회'},{key:'closes',label:'클로즈',unit:'회'},{key:'field_hours',label:'필드시간',unit:'시간'},{key:'development_amount_manwon',label:'개발액',unit:'만원'}].map(metric=>{
-    const periodStart=goalChangeComparison.monthly.current.start;
-    const periodEnd=goalChangeComparison.monthly.current.end;
-    const monthDays=new Date(Number(periodEnd.slice(0,4)),Number(periodEnd.slice(5,7)),0).getDate();
-    const dayPosition=date=>10+((Number(date.slice(8,10))-1)/Math.max(1,monthDays-1))*260;
-    const points=goalChangeComparison.monthly.current.daily.map(day=>({date:day.date,value:Number(day.metrics[metric.key]||0),x:dayPosition(day.date)}));
+    const dailyRows=goalChangeComparison.monthly.current.daily;
+    const periodStart=dailyRows[0]?.date||goalChangeComparison.monthly.current.start;
+    const periodEnd=dailyRows.at(-1)?.date||goalChangeComparison.monthly.current.end;
+    const startTime=new Date(periodStart+'T00:00:00').getTime(),endTime=new Date(periodEnd+'T00:00:00').getTime();
+    const dayPosition=date=>10+((new Date(date+'T00:00:00').getTime()-startTime)/Math.max(1,endTime-startTime))*260;
+    const points=dailyRows.map(day=>({date:day.date,value:Number(day.metrics[metric.key]||0),x:dayPosition(day.date)}));
     const values=points.map(p=>p.value),min=Math.min(0,...values),max=Math.max(1,...values),range=max-min||1;
     const coords=points.map(p=>({...p,y:66-((p.value-min)/range)*52}));
     const polyline=coords.map(p=>p.x+','+p.y).join(' ');
     const format=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:1});
     const first=points[0],last=points[points.length-1];
-    const tickDays=[1,Math.ceil(monthDays/2),monthDays];
-    const ticks=tickDays.map(day=>({day,x:dayPosition(periodStart.slice(0,8)+String(day).padStart(2,'0'))}));
+    const ticks=[{date:periodStart,label:periodStart.slice(5).replace('-','.')},{date:periodEnd,label:periodEnd.slice(5).replace('-','.') }].filter((item,i,arr)=>i===0||item.date!==arr[0].date).map(item=>({day:item.label,x:dayPosition(item.date)}));
     return <div className="change-daily-chart" key={metric.key}>
      <div className="change-daily-chart-head"><b>{metric.label}</b><span>{first?format(first.value):'-'} <em>→</em> {last?format(last.value):'-'} {metric.unit}</span></div>
-     {points.length?<svg viewBox="0 0 280 82" preserveAspectRatio="none" role="img" aria-label={metric.label+' 일자별 성과 추이'}>
+     {points.length>3?<svg viewBox="0 0 280 82" preserveAspectRatio="none" role="img" aria-label={metric.label+' 보고일 성과 추이'}>
       {ticks.map((tick,i)=><line key={'grid-'+i} x1={tick.x} y1="8" x2={tick.x} y2="67" stroke="#edf0f4" strokeWidth="1" strokeDasharray="2 3"/>)}
       <line x1="10" y1="67" x2="270" y2="67" stroke="#e8ebf0" strokeWidth="1"/>
       {coords.length>1&&<polyline points={polyline} fill="none" stroke="#5267d5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>}
       {coords.map((p,i)=><circle key={p.date+'-'+i} cx={p.x} cy={p.y} r="2.7" fill="#5267d5"><title>{p.date} · {format(p.value)}{metric.unit}</title></circle>)}
-     </svg>:<p className="change-chart-note">표시할 업무일지가 없습니다.</p>}
+     </svg>:points.length>0?<div className="change-three-rows">{points.map(p=><div key={p.date}><span>{p.date.slice(5).replace('-','.')}</span><b>{format(p.value)} {metric.unit}</b></div>)}</div>:<p className="change-chart-note">표시할 업무일지가 없습니다.</p>}
      <div className="change-chart-dates">{ticks.map((p,i)=><span key={p.day+'-'+i}>{String(p.day).padStart(2,'0')}일</span>)}</div>
     </div>;
    })}
