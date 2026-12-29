@@ -1116,3 +1116,14 @@ header h2{font-size:18px}
  .home-objectives{grid-template-columns:repeat(2,minmax(0,1fr))}
  .kr-more-menu>div{right:0;left:auto}
 }
+
+
+.team-spotlight{margin:0 0 18px;padding:15px;background:linear-gradient(135deg,#f3faf6,#f7faff);border:1px solid #dceee4;border-radius:13px}
+.spotlight-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e5eee8}
+.spotlight-row>div:first-child{display:grid;gap:3px;min-width:0}
+.spotlight-row>div:first-child b{font-size:12px}
+.spotlight-row>div:first-child small{font-size:10px;color:var(--ui-muted)}
+.spotlight-row>strong{color:#16835a;font-size:14px}
+.spotlight-reactions{display:flex;gap:5px}
+.spotlight-reactions button{min-height:38px;padding:5px 8px;border:1px solid #d7e9de;border-radius:8px;background:#fff;font-size:11px}
+@media(max-width:640px){.spotlight-row{grid-template-columns:minmax(0,1fr) auto}.spotlight-reactions{grid-column:1/-1}.spotlight-reactions button{min-height:44px;flex:1}}
