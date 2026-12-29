@@ -30,6 +30,14 @@ begin
         public.is_admin()
         or o.owner_id = auth.uid()
         or k.owner_id = auth.uid()
+        or exists (
+          select 1
+          from public.profiles p
+          where p.id = auth.uid()
+            and p.status = 'approved'
+            and p.system_role = 'team_leader'
+            and p.team_id = o.team_id
+        )
       )
   ) then
     raise exception '해당 핵심 결과를 수정할 권한이 없습니다.';
@@ -71,6 +79,14 @@ begin
         public.is_admin()
         or o.owner_id = auth.uid()
         or k.owner_id = auth.uid()
+        or exists (
+          select 1
+          from public.profiles p
+          where p.id = auth.uid()
+            and p.status = 'approved'
+            and p.system_role = 'team_leader'
+            and p.team_id = o.team_id
+        )
       )
   ) then
     raise exception '해당 핵심 결과를 수정할 권한이 없습니다.';
