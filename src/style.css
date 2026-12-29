@@ -1556,3 +1556,31 @@ body{background:#F8FAFC}
  .title-modal>.title-book-list{padding:14px 18px 18px!important}
  .title-modal .title-book-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+/* v14: deterministic two-row title modal layout; header never overlays cards */
+.title-modal{
+ display:grid!important;
+ grid-template-rows:max-content minmax(0,1fr)!important;
+ align-content:stretch!important;
+}
+.title-modal>.title-book-sticky{
+ grid-row:1!important;
+ position:relative!important;
+ inset:auto!important;
+ height:auto!important;
+ min-height:0!important;
+ flex:none!important;
+}
+.title-modal>.title-book-list{
+ grid-row:2!important;
+ position:relative!important;
+ inset:auto!important;
+ display:block!important;
+ width:100%!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ flex:none!important;
+ overflow-y:auto!important;
+}
+.title-modal .title-book-grid{margin:0!important}
