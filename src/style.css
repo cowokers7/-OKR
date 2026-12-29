@@ -1635,3 +1635,6 @@ body{background:#F8FAFC}
  border-radius:999px!important;white-space:nowrap!important;
 }
 .report-tabs .report-upload-icon span{font-size:12px!important;font-weight:700!important}
+
+/* Six player stats: balanced two-column, three-row layout */
+.player-stat:last-child{grid-column:auto!important}
