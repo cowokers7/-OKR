@@ -1600,3 +1600,17 @@ body{background:#F8FAFC}
 .player-report-head .goal-rate-badges{margin-top:9px!important}
 .player-report-head .goal-rate-badges em{background:rgba(255,255,255,.13)!important;color:#e8f1ff!important;border:1px solid rgba(255,255,255,.14);font-size:10px!important}
 @media(max-width:600px){.player-report-head{padding:12px!important;gap:8px!important}.player-report-head h3{font-size:15px!important}.player-report-head .player-report-count{font-size:8px!important}}
+
+/* Keep growth member and month selectors aligned in one row */
+.growth-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;margin-bottom:18px}
+.growth-filter-row .growth-month-filter{min-width:0;margin:0;gap:8px;padding:12px 14px}
+.growth-filter-row .growth-month-filter label{flex:0 0 auto;white-space:nowrap;font-size:12px}
+.growth-filter-row .growth-month-filter select{flex:1 1 auto;width:1%;min-width:0}
+.growth-filter-row .growth-month-filter span{width:auto;margin-left:0;white-space:nowrap;font-size:10px}
+@media(max-width:600px){
+ .growth-filter-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .growth-filter-row .growth-month-filter{gap:6px;padding:10px 8px;flex-wrap:nowrap}
+ .growth-filter-row .growth-month-filter label{font-size:10px}
+ .growth-filter-row .growth-month-filter select{padding:8px 5px;font-size:11px}
+ .growth-filter-row .growth-month-filter span{display:none}
+}
