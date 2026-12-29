@@ -25,7 +25,7 @@ jobs:
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
               const file = path.join(dir, entry.name);
               if (entry.isDirectory()) walk(file);
-              else if (/\\.(js|css|html|json)$/.test(entry.name)) files.push(file);
+              else if (['.js', '.css', '.html', '.json'].some(ext => entry.name.endsWith(ext))) files.push(file);
             }
           }
           walk('dist');
