@@ -1239,3 +1239,19 @@ button,h1,h2,h3,h4,.objective-card,.home-objective,.kr{word-break:keep-all}
 .member-filters input,.member-filters select,.member-card input,.member-card select{min-height:44px;border-radius:12px}
 @media(max-width:768px){.content{padding:16px 16px 88px}.home-checkin,.home-initiatives,.home-summary,.team-spotlight,.weekly-growth-spotlight{padding:16px}.home-filter-controls{flex-wrap:wrap;width:100%}.home-section-head{align-items:stretch;flex-direction:column}.home-filter-controls input{width:100%;flex:1}.home-filter-controls select{flex:1}.home-kr-actions{display:flex}.home-current-value{flex:1}.home-confidence{flex-wrap:nowrap}.home-confidence .confidence-choice{flex:1}.home-objectives{grid-template-columns:repeat(2,minmax(0,1fr))}.kr-filter-chips{display:flex;overflow-x:auto}.member-filters{display:grid;grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.objective-group{margin:0 0 18px}.objective-group>h3{font-size:16px;font-weight:700;margin:0 0 10px;padding:0 2px}
+.objective-card{border:1px solid #E2E8F0;border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.objective-card:hover{box-shadow:0 4px 12px rgba(15,23,42,.06)}
+.kr-progress.status-emerald i{background:#10B981}.kr-progress.status-blue i{background:#3B82F6}.kr-progress.status-amber i{background:#F59E0B}.kr-progress.status-gray i{background:#CBD5E1}
+.kr-progress-head strong{font-variant-numeric:tabular-nums}
+.quick-initiative-options{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.quick-initiative-options summary{min-height:36px;display:flex;align-items:center;color:#64748B;font-size:12px;cursor:pointer}
+.quick-initiative-options select,.quick-initiative-options input{min-height:44px;border:1px solid #E2E8F0;border-radius:12px;padding:8px 10px;min-width:140px}
+.report-briefing{background:#F8FAFF;border:1px solid #C7D2FE;border-radius:16px}
+.report-briefing-lines p{grid-template-columns:90px minmax(0,1fr)}
+.report-person-chip{display:inline-flex;margin:3px;padding:7px 10px;border-radius:9999px;background:#EFF6FF;color:#1D4ED8;font-size:12px}
+.okr-report-mobile-card>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.okr-report-mobile-card>div:first-child p{font-size:14px;margin:0}
+.okr-report-mobile-card>div:first-child b{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:768px){.okr-report-table-wrap{display:none}.okr-report-mobile-list{display:grid;gap:8px}.okr-report-mobile-card{display:grid;gap:8px;padding:14px;border:1px solid #E2E8F0;border-radius:14px;background:#fff}.okr-report-mobile-card>span{font-size:12px;color:#64748B}.quick-initiative-options{grid-column:1/-1}.objective-card{padding:16px}.objective-card h3{word-break:keep-all}}
