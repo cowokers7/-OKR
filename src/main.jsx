@@ -6,7 +6,7 @@ import './style.css';
 import {calculateFieldTitles,selectRepresentativeTitle} from './lib/titles';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const db=url&&key?createClient(url,key):null;
-function formatGrowthMemoText(value){return String(value??'').replace(/-?\\d+\\.\\d+(?=(?:건|회|개|명|원|시간|%|p|$))/g,match=>String(Number(Number(match).toFixed(2))))}
+function formatGrowthMemoText(value){return String(value??'').replace(/-?\d+\.\d+(?=(?:건|회|개|명|원|시간|%|p|$))/g,match=>String(Number(Number(match).toFixed(2))))}
 
 function PlayerCard({member,rows,previousRows,titles=[],onOpenTitles}){
  const n=v=>Number.isFinite(Number(v))?Number(v):0;
