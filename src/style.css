@@ -2732,3 +2732,12 @@ button.initiative-check:disabled{cursor:not-allowed;opacity:.55}
  .shop-sort-chip{display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:0;height:36px;padding:0 4px;font-size:11.5px;text-align:center;overflow:hidden;text-overflow:ellipsis}
  .shop-more-btn{height:40px;font-size:12px;max-width:none}
 }
+
+/* 안드로이드 당겨서 새로고침(전체 리로드) 차단 + 인앱 커스텀 PTR (2026-12-30) */
+html,body{overscroll-behavior-y:contain}
+.ptr-pill{position:fixed;top:10px;left:50%;z-index:120;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:rgba(15,30,54,.78);color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;pointer-events:none;box-shadow:0 8px 20px rgba(15,30,54,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transform:translate(-50%,-54px);opacity:0;will-change:transform,opacity}
+.ptr-pill.is-busy,.ptr-pill.is-done{transition:transform .16s ease,opacity .16s ease}
+.ptr-pill.is-ready{background:rgba(15,30,54,.92)}
+.ptr-pill.is-done{background:rgba(4,120,87,.88)}
+.ptr-spin{animation:ptr-spin .9s linear infinite}
+@keyframes ptr-spin{to{transform:rotate(360deg)}}
