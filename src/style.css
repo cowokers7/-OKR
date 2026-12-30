@@ -2959,3 +2959,47 @@ button.reward-claim-btn:disabled::after{animation:none}
 .preview-rewards-banner button:hover{background:#ede9fe}
 /* 모바일 하단 탭 바(z-60) 위로 칭호 상세 팝업 · 닫기 버튼이 가려지지 않게 */
 .title-detail-bg,.title-inline-detail-bg{z-index:70}
+
+/* 월간·주간 목표 게이지 바 (PLAYER ANALYSIS) */
+.goal-gauge-list{display:grid;gap:9px;margin-top:10px;max-width:520px}
+.goal-gauge{display:grid;gap:6px;width:100%;padding:9px 11px;border-radius:12px;border:1px solid rgba(148,197,255,.22);background:rgba(10,22,42,.55);color:#e8f1ff;text-align:left;font-family:inherit;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+button.goal-gauge{cursor:pointer;appearance:none;-webkit-appearance:none;transition:border-color .15s ease,background .15s ease,transform .15s ease}
+button.goal-gauge:hover{border-color:rgba(125,211,252,.55);background:rgba(14,32,58,.72)}
+button.goal-gauge:active{transform:translateY(1px)}
+button.goal-gauge:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
+.goal-gauge-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.goal-gauge-label{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:#dbeafe;letter-spacing:.02em;white-space:nowrap}
+.goal-gauge-label i{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid rgba(191,219,254,.55);font-style:normal;font-size:9px;font-weight:800;color:#bae6fd}
+.goal-gauge-label small{font-size:9px;font-weight:600;color:#93c5fd;opacity:.85}
+.goal-gauge-head b{font-size:11px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal-gauge-track{position:relative;height:7px;border-radius:999px;background:rgba(148,163,184,.22);overflow:hidden}
+.goal-gauge-track i{display:block;height:100%;min-width:2px;border-radius:999px;background:linear-gradient(90deg,#22d3ee 0%,#3b82f6 100%);transition:width .35s ease}
+.goal-gauge-track.is-complete i{background:linear-gradient(90deg,#34d399 0%,#fbbf24 100%);box-shadow:0 0 10px rgba(52,211,153,.65)}
+.goal-gauge-weekly .goal-gauge-track i{background:linear-gradient(90deg,#a78bfa 0%,#22d3ee 100%)}
+.goal-gauge-weekly .goal-gauge-track.is-complete i{background:linear-gradient(90deg,#c084fc 0%,#f0abfc 100%);box-shadow:0 0 10px rgba(192,132,252,.6)}
+@media(max-width:560px){.goal-gauge-list{max-width:100%;gap:7px}.goal-gauge{padding:8px 10px;border-radius:11px}.goal-gauge-head b{font-size:10px}.goal-gauge-label{font-size:10px}}
+
+/* 월간 목표 칭호 산출 근거 1줄 */
+.title-basis{display:block;margin-top:3px;font-size:9px;line-height:1.35;color:#64748b;font-weight:600;overflow-wrap:anywhere}
+.title-detail-basis{display:grid;gap:3px;padding:10px 12px;border:1px solid #e0e7ff;border-radius:11px;background:#f5f8ff}
+.title-detail-basis small{font-size:10px;font-weight:800;color:#4f5f80}
+.title-detail-basis b{font-size:12px;font-weight:800;color:#1e3a8a;line-height:1.45;overflow-wrap:anywhere}
+
+/* 월간 목표 산출 근거 팝업 */
+.goal-basis-modal{max-width:420px}
+.goal-basis-body{display:grid;gap:12px;padding:4px 2px 2px}
+.goal-basis-hero{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border-radius:14px;background:linear-gradient(135deg,#eef6ff 0%,#eef2ff 100%);border:1px solid #dbeafe}
+.goal-basis-hero>span{font-size:11px;font-weight:800;color:#475569}
+.goal-basis-hero>strong{font-size:34px;font-weight:900;line-height:1;color:#0f172a;letter-spacing:-.02em}
+.goal-basis-hero>strong small{font-size:13px;font-weight:800;color:#475569;margin-left:2px}
+.goal-basis-metrics{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+.goal-basis-metrics em{font-style:normal;font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;background:#fff;border:1px solid #dbeafe;color:#334155}
+.goal-basis-stage{display:inline-flex;width:max-content;max-width:100%;align-items:center;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;background:#64748b}
+.goal-basis-stage.new-hire{background:linear-gradient(135deg,#f59e0b,#f97316)}
+.goal-basis-stage.average{background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.goal-basis-stage.recent{background:linear-gradient(135deg,#0d9488,#0891b2)}
+.goal-basis-detail{display:grid;gap:5px;padding:11px 12px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc}
+.goal-basis-detail small{font-size:10px;font-weight:800;color:#64748b}
+.goal-basis-detail p{margin:0;font-size:12.5px;line-height:1.6;font-weight:700;color:#1e293b;overflow-wrap:anywhere}
+.goal-basis-note{margin:0;font-size:10.5px;line-height:1.5;color:#64748b}
+.goal-basis-close{width:100%}

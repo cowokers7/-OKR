@@ -74,6 +74,7 @@ export default function TitleBookPanel({
                 </div>
                 <div className="title-progress"><i><em style={{ width: t.progress + '%' }}/></i><b>{t.progress}%</b></div>
                 <small className="title-hint">{t.hint}</small>
+                {t.basis && <small className="title-basis">{t.basis}</small>}
               </button>
               <div className="title-card-foot">
                 <RewardBadge title={t} settings={settings} titleRewards={titleRewards}/>

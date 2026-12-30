@@ -45,6 +45,7 @@ export default function TitleDetailModal({
         </div>
         <p className="title-detail-flavor">{title.flavor}</p>
         <div className="title-detail-condition"><small>달성 조건</small><b>{title.condition}</b></div>
+        {title.basis && <div className="title-detail-basis"><small>목표 산출 근거</small><b>{title.basis}</b></div>}
         <div className="title-detail-progress">
           <div className="title-progress"><i><em style={{ width: title.progress + '%' }}/></i><b>{title.progress}%</b></div>
           <small className="title-hint">{title.hint}</small>

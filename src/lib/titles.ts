@@ -1,11 +1,11 @@
-import {getEffectiveMonthlyProgress, MONTHLY_CUTOFF_DAY} from './monthly';
+import {getEffectiveMonthlyProgress} from './monthly';
 export type TitleScope = "monthly" | "lifetime";
 export type TitleRarity = "NORMAL" | "RARE" | "EPIC" | "LEGEND";
 export type TitleTier = "normal" | "rare" | "epic" | "legend";
 export interface TitleResult {
   id: string; name: string; icon: string; scope: TitleScope; rarity: TitleRarity;
   unlocked: boolean; progress: number; condition: string; hint: string; flavor: string;
-  emoji: string; tier: TitleTier;
+  emoji: string; tier: TitleTier; basis?: string;
 }
 export type FieldTitle = TitleResult;
 export type TitleMember = { id: string; full_name?: string; created_at?: string; team_id?: string | null };
@@ -113,24 +113,25 @@ function ovrFor(rows:any[]){
   const vals=[hours>0?score(contacts/hours,8):null,contacts>0?score(closes/contacts,.5):null,sales>0?score(dev/sales,2.5):null,days?Math.min(99,Math.round(40+Math.min(80,hours)/80*35+Math.min(20,days)/20*24)):null,days?score(new Set(rows.filter(r=>r.sales>0).map(r=>r.report_date)).size/days,1):null].filter(v=>v!==null) as number[];
   return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null;
 }
-/** 25일 마감 기준인 월간 목표 칭호 (monthly_actual 기반) */
+/** 월간 목표(1일~말일) 달성률 기준인 월간 목표 칭호 */
 export const MONTHLY_CUTOFF_TITLE_IDS = ["monthly_finisher", "overachiever"];
 export function isMonthlyCutoffTitle(t:{id?:string}|null|undefined){ return !!t && MONTHLY_CUTOFF_TITLE_IDS.includes(String(t.id||"")); }
-/** KST 기준 selectedMonth가 과거 월이거나, 이번 달이면서 오늘 날짜 > 25일이면 25일 마감 종료 */
+/** 달력 월 기준: selectedMonth가 KST 현재 월보다 과거인 달이면 그 달의 월간 목표 기간이 끝난 것 */
 export function isMonthlyCutoffClosed(selectedMonth:string|undefined|null,now:Date=new Date()){
   const m=String(selectedMonth||"").slice(0,7); if(!/^\d{4}-\d{2}$/.test(m)) return false;
   const kstToday=new Date(now.getTime()+9*3600*1000).toISOString().slice(0,10);
-  const todayMonth=kstToday.slice(0,7), todayDay=Number(kstToday.slice(8,10));
-  return m<todayMonth || (m===todayMonth && todayDay>MONTHLY_CUTOFF_DAY);
+  const todayMonth=kstToday.slice(0,7);
+  return m<todayMonth;
 }
-/** 홈 '다음 칭호' 후보 — 미해금 중 진행률 최고. 25일 마감이 끝난 월의 마감 기준 칭호는 제외 */
+/** 홈 '다음 칭호' 후보 — 미해금 중 진행률 최고. 지난 달의 월간 목표 칭호는 제외 */
 export function pickNextTitle(titles:FieldTitle[],selectedMonth:string|undefined|null,now:Date=new Date()):FieldTitle|null{
   const closed=isMonthlyCutoffClosed(selectedMonth,now);
   return [...(titles||[])].filter(t=>!t.unlocked&&!(closed&&isMonthlyCutoffTitle(t))).sort((a,b)=>b.progress-a.progress)[0]||null;
 }
 export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports:any[],allMembers:TitleMember[],allKeyResults:any[],allReports:any[],checkins:any[]=[],now=new Date(),selectedMonth?:string,leaderboard?:TitleLeaderboardRow[]|null):FieldTitle[]{
   const id=member.id, month=selectedMonth||`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
-  const ownAll=aggregate(reports.filter(r=>r.author_id===id)), monthly=ownAll.filter(r=>r.report_date.startsWith(month));
+  const ownRaw=reports.filter(r=>r.author_id===id);
+  const ownAll=aggregate(ownRaw), monthly=ownAll.filter(r=>r.report_date.startsWith(month));
   const ownKR=keyResults.filter(k=>k.owner_id===id);
   const sales=monthly.reduce((s,r)=>s+r.sales,0),contacts=monthly.reduce((s,r)=>s+r.contacts,0),closes=monthly.reduce((s,r)=>s+r.closes,0),hours=monthly.reduce((s,r)=>s+r.field_hours,0),dev=monthly.reduce((s,r)=>s+r.development_amount,0);
   const validDevRows=monthly.filter(r=>!r.hasOutlierDevAmount),validSales=validDevRows.reduce((s,r)=>s+r.sales,0),validDev=validDevRows.reduce((s,r)=>s+r.development_amount,0),avgWon=validSales>0?validDev*10000/validSales:0;
@@ -148,15 +149,9 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const maxContactsPerHour=Math.max(0,...monthly.filter(r=>r.field_hours>0&&r.field_hours>=6).map(r=>r.contacts/r.field_hours));
   const oneShotRows=monthly.filter(r=>r.sales===1&&!r.hasOutlierDevAmount);
   const oneShotDev=Math.max(0,...oneShotRows.map(r=>r.development_amount));
-  const monthlyProgress=getEffectiveMonthlyProgress(monthly as any,month);
+  const monthRaw=ownRaw.filter(r=>day(r.report_date).startsWith(month));
+  const monthlyProgress=getEffectiveMonthlyProgress(monthRaw as any,month,ownRaw as any);
   const monthlyRate=monthlyProgress.target!==null&&monthlyProgress.target>0?monthlyProgress.ratio:0;
-  const monthlyCutoffClosed=isMonthlyCutoffClosed(month,now);
-  // 25일 마감 이후(새 주기 26일~말일)의 monthly_actual 최신 진행 — 도감에서는 이 새 주기 진행률을 계속 올려 보여준다
-  const postCutoffMonthly=monthly.filter(r=>{const d=Number(String(r.report_date||'').slice(8,10));return d>MONTHLY_CUTOFF_DAY;});
-  const latestPostCutoff=[...postCutoffMonthly].sort((a,b)=>String(a.report_date).localeCompare(String(b.report_date))).filter(r=>r.monthly_actual!==null&&r.monthly_actual!==undefined).at(-1)||null;
-  const newCycleTarget=(latestPostCutoff&&toNum(latestPostCutoff.monthly_target)>0)?toNum(latestPostCutoff.monthly_target):monthlyProgress.target;
-  const newCycleRate=(latestPostCutoff&&newCycleTarget!==null&&newCycleTarget>0)?toNum(latestPostCutoff.monthly_actual)/newCycleTarget:0;
-  const newCycleHint=(need:number)=>latestPostCutoff?`새 주기 진행 ${Math.floor(newCycleRate*100)}% · ${need}% 필요`:`새 주기 0% · ${need}% 필요`;
   const priorRows=ownAll.filter(r=>r.report_date.startsWith(getPrevYearMonth(month)));
   const monthDevOutlier=monthly.some(r=>r.hasOutlierDevAmount);
   const fieldRank=boardRows.length?boardActive.filter(x=>x.hours>hours).length+1:allMembers.map(m=>({id:m.id,h:aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month))).reduce((s,r)=>s+r.field_hours,0)})).sort((a,b)=>b.h-a.h).findIndex(x=>x.id===id)+1;
@@ -165,7 +160,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const ordered=monthly;
   const zeroIndex=ordered.findIndex(r=>r.sales===0),zeroBreak=zeroIndex>=0&&ordered.slice(zeroIndex+1).some(r=>r.sales>=1);
   const lastTwo=monthly.slice(-2),curveGain=lastTwo.length===2&&lastTwo[0].sales>0?(lastTwo[1].sales-lastTwo[0].sales)/lastTwo[0].sales*100:0;
-  const prevMonthlyProgress=lastTwo.length===2?getEffectiveMonthlyProgress(monthly.slice(0,-1) as any,month):null;
+  const prevMonthlyProgress=lastTwo.length===2?getEffectiveMonthlyProgress(ownRaw.filter(r=>{const d=day(r.report_date);return d.startsWith(month)&&d<day(lastTwo[1].report_date);}) as any,month,ownRaw as any):null;
   const curveRateGain=lastTwo.length===2&&prevMonthlyProgress&&prevMonthlyProgress.target!==null&&monthlyProgress.target!==null?(monthlyProgress.ratio-prevMonthlyProgress.ratio)*100:0;
   const cleanKR=ownKR.find(k=>/(비고|즉탈)/i.test(String(k.title||"")+" "+String(k.description||"")));
   const cleanRate=cleanKR?pctKR(cleanKR):0;
@@ -177,7 +172,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const activeMonthCount=new Set(ownAll.map(r=>r.report_date.slice(0,7))).size;
   const multikillDays=ownAll.filter(r=>r.sales>=3).length;
   const longDayCount=ownAll.filter(r=>r.field_hours>=8).length;
-  const vals:Record<string,{ok:boolean;progress:number;hint:string}> = {
+  const vals:Record<string,{ok:boolean;progress:number;hint:string;basis?:string}> = {
     ace:{ok:days>0&&((sales>0&&salesRank===1)||(dev>0&&devRank===1)),progress:days?clamp(100-(myRank-1)*20):0,hint:days?`현재 ${myRank}위 · 1위 필요`:"이번 달 기록이 필요해요"},
     amount_sniper:{ok:validSales>0&&avgWon>=25000,progress:clamp(avgWon/25000*100),hint:`건당 ${Math.floor(avgWon).toLocaleString()}원 · ${Math.max(1,Math.ceil(25000-avgWon)).toLocaleString()}원 더 필요`},
     clean_finisher:{ok:!!cleanKR&&cleanRate>=100,progress:cleanKR?clamp(cleanRate):0,hint:cleanKR?`목표 달성률 ${Math.floor(cleanRate)}% · 100% 필요`:"목표 달성률 100% 필요"},
@@ -201,8 +196,8 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     one_shot:{ok:oneShotRows.some(r=>r.development_amount>=3),progress:clamp(oneShotDev/3*100),hint:`1건 최고 ${floor2(oneShotDev)}만원 · 3만원 필요`},
     hat_trick:{ok:maxDaySales>=3,progress:clamp(maxDaySales/3*100),hint:`일 최고 ${maxDaySales}/3건`},
     focus_king:{ok:maxDaySales>=5,progress:clamp(maxDaySales/5*100),hint:`일 최고 ${maxDaySales}/5건`},
-    monthly_finisher:{ok:monthlyRate>=1,progress:clamp(monthlyCutoffClosed?newCycleRate*100:monthlyRate*100),hint:monthlyCutoffClosed?newCycleHint(100):`월간 목표 ${Math.floor(monthlyRate*100)}% (25일 마감) · 100% 필요`},
-    overachiever:{ok:monthlyRate>=1.2,progress:clamp(monthlyCutoffClosed?newCycleRate/1.2*100:monthlyRate/1.2*100),hint:monthlyCutoffClosed?newCycleHint(120):`월간 목표 ${Math.floor(monthlyRate*100)}% (25일 마감) · 120% 필요`},
+    monthly_finisher:{ok:monthlyRate>=1,progress:clamp(monthlyRate*100),hint:`월간 목표 ${Math.floor(monthlyRate*100)}% (1일~말일) · 100% 필요`,basis:monthlyProgress.targetBasis},
+    overachiever:{ok:monthlyRate>=1.2,progress:clamp(monthlyRate/1.2*100),hint:`월간 목표 ${Math.floor(monthlyRate*100)}% (1일~말일) · 120% 필요`,basis:monthlyProgress.targetBasis},
     first_step:{ok:ownAll.length>=1,progress:ownAll.length?100:0,hint:`누적 출근일 ${ownAll.length}/1일`},
     veteran:{ok:ownAll.length>=30,progress:clamp(ownAll.length/30*100),hint:`누적 출근일 ${ownAll.length}/30일`},
     hundred_battles:{ok:ownAll.length>=100,progress:clamp(ownAll.length/100*100),hint:`누적 출근일 ${ownAll.length}/100일`},
@@ -252,6 +247,6 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     ,month_regions_5:{ok:monthLocationCount>=5,progress:clamp(monthLocationCount/5*100),hint:`월 서로 다른 지역 ${monthLocationCount}/5곳`}
     ,month_contact_500:{ok:sumContacts>=500,progress:clamp(sumContacts/500*100),hint:`월 누적 컨택 ${sumContacts.toLocaleString()}/500명`}
   };
-  return defs.map(d=>{const v=vals[d.id];const rarityTier=d.rarity.toLowerCase() as TitleTier;return{id:d.id,name:d.name,icon:d.icon,emoji:d.icon,scope:d.scope,rarity:d.rarity,tier:rarityTier,condition:d.condition,flavor:d.flavor,unlocked:v.ok,progress:v.ok?100:clamp(v.progress),hint:v.ok?"획득 완료":v.hint};});
+  return defs.map(d=>{const v=vals[d.id];const rarityTier=d.rarity.toLowerCase() as TitleTier;return{id:d.id,name:d.name,icon:d.icon,emoji:d.icon,scope:d.scope,rarity:d.rarity,tier:rarityTier,condition:d.condition,flavor:d.flavor,unlocked:v.ok,progress:v.ok?100:clamp(v.progress),hint:v.ok?"획득 완료":v.hint,basis:v.basis||""};});
 }
 export function selectRepresentativeTitle(titles:FieldTitle[],preferred?:string|null){const rank={legend:4,epic:3,rare:2,normal:1};const legacy:Record<string,string>={sniper:"amount_sniper",clean:"clean_finisher",closer:"closing_master",openrun:"openrun_killer",rocket:"rocket_start",curve:"rising_curve",fieldking:"field_king",zerobreaker:"zero_breaker"};const preferredId=preferred?(legacy[preferred]||preferred):null;return titles.find(t=>t.id===preferredId&&t.unlocked)||[...titles].filter(t=>t.unlocked).sort((a,b)=>rank[b.tier]-rank[a.tier])[0]||null;}
