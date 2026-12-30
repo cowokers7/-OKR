@@ -73,12 +73,13 @@ export default function TitleBookPanel({
               </button>
               <div className="title-card-foot">
                 <RewardBadge title={t} settings={settings} titleRewards={titleRewards}/>
-                {t.unlocked && isSelf && (
-                  st.claimed ? <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>
-                  : st.excluded ? <span className="title-claim-state muted">2026-12-31 기보유</span>
-                  : st.canClaim ? <button type="button" className="title-claim-btn" disabled={claimBusy === st.eventKey} onClick={() => onClaimTitle(t)}>{claimBusy === st.eventKey ? '처리 중…' : '받기'}</button>
-                  : <span className="title-claim-state muted">{st.reason || '대기'}</span>
-                )}
+                {t.unlocked && isSelf && (() => {
+                  const pts = getTitleRewardPoints(t.id, t.rarity, settings, titleRewards);
+                  if (st.claimed) return <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>;
+                  if (st.excluded) return <span className="title-claim-state muted">2026-12-31 기보유</span>;
+                  if (st.canClaim) return <button type="button" className="title-claim-btn reward-claim-btn" disabled={claimBusy === st.eventKey} onClick={e => onClaimTitle(t, e)}>{claimBusy === st.eventKey ? '처리 중…' : <>보상 받기 <b>+{formatPoints(pts)}P</b></>}</button>;
+                  return <span className="title-claim-state muted">{st.reason || '대기'}</span>;
+                })()}
               </div>
             </div>
           );
@@ -113,7 +114,7 @@ export default function TitleBookPanel({
                 const st = stateOf(detail);
                 if (st.claimed) return <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>;
                 if (st.excluded) return <span className="title-claim-state muted">2026-12-31 기준 이미 보유</span>;
-                if (st.canClaim) return <button type="button" className="title-claim-btn" disabled={claimBusy === st.eventKey} onClick={() => onClaimTitle(detail)}>{claimBusy === st.eventKey ? '처리 중…' : '보상 받기'}</button>;
+                if (st.canClaim) { const pts = getTitleRewardPoints(detail.id, detail.rarity, settings, titleRewards); return <button type="button" className="title-claim-btn reward-claim-btn" disabled={claimBusy === st.eventKey} onClick={e => onClaimTitle(detail, e)}>{claimBusy === st.eventKey ? '처리 중…' : <>보상 받기 <b>+{formatPoints(pts)}P</b></>}</button>; }
                 return <span className="title-claim-state muted">{st.reason || '대기'}</span>;
               })()}
             </div>

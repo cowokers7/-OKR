@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Coins, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
+import { ChevronRight, Coins, ShieldCheck, Sparkles } from 'lucide-react';
 import { formatPoints, POINTS_EPOCH } from '../lib/points';
 
 const CATEGORY_ORDER = ['daily', 'task', 'kr', 'title'];
@@ -22,7 +22,7 @@ function MissionRow({ m, busy, viewingOther, onClaim, epochOk }) {
       </div>
       <div className="mission-action">
         {m.claimable ? (
-          <button type="button" className="mission-claim" disabled={!canPress} onClick={() => onClaim(m)}>
+          <button type="button" className="mission-claim" disabled={!canPress} onClick={e => onClaim(m, e)}>
             {busy ? '처리 중…' : viewingOther ? '본인만' : '받기'}
           </button>
         ) : (
@@ -37,7 +37,7 @@ export default function HomeTab({
   admin, profile, dashMember, dashUserId, viewingOther, adminPreviewMembers, teamNameOf,
   viewUserId, onViewUser, myRepresentative, lockedNext, titleRemainingText, myTitles, openTitleBook,
   teamSummary, pointsLoading, pointsReady, pointsReason, missions, claimMission, claimBusy,
-  epochOk, daysToEpoch, myBalance, onGoShop, onGoOkr, onRefresh, busy,
+  epochOk, daysToEpoch, myBalance, onGoOkr, onOpenPoints,
 }) {
   const [showAll, setShowAll] = useState(false);
   const list = missions || [];
@@ -125,12 +125,9 @@ export default function HomeTab({
             <p>완료한 미션을 누르면 바로 포인트로 적립됩니다.</p>
           </div>
           <div className="home-missions-head-side">
-            {pointsReady && (
-              <button type="button" className="home-balance-chip" onClick={onGoShop} title="샵 가기">
-                🪙 {formatPoints(myBalance)}P <ChevronRight size={13}/>
-              </button>
-            )}
-            <button type="button" className="refresh-control home-refresh" onClick={onRefresh} disabled={busy} aria-label="새로고침"><RefreshCw size={16}/></button>
+            <button type="button" className="home-ledger-link" onClick={onOpenPoints} title="포인트 내역 보기">
+              내역 <ChevronRight size={13}/>
+            </button>
           </div>
         </div>
 

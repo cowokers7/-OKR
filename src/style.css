@@ -2884,3 +2884,63 @@ html,body{overscroll-behavior-y:contain}
   .shop-addr-modal{padding:12px 10px 10px!important}
   .shop-addr-embed{height:min(64vh,460px);min-height:300px}
 }
+
+/* ===== 샵 사진 스튜디오 균일화 + 검색 지우기 24px (2026-12-30) ===== */
+.shop-photo{background:#F4F6FA!important;padding:12px!important;display:flex!important;align-items:center;justify-content:center;box-sizing:border-box}
+.shop-photo img{width:100%;height:100%;object-fit:contain!important;mix-blend-mode:multiply;border-radius:6px;display:block}
+.shop-photo:has(.shop-art){padding:0!important}
+.shop-photo:has(.shop-art) img{object-fit:contain!important}
+.shop-search-clear{width:24px!important;height:24px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:999px;display:grid;place-items:center;line-height:1;flex:0 0 24px}
+
+/* ===== 홈 내 미션 헤더: 중복 새로고침·잔액 알약 제거 → 작은 '내역 >' 텍스트 버튼 ===== */
+.home-ledger-link{display:inline-flex;align-items:center;gap:1px;border:0;background:none;padding:4px 6px;min-height:32px!important;min-width:0!important;border-radius:8px;color:#5267d5;font-size:12px;font-weight:800;white-space:nowrap}
+.home-ledger-link:hover{background:#eef1ff}
+
+/* ===== 하단 탭 바·사이드바 빨간 숫자 배지 (점 안에 흰 숫자!) ===== */
+.sidebar nav button{position:relative}
+.tab-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#EF4444;border:2px solid #fff;color:#fff;font-size:10px;font-weight:800;font-style:normal;line-height:1;letter-spacing:-.2px;font-variant-numeric:tabular-nums;box-sizing:border-box;box-shadow:0 1px 3px rgba(239,68,68,.35)}
+@media(max-width:640px){
+ .sidebar nav button .tab-badge{position:absolute;top:3px;right:calc(50% - 23px);margin:0;min-width:18px;height:18px;padding:0 5px;font-size:10px;line-height:1}
+ .sidebar nav button .tab-dot{position:absolute;top:9px;right:calc(50% - 17px);margin:0}
+}
+
+/* ===== 보상 받기 +P 버튼 (은은한 골드 shimmer 펄스) ===== */
+@keyframes rewardSheen{0%{left:-70%}55%,100%{left:140%}}
+@keyframes rewardPulse{0%,100%{box-shadow:0 3px 8px rgba(245,158,11,.30),0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 4px 12px rgba(245,158,11,.46),0 0 0 4px rgba(251,191,36,.20)}}
+button.reward-claim-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:2px;min-width:0!important;height:34px;padding:0 12px;border:0;border-radius:999px;background:linear-gradient(135deg,#FDE68A 0%,#FBBF24 48%,#F59E0B 100%);color:#5B3A00;font-size:11.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;box-shadow:0 3px 8px rgba(245,158,11,.30);animation:rewardPulse 2.2s ease-in-out infinite}
+button.reward-claim-btn b{font-weight:900;font-variant-numeric:tabular-nums}
+button.reward-claim-btn::after{content:'';position:absolute;top:0;bottom:0;left:-70%;width:42%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.78),transparent);transform:skewX(-18deg);animation:rewardSheen 2.2s ease-in-out infinite;pointer-events:none}
+button.reward-claim-btn:disabled{opacity:.72;filter:saturate(.75);animation:none}
+button.reward-claim-btn:disabled::after{animation:none}
+@media(max-width:768px){
+ button.reward-claim-btn{min-width:0!important}
+}
+@media(max-width:640px){
+ .title-card-foot .reward-claim-btn{flex:1 1 100%;width:100%;height:36px;font-size:11px}
+ .title-card-foot:has(.reward-claim-btn){flex-wrap:wrap}
+}
+
+/* ===== 목표 상세 KR 행 보상 받기 ===== */
+.detail .kr-claim-row{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:1px}
+.kr-claim-done{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#059669;white-space:nowrap}
+.kr-claim-reason{font-size:10.5px;font-weight:800;color:#94a3b8;white-space:nowrap}
+.kr-claim-btn{height:32px!important;padding:0 12px!important;font-size:11.5px!important}
+
+/* ===== 보상 받기 순간 애니메이션 (순수 CSS · 60fps · 0.9초 자동 제거) ===== */
+.reward-burst{position:fixed;z-index:9999;pointer-events:none;width:0;height:0}
+.reward-burst-amount{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font-size:19px;font-weight:900;letter-spacing:-.4px;color:#F59E0B;text-shadow:0 1px 0 #fff,0 0 10px rgba(251,191,36,.55);white-space:nowrap;animation:rewardFloat .95s cubic-bezier(.2,.75,.25,1) forwards}
+@keyframes rewardFloat{0%{opacity:0;transform:translate(-50%,-40%) scale(.55)}16%{opacity:1;transform:translate(-50%,-85%) scale(1.14)}42%{opacity:1;transform:translate(-50%,-150%) scale(1)}100%{opacity:0;transform:translate(-50%,-290%) scale(.92)}}
+.reward-burst-coin{position:absolute;left:0;top:0;width:var(--s,8px);height:var(--s,8px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFBEB 0%,#FDE047 38%,#F59E0B 100%);box-shadow:0 0 0 1px rgba(180,83,9,.28),0 0 7px rgba(245,158,11,.55);animation:rewardCoin .82s cubic-bezier(.15,.75,.3,1) forwards;animation-delay:var(--d,0ms)}
+@keyframes rewardCoin{0%{opacity:1;transform:translate(-50%,-50%) translate(0,0) scale(.35)}28%{opacity:1;transform:translate(-50%,-50%) translate(calc(var(--dx) * .62),calc(var(--dy) * .62)) scale(1.18)}100%{opacity:0;transform:translate(-50%,-50%) translate(var(--dx),calc(var(--dy) + 18px)) scale(.45)}}
+@keyframes rewardBounce{0%{transform:scale(1)}30%{transform:scale(1.035)}55%{transform:scale(.997)}78%{transform:scale(1.012)}100%{transform:scale(1)}}
+.reward-bounce{animation:rewardBounce .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes coinPopBounce{0%{transform:scale(1)}30%{transform:scale(1.2)}55%{transform:scale(.95)}75%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes coinGoldFlash{0%{background:#FEF3C7;border-color:#F59E0B;box-shadow:0 0 0 0 rgba(251,191,36,.65),0 0 14px rgba(251,191,36,.6)}100%{background:#fff;border-color:#e2e8f0;box-shadow:0 0 0 8px rgba(251,191,36,0),0 0 0 rgba(251,191,36,0)}}
+.coin-pill.is-coin-pop{animation:coinPopBounce .55s cubic-bezier(.34,1.56,.64,1),coinGoldFlash .75s ease-out}
+@keyframes rewardFloatReduced{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){
+ .reward-burst-coin{display:none}
+ .reward-burst-amount{animation:rewardFloatReduced .5s ease-out forwards}
+ .coin-pill.is-coin-pop,.reward-bounce{animation:none}
+ button.reward-claim-btn,button.reward-claim-btn::after{animation:none}
+}
