@@ -2357,6 +2357,6 @@ button.initiative-check:disabled{cursor:not-allowed;opacity:.55}
  .admin-preview-switch{order:3;flex:1 1 100%;justify-content:space-between}
  .admin-preview-switch select{flex:1;max-width:none;min-width:0}
  .admin-preview-banner{padding:10px 12px;font-size:12px}
- .admin-preview-banner span{min-width:0}
+ .admin-preview-banner span{min-width:0;word-break:keep-all;overflow-wrap:anywhere;font-size:11.5px}
  .home-initiative-row .initiative-restore{min-height:40px;padding:0 10px;font-size:11px}
 }
