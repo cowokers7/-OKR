@@ -2258,7 +2258,7 @@ html,body,#root,.app{background:#EEF2F7}
 .detail .section-head>div{min-width:0}
 .detail .section-head h3{gap:5px!important;font-size:15px!important;line-height:1.3}
 .detail .section-head h3::before{width:4px!important;height:15px!important}
-.detail .section-head .kr-count{color:#64748B;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0}
+.detail .section-head .kr-count{color:#475569;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0}
 .detail .section-head .kr-missing-toggle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px!important;min-width:0!important;padding:0 11px!important;border:1px solid #CBD5E1!important;border-radius:999px!important;background:#fff!important;color:#475569!important;font-size:11.5px!important;font-weight:700!important;line-height:1;white-space:nowrap;box-shadow:none!important}
 .detail .section-head .kr-missing-toggle:hover{border-color:#94A3B8!important}
 .detail .section-head .kr-missing-toggle.active{background:#0F1E36!important;border-color:#0F1E36!important;color:#fff!important}
@@ -2291,6 +2291,10 @@ html,body,#root,.app{background:#EEF2F7}
 .detail .kr-meta-row .kr-result strong{font-size:14.5px!important;font-weight:900!important;line-height:1.2;color:#0F1E36!important;font-variant-numeric:tabular-nums}
 .detail .kr-meta-row .kr-result span{font-size:11px!important;line-height:1.2;color:#5B6678!important}
 .detail .kr-meta-row .kr-pct-badge{min-width:40px;min-height:22px;padding:1px 7px;font-size:11.5px!important;border-radius:999px}
+.detail .kr-meta-row .kr-pct-badge.status-emerald{color:#047857!important;background:#ECFDF5!important}
+.detail .kr-meta-row .kr-pct-badge.status-blue{color:#1D4ED8!important;background:#EFF6FF!important}
+.detail .kr-meta-row .kr-pct-badge.status-amber{color:#B45309!important;background:#FFFBEB!important}
+.detail .kr-meta-row .kr-pct-badge.status-gray{color:#475569!important;background:#F1F5F9!important}
 .detail .kr-main>.kr-progress{height:5px!important;margin:2px 0 0!important;border-radius:999px!important;background:#E2E8F0!important}
 .detail .kr-main>.kr-progress i{border-radius:999px!important}
 .detail .kr-details>summary{min-height:40px!important;padding:5px 12px!important}
