@@ -663,3 +663,10 @@ body{background:linear-gradient(180deg,#DBEAFE 0%,#EFF6FF 46%,#F0F9FF 100%);colo
 .season-xp-grid>div,.season-reward-grid>div{background:linear-gradient(180deg,#EAF3FF 0%,#D2E3FF 100%)!important;border-color:#93C5FD!important}
 .season-roadmap-head{background:linear-gradient(180deg,#EAF3FF 0%,#D6E5FF 100%)!important}
 .season-card{background:linear-gradient(180deg,#E8F1FF 0%,#D3E4FF 100%)!important}
+/* 퇴근 보상 팝업도 같은 라이트-블루 글래스로 통일 */
+.drw-bg .drw{background:linear-gradient(180deg,#EAF3FF 0%,#D6E5FF 100%)!important;border:2px solid #2563EB!important;color:#0F2557!important;box-shadow:0 6px 0 #1E3A8A,0 20px 44px rgba(2,8,23,.42)!important}
+.drw-bg .drw-close{background:linear-gradient(180deg,#EAF3FF 0%,#CFE0FC 100%)!important;border-color:#93C5FD!important;color:#1D4ED8!important}
+.drw-bg .drw-xp{background:linear-gradient(180deg,#E8F1FF 0%,#D2E3FF 100%)!important;border-color:#6FA0F5!important}
+.drw-bg .drw-reward{background:linear-gradient(180deg,#EAF3FF 0%,#D6E5FF 100%)!important;border-color:#6FA0F5!important}
+.drw-bg .drw-xp-break span{background:linear-gradient(180deg,#EAF3FF,#D6E5FF)!important;border-color:#93C5FD!important}
+.drw-bg .drw-unlock{background:linear-gradient(135deg,#EDE9FE,#DDE7FF)!important;border-color:#A855F7!important}
