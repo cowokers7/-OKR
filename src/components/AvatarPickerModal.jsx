@@ -68,7 +68,7 @@ export default function AvatarPickerModal({ open, currentId, onPick, onClose, me
                 style={{ '--avatar-accent': a.accent }}
                 onClick={() => {
                   if (!unlocked) {
-                    setToast('🔒 ' + a.name + '은(는) ' + short + ' Lv.' + a.unlockLevel + ' 해금 · 현재 최고 Lv.' + maxLv);
+                    setToast('🔒 ' + a.name + ' 캐릭터는 ' + short + ' Lv.' + a.unlockLevel + ' 해금 · 현재 최고 Lv.' + maxLv);
                     return;
                   }
                   setToast('');
