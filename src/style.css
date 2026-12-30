@@ -3003,3 +3003,5 @@ button.goal-gauge:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
 .goal-basis-detail p{margin:0;font-size:12.5px;line-height:1.6;font-weight:700;color:#1e293b;overflow-wrap:anywhere}
 .goal-basis-note{margin:0;font-size:10.5px;line-height:1.5;color:#64748b}
 .goal-basis-close{width:100%}
+.player-report-head>div{flex:1 1 auto}
+.goal-gauge-list{width:100%}
