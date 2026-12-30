@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Plus, Coins, Receipt, PackageCheck, Pencil, Trash2 } from 'lucide-react';
 import { formatPoints, pointErrorMessage, shopItemState } from '../lib/points';
 
@@ -102,6 +102,7 @@ export function shopItemArtwork(item) {
   return { category, theme, emoji: shopItemEmoji(item), royal };
 }
 
+const VISIBLE_STEP = 20;
 const MAX_IMAGE_DIM = 600;
 const MAX_IMAGE_BYTES = 50 * 1024;
 
@@ -167,7 +168,9 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
   const [onlyBuyable, setOnlyBuyable] = useState(false);
   const [imagePreview, setImagePreview] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(VISIBLE_STEP);
   const fileRef = useRef(null);
+  const moreRef = useRef(null);
 
   const myId = session?.user?.id;
   const itemList = useMemo(() => (items || []).filter(it => it && (it.active || admin)), [items, admin]);
@@ -185,6 +188,24 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
     else if (sortMode === 'high') out.sort((a, b) => Number(b.price || 0) - Number(a.price || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
     return out;
   }, [categorizedItems, category, onlyBuyable, sortMode, balance]);
+  const shownItems = useMemo(() => visibleItems.slice(0, visibleCount), [visibleItems, visibleCount]);
+  const hasMoreItems = visibleCount < visibleItems.length;
+
+  // 카테고리·정렬·필터가 바뀌면 첫 20개부터 다시 보여 준다
+  useEffect(() => { setVisibleCount(VISIBLE_STEP); }, [category, onlyBuyable, sortMode]);
+
+  // 하단 ‘더 보기’ 영역이 화면에 가까워지면 20개씩 자동으로 붙인다
+  useEffect(() => {
+    if (!hasMoreItems) return undefined;
+    const el = moreRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) setVisibleCount(c => Math.min(c + VISIBLE_STEP, visibleItems.length));
+    }, { rootMargin: '200px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMoreItems, visibleItems.length, visibleCount]);
+
   const myOrders = useMemo(() => (orders || []).filter(o => o.user_id === myId), [orders, myId]);
   const shownOrders = admin && ordersScope === 'all' ? (orders || []) : myOrders;
   const memberName = id => {
@@ -333,12 +354,12 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
             <>
               <div className="shop-filter-bar">
                 <div className="shop-cat-chips" role="tablist" aria-label="상품 카테고리">
-                  {categoryTabs.map(c => <button type="button" role="tab" aria-selected={category === c} key={c} className={'shop-cat-chip' + (category === c ? ' active' : '')} onClick={() => setCategory(c)}>{c}</button>)}
+                  {categoryTabs.map(c => <button type="button" role="tab" aria-selected={category === c} key={c} className={'shop-cat-chip' + (category === c ? ' active' : '')} onClick={() => { setCategory(c); setVisibleCount(VISIBLE_STEP); }}>{c}</button>)}
                 </div>
                 <div className="shop-sort-chips" role="group" aria-label="정렬과 구매 가능 필터">
-                  <button type="button" className={'shop-sort-chip' + (sortMode === 'low' ? ' active' : '')} aria-pressed={sortMode === 'low'} onClick={() => setSortMode(v => v === 'low' ? 'default' : 'low')}>낮은 가격순</button>
-                  <button type="button" className={'shop-sort-chip' + (sortMode === 'high' ? ' active' : '')} aria-pressed={sortMode === 'high'} onClick={() => setSortMode(v => v === 'high' ? 'default' : 'high')}>높은 가격순</button>
-                  <button type="button" className={'shop-sort-chip' + (onlyBuyable ? ' active' : '')} aria-pressed={onlyBuyable} onClick={() => setOnlyBuyable(v => !v)}>구매 가능만</button>
+                  <button type="button" className={'shop-sort-chip' + (sortMode === 'low' ? ' active' : '')} aria-pressed={sortMode === 'low'} onClick={() => { setSortMode(v => v === 'low' ? 'default' : 'low'); setVisibleCount(VISIBLE_STEP); }}>낮은 가격순</button>
+                  <button type="button" className={'shop-sort-chip' + (sortMode === 'high' ? ' active' : '')} aria-pressed={sortMode === 'high'} onClick={() => { setSortMode(v => v === 'high' ? 'default' : 'high'); setVisibleCount(VISIBLE_STEP); }}>높은 가격순</button>
+                  <button type="button" className={'shop-sort-chip' + (onlyBuyable ? ' active' : '')} aria-pressed={onlyBuyable} onClick={() => { setOnlyBuyable(v => !v); setVisibleCount(VISIBLE_STEP); }}>구매 가능만</button>
                 </div>
               </div>
               {!visibleItems.length ? (
@@ -348,7 +369,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
                 </div>
               ) : (
             <div className="shop-grid">
-              {visibleItems.map(item => {
+              {shownItems.map(item => {
                 const st = shopItemState(item, balance);
                 const btnLabel = st.soldOut ? '품절' : st.canBuy ? `${formatPoints(st.price)}P 구매` : `${formatPoints(st.short)}P 부족`;
                 return (
@@ -385,6 +406,13 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
                 );
               })}
             </div>
+              )}
+              {visibleItems.length > 0 && hasMoreItems && (
+                <div className="shop-more-wrap" ref={moreRef}>
+                  <button type="button" className="shop-more-btn" onClick={() => setVisibleCount(c => Math.min(c + VISIBLE_STEP, visibleItems.length))}>
+                    더 보기 <span>({shownItems.length} / {visibleItems.length}개)</span>
+                  </button>
+                </div>
               )}
             </>
           )}
