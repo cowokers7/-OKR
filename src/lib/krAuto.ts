@@ -190,7 +190,9 @@ export function computeAutoKr(kr: any, objective: any, ctx: AutoContext = {}): A
     const pending = weekdays.length === 0 || eligible.length === 0;
     return make(slots > 0 ? round1((registered / slots) * 100) : 0, pending,
       '경과 평일(월~금) × 실근무 대상 인원 대비 업무일지 등록 건수 ÷ 전체 × 100 (관리자 제외)',
-      `${periodStart}~${periodEnd} 평일 ${weekdays.length}일 × 대상 ${eligible.length}명 중 ${registered}건 등록`);
+      today < periodStart
+        ? `${periodStart} 경과 전 · 실근무 대상 ${eligible.length}명 (평가 시작 후 평일 기준 누적)`
+        : `${periodStart}~${periodEnd} 평일 ${weekdays.length}일 × 대상 ${eligible.length}명 중 ${registered}건 등록`);
   }
 
   // ---- 개인 KR: owner_id 본인 기록만 ----

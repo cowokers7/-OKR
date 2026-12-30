@@ -2207,3 +2207,6 @@ html,body,#root,.app{background:#EEF2F7}
 @media(max-width:768px){
  .home-kr-title-line>em.auto-badge{display:inline-flex!important;font-size:9.5px;min-height:18px;padding:0 6px}
 }
+
+.objective-card .obj-top{justify-content:flex-start!important}
+.objective-card .obj-top .objective-start-badge{margin-left:auto}
