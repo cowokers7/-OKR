@@ -67,7 +67,7 @@ function PlayerCard({member,rows,previousRows,titles=[],onOpenTitles,preferredTi
   </div>
   <div className="player-unlocks">
    <article><div><b>다음 티어 승급까지</b><strong>{nextScore==null?(ovr==null?'데이터 수집 중':'최고 티어 달성'):(tier(nextScore)+'까지 OVR +'+(nextScore-ovr)+'점')}</strong></div><i><em style={{width:(ovr??0)+'%'}}/></i></article>
-   <article><div><b>가장 가까운 칭호 해금까지</b><strong>{titleNext?titleNext.emoji+' '+titleNext.name+' · '+Math.max(0,100-titleNext.progress)+'% 남음':'모든 칭호 해금 완료'}</strong></div><i><em style={{width:(titleNext?.progress??100)+'%'}}/></i>{titleNext&&<small>{titleNext.hint}</small>}</article>
+   <article><div><b>가장 가까운 칭호 해금까지</b><strong>{titleNext?titleNext.emoji+' '+titleNext.name+' · '+titleRemainingText(titleNext):'모든 칭호 해금 완료'}</strong></div><i><em style={{width:(titleNext?.progress??100)+'%'}}/></i>{titleNext&&<small>{titleNext.hint}</small>}</article>
   </div>
  </section>;
 }
