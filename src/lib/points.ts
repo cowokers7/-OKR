@@ -54,83 +54,25 @@ export function titleRewardPoints(rarity: string, settings: PointSettings = DEFA
   }
 }
 
+/**
+ * 11종 칭호 개별 배정표 (2026-12-30 축소 확정 · 합계 19,600P)
+ * DB public.point_title_rewards 와 100% 동일한 폴백 표시값이다. 여기 없는 칭호는 등급 단가로 폴백한다.
+ */
 export const TITLE_REWARD_MAP: Record<string, number> = {
-  ace: 5000,
-  amount_sniper: 3500,
-  clean_finisher: 1500,
-  closing_master: 700,
-  openrun_killer: 600,
-  rocket_start: 1000,
-  rising_curve: 3000,
-  field_king: 2000,
-  bulldozer: 500,
-  zero_breaker: 500,
-  perfect_attendance: 1800,
-  iron_streak: 500,
-  weekend_warrior: 1000,
-  club_100h: 1200,
-  no_zero_week: 600,
-  sniper: 1000,
-  machine_gun: 4000,
-  thousand_contacts: 4500,
-  sharpshooter: 1500,
-  time_wizard: 2500,
-  one_shot: 1200,
-  hat_trick: 400,
-  focus_king: 2000,
-  monthly_finisher: 3000,
-  overachiever: 4500,
-  first_step: 1000,
-  veteran: 4000,
-  hundred_battles: 12000,
-  contact_collector: 4000,
-  contact_monster: 35000,
-  half_century: 4500,
-  centurion: 8000,
-  nomad: 4000,
-  local_boss: 5000,
-  phoenix: 10000,
-  rookie_grad: 2500,
-  half_hundred_days: 6000,
-  hours_300: 7000,
-  hours_1000: 22000,
-  talk_rookie: 2000,
-  contact_10k: 100000,
-  closing_lover: 2000,
-  handshake_god: 5000,
-  first_harvest: 2000,
-  legend_200: 15000,
-  sales_300: 22000,
-  sales_400: 30000,
-  sales_500: 42000,
-  sales_600: 55000,
-  sales_700: 70000,
-  sales_800: 90000,
-  sales_900: 120000,
-  sales_1000: 150000,
-  million_field: 2500,
-  three_million_club: 7000,
-  town_explorer: 1500,
-  map_master: 8000,
-  alley_captain: 12000,
-  weekend_artisan: 2500,
-  four_seasons: 6000,
-  half_year_runner: 10000,
-  multikill_artisan: 2000,
-  iron_stamina: 2500,
-  month_sales_10: 800,
-  month_sales_20: 1500,
-  month_sales_30: 2500,
-  month_dev_30: 800,
-  month_dev_60: 1800,
-  month_dev_100: 3500,
-  month_hours_50: 800,
-  month_hours_150: 4000,
-  month_regions_5: 700,
-  month_contact_500: 1500,
+  contact_10k: 10000,
+  contact_monster: 5000,
+  handshake_god: 1000,
+  contact_collector: 1000,
+  talk_rookie: 300,
+  closing_lover: 300,
+  thousand_contacts: 500,
+  machine_gun: 500,
+  time_wizard: 500,
+  month_contact_500: 300,
+  closing_master: 200,
 };
 
-/** 칭호 1종의 지급 포인트 — DB point_title_rewards.reward_points 우선 → 73종 개별 배정표 → 등급 단가 폴백 */
+/** 칭호 1종의 지급 포인트 — DB point_title_rewards.reward_points 우선 → 11종 개별 배정표(합계 19,600P) → 등급 단가 폴백 */
 export function getTitleRewardPoints(titleId: string | null | undefined, rarity: string, settings: PointSettings = DEFAULT_POINT_SETTINGS, rewardsMap?: Record<string, number> | null): number {
   const id = String(titleId || '');
   if (id) {
@@ -141,15 +83,6 @@ export function getTitleRewardPoints(titleId: string | null | undefined, rarity:
   return titleRewardPoints(rarity, settings);
 }
 
-/**
- * 73종 칭호 개별 배정표 (2026-12-30 확정)
- * 원칙: 등급(NORMAL/RARE/EPIC/LEGEND)과 무관하게 '달성에 걸리는 시간'이 길수록 계단식으로 크게 지급.
- * - 신입·입문(첫 주~첫 달, 평생 1회): 1,000~2,500P (첫 달 커피 1~2잔 보상감)
- * - 월간 기본·입문(매월 1회): 400~5,000P (전체 1위 이달의 에이스 5,000P)
- * - 평생 2~6개월 누적: 4,000~15,000P
- * - 평생 6~12개월 누적: 22,000~55,000P
- * - 평생 1.5~3년+ 마스터: 70,000~150,000P (밀레니엄 킹 1,000건 = 150,000P)
- */
 export function formatPoints(value: any): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return '0';
@@ -581,7 +514,15 @@ async function fetchShopItemsLegacy(db: any, p: { category: string; sort: string
   return { items, total, page: p.page, pageSize: p.pageSize, hasMore: from + p.pageSize < total, fallback: true };
 }
 
-/** 샵 상품 서버 페이지 조회 (20개씩 · count exact) */
+function isMissingRpcError(err: any): boolean {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || '');
+  return code === 'PGRST202' || code === '42883' || /Could not find the function|function .* does not exist/i.test(msg);
+}
+
+/** 샵 상품 서버 페이지 조회 (20개씩 · count exact)
+ *  - 검색어가 있으면 동의어·오타 허용 RPC(search_shop_items) 우선 — 정확 부분일치 → 동의어 확장 → pg_trgm 오타
+ *  - RPC가 아직 없는 DB(마이그레이션 전)면 기존 ilike 검색으로 조용히 폴백한다. */
 export async function fetchShopItemsPage(db: any, params: ShopItemsPageParams = {}): Promise<ShopItemsPageResult> {
   const pageSize = Math.max(1, Math.min(100, Math.floor(Number(params.pageSize) || SHOP_PAGE_SIZE)));
   const page = Math.max(0, Math.floor(Number(params.page) || 0));
@@ -592,6 +533,32 @@ export async function fetchShopItemsPage(db: any, params: ShopItemsPageParams = 
   const balance = Math.max(0, Math.floor(Number(params.balance) || 0));
   const empty: ShopItemsPageResult = { items: [], total: 0, page, pageSize, hasMore: false, fallback: false };
   if (!db) return { ...empty, reason: 'Supabase 연결 없음' };
+
+  if (search && typeof db.rpc === 'function') {
+    const rpcSort = sort === 'low' ? 'price_asc' : sort === 'high' ? 'price_desc' : 'relevance';
+    try {
+      const res: any = await db.rpc('search_shop_items', {
+        p_query: search,
+        p_category: category !== '전체' ? category : null,
+        p_sort: rpcSort,
+        p_affordable_only: affordableOnly,
+        p_max_price: affordableOnly ? balance : null,
+        p_limit: pageSize,
+        p_offset: page * pageSize,
+      });
+      if (!res?.error) {
+        const row = Array.isArray(res?.data) ? (res.data[0] || {}) : (res?.data || {});
+        const items = Array.isArray(row?.items) ? row.items : (Array.isArray(row) ? row : []);
+        const totalNum = Number(row?.total_count);
+        const total = Number.isFinite(totalNum) ? totalNum : items.length;
+        return { items, total, page, pageSize, hasMore: (page + 1) * pageSize < total, fallback: false };
+      }
+      if (!isMissingRpcError(res.error)) throw res.error;
+      // PGRST202/42883 = RPC 미적용 DB → 아래 기존 ilike 검색·페이지 경로로 폴백
+    } catch (e: any) {
+      if (!isMissingRpcError(e)) return { ...empty, reason: pointErrorMessage(e) };
+    }
+  }
 
   const build = (withCategory: boolean) => {
     let q: any = db.from('shop_items').select('*', { count: 'exact' }).eq('active', true);

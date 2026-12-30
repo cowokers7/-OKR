@@ -184,6 +184,59 @@ function shopRpcError(err) {
   if (isMissingFunctionError(err)) return '배송지·송장 DB 준비 전입니다 (6_shop_shipping_and_scale.txt 적용 후 사용할 수 있어요)';
   return pointErrorMessage(err);
 }
+// ---------- 카카오(다음) 우편번호 — 주소 검색 버튼을 누를 때만 스크립트를 동적 로드(초기 로딩 0ms) ----------
+// 2026-12-30 기준 다음 우편번호 안내: t1.daumcdn.net 주소는 2026-12-20 이후 t1.kakaocdn.net 으로 이전 권고(2027년부터 차단 예정).
+// 같은 postcode.v2.js 스크립트가 새 호스트에서 그대로 내려온다.
+const DAUM_POSTCODE_SRC = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+let daumPostcodePromise = null;
+function loadDaumPostcode() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return Promise.reject(new Error('no-window'));
+  if (window.daum && window.daum.Postcode) return Promise.resolve(window.daum);
+  if (daumPostcodePromise) return daumPostcodePromise;
+  daumPostcodePromise = new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = ok => {
+      if (settled) return;
+      settled = true;
+      if (ok && window.daum && window.daum.Postcode) resolve(window.daum);
+      else { daumPostcodePromise = null; reject(new Error('postcode-load-failed')); }
+    };
+    let s = document.querySelector('script[data-daum-postcode="1"]');
+    if (s && s.dataset.daumLoaded === '1') s = null; // 이미 로드 실패한 태그면 새로 붙인다
+    if (!s) {
+      s = document.createElement('script');
+      s.src = DAUM_POSTCODE_SRC;
+      s.async = true;
+      s.dataset.daumPostcode = '1';
+      document.head.appendChild(s);
+    }
+    s.addEventListener('load', () => { s.dataset.daumLoaded = '1'; finish(true); }, { once: true });
+    s.addEventListener('error', () => { s.dataset.daumLoaded = '1'; finish(false); }, { once: true });
+    window.setTimeout(() => finish(!!(window.daum && window.daum.Postcode)), 8000);
+  });
+  return daumPostcodePromise;
+}
+
+/** 다음 우편번호 검색 결과 → 우편번호·기본 주소 (참고항목: 법정동·건물명을 괄호로 깔끔히) */
+export function formatDaumAddress(data) {
+  const d = data || {};
+  const zonecode = String(d.zonecode || d.postcode || '').trim();
+  const road = String(d.roadAddress || d.autoRoadAddress || '').trim();
+  const jibun = String(d.jibunAddress || d.autoJibunAddress || '').trim();
+  const main = d.userSelectedType === 'J' ? (jibun || road) : (road || jibun);
+  if (!main) return { postal_code: zonecode, address_main: '' };
+  let extra = '';
+  if (d.userSelectedType !== 'J' && road) {
+    const bname = String(d.bname || '').trim();
+    const building = String(d.buildingName || '').trim();
+    const parts = [];
+    if (bname && /[동로가]$/.test(bname)) parts.push(bname);
+    if (building && building !== bname && !road.includes(building)) parts.push(building);
+    if (parts.length) extra = ` (${parts.join(', ')})`;
+  }
+  return { postal_code: zonecode, address_main: main + extra };
+}
+
 function csvEscape(v) {
   const s = String(v ?? '');
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -202,6 +255,14 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
   const [form, setForm] = useState({ name: '', price: '', stock: '10', unlimited: false, description: '', image_url: '', category: '', delivery_type: 'shipping' });
   const [imagePreview, setImagePreview] = useState('');
   const [uploading, setUploading] = useState(false);
+  // 주소 검색(카카오/다음 우편번호 embed)
+  const [addrOpen, setAddrOpen] = useState(false);
+  const [addrStatus, setAddrStatus] = useState('idle'); // idle | loading | ready | failed
+  const [addrDirect, setAddrDirect] = useState(false); // 스크립트 로드 실패 시에만 직접 입력 폴백
+  const addrEmbedRef = useRef(null);
+  const shipZipRef = useRef(null);
+  const shipDetailRef = useRef(null);
+  const focusDetailRef = useRef(false);
 
   // 서버 페이지 조회(20개씩)
   const [category, setCategory] = useState('전체');
@@ -427,8 +488,52 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
       address_detail: saved.address_detail || '',
       delivery_memo: saved.delivery_memo || '',
     });
+    setAddrOpen(false); setAddrStatus('idle'); setAddrDirect(false);
     setConfirmItem(item);
   }
+
+  function closeConfirm() {
+    setAddrOpen(false); setAddrStatus('idle');
+    setConfirmItem(null);
+  }
+
+  function openAddressSearch() {
+    setAddrStatus('loading');
+    setAddrOpen(true);
+    loadDaumPostcode().then(() => setAddrStatus('ready')).catch(() => setAddrStatus('failed'));
+  }
+
+  function applyAddressData(data) {
+    const { postal_code, address_main } = formatDaumAddress(data);
+    setShip(s => ({ ...s, postal_code: postal_code || s.postal_code, address_main: address_main || s.address_main }));
+    focusDetailRef.current = true;
+    setAddrOpen(false);
+    setAddrStatus('idle');
+  }
+
+  // 인앱 모달 오버레이에 우편번호 embed — 팝업 차단 없이 모바일 PWA/크롬에서도 열린다
+  useEffect(() => {
+    if (!addrOpen || addrStatus !== 'ready') return undefined;
+    const el = addrEmbedRef.current;
+    if (!el || !(window.daum && window.daum.Postcode)) return undefined;
+    el.innerHTML = '';
+    const postcode = new window.daum.Postcode({
+      width: '100%',
+      height: '100%',
+      oncomplete: data => applyAddressData(data),
+    });
+    postcode.embed(el);
+    return () => { try { el.innerHTML = ''; } catch (e) { /* 정리 실패 무시 */ } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addrOpen, addrStatus]);
+
+  // 주소 선택 후 상세 주소 칸으로 자동 포커스
+  useEffect(() => {
+    if (addrOpen || !focusDetailRef.current) return undefined;
+    focusDetailRef.current = false;
+    const t = window.setTimeout(() => { if (shipDetailRef.current) shipDetailRef.current.focus(); }, 80);
+    return () => window.clearTimeout(t);
+  }, [addrOpen]);
 
   async function buy(item) {
     if (!item || busy) return;
@@ -587,7 +692,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
                 type="search"
                 value={searchInput}
                 onChange={e => setSearchInput(e.target.value)}
-                placeholder="상품명 검색…"
+                placeholder="상품명·유사어 검색 (예: 생수, 이어폰, 오타 OK)"
                 aria-label="상품명 검색"
                 enterKeyHint="search"
                 autoComplete="off"
@@ -681,9 +786,10 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
         const after = Math.max(0, balance - price);
         const st = shopItemState(confirmItem, balance);
         return (
-          <div className="modal-bg" onClick={() => setConfirmItem(null)}>
+          <>
+          <div className="modal-bg" onClick={closeConfirm}>
             <div className="modal shop-confirm-modal" role="dialog" aria-modal="true" aria-label="구매 확인" onClick={e => e.stopPropagation()}>
-              <div className="modal-head"><h3>구매 확인</h3><button type="button" onClick={() => setConfirmItem(null)} aria-label="닫기"><X size={18}/></button></div>
+              <div className="modal-head"><h3>구매 확인</h3><button type="button" onClick={closeConfirm} aria-label="닫기"><X size={18}/></button></div>
               <div className="shop-confirm-item">
                 <div className="shop-confirm-photo">{confirmItem.image_url ? <img src={confirmItem.image_url} alt={confirmItem.name}/> : (() => { const art = shopItemArtwork(confirmItem); return <span className="shop-art-mini" style={{ background: art.theme.bg }}>{art.emoji}</span>; })()}</div>
                 <div><b>{confirmItem.name}</b><small>{formatPoints(price)}P · 1개 · {SHOP_DELIVERY_LABEL[confirmDt]}</small></div>
@@ -703,9 +809,37 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
                 <label>휴대폰 번호 *<input value={ship.phone} onChange={e => setShip(s => ({ ...s, phone: e.target.value }))} placeholder="010-0000-0000" inputMode="tel" maxLength={30} autoComplete="tel"/></label>
                 {confirmDt === 'shipping' && (
                   <>
-                    <label>우편번호<input value={ship.postal_code} onChange={e => setShip(s => ({ ...s, postal_code: e.target.value }))} placeholder="12345" inputMode="numeric" maxLength={10} autoComplete="postal-code"/></label>
-                    <label className="wide">기본 주소 *<input value={ship.address_main} onChange={e => setShip(s => ({ ...s, address_main: e.target.value }))} placeholder="도로명 · 지번 주소" maxLength={120} autoComplete="street-address"/></label>
-                    <label className="wide">상세 주소<input value={ship.address_detail} onChange={e => setShip(s => ({ ...s, address_detail: e.target.value }))} placeholder="동 · 호수 등 (선택)" maxLength={120}/></label>
+                    <div className="wide shop-addr-block">
+                      <div className="shop-addr-row">
+                        <input
+                          ref={shipZipRef}
+                          className="shop-addr-zip"
+                          aria-label="우편번호"
+                          value={ship.postal_code}
+                          onChange={e => setShip(s => ({ ...s, postal_code: e.target.value }))}
+                          placeholder={addrDirect ? '우편번호 (직접 입력)' : '우편번호'}
+                          inputMode="numeric"
+                          maxLength={10}
+                          autoComplete="postal-code"
+                          readOnly={!addrDirect}
+                          onClick={() => { if (!addrDirect) openAddressSearch(); }}
+                        />
+                        <button type="button" className="shop-addr-btn" onClick={openAddressSearch}><Search size={13} aria-hidden="true"/> 주소 검색</button>
+                      </div>
+                      <input
+                        className="shop-addr-main"
+                        aria-label="기본 주소"
+                        value={ship.address_main}
+                        onChange={e => setShip(s => ({ ...s, address_main: e.target.value }))}
+                        placeholder={addrDirect ? '도로명 · 지번 주소를 직접 입력해 주세요' : '주소 검색을 누르면 자동으로 입력됩니다'}
+                        maxLength={160}
+                        autoComplete="street-address"
+                        readOnly={!addrDirect}
+                        onClick={() => { if (!addrDirect) openAddressSearch(); }}
+                      />
+                      {addrDirect && <small className="shop-addr-note">주소 검색을 불러오지 못해 직접 입력 모드로 열었어요.</small>}
+                    </div>
+                    <label className="wide">상세 주소<input ref={shipDetailRef} value={ship.address_detail} onChange={e => setShip(s => ({ ...s, address_detail: e.target.value }))} placeholder="동 · 호수 등 (선택)" maxLength={120} autoComplete="address-line2"/></label>
                     <label className="wide">배송 메모<input value={ship.delivery_memo} onChange={e => setShip(s => ({ ...s, delivery_memo: e.target.value }))} placeholder="예: 문 앞에 놓아 주세요 (선택)" maxLength={200}/></label>
                   </>
                 )}
@@ -717,6 +851,38 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
               </button>
             </div>
           </div>
+          {addrOpen && (
+            <div className="modal-bg shop-addr-bg" onClick={() => { setAddrOpen(false); setAddrStatus('idle'); }}>
+              <div className="modal shop-addr-modal" role="dialog" aria-modal="true" aria-label="주소 검색" onClick={e => e.stopPropagation()}>
+                <div className="modal-head">
+                  <h3>주소 검색</h3>
+                  <button type="button" onClick={() => { setAddrOpen(false); setAddrStatus('idle'); }} aria-label="주소 검색 닫기"><X size={18}/></button>
+                </div>
+                {addrStatus === 'failed' ? (
+                  <div className="shop-addr-fallback" role="status">
+                    <b>주소 검색을 불러오지 못했어요.</b>
+                    <span>네트워크 상태를 확인한 뒤 다시 시도하거나, 직접 입력으로 주소를 적어 주세요.</span>
+                    <div className="shop-addr-fallback-actions">
+                      <button type="button" className="secondary" onClick={() => {
+                        setAddrDirect(true); setAddrOpen(false); setAddrStatus('idle');
+                        window.setTimeout(() => { if (shipZipRef.current) shipZipRef.current.focus(); }, 80);
+                      }}>직접 입력하기</button>
+                      <button type="button" className="primary" onClick={() => {
+                        setAddrStatus('loading');
+                        loadDaumPostcode().then(() => setAddrStatus('ready')).catch(() => setAddrStatus('failed'));
+                      }}>다시 시도</button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {addrStatus !== 'ready' && <div className="shop-addr-loading" role="status">주소 검색을 불러오는 중…</div>}
+                    <div className="shop-addr-embed" ref={addrEmbedRef}/>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+          </>
         );
       })()}
 
