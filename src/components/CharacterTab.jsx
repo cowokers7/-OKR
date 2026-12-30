@@ -98,6 +98,12 @@ function statsFor(list) {
 function tierOf(v) { return v == null ? '' : v >= 90 ? 'ace' : v >= 80 ? 'platinum' : v >= 70 ? 'gold' : v >= 55 ? 'silver' : 'bronze'; }
 
 const suffix = (id, prefix) => String(id || '').replace(new RegExp('^' + prefix + '_'), '');
+// 아레나 배경 → 하단 글래스·레일·알약 색감 톤 (blue 기본 로열 블루 · gold VIP 골드 · warm 노을/용암/불꽃 · cool 사이버/얼음/우주/스타디움/비)
+const ARENA_TONES = {
+  navy: 'blue', vip_gold_lounge: 'gold',
+  sunset_plaza: 'warm', lava_colosseum: 'warm', han_fireworks: 'warm',
+  cyber_seoul: 'cool', ice_temple: 'cool', space_station: 'cool', night_stadium: 'cool', rainy_city: 'cool',
+};
 
 /** FIFA/FC25 스타일 발광 육각형 레이더 차트 (25/50/75/100 격자 · 6축 꼭짓점 클릭) */
 function HexRadar({ stats, activeIndex, onSelect }) {
@@ -211,6 +217,7 @@ export default function CharacterTab({
     badge: suffix(badgeKey, 'badge'),
   };
   const badgeVars = badgeCssVars(avatar.id);
+  const arenaTone = ARENA_TONES[suffix(bgItem?.id || 'bg_navy', 'bg')] || 'blue';
 
   const rookieTitle = {
     id: 'rookie_player', name: '루키 플레이어', icon: '🌱', emoji: '🌱', scope: 'lifetime', rarity: 'NORMAL', tier: 'normal',
@@ -254,7 +261,7 @@ export default function CharacterTab({
   const diamondText = compactNumber(Number(diamondBalance) || 0);
 
   return (
-    <div className="character-tab lobby">
+    <div className="character-tab lobby" data-arena-tone={arenaTone}>
       <header className="lobby-top">
         <button
           type="button"
