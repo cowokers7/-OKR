@@ -193,7 +193,7 @@ export function buildMissions(input: {
   const claimed = new Set(claimedKeys || []);
   const baseline = new Set(baselineTitleIds || []);
   const out: Mission[] = [];
-  const waitEpoch = `🪙 ${POINTS_EPOCH} 시작`;
+  const waitEpoch = `${POINTS_EPOCH} 시작`;
 
   // 1) 업무일지 등록 (+100P / 일) — 이번 달(KST) 내 보고일만, 중복 날짜 제거
   const dates = [...new Set((reportDates || []).filter(Boolean))]
