@@ -3339,13 +3339,12 @@ button.char-gauge:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
    ========================================================================== */
 .app-header.page-weekly{display:none!important}
 main:has(.content.page-weekly){padding-top:0!important;padding-bottom:0!important}
-.content.page-weekly{padding:0!important;margin:0!important;max-width:none!important;width:100%;height:calc(100dvh - 66px);overflow:hidden;display:flex;flex-direction:column;position:relative;background:#0f172a}
-@media(min-width:641px){.content.page-weekly{height:100dvh}}
+.content.page-weekly{padding:0!important;margin:0!important;max-width:none!important;width:100%;height:100dvh;overflow:hidden;display:flex;flex-direction:column;position:relative;background:#0f172a}
 .content.page-weekly>.notice-bar,.content.page-weekly>.preview-rewards-banner,.content.page-weekly>.celebration-pop{top:calc(60px + env(safe-area-inset-top,0px));left:12px;right:12px}
 
 .character-tab{position:relative;display:block;flex:1 1 auto;height:100%;min-height:0;width:100%;max-width:none;margin:0;padding:0;gap:0;overflow:hidden;background:#0f172a}
 
-.char-stage{position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;padding:56px 0 100px;display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate}
+.char-stage{position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;padding:56px 0 calc(166px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate}
 .char-stage::before{border-radius:0}
 
 .char-avatar-wrap{height:100%;max-height:100%;aspect-ratio:240/427;max-width:100%;padding:0;display:flex;align-items:center;justify-content:center}
@@ -3362,12 +3361,31 @@ main:has(.content.page-weekly){padding-top:0!important;padding-bottom:0!importan
 .char-member-pill{background:rgba(10,18,34,.55);border:1px solid rgba(148,197,255,.24);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(2,6,23,.35)}
 .char-top-actions button{background:rgba(10,18,34,.55);border:1px solid rgba(148,197,255,.24);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(2,6,23,.35)}
 
-.char-bottombar{position:absolute;left:0;right:0;bottom:0;z-index:25;border-radius:0;border:0;border-top:1px solid rgba(148,197,255,.16);background:rgba(10,18,34,.68);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 -12px 30px rgba(2,6,23,.35);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));gap:6px}
+.char-bottombar{position:absolute;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:25;border-radius:0;border:0;border-top:1px solid rgba(148,197,255,.16);background:rgba(10,18,34,.68);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 -12px 30px rgba(2,6,23,.35);padding:10px 12px;gap:6px}
 .char-bottombar::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:34px;pointer-events:none;background:linear-gradient(180deg,rgba(10,18,34,0),rgba(10,18,34,.55))}
+/* 데스크톱(≥641px)은 하단 내비게이션이 없으므로 기존 풀스크린 배치 유지 */
+@media(min-width:641px){
+ .content.page-weekly{height:100dvh}
+ .char-stage{padding:56px 0 100px}
+ .char-bottombar{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
 /* 스프라이트 사각 경계가 스테이지 배경과 이어지도록 상·하단도 페이드 (좌우 12% 유지) */
 .char-avatar-wrap .avatar-turn-front,.char-avatar-wrap .avatar-turn-sprite{
  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 7%,#000 90%,transparent 100%);
  mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 7%,#000 90%,transparent 100%);
  -webkit-mask-composite:source-in;
  mask-composite:intersect;
+}
+
+/* ==========================================================================
+   2026-12-30 — 캐릭터 탭: 하단 내비게이션 바까지 무베젤 다크 글래스 (모바일)
+   스테이지는 100dvh 바닥 끝까지 깔리고, 하단 탭 바만 반투명 다크 글래스로 그 위에 얹힌다.
+   다른 탭(홈·목표·스토어·관리)의 흰색 하단 탭 바는 그대로 유지.
+   ========================================================================== */
+@media(max-width:640px){
+ .app:has(.content.page-weekly) .sidebar{background:rgba(8,14,28,.72)!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;border-top:1px solid rgba(255,255,255,.10)!important;box-shadow:none!important}
+ .app:has(.content.page-weekly) .sidebar nav button{color:rgba(226,232,240,.68)!important}
+ .app:has(.content.page-weekly) .sidebar nav button svg{color:rgba(226,232,240,.68)!important}
+ .app:has(.content.page-weekly) .sidebar nav button.active{background:rgba(34,211,238,.18)!important;border:1px solid rgba(34,211,238,.35)!important;color:#67E8F9!important;box-shadow:none!important}
+ .app:has(.content.page-weekly) .sidebar nav button.active svg{color:#67E8F9!important}
 }
