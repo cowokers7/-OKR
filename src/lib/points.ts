@@ -55,24 +55,89 @@ export function titleRewardPoints(rarity: string, settings: PointSettings = DEFA
 }
 
 /**
- * 11종 칭호 개별 배정표 (2026-12-30 축소 확정 · 합계 19,600P)
- * DB public.point_title_rewards 와 100% 동일한 폴백 표시값이다. 여기 없는 칭호는 등급 단가로 폴백한다.
+ * 73종 칭호 개별 배정표 (2026-12-30 확정, 합계 808,300P)
+ * - 2026-12-30 축소 조정 11종(합계 19,600P): contact_10k 10,000 / contact_monster 5,000 / handshake_god 1,000 /
+ *   contact_collector 1,000 / talk_rookie 300 / closing_lover 300 / thousand_contacts 500 / machine_gun 500 /
+ *   time_wizard 500 / month_contact_500 300 / closing_master 200
+ * - 나머지 62종은 기존 배점 그대로. DB public.point_title_rewards 와 100% 동일한 폴백 표시값이다.
  */
 export const TITLE_REWARD_MAP: Record<string, number> = {
-  contact_10k: 10000,
-  contact_monster: 5000,
-  handshake_god: 1000,
-  contact_collector: 1000,
-  talk_rookie: 300,
-  closing_lover: 300,
-  thousand_contacts: 500,
-  machine_gun: 500,
-  time_wizard: 500,
-  month_contact_500: 300,
+  ace: 5000,
+  amount_sniper: 3500,
+  clean_finisher: 1500,
   closing_master: 200,
+  openrun_killer: 600,
+  rocket_start: 1000,
+  rising_curve: 3000,
+  field_king: 2000,
+  bulldozer: 500,
+  zero_breaker: 500,
+  perfect_attendance: 1800,
+  iron_streak: 500,
+  weekend_warrior: 1000,
+  club_100h: 1200,
+  no_zero_week: 600,
+  sniper: 1000,
+  machine_gun: 500,
+  thousand_contacts: 500,
+  sharpshooter: 1500,
+  time_wizard: 500,
+  one_shot: 1200,
+  hat_trick: 400,
+  focus_king: 2000,
+  monthly_finisher: 3000,
+  overachiever: 4500,
+  first_step: 1000,
+  veteran: 4000,
+  hundred_battles: 12000,
+  contact_collector: 1000,
+  contact_monster: 5000,
+  half_century: 4500,
+  centurion: 8000,
+  nomad: 4000,
+  local_boss: 5000,
+  phoenix: 10000,
+  rookie_grad: 2500,
+  half_hundred_days: 6000,
+  hours_300: 7000,
+  hours_1000: 22000,
+  talk_rookie: 300,
+  contact_10k: 10000,
+  closing_lover: 300,
+  handshake_god: 1000,
+  first_harvest: 2000,
+  legend_200: 15000,
+  sales_300: 22000,
+  sales_400: 30000,
+  sales_500: 42000,
+  sales_600: 55000,
+  sales_700: 70000,
+  sales_800: 90000,
+  sales_900: 120000,
+  sales_1000: 150000,
+  million_field: 2500,
+  three_million_club: 7000,
+  town_explorer: 1500,
+  map_master: 8000,
+  alley_captain: 12000,
+  weekend_artisan: 2500,
+  four_seasons: 6000,
+  half_year_runner: 10000,
+  multikill_artisan: 2000,
+  iron_stamina: 2500,
+  month_sales_10: 800,
+  month_sales_20: 1500,
+  month_sales_30: 2500,
+  month_dev_30: 800,
+  month_dev_60: 1800,
+  month_dev_100: 3500,
+  month_hours_50: 800,
+  month_hours_150: 4000,
+  month_regions_5: 700,
+  month_contact_500: 300,
 };
 
-/** 칭호 1종의 지급 포인트 — DB point_title_rewards.reward_points 우선 → 11종 개별 배정표(합계 19,600P) → 등급 단가 폴백 */
+/** 칭호 1종의 지급 포인트 — DB point_title_rewards.reward_points 우선 → 73종 개별 배정표(11종 축소 조정) → 등급 단가 폴백 */
 export function getTitleRewardPoints(titleId: string | null | undefined, rarity: string, settings: PointSettings = DEFAULT_POINT_SETTINGS, rewardsMap?: Record<string, number> | null): number {
   const id = String(titleId || '');
   if (id) {
