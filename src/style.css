@@ -1129,9 +1129,7 @@ header h2{font-size:18px}
 .spotlight-row>div:first-child b{font-size:12px}
 .spotlight-row>div:first-child small{font-size:10px;color:var(--ui-muted)}
 .spotlight-row>strong{color:#16835a;font-size:14px}
-.spotlight-reactions{display:flex;gap:5px}
-.spotlight-reactions button{min-height:38px;padding:5px 8px;border:1px solid #d7e9de;border-radius:8px;background:#fff;font-size:11px}
-@media(max-width:640px){.spotlight-row{grid-template-columns:minmax(0,1fr) auto}.spotlight-reactions{grid-column:1/-1}.spotlight-reactions button{min-height:44px;flex:1}}
+@media(max-width:640px){.spotlight-row{grid-template-columns:minmax(0,1fr) auto}}
 
 
 .objective-start-badge{display:inline-flex;align-items:center;padding:4px 7px;border-radius:999px;background:#eef0f3;color:#667085;font-size:9px;font-weight:800}
@@ -1142,8 +1140,6 @@ header h2{font-size:18px}
 
 
 /* Champions QA follow-up */
-.spotlight-reactions button{min-height:44px;min-width:64px}
-.spotlight-reactions button.reacted{background:#e7f6ee;border-color:#65b58b;color:#176b45}
 .weekly-growth-spotlight{margin:16px 0;padding:16px;border:1px solid var(--ui-border);border-radius:14px;background:#fff}
 .weekly-growth-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #edf0f4}
 .weekly-growth-row>div{display:grid;gap:4px;min-width:0}
@@ -1229,9 +1225,6 @@ button,h1,h2,h3,h4,.objective-card,.home-objective,.kr{word-break:keep-all}
 .team-spotlight{background:#fff}.spotlight-row{grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .spotlight-row>div:first-child b{font-size:14px}.spotlight-row>strong{font-variant-numeric:tabular-nums}
 .mine-badge{display:inline-flex;padding:3px 7px;border-radius:9999px;background:#F1F5F9;color:#64748B;font-size:10px}
-.spotlight-reactions{grid-column:1/-1}.spotlight-reactions>div{display:grid;gap:3px;flex:1}
-.spotlight-reactions button{min-height:44px;border-radius:12px}.spotlight-reactions button.reacted{border:2px solid #059669;background:#ECFDF5;color:#047857}
-.spotlight-reactions small{font-size:11px;color:#64748B;min-height:14px}
 .home-average{border:0;padding:0;box-shadow:none}.home-average strong,.home-objective>b{font-variant-numeric:tabular-nums}
 .home-objectives{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .home-objective{border-radius:12px;padding:14px;min-width:0}.home-objective>span{font-size:13px;word-break:keep-all;overflow-wrap:normal}
@@ -1525,7 +1518,6 @@ body{background:#F8FAFC}
 .player-experience:has(.tier-ace) .player-unlocks article:first-child i em{width:100%!important}
 .team-spotlight .home-section-head{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
 .team-spotlight .home-section-head>span{flex:0 0 auto;margin-left:auto}
-.spotlight-reactions button{width:auto;min-width:88px}
 .home-objective>span{display:block;min-height:37.7px}
 @media(max-width:600px){
  .title-book-sticky{padding:12px}
@@ -1540,13 +1532,11 @@ body{background:#F8FAFC}
 }
 @media(max-width:768px){
  .app-header.page-home{display:none!important}
- .spotlight-reactions button{width:auto;min-width:88px}
 }
 @media(prefers-reduced-motion:reduce){.title-progress i em{transition:none!important}}
 
 
 /* v12 targeted corrections */
-@media(min-width:641px){.spotlight-reactions>div{flex:0 0 auto}}
 
 
 /* v13 title book modal: reserve header space and scroll only the card list */
@@ -1793,7 +1783,6 @@ html,body,#root,.app{background:#EEF2F7}
 .team-spotlight .spotlight-row{border:1px solid #F3E3C3;border-left:4px solid #D97706;border-radius:12px;padding:12px 13px;margin-top:8px;background:#FFFDF7}
 .team-spotlight .spotlight-row>strong{color:#B45309!important;font-size:18px!important;font-weight:900!important}
 .team-spotlight .home-section-head>span{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:999px;background:#FFFBEB;border:1px solid #FCD34D;color:#92400E;font-size:12px;font-weight:800}
-.spotlight-reactions button{border-color:#E2D3B4;background:#fff}
 
 /* 이번 주 성장폭 TOP 3 — 틸/에메랄드 */
 .weekly-growth-row{padding:10px 12px;margin-top:8px;border:1px solid #CDEFE2;border-left:4px solid #0F766E;border-radius:12px;background:#F7FEFB}
@@ -1978,7 +1967,7 @@ html,body,#root,.app{background:#EEF2F7}
 .race-tabs button.active{background:#0F1E36!important;border-color:#0F1E36!important;color:#FFFFFF!important;box-shadow:0 2px 6px rgba(15,30,54,.22)}
 .race-tabs button.active>span{background:#67E8F9;color:#0F1E36}
 .race-list{display:grid;gap:6px;margin-top:10px}
-.race-row{display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;padding:5px 8px 5px 10px;border:1px solid #E2E8F0;border-left:4px solid #D97706;border-radius:11px;background:#FFFDF7}
+.race-row{display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;padding:5px 12px 5px 10px;border:1px solid #E2E8F0;border-left:4px solid #D97706;border-radius:11px;background:#FFFDF7}
 .race-row[data-kind="growth"]{border-left-color:#0F766E;background:#F7FEFB}
 .race-rank{flex:0 0 auto;font-size:15px;line-height:1;font-weight:900;color:#B45309;min-width:20px;text-align:center}
 .race-main{display:flex;align-items:baseline;gap:6px;flex:1;min-width:0;white-space:nowrap;overflow:hidden}
@@ -1989,10 +1978,6 @@ html,body,#root,.app{background:#EEF2F7}
 .race-row[data-kind="growth"] .race-pct{color:#047857}
 .race-meta{display:flex;align-items:baseline;gap:6px;flex:0 0 auto}
 .race-meta>small{font-size:10.5px;font-weight:700;color:#0F766E;white-space:nowrap}
-.race-reactions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
-.race-reactions .reaction-btn{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-width:44px;min-height:40px;padding:0 6px;border:1px solid #E2D3B4;border-radius:10px;background:#fff;color:#334155;font-size:12px;font-weight:800;line-height:1}
-.race-reactions .reaction-btn.clap.reacted{background:#FEF3C7!important;border:2px solid #D97706!important;color:#92400E!important}
-.race-reactions .reaction-btn.fire.reacted{background:#FFEDD5!important;border:2px solid #EA580C!important;color:#9A3412!important}
 
 /* ---- 4. 핵심 결과 체크인: 컴팩트 수평 행 (달성 예상 삭제) ---- */
 .home-checkin{padding:16px 18px!important}
@@ -2032,7 +2017,7 @@ html,body,#root,.app{background:#EEF2F7}
 .report-tabs button{color:#475569!important;font-weight:700}
 .report-tabs button.active{background:#0F1E36!important;border-color:#0F1E36!important;color:#FFFFFF!important;font-weight:800!important;box-shadow:0 2px 6px rgba(15,30,54,.22)!important}
 .admin-subnav button.active,.member-status-chips button.active,.title-book-filters button.active{background:#0F1E36!important;border-color:#0F1E36!important;color:#FFFFFF!important;font-weight:800!important}
-.sidebar nav button:focus-visible,.report-tabs button:focus-visible,.race-tabs button:focus-visible,.race-reactions .reaction-btn:focus-visible,.hero-unlock-link:focus-visible,.hero-goal-tile:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+.sidebar nav button:focus-visible,.report-tabs button:focus-visible,.race-tabs button:focus-visible,.hero-unlock-link:focus-visible,.hero-goal-tile:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
 
 /* ---- Mobile (≤768px) ---- */
 @media(max-width:768px){
@@ -2072,8 +2057,7 @@ html,body,#root,.app{background:#EEF2F7}
  .home-current-value input{width:100%;min-height:42px!important}
  .home-kr-actions .home-save{min-height:42px!important;min-width:68px}
  .home-initiative-copy small{display:none}
- .race-row{flex-wrap:nowrap;padding:5px 7px;gap:6px}
- .race-reactions .reaction-btn{min-height:40px}
+ .race-row{flex-wrap:nowrap;padding:5px 10px 5px 7px;gap:6px}
  .home-race .home-section-head{flex-direction:row;align-items:center}
  .race-tabs button{min-height:40px}
  .sidebar{background:#fff!important;border-top:1px solid #D8E0EA!important}
