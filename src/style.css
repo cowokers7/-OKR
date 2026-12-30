@@ -2795,11 +2795,17 @@ html,body{overscroll-behavior-y:contain}
 .shop-deliver-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:2px 0 6px}
 .shop-deliver-head b{font-size:12.5px;color:#0f172a}
 .shop-deliver-head small{font-size:9.5px;color:#94a3b8;font-weight:600}
-.shop-deliver-form{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
-.shop-deliver-form label{display:grid;gap:3px;font-size:10.5px;font-weight:700;color:#475569;min-width:0}
+.shop-deliver-form{display:grid;grid-template-columns:1fr 1fr;gap:6px!important;margin-bottom:6px!important}
+.shop-deliver-form label{display:grid;gap:3px!important;margin:0!important;font-size:10.5px!important;font-weight:700;line-height:1.2;color:#475569;min-width:0}
 .shop-deliver-form label.wide{grid-column:1/-1}
-.shop-deliver-form input{width:100%;min-width:0;height:34px;padding:0 9px!important;border:1px solid var(--ui-border,#e2e8f0);border-radius:8px;font-size:12px!important;background:#fff;color:#0f172a}
+.shop-deliver-form input{width:100%;min-width:0;height:32px!important;min-height:0!important;padding:0 9px!important;border:1px solid var(--ui-border,#e2e8f0);border-radius:8px;font-size:12px!important;line-height:1.2;background:#fff;color:#0f172a}
 .shop-deliver-form input:focus{border-color:#0f1e36;outline:none}
+.shop-confirm-modal{padding:16px 12px 14px!important}
+.shop-confirm-modal .modal-head h3{margin:0;font-size:16px}
+.shop-confirm-item{margin:10px 0!important}
+.shop-confirm-balance{padding:9px!important;margin-bottom:8px!important}
+.shop-confirm-note{margin-bottom:8px!important}
+.shop-confirm-btn{height:42px!important;min-height:0!important}
 
 /* 전체 주문 관리 — 배송지 표시·송장 입력·일괄 복사/CSV */
 .shop-orders-modal{width:min(100%,560px)}
@@ -2825,6 +2831,7 @@ html,body{overscroll-behavior-y:contain}
 .shop-track-form input:nth-child(2){flex:1}
 .shop-track-form .small-btn{flex:0 0 auto;height:28px;min-height:0;padding:0 8px;font-size:10.5px;font-weight:800;border-radius:7px}
 .shop-order-side{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-end;gap:5px;justify-items:end!important}
+.shop-order-side .small-btn{height:28px!important;min-height:0!important;padding:0 9px!important;font-size:10.5px!important;font-weight:800;border-radius:7px}
 
 @media(max-width:640px){
  .shop-balance span{font-size:10px!important}
