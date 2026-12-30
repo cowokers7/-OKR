@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { AVATARS, avatarHeadUrl, avatarUnlockBadge, isAvatarSelectable } from '../lib/avatars';
+import { AVATARS_BY_UNLOCK, avatarHeadUrl, avatarUnlockBadge, isAvatarSelectable } from '../lib/avatars';
 import { SEASON_STEP_XP, SEASON_MAX_LEVEL, SEASON_XP_RULES } from '../lib/season';
 import { calcSeasonDiamondReward, SEASON_DIAMOND_RULES } from '../lib/diamonds';
 
@@ -22,8 +22,8 @@ export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, 
   const xpToNext = maxed ? 0 : Math.max(0, stepXp - currentInLevel);
   const reward = calcSeasonDiamondReward(level);
   const rewardMax = calcSeasonDiamondReward(SEASON_MAX_LEVEL).total;
-  const roadmap = [...AVATARS].sort((a, b) => a.unlockLevel - b.unlockLevel || a.name.localeCompare(b.name, 'ko'));
-  const unlockedCount = roadmap.filter((a) => isAvatarSelectable(a, maxLevelEver, !!isAdmin)).length;
+  const roadmap = AVATARS_BY_UNLOCK;
+  const unlockedCount = roadmap.filter((a) => Number(maxLevelEver || 1) >= a.unlockLevel).length;
 
   const modal = (
     <div className="modal-bg season-roadmap-bg" role="presentation" onClick={onClose}>
@@ -70,17 +70,18 @@ export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, 
               <div><span>{SEASON_DIAMOND_RULES.levelStep}레벨 달성마다</span><b>+{fmt(SEASON_DIAMOND_RULES.perStep)}💎</b></div>
               <div><span>Lv.{SEASON_DIAMOND_RULES.maxLevel} MAX 달성</span><b>+{fmt(SEASON_DIAMOND_RULES.maxBonus)}💎</b></div>
             </div>
-            <p className="season-card-note">Lv.5~95 5레벨 단위 19회(+1,900💎) + Lv.100(+1,500💎) = 최대 {fmt(rewardMax)}💎 · 원가 0원 인게임 재화</p>
+            <p className="season-card-note">Lv.5~95 5레벨 단위 19회(+1,900💎) + Lv.100(+1,500💎) = 최대 {fmt(rewardMax)}💎 · 캐릭터를 꾸미는 전용 재화</p>
           </section>
 
           <section className="season-card" aria-label="캐릭터 해금 로드">
             <div className="season-card-head"><b>🔓 캐릭터 해금 로드</b><small>Lv.1 ~ Lv.100 · 한 번 해금하면 영구 소장</small></div>
-            {isAdmin ? <p className="season-admin-note">관리자 미리보기 · 10종 모두 선택 가능 (해금 레벨 배지로 기준 표시)</p> : null}
+            {isAdmin ? <p className="season-admin-note">관리자 미리보기 · 10종 모두 선택 가능 (회색 = 아직 해금 레벨 전)</p> : null}
             <ol className="season-roadmap-list">
               {roadmap.map((a) => {
-                const unlocked = isAvatarSelectable(a, maxLevelEver, !!isAdmin);
+                const grayed = Number(maxLevelEver || 1) < a.unlockLevel;
+                const unlocked = isAvatarSelectable(a, maxLevelEver, !!isAdmin) && !grayed;
                 return (
-                  <li key={a.id} className={'season-roadmap-row' + (unlocked ? ' is-unlocked' : ' is-locked')}>
+                  <li key={a.id} className={'season-roadmap-row' + (unlocked ? ' is-unlocked' : ' is-locked') + (grayed ? ' is-gray' : '')}>
                     <span className="srr-thumb"><img src={avatarHeadUrl(a.id)} alt="" loading="lazy" decoding="async" draggable="false" /></span>
                     <span className="srr-main">
                       <b>{a.name} <small>{a.statLabel}</small></b>

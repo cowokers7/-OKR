@@ -6,7 +6,7 @@
 //   2) 4개월차 이상: average of the prior up to 6 normal months
 //      (normal = >= 10 work days; if none, months with records).
 //      Each month's dev = sum of development_amount excluding outliers (>= 100).
-//      · avg >= 60: Math.max(10, Math.round(avg / 10) * 10)  (직전 정상월 평균 100% → 10만 단위 반올림)
+//      · avg >= 60: Math.max(10, Math.round(avg / 5) * 5)  (직전 정상월 평균 100% → 5만 단위 반올림)
 //      · avg <  60: Math.max(10, Math.round((prevMonthDev + 10) / 10) * 10)
 //        (if the previous month has no record/0, use the latest earlier active month, else floor 10)
 // - Monthly actual is the calendar month (1일~말일, KST date of report_date):
@@ -234,12 +234,12 @@ export function calculateMonthlyTarget(
   const avgScaled = average * 1.1;
   const roundedTarget = Math.round(avgScaled / 10) * 10;
   if (average >= MONTHLY_TARGET_AVERAGE_THRESHOLD) {
-    const avgRounded = Math.round(average / 10) * 10;
-    const target = Math.max(MONTHLY_TARGET_MIN, Math.round(average / 10) * 10);
+    const avgRounded = Math.round(average / 5) * 5;
+    const target = Math.max(MONTHLY_TARGET_MIN, Math.round(average / 5) * 5);
     return {
       target,
-      basis: `목표 ${target}만원 · 직전 ${monthsUsed}개월 정상월 평균 ${formatManwon(average)}만원 (10만 단위)`,
-      detail: `직전 ${monthsUsed}개월 정상월 평균 ${formatManwon(average)}만원 × 100% → 10만 단위 반올림 = ${target}만원`,
+      basis: `목표 ${target}만원 · 직전 ${monthsUsed}개월 정상월 평균 ${formatManwon(average)}만원 (5만 단위)`,
+      detail: `직전 ${monthsUsed}개월 정상월 평균 ${formatManwon(average)}만원 × 100% → 5만 단위 반올림 = ${target}만원`,
       stageLabel: "평균 60만+ 구간",
       stage: "average",
       monthIndex,

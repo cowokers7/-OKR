@@ -13,17 +13,44 @@ await build({ entryPoints: ['src/lib/diamonds.ts'], bundle: true, format: 'esm',
 const D = await import(pathToFileURL(outFile).href);
 rmSync(outDir, { recursive: true, force: true });
 
-// 1) catalog: 16 items · 5 slots · price table
-assert.equal(D.DIAMOND_ITEMS.length, 16);
+// 1) catalog: 23 items · 5 slots · rarity + 3D image table
+assert.equal(D.DIAMOND_ITEMS.length, 23);
 const bySlot = D.DIAMOND_ITEMS.reduce((m, it) => { m[it.slot] = (m[it.slot] || 0) + 1; return m; }, {});
-assert.deepEqual(bySlot, { bg: 4, aura: 3, frame: 3, particle: 3, badge: 3 });
+assert.deepEqual(bySlot, { bg: 10, aura: 3, frame: 3, particle: 3, badge: 4 });
 const price = (id) => D.DIAMOND_ITEM_MAP[id].price;
-assert.equal(price('bg_navy'), 0); assert.equal(price('bg_cyan'), 300); assert.equal(price('bg_gold'), 600); assert.equal(price('bg_purple'), 1000);
-assert.equal(price('aura_gold'), 500); assert.equal(price('aura_emerald'), 800);
-assert.equal(price('frame_neon'), 400); assert.equal(price('frame_gold'), 1200);
-assert.equal(price('particle_gold'), 450); assert.equal(price('particle_ember'), 900);
-assert.equal(price('badge_crown'), 700); assert.equal(price('badge_bolt'), 350);
+const rarity = (id) => D.DIAMOND_ITEM_MAP[id].rarity;
+const item = (id) => D.DIAMOND_ITEM_MAP[id];
+assert.equal(price('bg_navy'), 0); assert.equal(rarity('bg_navy'), 'COMMON');
+assert.equal(price('bg_sunset_plaza'), 250); assert.equal(rarity('bg_sunset_plaza'), 'COMMON');
+assert.equal(price('bg_rainy_city'), 300); assert.equal(rarity('bg_rainy_city'), 'COMMON');
+assert.equal(price('bg_night_stadium'), 600); assert.equal(rarity('bg_night_stadium'), 'RARE');
+assert.equal(price('bg_cyber_seoul'), 700); assert.equal(rarity('bg_cyber_seoul'), 'RARE');
+assert.equal(price('bg_han_fireworks'), 750); assert.equal(rarity('bg_han_fireworks'), 'RARE');
+assert.equal(price('bg_ice_temple'), 1200); assert.equal(rarity('bg_ice_temple'), 'EPIC');
+assert.equal(price('bg_lava_colosseum'), 1300); assert.equal(rarity('bg_lava_colosseum'), 'EPIC');
+assert.equal(price('bg_vip_gold_lounge'), 2200); assert.equal(rarity('bg_vip_gold_lounge'), 'LEGEND');
+assert.equal(price('bg_space_station'), 2500); assert.equal(rarity('bg_space_station'), 'LEGEND');
+assert.equal(price('aura_gold'), 500); assert.equal(rarity('aura_gold'), 'RARE');
+assert.equal(price('aura_emerald'), 800); assert.equal(rarity('aura_emerald'), 'EPIC');
+assert.equal(price('frame_neon'), 400); assert.equal(rarity('frame_neon'), 'RARE');
+assert.equal(price('frame_gold'), 1200); assert.equal(rarity('frame_gold'), 'LEGEND');
+assert.equal(price('particle_gold'), 450); assert.equal(rarity('particle_gold'), 'RARE');
+assert.equal(price('particle_ember'), 900); assert.equal(rarity('particle_ember'), 'EPIC');
+assert.equal(price('badge_bolt'), 500); assert.equal(rarity('badge_bolt'), 'RARE');
+assert.equal(price('badge_wings'), 1100); assert.equal(rarity('badge_wings'), 'EPIC');
+assert.equal(price('badge_crown'), 1800); assert.equal(rarity('badge_crown'), 'LEGEND');
+assert.equal(item('badge_bolt').image, '/cosmetics/badge_3d_bolt.webp');
+assert.equal(item('badge_wings').image, '/cosmetics/badge_3d_wings.webp');
+assert.equal(item('badge_crown').image, '/cosmetics/badge_3d_crown.webp');
+for (const id of ['bg_sunset_plaza','bg_rainy_city','bg_night_stadium','bg_cyber_seoul','bg_han_fireworks','bg_ice_temple','bg_lava_colosseum','bg_vip_gold_lounge','bg_space_station']) {
+  assert.match(item(id).image, /^\/cosmetics\/bg_\w+\.webp$/);
+}
+for (const it of D.DIAMOND_ITEMS) assert.ok(['COMMON','RARE','EPIC','LEGEND'].includes(it.rarity), it.id + ' rarity');
 for (const slot of D.DIAMOND_SLOT_ORDER) assert.equal(price(D.DIAMOND_DEFAULTS[slot]), 0);
+// legacy bg ids are no longer in the catalog
+assert.equal(D.DIAMOND_ITEM_MAP['bg_cyan'], undefined);
+assert.equal(D.DIAMOND_ITEM_MAP['bg_gold'], undefined);
+assert.equal(D.DIAMOND_ITEM_MAP['bg_purple'], undefined);
 
 // 2) earnings: 출근 50/일 · 컨택 10명당 10 · 클로즈 5/건 · 칭호 등급별 100/250/500/1000
 const e = D.calcDiamondEarnings({
@@ -157,7 +184,7 @@ assert.equal(D.calcDiamondEarnings({ reportDays: 300, contacts: 12000, closes: 9
 // 7) 슬롯당 정확히 1개 장착 — 같은 슬롯 연속 구매·장착 시 중복 장착 0
 const slotsOf = (store, uid) => store.users[uid].equipped;
 let q = D.emptyDiamondStore();
-const seqBuy = ['bg_cyan', 'bg_gold', 'bg_purple', 'aura_gold', 'aura_emerald', 'frame_neon', 'frame_gold', 'particle_gold', 'particle_ember', 'badge_crown', 'badge_bolt'];
+const seqBuy = ['bg_sunset_plaza', 'bg_rainy_city', 'bg_night_stadium', 'aura_gold', 'aura_emerald', 'frame_neon', 'frame_gold', 'particle_gold', 'particle_ember', 'badge_crown', 'badge_bolt'];
 for (const id of seqBuy) {
   const res = D.buyDiamondItem(q, 'u9', id, 100000);
   assert.equal(res.ok, true, id);
@@ -171,7 +198,7 @@ for (const id of seqBuy) {
   assert.ok(Object.keys(eq).length <= D.DIAMOND_SLOT_ORDER.length);
 }
 const eqAfter = slotsOf(q, 'u9');
-assert.equal(eqAfter.bg, 'bg_purple');
+assert.equal(eqAfter.bg, 'bg_night_stadium');
 assert.equal(eqAfter.aura, 'aura_emerald');
 assert.equal(eqAfter.frame, 'frame_gold');
 assert.equal(eqAfter.particle, 'particle_ember');
@@ -180,13 +207,13 @@ assert.equal(Object.keys(eqAfter).length, 5);
 // 각 슬롯당 정확히 1개 아이템만 equippedDiamondsOf에 반환
 const eqItems = D.equippedDiamondsOf(q, 'u9');
 for (const slot of D.DIAMOND_SLOT_ORDER) assert.equal(eqItems[slot].slot, slot);
-assert.equal(eqItems.bg.id, 'bg_purple');
+assert.equal(eqItems.bg.id, 'bg_night_stadium');
 
 // 같은 슬롯 다른 아이템으로 equip 교체 → 슬롯당 1개 유지
-let eqRes = D.equipDiamondItem(q, 'u9', 'bg_cyan');
+let eqRes = D.equipDiamondItem(q, 'u9', 'bg_sunset_plaza');
 assert.equal(eqRes.ok, true);
 q = eqRes.state;
-assert.equal(slotsOf(q, 'u9').bg, 'bg_cyan');
+assert.equal(slotsOf(q, 'u9').bg, 'bg_sunset_plaza');
 assert.equal(Object.keys(slotsOf(q, 'u9')).length, 5);
 eqRes = D.equipDiamondItem(q, 'u9', 'aura_gold');
 assert.equal(eqRes.ok, true);
@@ -199,15 +226,15 @@ assert.equal(D.equipDiamondItem(q, 'u9', 'bg_navy').ok, true);
 assert.equal(Object.keys(slotsOf(D.equipDiamondItem(q, 'u9', 'bg_navy').state, 'u9')).length, 5);
 // 보유하지 않은 유료 아이템
 assert.equal(D.equipDiamondItem(q, 'u9', 'particle_gold').ok, true); // 이미 보유
-assert.equal(D.equipDiamondItem(q, 'u1', 'bg_cyan').ok, false); // 다른 사용자
+assert.equal(D.equipDiamondItem(q, 'u1', 'bg_sunset_plaza').ok, false); // 다른 사용자
 
 // 토글 연속(장착 ↔ 기본)에도 슬롯당 1개 유지
 const t1 = D.toggleDiamondItem(q, 'u9', 'bg_navy'); // 장착 중(bg_navy) → 기본으로 되돌림
 assert.equal(t1.ok, true);
 assert.equal(slotsOf(t1.state, 'u9').bg, 'bg_navy');
-const t2 = D.toggleDiamondItem(t1.state, 'u9', 'bg_cyan'); // 다시 장착
+const t2 = D.toggleDiamondItem(t1.state, 'u9', 'bg_sunset_plaza'); // 다시 장착
 assert.equal(t2.ok, true);
-assert.equal(slotsOf(t2.state, 'u9').bg, 'bg_cyan');
+assert.equal(slotsOf(t2.state, 'u9').bg, 'bg_sunset_plaza');
 assert.equal(Object.keys(slotsOf(t2.state, 'u9')).length, 5);
 
 // 오염된 저장 상태(배열·별칭 키 theme/effect·다른 슬롯 아이템·중복) 정규화 → 슬롯당 1개
@@ -215,12 +242,12 @@ const dirty = {
   version: 1,
   users: {
     u9: {
-      owned: ['bg_cyan', 'bg_gold', 'aura_gold', 'frame_gold', 'particle_gold', 'badge_crown', 'bg_cyan'],
+      owned: ['bg_cyan', 'bg_sunset_plaza', 'aura_gold', 'frame_gold', 'particle_gold', 'badge_crown', 'bg_sunset_plaza'],
       equipped: {
-        theme: 'bg_gold',
-        bg: ['bg_gold', 'bg_cyan'],
+        theme: 'bg_rainy_city',
+        bg: ['bg_rainy_city', 'bg_sunset_plaza'],
         aura: 'aura_gold',
-        frame: 'bg_gold', // 슬롯 불일치 → 버림
+        frame: 'bg_sunset_plaza', // 슬롯 불일치 → 버림
         effect: ['particle_gold', 'aura_gold'], // 별칭 → 마지막 유효값 particle_gold
         badge: ['badge_crown'],
         crown: 'badge_bolt', // 별칭 중복 → 본키 badge 우선
@@ -231,7 +258,7 @@ const dirty = {
 };
 const cleaned = D.normalizeDiamondStore(dirty);
 const ceq = slotsOf(cleaned, 'u9');
-assert.equal(ceq.bg, 'bg_cyan'); // 본키 bg 우선 · 배열의 마지막 유효값
+assert.equal(ceq.bg, 'bg_sunset_plaza'); // 본키 bg 우선 · 배열의 마지막 유효값
 assert.equal(ceq.aura, 'aura_gold');
 assert.equal(ceq.frame, undefined); // 슬롯 불일치 제거
 assert.equal(ceq.particle, 'particle_gold');
@@ -242,7 +269,23 @@ for (const [slot, val] of Object.entries(ceq)) {
   assert.equal(D.DIAMOND_ITEM_MAP[val].slot, slot);
 }
 assert.equal(new Set(cleaned.users.u9.owned).size, cleaned.users.u9.owned.length); // 보유 중복 제거
+assert.equal(cleaned.users.u9.owned.includes('bg_cyan'), false); // 구 ID는 안전하게 제거
 // 정규화 함수는 배열/별칭을 그대로 1개로 접는다
-assert.deepEqual(D.normalizeEquipped({ bg: ['bg_navy', 'bg_cyan', 'bg_gold'], theme: 'bg_purple' }), { bg: 'bg_gold' });
+assert.deepEqual(D.normalizeEquipped({ bg: ['bg_navy', 'bg_rainy_city', 'bg_sunset_plaza'], theme: 'bg_cyan' }), { bg: 'bg_sunset_plaza' });
 
-console.log('diamonds tests passed: 7 groups');
+// 8) 구 버전 localStorage 상태(bg_cyan/bg_gold/bg_purple) 안전 처리 — 에러 없이 기본 배경으로 대체
+const legacyStore = { version: 1, users: { u1: { owned: ['bg_cyan', 'bg_gold', 'bg_purple', 'badge_crown'], equipped: { bg: 'bg_cyan', aura: 'aura_gold', badge: 'badge_crown' } } } };
+const legacyCleaned = D.normalizeDiamondStore(legacyStore);
+assert.equal(legacyCleaned.users.u1.equipped.bg, undefined);
+assert.equal(legacyCleaned.users.u1.equipped.badge, 'badge_crown');
+assert.deepEqual(legacyCleaned.users.u1.owned.sort(), ['aura_gold', 'badge_crown']);
+const legacyEq = D.equippedDiamondsOf(legacyCleaned, 'u1');
+assert.equal(legacyEq.bg.id, 'bg_navy'); // 기본 배경으로 안전 대체
+assert.equal(legacyEq.badge.id, 'badge_crown');
+assert.equal(D.equippedDiamondsOf({ version: 1, users: {} }, 'u1').bg.id, 'bg_navy');
+assert.deepEqual(D.normalizeEquipped({ bg: 'bg_cyan', theme: 'bg_gold', aura: 'bg_purple' }), {});
+// legacy ids passed to purchase/equip → unknown item guard (no throw)
+assert.equal(D.equipDiamondItem(legacyCleaned, 'u1', 'bg_cyan').ok, false);
+assert.equal(D.purchaseDiamondItem(legacyCleaned, 'u1', 'bg_purple', 99999).ok, false);
+
+console.log('diamonds tests passed: 8 groups');

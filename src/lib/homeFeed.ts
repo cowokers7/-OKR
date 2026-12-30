@@ -24,8 +24,36 @@ interface BuildArgs {
   titlesByMember: Record<string, any[]>;
   orders: Array<Record<string, any>>;
   avatarIdOf: (userId: string) => string;
+  /** 전역 월간 리더보드(RPC get_title_monthly_leaderboard) — 순위 기반 칭호(이달의 에이스·필드의 왕) 전역 판정용 */
+  titleLeaderboard?: Array<Record<string, any>>;
   now?: Date;
   limit?: number;
+}
+
+const RARITY_RANK: Record<string, number> = { LEGEND: 4, EPIC: 3, RARE: 2, NORMAL: 1 };
+const numOf = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+/** 전역 리더보드에서 월별 '이달의 에이스'(전체 실적 1위 1명)와 '필드의 왕'(필드시간 상위 2명)을 판정한다 */
+export function globalRankWinners(titleLeaderboard?: Array<Record<string, any>> | null) {
+  const byYm = new Map<string, Array<{ userId: string; sales: number; dev: number; hours: number }>>();
+  for (const row of titleLeaderboard || []) {
+    const ym = String(row?.ym || '').slice(0, 7);
+    const uid = String(row?.user_id || '');
+    if (!/^\d{4}-\d{2}$/.test(ym) || !uid) continue;
+    if (numOf(row?.report_days) <= 0) continue;
+    const list = byYm.get(ym) || [];
+    list.push({ userId: uid, sales: numOf(row?.sales), dev: numOf(row?.development_amount), hours: numOf(row?.field_hours) });
+    byYm.set(ym, list);
+  }
+  const ace = new Map<string, string>();
+  const fieldTop2 = new Map<string, Set<string>>();
+  for (const [ym, list] of byYm) {
+    const ordered = [...list].sort((a, b) => b.sales - a.sales || b.dev - a.dev || b.hours - a.hours || a.userId.localeCompare(b.userId));
+    if (ordered.length) ace.set(ym, ordered[0].userId);
+    const byHours = [...list].sort((a, b) => b.hours - a.hours || a.userId.localeCompare(b.userId));
+    fieldTop2.set(ym, new Set(byHours.slice(0, 2).map(x => x.userId)));
+  }
+  return { ace, fieldTop2, hasMonth: (ym: string) => byYm.has(ym) };
 }
 
 const KST = 9 * 3600 * 1000;
@@ -45,35 +73,54 @@ export function homeFeedDateLabel(epoch: number, now: Date = new Date()): string
   return `${Number(day.slice(5, 7))}.${Number(day.slice(8, 10))}`;
 }
 
-export function buildHomeFeed({ members, reports, titlesByMember, orders, avatarIdOf, now = new Date(), limit = 5 }: BuildArgs): HomeFeedItem[] {
+export function buildHomeFeed({ members, reports, titlesByMember, orders, avatarIdOf, titleLeaderboard, now = new Date(), limit = 5 }: BuildArgs): HomeFeedItem[] {
+  const globalRanks = globalRankWinners(titleLeaderboard);
   const list = (members || []).filter(m => m && m.id);
   const nameOf = new Map(list.map(m => [m.id, String(m.full_name || '팀원')]));
   const rows = reports || [];
-  const events: Array<Omit<HomeFeedItem, 'dateLabel' | 'dateIso' | 'avatarId' | 'name' | 'accent'> & { _sig: number }> = [];
+  const events: Array<Omit<HomeFeedItem, 'dateLabel' | 'dateIso' | 'avatarId' | 'name' | 'accent'> & { _sig: number; rarityRank: number }> = [];
 
-  const push = (kind: HomeFeedKind, userId: string, emoji: string, text: string, date: number, keyPart: string) => {
+  const push = (kind: HomeFeedKind, userId: string, emoji: string, text: string, date: number, keyPart: string, rarityRank: number = 0) => {
     const name = nameOf.get(userId);
     if (!name || !Number.isFinite(date)) return;
-    events.push({ key: `${kind}:${userId}:${keyPart}`, userId, kind, emoji, text, date, _sig: 0 });
+    events.push({ key: `${kind}:${userId}:${keyPart}`, userId, kind, emoji, text, date, _sig: rarityRank, rarityRank });
   };
 
-  // 최신 업무일지 날짜(사람별)
+  // 최신 업무일지 날짜(사람별) + 월별 전체 최신 보고일(순위 칭호 해금일 기준)
   const latestReportDate = new Map<string, string>();
+  const monthLatestDate = new Map<string, string>();
   for (const r of rows) {
     const uid = r?.author_id; const d = String(r?.report_date || '').slice(0, 10);
     if (!uid || !d) continue;
     const prev = latestReportDate.get(uid);
     if (!prev || d > prev) latestReportDate.set(uid, d);
+    const ym = d.slice(0, 7);
+    const mprev = monthLatestDate.get(ym);
+    if (!mprev || d > mprev) monthLatestDate.set(ym, d);
   }
 
   // 1) 칭호 해금 — 사람별 대표(최고 등급) 보유 칭호, 날짜는 그 사람의 최신 업무일지 날짜
+  //    순위 기반 칭호(이달의 에이스·필드의 왕)는 전역 리더보드 기준으로 1명(또는 상위 2명)만 인정한다.
   for (const m of list) {
     const titles = titlesByMember?.[m.id];
     if (!titles || !titles.length) continue;
-    const rep = selectRepresentativeTitle(titles, null);
     const latest = latestReportDate.get(m.id);
-    if (!rep || !latest) continue;
-    push('title', m.id, rep.emoji || rep.icon || '🏆', `'${rep.name}' 칭호 해금!`, dayEpoch(latest), rep.id);
+    if (!latest) continue;
+    const ym = latest.slice(0, 7);
+    const useGlobal = globalRanks.hasMonth(ym);
+    const qualified = useGlobal
+      ? titles.filter(t => {
+          if (!t || !t.unlocked) return false;
+          if (t.id === 'ace') return globalRanks.ace.get(ym) === m.id;
+          if (t.id === 'field_king') return !!globalRanks.fieldTop2.get(ym)?.has(m.id);
+          return true;
+        })
+      : titles;
+    const rep = selectRepresentativeTitle(qualified, null);
+    if (!rep) continue;
+    // 순위 기반 칭호(이달의 에이스·필드의 왕)는 전역 월 순위가 확정되는 그 달의 마지막 보고일로 표시한다
+    const eventDate = (rep.id === 'ace' || rep.id === 'field_king') ? (monthLatestDate.get(ym) || latest) : latest;
+    push('title', m.id, rep.emoji || rep.icon || '🏆', `'${rep.name}' 칭호 해금!`, dayEpoch(eventDate), rep.id, (RARITY_RANK[String(rep.rarity || '').toUpperCase()] || 0) + (rep.id === 'ace' ? 10 : 0));
   }
 
   // 2) 월간 목표 돌파 — monthly_actual >= monthly_target (사람·월별 최신 보고일 1건)
@@ -118,7 +165,8 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
   }
 
   const rank: Record<HomeFeedKind, number> = { bigday: 0, monthly: 1, shop: 2, title: 3 };
-  const sorted = events.sort((a, b) => b.date - a.date || rank[a.kind] - rank[b.kind] || a.text.localeCompare(b.text, 'ko'));
+  // 같은 날이면: 대박 → 목표 돌파 → 샵 → 칭호(등급 높은 순) → 텍스트 가나다순
+  const sorted = events.sort((a, b) => b.date - a.date || rank[a.kind] - rank[b.kind] || b.rarityRank - a.rarityRank || a.text.localeCompare(b.text, 'ko'));
   // 같은 사람·같은 날 같은 종류의 중복 방지
   const seen = new Set<string>();
   const out: HomeFeedItem[] = [];

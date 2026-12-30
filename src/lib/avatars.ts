@@ -35,6 +35,14 @@ export const AVATARS: AvatarDef[] = [
 ];
 
 const AVATAR_MAP: Record<string, AvatarDef> = Object.fromEntries(AVATARS.map(a => [a.id, a]));
+
+/** 캐릭터 선택·해금 로드 정렬 순서 — 왼쪽 위부터 기본(무료) → Lv.10 → Lv.20 → … → Lv.100 */
+export const AVATAR_UNLOCK_ORDER = ['shiba', 'panda', 'fox', 'wolf', 'bear', 'cheetah', 'owl', 'eagle', 'tiger', 'lion'];
+export const AVATARS_BY_UNLOCK: AvatarDef[] = [...AVATARS].sort(
+  (a, b) => a.unlockLevel - b.unlockLevel
+    || (AVATAR_UNLOCK_ORDER.indexOf(a.id) + 1 || 99) - (AVATAR_UNLOCK_ORDER.indexOf(b.id) + 1 || 99)
+    || a.name.localeCompare(b.name, 'ko')
+);
 export function getAvatar(id?: string | null): AvatarDef {
   return (id && AVATAR_MAP[id]) || AVATARS[0];
 }

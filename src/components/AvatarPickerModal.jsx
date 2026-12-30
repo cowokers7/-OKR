@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { AVATARS, avatarUnlockBadge, getAvatar, isAvatarSelectable } from '../lib/avatars';
+import { AVATARS_BY_UNLOCK, avatarUnlockBadge, getAvatar, isAvatarSelectable } from '../lib/avatars';
 
 /**
  * 10종 독점 3D 캐릭터 선택 모달 — 고르면 즉시 카드에 반영
@@ -40,7 +40,7 @@ export default function AvatarPickerModal({ open, currentId, onPick, onClose, me
           <div className={'aps-track' + (maxed ? ' is-max' : '')}><i style={{ width: progressPct + '%' }} /></div>
           <span className="aps-note">
             {isAdmin
-              ? '관리자 미리보기 · 10종 모두 선택 가능 (해금 배지로 기준 표시)'
+              ? '관리자 미리보기 · 10종 모두 선택 가능 (회색 = 아직 해금 레벨 전)'
               : '시즌 최고 Lv.' + maxLv + ' 기준 · 한 번 해금한 캐릭터는 영구 소장'}
           </span>
         </div>
@@ -53,9 +53,11 @@ export default function AvatarPickerModal({ open, currentId, onPick, onClose, me
         {toast ? <div className="avatar-picker-toast" role="status">{toast}</div> : null}
 
         <div className="avatar-picker-grid" role="listbox" aria-label="10종 캐릭터">
-          {AVATARS.map((a) => {
+          {AVATARS_BY_UNLOCK.map((a) => {
             const active = a.id === currentId;
             const unlocked = isAvatarSelectable(a, maxLv, !!isAdmin);
+            // 해금 레벨 미달이면 관리자 미리보기에서도 회색 처리 (관리자는 클릭·선택 가능)
+            const grayed = Number(maxLv || 1) < a.unlockLevel;
             const badge = avatarUnlockBadge(a);
             return (
               <button
@@ -64,7 +66,7 @@ export default function AvatarPickerModal({ open, currentId, onPick, onClose, me
                 role="option"
                 aria-selected={active}
                 aria-disabled={!unlocked}
-                className={'avatar-pick-card' + (active ? ' is-active' : '') + (unlocked ? '' : ' is-locked')}
+                className={'avatar-pick-card' + (active ? ' is-active' : '') + (unlocked ? '' : ' is-locked') + (grayed ? ' is-gray' : '')}
                 style={{ '--avatar-accent': a.accent }}
                 onClick={() => {
                   if (!unlocked) {

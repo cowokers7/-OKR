@@ -1,0 +1,78 @@
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { X, ChevronRight } from 'lucide-react';
+import { getAvatar } from '../lib/avatars';
+
+const suffix = (id, prefix) => String(id || '').replace(new RegExp('^' + prefix + '_'), '');
+const tierOf = (v) => (v == null ? '' : v >= 90 ? 'ace' : v >= 80 ? 'platinum' : v >= 70 ? 'gold' : v >= 55 ? 'silver' : 'bronze');
+
+/**
+ * 홈 '최근 소식'에서 팀원을 탭하면 열리는 미니 프로필 모달.
+ * 공개 정보만 표시(3D 캐릭터 · 이름 · 팀 · OVR · Q1 Lv.N · 대표 칭호 · 보유 칭호 수) — 매출·개발 금액·목표 금액·수정 버튼은 절대 넣지 않는다.
+ */
+export default function MemberProfileModal({ open, member, equipped, onClose, onViewCharacter }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose && onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open || !member) return null;
+  const avatar = getAvatar(member.avatarId);
+  const ss = member.seasonStats || { shortLabel: 'Q1', level: 1, maxed: false };
+  const bgItem = equipped?.bg || null;
+  const bgImage = bgItem && bgItem.image ? bgItem.image : '';
+  const badgeItem = equipped?.badge || null;
+  const badgeKey = badgeItem ? badgeItem.id : 'badge_none';
+  const badgeImage = badgeItem && badgeItem.image ? badgeItem.image : '';
+  const focus = {
+    bg: suffix(bgItem?.id || 'bg_navy', 'bg'),
+    aura: suffix(equipped?.aura?.id || 'aura_default', 'aura'),
+    particle: suffix(equipped?.particle?.id || 'particle_none', 'particle'),
+  };
+  const frameId = suffix(equipped?.frame?.id || 'frame_default', 'frame');
+  const rep = member.representative || null;
+  const ovr = member.ovr;
+
+  const modal = (
+    <div className="mpm-bg" role="presentation" onClick={onClose}>
+      <section className="mpm" role="dialog" aria-modal="true" aria-label={member.name + ' 미니 프로필'} onClick={(e) => e.stopPropagation()}>
+        <div className="mpm-head">
+          <div>
+            <span className="mpm-kicker">CHAMPIONS · PLAYER</span>
+            <h3>{member.name} <small>{member.teamName}</small></h3>
+          </div>
+          <button type="button" className="mpm-close" onClick={onClose} aria-label="닫기"><X size={18}/></button>
+        </div>
+
+        <div className={'mpm-stage theme-' + focus.bg + ' aura-' + focus.aura + ' frame-' + frameId + ' particle-' + focus.particle + ' badge-' + suffix(badgeKey, 'badge') + (bgImage ? ' has-bg-image' : '')}
+          style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}>
+          <div className="mpm-aura" aria-hidden="true"/>
+          <div className="mpm-char-wrap">
+            {badgeImage && badgeKey === 'badge_wings' && <img className="mpm-badge-3d badge-wings" src={badgeImage} alt="" aria-hidden="true" draggable="false"/>}
+            <img className="mpm-char" src={avatar.frontUrl} alt="" draggable="false" decoding="async"/>
+            {badgeImage && badgeKey === 'badge_crown' && <img className="mpm-badge-3d badge-crown" src={badgeImage} alt="" aria-hidden="true" draggable="false"/>}
+            {badgeImage && badgeKey === 'badge_bolt' && <img className="mpm-badge-3d badge-bolt" src={badgeImage} alt="" aria-hidden="true" draggable="false"/>}
+          </div>
+          <div className="mpm-frame" aria-hidden="true"/>
+        </div>
+
+        <div className="mpm-stats">
+          <span className={'mpm-ovr tier-' + (tierOf(ovr) || 'bronze')}><strong>{ovr ?? '—'}</strong><small>OVR</small></span>
+          <span className={'mpm-lv' + (ss.maxed ? ' is-max' : '')}><em>{ss.shortLabel || 'Q1'}</em> Lv.<b>{ss.level ?? 1}</b></span>
+          <span className={'field-title-pill ' + (rep ? rep.tier : 'normal')}>{rep ? rep.emoji + ' ' + rep.name : '🌱 루키 플레이어'}</span>
+        </div>
+        <div className="mpm-titles">
+          <span>보유 칭호 <b>{member.unlockedTitleCount ?? 0}</b> / {member.totalTitleCount ?? 73}</span>
+          <span className="mpm-avatar-tag">{avatar.name} · {avatar.statLabel}</span>
+        </div>
+
+        <button type="button" className="mpm-go" onClick={() => { if (onViewCharacter) onViewCharacter(member.id); if (onClose) onClose(); }}>
+          캐릭터 크게 보기 <ChevronRight size={16} aria-hidden="true"/>
+        </button>
+      </section>
+    </div>
+  );
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
+}

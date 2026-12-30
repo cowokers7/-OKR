@@ -1,8 +1,9 @@
-// 💎 다이아 2재화 (원가 0원 인게임 재화) — DB 무변경 · localStorage 영속 어댑터
+// 💎 다이아 2재화 (캐릭터 꾸미기 전용 인게임 재화) — DB 무변경 · localStorage 영속 어댑터
 // 업무일지·칭호 실데이터에서 자동 산출하고, 꾸미기 아이템 구매/장착만 로컬에 저장한다.
 // 나중에 DB 동기화가 필요하면 load/save 어댑터만 교체하면 되도록 상태를 한 곳에 모은다.
 
 export type DiamondSlot = 'bg' | 'aura' | 'frame' | 'particle' | 'badge';
+export type DiamondRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGEND';
 
 export interface DiamondItem {
   id: string;
@@ -10,8 +11,18 @@ export interface DiamondItem {
   name: string;
   price: number;
   desc: string;
+  /** 등급 — 스킨샵 네온 카드 · 배지 색상 구분 (COMMON/RARE/EPIC/LEGEND) */
+  rarity: DiamondRarity;
+  /** 3D 메탈릭 배지 이미지 경로 (배지 슬롯) */
+  image?: string;
+  /** 구 버전 평면 이모지 (참고용) */
   icon?: string;
 }
+
+export const DIAMOND_RARITY_ORDER: DiamondRarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGEND'];
+export const DIAMOND_RARITY_LABEL: Record<DiamondRarity, string> = {
+  COMMON: 'COMMON', RARE: 'RARE', EPIC: 'EPIC', LEGEND: 'LEGEND',
+};
 
 export const DIAMOND_STORAGE_KEY = 'champions-diamond-store-v1';
 /** 다이아 적립 기준일 (KST) — 2027-01-01 이전 기록·기존 칭호 소급 0💎 */
@@ -34,30 +45,40 @@ export const DIAMOND_SLOT_LABEL: Record<DiamondSlot, string> = {
 
 export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'aura', 'frame', 'particle', 'badge'];
 
-/** 카탈로그 16종 (5슬롯 동시 장착 → 조합 무한, 전부 CSS/SVG 레이어 · 재생성 0회) */
+/** 카탈로그 23종 — 3D 아레나 배경 10종(기본 1 + 9) · 오라 3 · 프레임 3 · 이펙트 3 · 3D 메탈릭 배지 4종 */
 export const DIAMOND_ITEMS: DiamondItem[] = [
-  // 배경 테마 4종
-  { id: 'bg_navy', slot: 'bg', name: '기본 네이비', price: 0, desc: '챔피언 아카데미 기본 네이비 스테이지' },
-  { id: 'bg_cyan', slot: 'bg', name: '시안 아레나', price: 300, desc: '시안빛이 감도는 아레나' },
-  { id: 'bg_gold', slot: 'bg', name: '로열 골드', price: 600, desc: '챔피언만 서는 골드 스테이지' },
-  { id: 'bg_purple', slot: 'bg', name: '미드나잇 퍼플', price: 1000, desc: '자정의 퍼플 네온' },
+  // 배경 아레나 10종 (기본 네이비 무료 + 3D 아레나 9종)
+  { id: 'bg_navy', slot: 'bg', name: '기본 네이비', price: 0, rarity: 'COMMON', desc: '챔피언 아카데미 기본 네이비 아레나' },
+  { id: 'bg_sunset_plaza', slot: 'bg', name: '노을 광장', price: 250, rarity: 'COMMON', desc: '노을빛으로 물든 광장 아레나', image: '/cosmetics/bg_sunset_plaza.webp' },
+  { id: 'bg_rainy_city', slot: 'bg', name: '비 오는 도심', price: 300, rarity: 'COMMON', desc: '네온이 젖어드는 빗속 도심 스테이지', image: '/cosmetics/bg_rainy_city.webp' },
+  { id: 'bg_night_stadium', slot: 'bg', name: '야간 스타디움', price: 600, rarity: 'RARE', desc: '조명이 쏟아지는 야간 챔피언 스타디움', image: '/cosmetics/bg_night_stadium.webp' },
+  { id: 'bg_cyber_seoul', slot: 'bg', name: '사이버 서울', price: 700, rarity: 'RARE', desc: '네온이 번지는 사이버 서울 루프탑', image: '/cosmetics/bg_cyber_seoul.webp' },
+  { id: 'bg_han_fireworks', slot: 'bg', name: '한강 불꽃 루프탑', price: 750, rarity: 'RARE', desc: '한강 위로 불꽃이 터지는 루프탑 아레나', image: '/cosmetics/bg_han_fireworks.webp' },
+  { id: 'bg_ice_temple', slot: 'bg', name: '얼음 신전', price: 1200, rarity: 'EPIC', desc: '빙결의 기둥이 빛나는 크리스털 신전', image: '/cosmetics/bg_ice_temple.webp' },
+  { id: 'bg_lava_colosseum', slot: 'bg', name: '용암 콜로세움', price: 1300, rarity: 'EPIC', desc: '용암이 흐르는 흑요석 콜로세움', image: '/cosmetics/bg_lava_colosseum.webp' },
+  { id: 'bg_vip_gold_lounge', slot: 'bg', name: '골드 VIP 라운지', price: 2200, rarity: 'LEGEND', desc: '트로피가 반짝이는 황금 VIP 라운지', image: '/cosmetics/bg_vip_gold_lounge.webp' },
+  { id: 'bg_space_station', slot: 'bg', name: '우주 정거장', price: 2500, rarity: 'LEGEND', desc: '지구와 성운이 펼쳐진 우주 정거장 전망대', image: '/cosmetics/bg_space_station.webp' },
   // 발밑 오라 3종
-  { id: 'aura_default', slot: 'aura', name: '기본', price: 0, desc: '기본 발밑 조명' },
-  { id: 'aura_gold', slot: 'aura', name: '플라즈마 골드', price: 500, desc: '황금빛이 일렁이는 발밑 오라' },
-  { id: 'aura_emerald', slot: 'aura', name: '에메랄드 펄스', price: 800, desc: '에메랄드빛 맥동 오라' },
+  { id: 'aura_default', slot: 'aura', name: '기본', price: 0, rarity: 'COMMON', desc: '기본 발밑 조명' },
+  { id: 'aura_gold', slot: 'aura', name: '플라즈마 골드', price: 500, rarity: 'RARE', desc: '황금빛이 일렁이는 발밑 오라' },
+  { id: 'aura_emerald', slot: 'aura', name: '에메랄드 펄스', price: 800, rarity: 'EPIC', desc: '에메랄드빛 맥동 오라' },
   // 프레임 테두리 3종
-  { id: 'frame_default', slot: 'frame', name: '기본', price: 0, desc: '기본 테두리' },
-  { id: 'frame_neon', slot: 'frame', name: '네온 시안', price: 400, desc: '시안 네온 프레임' },
-  { id: 'frame_gold', slot: 'frame', name: '챔피언 골드', price: 1200, desc: '챔피언의 골드 프레임' },
+  { id: 'frame_default', slot: 'frame', name: '기본', price: 0, rarity: 'COMMON', desc: '기본 테두리' },
+  { id: 'frame_neon', slot: 'frame', name: '네온 시안', price: 400, rarity: 'RARE', desc: '시안 네온 프레임' },
+  { id: 'frame_gold', slot: 'frame', name: '챔피언 골드', price: 1200, rarity: 'LEGEND', desc: '챔피언의 골드 프레임' },
   // 파티클 이펙트 3종
-  { id: 'particle_none', slot: 'particle', name: '없음', price: 0, desc: '파티클 없음' },
-  { id: 'particle_gold', slot: 'particle', name: '골드 스파크', price: 450, desc: '골드 스파크가 흩날림' },
-  { id: 'particle_ember', slot: 'particle', name: '불꽃 엠버', price: 900, desc: '불꽃 엠버가 타오름' },
-  // 상단 배지 3종
-  { id: 'badge_none', slot: 'badge', name: '없음', price: 0, desc: '배지 없음' },
-  { id: 'badge_crown', slot: 'badge', name: '미니 왕관 👑', price: 700, desc: '챔피언의 미니 왕관', icon: '👑' },
-  { id: 'badge_bolt', slot: 'badge', name: '번개 마크 ⚡', price: 350, desc: '전광석화 번개 마크', icon: '⚡' },
+  { id: 'particle_none', slot: 'particle', name: '없음', price: 0, rarity: 'COMMON', desc: '파티클 없음' },
+  { id: 'particle_gold', slot: 'particle', name: '골드 스파크', price: 450, rarity: 'RARE', desc: '골드 스파크가 흩날림' },
+  { id: 'particle_ember', slot: 'particle', name: '불꽃 엠버', price: 900, rarity: 'EPIC', desc: '불꽃 엠버가 타오름' },
+  // 3D 메탈릭 배지 3종 + 없음
+  { id: 'badge_none', slot: 'badge', name: '없음', price: 0, rarity: 'COMMON', desc: '배지 없음' },
+  { id: 'badge_bolt', slot: 'badge', name: '챔피언 번개 엠블럼', price: 500, rarity: 'RARE', desc: '네온 시안 번개가 번쩍이는 3D 엠블럼', image: '/cosmetics/badge_3d_bolt.webp' },
+  { id: 'badge_wings', slot: 'badge', name: '사이버 골드 날개', price: 1100, rarity: 'EPIC', desc: '등 뒤에서 펼쳐지는 홀로그램 골드 날개', image: '/cosmetics/badge_3d_wings.webp' },
+  { id: 'badge_crown', slot: 'badge', name: '순금 로열 크라운', price: 1800, rarity: 'LEGEND', desc: '머리 위에 떠오르는 순금 로열 크라운', image: '/cosmetics/badge_3d_crown.webp' },
 ];
+
+/** 구 버전 배경 ID — localStorage에 남아 있으면 알 수 없는 아이템으로 안전 무시(기본 배경으로 대체) */
+export const LEGACY_DIAMOND_IDS = ['bg_cyan', 'bg_gold', 'bg_purple'] as const;
 
 export const DIAMOND_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries(DIAMOND_ITEMS.map(it => [it.id, it]));
 
@@ -69,7 +90,7 @@ export const DIAMOND_DEFAULTS: Record<DiamondSlot, string> = {
   badge: 'badge_none',
 };
 
-/** 다이아 지급 규칙 (전부 실데이터 산출 · 원가 0원) */
+/** 다이아 지급 규칙 (전부 실데이터 산출) */
 export const DIAMOND_RULES = {
   perReportDay: 50,       // 출근(일지 1일당) +50💎
   perTenContacts: 10,     // 컨택 10명당 +10💎

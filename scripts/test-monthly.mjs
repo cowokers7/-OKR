@@ -52,13 +52,13 @@ function rowsFromStats(member) {
 
 const fixture = Object.fromEntries(Object.entries(MEMBERS).map(([name, m]) => [name, rowsFromStats(m)]));
 
-// 1) 2027-01 expected targets (final formula: avg>=60 → 평균 100% 10만 단위 반올림, avg<60 → 직전월+10)
+// 1) 2027-01 expected targets (final formula: avg>=60 → 평균 100% 5만 단위 반올림, avg<60 → 직전월+10)
 const EXPECTED_2027_01 = {
   박민석: 140,
   김수현: 90,
-  이수진: 90,
+  이수진: 85,
   김동환: 80,
-  정재원: 80,
+  정재원: 75,
   박준서: 50,
   김지웅: 50,
   전석재: 30,
@@ -90,7 +90,7 @@ console.log('✓ 신입 1·2·3개월차: 20 → 30 → 40만원');
 // 3) Detail/basis examples from the specification
 assert.equal(
   calculateMonthlyTarget(fixture.김동환, '2027-01').detail,
-  '직전 6개월 정상월 평균 79.2만원 × 100% → 10만 단위 반올림 = 80만원'
+  '직전 6개월 정상월 평균 79.2만원 × 100% → 5만 단위 반올림 = 80만원'
 );
 assert.equal(
   calculateMonthlyTarget(fixture.박준서, '2027-01').detail,
@@ -101,13 +101,33 @@ assert.equal(calculateMonthlyTarget(fixture.박준서, '2027-01').stageLabel, '�
 assert.equal(calculateMonthlyTarget(fixture.정건영, '2027-01').stageLabel, '신입 (1~3개월차)');
 assert.equal(
   calculateMonthlyTarget(fixture.정재원, '2027-01').basis,
-  '목표 80만원 · 직전 4개월 정상월 평균 76.1만원 (10만 단위)'
+  '목표 75만원 · 직전 4개월 정상월 평균 76.1만원 (5만 단위)'
 );
 assert.equal(
   calculateMonthlyTarget(fixture.박민석, '2027-01').basis,
-  '목표 140만원 · 직전 6개월 정상월 평균 137.7만원 (10만 단위)'
+  '목표 140만원 · 직전 6개월 정상월 평균 137.7만원 (5만 단위)'
 );
 console.log('✓ 산출 근거 문구/구간 배지 예시 일치');
+
+// 3-1) 5만원 단위 반올림 경계: 84.5 → 85, 81.5 → 80, 86 → 85
+{
+  const makeRows = (avg) => {
+    const rows = [];
+    for (let i = 0; i < 6; i++) {
+      const month = `2026-${pad(i + 7)}`;
+      for (let d = 1; d <= 12; d++) rows.push({ report_date: `${month}-${pad(d)}`, development_amount: d === 1 ? avg : 0 });
+    }
+    return rows;
+  };
+  for (const [avg, expected] of [[84.5, 85], [81.5, 80], [86, 85]]) {
+    const res = calculateMonthlyTarget(makeRows(avg), '2027-01');
+    assert.ok(Math.abs(res.average - avg) < 1e-9, `avg ${avg} got ${res.average}`);
+    assert.equal(res.target, expected, `5만 단위 반올림 ${avg} → ${expected}`);
+    assert.match(res.basis, /\(5만 단위\)/);
+    assert.match(res.detail, /5만 단위 반올림/);
+  }
+  console.log('✓ 5만원 단위 반올림 경계: 84.5→85 · 81.5→80 · 86→85');
+}
 
 // 4) Outlier (>=100), normal-month filter (<10 days), fallback, prev-month-0 safety
 {

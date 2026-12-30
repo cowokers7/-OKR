@@ -38,7 +38,7 @@ export default function HomeTab({
   admin, profile, dashMember, dashUserId, viewingOther, adminPreviewMembers, teamNameOf,
   viewUserId, onViewUser, myRepresentative, lockedNext, titleRemainingText, myTitles, openTitleBook,
   teamSummary, pointsLoading, pointsReady, pointsReason, missions, claimMission, claimBusy,
-  epochOk, daysToEpoch, myBalance, onGoOkr, onOpenPoints, onGoUpload, onOpenNextTitle, feed = [],
+  epochOk, daysToEpoch, myBalance, onGoOkr, onOpenPoints, onGoUpload, onOpenNextTitle, feed = [], onFeedSelect,
 }) {
   const [showAll, setShowAll] = useState(false);
   const list = missions || [];
@@ -164,7 +164,7 @@ export default function HomeTab({
         )}
       </section>
 
-      <HomeFeed items={feed} />
+      <HomeFeed items={feed} onSelect={onFeedSelect} />
     </div>
   );
 }

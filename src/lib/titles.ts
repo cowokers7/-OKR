@@ -6,6 +6,10 @@ export interface TitleResult {
   id: string; name: string; icon: string; scope: TitleScope; rarity: TitleRarity;
   unlocked: boolean; progress: number; condition: string; hint: string; flavor: string;
   emoji: string; tier: TitleTier; basis?: string;
+  /** 월간 연속 칭호(노제로 위크) 현재 진행 중 연속 일수 — 참고·추천 필터용 */
+  streak?: number;
+  /** 월간 연속 칭호 달성까지 남은 출근일 (해금 시 0) */
+  needDays?: number;
 }
 export type FieldTitle = TitleResult;
 export type TitleMember = { id: string; full_name?: string; created_at?: string; team_id?: string | null };
@@ -123,10 +127,35 @@ export function isMonthlyCutoffClosed(selectedMonth:string|undefined|null,now:Da
   const todayMonth=kstToday.slice(0,7);
   return m<todayMonth;
 }
-/** 홈 '다음 칭호' 후보 — 미해금 중 진행률 최고. 지난 달의 월간 목표 칭호는 제외 */
+/** KST 기준 오늘 연·월·일 */
+function kstToday(now:Date=new Date()){
+  const k=new Date(now.getTime()+9*3600*1000);
+  return {year:k.getUTCFullYear(),month:k.getUTCMonth()+1,day:k.getUTCDate()};
+}
+/** 선택 월의 '오늘부터 남은 일수'(오늘 포함). 지난 달이면 0, 다음 달이면 그 달 전체 일수 */
+export function remainingDaysInMonth(selectedMonth:string|undefined|null,now:Date=new Date()):number{
+  const today=kstToday(now);
+  const pad2=(v:number)=>String(v).padStart(2,'0');
+  const todayMonth=`${today.year}-${pad2(today.month)}`;
+  const mk=/^\d{4}-\d{2}$/.test(String(selectedMonth||''))?String(selectedMonth):todayMonth;
+  const [y,m]=mk.split('-').map(Number);
+  const daysInMonth=new Date(Date.UTC(y,m,0)).getUTCDate();
+  if(mk<todayMonth) return 0;
+  if(mk>todayMonth) return daysInMonth;
+  return Math.max(0,daysInMonth-today.day+1);
+}
+/** 월간 연속 칭호(노제로 위크)는 남은 일수 안에 달성 불가하면 추천 후보에서 제외 */
+export function isStreakTitleAchievableInMonth(title:FieldTitle|null|undefined,selectedMonth:string|undefined|null,now:Date=new Date()):boolean{
+  if(!title) return false;
+  if(title.unlocked) return false;
+  if(String(title.id)!=='no_zero_week') return true;
+  const need=Number.isFinite(Number(title.needDays))?Number(title.needDays):5;
+  return need<=remainingDaysInMonth(selectedMonth,now);
+}
+/** 홈 '다음 칭호' 후보 — 미해금 중 진행률 최고. 지난 달의 월간 목표 칭호·이번 달 안에 달성 불가능한 연속 칭호는 제외 */
 export function pickNextTitle(titles:FieldTitle[],selectedMonth:string|undefined|null,now:Date=new Date()):FieldTitle|null{
   const closed=isMonthlyCutoffClosed(selectedMonth,now);
-  return [...(titles||[])].filter(t=>!t.unlocked&&!(closed&&isMonthlyCutoffTitle(t))).sort((a,b)=>b.progress-a.progress)[0]||null;
+  return [...(titles||[])].filter(t=>!t.unlocked&&!(closed&&isMonthlyCutoffTitle(t))&&isStreakTitleAchievableInMonth(t,selectedMonth,now)).sort((a,b)=>b.progress-a.progress)[0]||null;
 }
 export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports:any[],allMembers:TitleMember[],allKeyResults:any[],allReports:any[],checkins:any[]=[],now=new Date(),selectedMonth?:string,leaderboard?:TitleLeaderboardRow[]|null):FieldTitle[]{
   const id=member.id, month=selectedMonth||`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
@@ -138,13 +167,17 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const boardRows=(leaderboard||[]).filter(r=>r.ym===month);
   const boardActive=boardRows.filter(r=>toNum(r.report_days)>0).map(r=>({id:r.user_id,sales:toNum(r.sales),dev:toNum(r.development_amount),hours:toNum(r.field_hours),has:true}));
   const activeMembers=boardRows.length?boardActive:allMembers.map(m=>{const rows=aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month)));const v=rows.reduce((s,r)=>s+r.sales,0),d=rows.reduce((s,r)=>s+r.development_amount,0),h=rows.reduce((s,r)=>s+r.field_hours,0);return{id:m.id,sales:v,dev:d,hours:h,has:rows.length>0};}).filter(x=>x.has);
-  const salesRank=activeMembers.filter(x=>x.sales>sales).length+1,devRank=activeMembers.filter(x=>x.dev>dev).length+1,myRank=Math.min(salesRank,devRank);
+  const salesRank=activeMembers.filter(x=>x.sales>sales).length+1,devRank=activeMembers.filter(x=>x.dev>dev).length+1;
+  // '이달의 에이스'(전체 월 실적 1위)는 세일즈→개발액→필드시간→id 순으로 유일한 1위 1명만 (동률 시 개발액·필드시간으로 판정)
+  const overallOrdered=[...activeMembers].sort((a,b)=>b.sales-a.sales||b.dev-a.dev||b.hours-a.hours||String(a.id).localeCompare(String(b.id)));
+  const myRank=Math.max(1,overallOrdered.findIndex(x=>x.id===id)+1);
   const maxRankedSales=activeMembers.length?Math.max(...activeMembers.map(x=>x.sales)):0;
   const days=monthly.length, sumContacts=contacts,sumCloses=closes,contactRate=sumContacts>0?sumCloses/sumContacts:0;
   const maxDayContacts=Math.max(0,...monthly.map(r=>r.contacts)),maxDaySales=Math.max(0,...monthly.map(r=>r.sales));
   const maxCalStreak=(()=>{let best=0,run=0,prev="";monthly.forEach(r=>{run=prev&&diffDays(prev,r.report_date)===1?run+1:1;best=Math.max(best,run);prev=r.report_date;});return best;})();
   const weekendDays=monthly.filter(r=>{const [y,m,d]=r.report_date.split("-").map(Number);const dow=new Date(y,m-1,d).getDay();return dow===0||dow===6;}).length;
   const maxNoZeroStreak=(()=>{let best=0,run=0;monthly.forEach(r=>{run=r.sales>=1?run+1:0;best=Math.max(best,run);});return best;})();
+  const currentNoZeroStreak=(()=>{let run=0;for(let i=monthly.length-1;i>=0;i--){if(monthly[i].sales>=1)run++;else break;}return run;})();
   const maxDayRate=Math.max(0,...monthly.filter(r=>r.contacts>=20).map(r=>r.closes/r.contacts));
   const maxContactsPerHour=Math.max(0,...monthly.filter(r=>r.field_hours>0&&r.field_hours>=6).map(r=>r.contacts/r.field_hours));
   const oneShotRows=monthly.filter(r=>r.sales===1&&!r.hasOutlierDevAmount);
@@ -173,7 +206,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const multikillDays=ownAll.filter(r=>r.sales>=3).length;
   const longDayCount=ownAll.filter(r=>r.field_hours>=8).length;
   const vals:Record<string,{ok:boolean;progress:number;hint:string;basis?:string}> = {
-    ace:{ok:days>0&&((sales>0&&salesRank===1)||(dev>0&&devRank===1)),progress:days?clamp(100-(myRank-1)*20):0,hint:days?`현재 ${myRank}위 · 1위 필요`:"이번 달 기록이 필요해요"},
+    ace:{ok:days>0&&sales>0&&myRank===1,progress:days?clamp(100-(myRank-1)*20):0,hint:days?`현재 ${myRank}위 · 1위 필요`:"이번 달 기록이 필요해요"},
     amount_sniper:{ok:validSales>0&&avgWon>=25000,progress:clamp(avgWon/25000*100),hint:`건당 ${Math.floor(avgWon).toLocaleString()}원 · ${Math.max(1,Math.ceil(25000-avgWon)).toLocaleString()}원 더 필요`},
     clean_finisher:{ok:!!cleanKR&&cleanRate>=100,progress:cleanKR?clamp(cleanRate):0,hint:cleanKR?`목표 달성률 ${Math.floor(cleanRate)}% · 100% 필요`:"목표 달성률 100% 필요"},
     closing_master:{ok:contacts>=30&&contactRate>=.35,progress:clamp(Math.min(contacts/30,contactRate/.35)*100),hint:contacts<30?`컨택 ${contacts}/30회 · ${30-contacts}회 남음`:`클로즈율 ${Math.floor(contactRate*100)}% · 35% 필요`},
@@ -187,7 +220,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     iron_streak:{ok:maxCalStreak>=5,progress:clamp(maxCalStreak/5*100),hint:`최장 연속 ${maxCalStreak}/5일`},
     weekend_warrior:{ok:weekendDays>=1,progress:weekendDays?100:0,hint:`토·일 출근 ${weekendDays}회`},
     club_100h:{ok:hours>=100,progress:clamp(hours/100*100),hint:`누적 ${hours.toFixed(1)}/100시간`},
-    no_zero_week:{ok:maxNoZeroStreak>=5,progress:clamp(maxNoZeroStreak/5*100),hint:`연속 세일즈 ${maxNoZeroStreak}/5출근일`},
+    no_zero_week:{ok:maxNoZeroStreak>=5,progress:maxNoZeroStreak>=5?100:clamp(currentNoZeroStreak/5*100),hint:`연속 세일즈 ${currentNoZeroStreak}/5출근일`},
     sniper:{ok:maxDayRate>=.5,progress:clamp(maxDayRate/.5*100),hint:`컨택 20명+ 중 최고 전환율 ${Math.floor(maxDayRate*100)}% · 50% 필요`},
     machine_gun:{ok:maxDayContacts>=80,progress:clamp(maxDayContacts/80*100),hint:`최고 ${maxDayContacts}/80명`},
     thousand_contacts:{ok:sumContacts>=1000,progress:clamp(sumContacts/1000*100),hint:`누적 ${sumContacts.toLocaleString()}/1,000명`},
@@ -247,6 +280,6 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     ,month_regions_5:{ok:monthLocationCount>=5,progress:clamp(monthLocationCount/5*100),hint:`월 서로 다른 지역 ${monthLocationCount}/5곳`}
     ,month_contact_500:{ok:sumContacts>=500,progress:clamp(sumContacts/500*100),hint:`월 누적 컨택 ${sumContacts.toLocaleString()}/500명`}
   };
-  return defs.map(d=>{const v=vals[d.id];const rarityTier=d.rarity.toLowerCase() as TitleTier;return{id:d.id,name:d.name,icon:d.icon,emoji:d.icon,scope:d.scope,rarity:d.rarity,tier:rarityTier,condition:d.condition,flavor:d.flavor,unlocked:v.ok,progress:v.ok?100:clamp(v.progress),hint:v.ok?"획득 완료":v.hint,basis:v.basis||""};});
+  return defs.map(d=>{const v=vals[d.id];const rarityTier=d.rarity.toLowerCase() as TitleTier;const extra=d.id==='no_zero_week'?{streak:currentNoZeroStreak,needDays:v.ok?0:Math.max(0,5-currentNoZeroStreak)}:{};return{id:d.id,name:d.name,icon:d.icon,emoji:d.icon,scope:d.scope,rarity:d.rarity,tier:rarityTier,condition:d.condition,flavor:d.flavor,unlocked:v.ok,progress:v.ok?100:clamp(v.progress),hint:v.ok?"획득 완료":v.hint,basis:v.basis||"",...extra};});
 }
 export function selectRepresentativeTitle(titles:FieldTitle[],preferred?:string|null){const rank={legend:4,epic:3,rare:2,normal:1};const legacy:Record<string,string>={sniper:"amount_sniper",clean:"clean_finisher",closer:"closing_master",openrun:"openrun_killer",rocket:"rocket_start",curve:"rising_curve",fieldking:"field_king",zerobreaker:"zero_breaker"};const preferredId=preferred?(legacy[preferred]||preferred):null;return titles.find(t=>t.id===preferredId&&t.unlocked)||[...titles].filter(t=>t.unlocked).sort((a,b)=>rank[b.tier]-rank[a.tier])[0]||null;}

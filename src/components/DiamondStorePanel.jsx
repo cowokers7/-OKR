@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { DIAMOND_ITEMS, DIAMOND_SLOT_LABEL, DIAMOND_SLOT_ORDER, formatDiamonds, equippedDiamondsOf, isDiamondOwned, diamondSpentOf } from '../lib/diamonds';
+import { DIAMOND_ITEMS, DIAMOND_SLOT_LABEL, DIAMOND_SLOT_ORDER, DIAMOND_RARITY_LABEL, formatDiamonds, equippedDiamondsOf, isDiamondOwned, diamondSpentOf } from '../lib/diamonds';
 import { getAvatar } from '../lib/avatars';
 
 const CHIPS = [
@@ -15,21 +15,26 @@ const visualIdOf = (item) => item.slot + '-' + String(item.id).replace(/^(bg|aur
 
 function ItemPreview({ item, avatar }) {
   const visual = visualIdOf(item);
-  const showChar = ['bg', 'frame', 'aura', 'particle'].includes(item.slot);
+  const hasArt = !!item.image;
+  const showChar = ['bg', 'frame', 'aura', 'particle'].includes(item.slot) || (item.slot === 'badge' && hasArt);
+  const badgeClass = item.slot === 'badge' && hasArt ? ' dp-badge-art badge-' + String(item.id).replace(/^badge_/, '') : '';
   return (
-    <div className={'dp dp-' + visual} aria-hidden="true">
-      {showChar && <img className="dp-char" src={avatar.frontUrl} alt="" loading="lazy" decoding="async" draggable="false"/>}
+    <div className={'dp dp-' + visual + (hasArt ? ' has-art' : '') + badgeClass} aria-hidden="true">
+      {item.slot === 'bg' && hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" draggable="false"/>}
+      {showChar && <img className={'dp-char' + (item.slot === 'bg' && hasArt ? ' is-on-art' : '')} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" draggable="false"/>}
       {item.slot === 'aura' && <i className="dp-aura"/>}
       {item.slot === 'particle' && <i className="dp-particles"><b/><b/><b/><b/><b/><b/></i>}
       {item.slot === 'frame' && <i className="dp-frame"/>}
-      {item.slot === 'badge' && <span className={'dp-badge-glyph' + (item.icon ? '' : ' is-none')}>{item.icon || '—'}</span>}
-      {item.slot === 'bg' && <i className="dp-bg-glow"/>}
+      {item.slot === 'badge' && hasArt && <img className={'dp-badge-3d badge-' + String(item.id).replace(/^badge_/, '')} src={item.image} alt="" loading="lazy" decoding="async" draggable="false"/>}
+      {item.slot === 'badge' && !hasArt && <span className="dp-badge-glyph is-none">—</span>}
+      {item.slot === 'bg' && !hasArt && <i className="dp-bg-glow"/>}
     </div>
   );
 }
 
 /**
- * 💎 다이아 (꾸미기) 샵 — 16종 카탈로그 · 2열 프리뷰 카드
+ * 💎 다이아 (꾸미기) 스킨샵 — 다크 네이비 글래스 네온 샵
+ * 23종 카탈로그(3D 아레나 배경 10 · 오라 3 · 프레임 3 · 이펙트 3 · 3D 메탈릭 배지 4) · 등급별 네온/골드 홀로그램 카드
  * 구매(N💎) → 장착 → 장착 중 원클릭 토글. 구매 즉시 캐릭터 탭에 실시간 반영.
  * 슬롯(배경·오라·프레임·이펙트·배지)마다 정확히 1개만 장착되며, 슬롯별 색상 배지로 구분한다.
  */
@@ -62,6 +67,7 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
   return (
     <div className="diamond-store" data-equipped-count={equippedCount}>
       <section className="diamond-balance-card" aria-label="보유 다이아와 적립 내역">
+        <span className="diamond-shop-kicker">CHAMPIONS · SKIN SHOP</span>
         <div className="diamond-balance-top">
           <div>
             <span>보유 다이아</span>
@@ -81,8 +87,8 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
         </div>
         <p className="diamond-balance-note">
           {isAdmin
-            ? '관리자 테스트 계정 · 기존 지점 합산 다이아 잔액을 그대로 유지해요 · 회사 비용 0원'
-            : '2027-01-01부터 본인 업무일지·신규 칭호·시즌 레벨 실적만으로 자동 적립돼요 (0💎 공평 출발) · 회사 비용 0원'}
+            ? '관리자 테스트 계정 · 기존 합산 다이아 잔액을 그대로 유지해요 · 캐릭터를 꾸미는 전용 재화예요'
+            : '2027-01-01부터 본인 업무일지·신규 칭호·시즌 레벨 실적으로 자동 적립돼요 · 캐릭터를 꾸미는 전용 재화예요'}
         </p>
       </section>
 
@@ -99,6 +105,7 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
           const isEquipped = equippedIdsBySlot[item.slot] === item.id;
           const isDefault = item.price === 0;
           const affordable = balance >= item.price;
+          const rarity = String(item.rarity || 'COMMON').toLowerCase();
           let label;
           let mode;
           if (isEquipped) { label = '장착 중'; mode = 'equipped'; }
@@ -109,8 +116,9 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
           return (
             <article
               key={item.id}
-              className={'diamond-card dp-card-' + visualIdOf(item) + (isEquipped ? ' is-equipped' : '') + (owned ? ' is-owned' : '') + (mode === 'locked' ? ' is-locked' : '') + (fxKind ? ' fx-' + fxKind : '')}
+              className={'diamond-card rarity-' + rarity + ' dp-card-' + visualIdOf(item) + (isEquipped ? ' is-equipped' : '') + (owned ? ' is-owned' : '') + (mode === 'locked' ? ' is-locked' : '') + (fxKind ? ' fx-' + fxKind : '')}
               data-slot={item.slot}
+              data-rarity={item.rarity}
               data-equip-state={isEquipped ? 'equipped' : owned ? 'owned' : 'unowned'}
             >
               {fxKind === 'buy' && (
@@ -128,6 +136,7 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
               <div className="diamond-card-info">
                 <div className="diamond-card-slotrow">
                   <span className={'diamond-slot-badge slot-' + item.slot}>{DIAMOND_SLOT_LABEL[item.slot]}</span>
+                  <em className={'diamond-rarity-tag rarity-' + rarity}>{DIAMOND_RARITY_LABEL[item.rarity]}</em>
                   {isDefault ? <em className="diamond-free-tag">무료</em> : null}
                   {isEquipped ? <em className="diamond-equipped-tag">장착 중</em> : null}
                 </div>
