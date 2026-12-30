@@ -1,0 +1,176 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Coins, Save, PlusCircle, MinusCircle } from 'lucide-react';
+import { DEFAULT_POINT_SETTINGS, formatPoints, normalizePointSettings, pointErrorMessage } from '../lib/points';
+
+function dateText(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return '';
+  return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+const SETTING_FIELDS = [
+  ['daily_report_points', '업무일지 등록', '일'],
+  ['initiative_points', '실행 과제 완료', '건'],
+  ['kr_points', 'KR 100% 달성', '건'],
+  ['title_normal_points', '칭호 NORMAL', '회'],
+  ['title_rare_points', '칭호 RARE', '회'],
+  ['title_epic_points', '칭호 EPIC', '회'],
+  ['title_legend_points', '칭호 LEGEND', '회'],
+];
+
+export default function AdminPointsPanel({ db, admin, loading, ready, reason, settings, members, ledger, balances, onRefresh, notify }) {
+  const [form, setForm] = useState(() => normalizePointSettings(settings || DEFAULT_POINT_SETTINGS));
+  const [busy, setBusy] = useState('');
+  const [targetId, setTargetId] = useState('');
+  const [mode, setMode] = useState('grant');
+  const [amount, setAmount] = useState('');
+  const [reasonText, setReasonText] = useState('');
+
+  useEffect(() => {
+    if (settings) setForm(normalizePointSettings(settings));
+  }, [settings]);
+
+  const approved = useMemo(() => (members || []).filter(m => m.status === 'approved'), [members]);
+  const balanceOf = id => Number((balances || []).find(b => b.user_id === id)?.balance || 0);
+  const manualRows = useMemo(() => (ledger || []).filter(r => r.kind === 'manual' || r.kind === 'adjust').slice(0, 20), [ledger]);
+  const memberName = id => (members || []).find(m => m.id === id)?.full_name || '팀원';
+
+  async function saveSettings(e) {
+    e.preventDefault();
+    if (!admin || busy) return;
+    const vals = {};
+    for (const [key] of SETTING_FIELDS) {
+      const n = Number(form[key]);
+      if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n || n > 1000000) {
+        notify('포인트 단가는 0 ~ 1,000,000 사이의 정수로 입력해 주세요.');
+        return;
+      }
+      vals[key] = n;
+    }
+    setBusy('settings');
+    try {
+      const { error } = await db.rpc('admin_update_point_settings', {
+        p_daily_report_points: vals.daily_report_points,
+        p_initiative_points: vals.initiative_points,
+        p_kr_points: vals.kr_points,
+        p_title_normal_points: vals.title_normal_points,
+        p_title_rare_points: vals.title_rare_points,
+        p_title_epic_points: vals.title_epic_points,
+        p_title_legend_points: vals.title_legend_points,
+      });
+      if (error) throw error;
+      notify('포인트 단가를 저장했습니다.');
+      await onRefresh();
+    } catch (err) {
+      notify('단가 저장 실패: ' + pointErrorMessage(err));
+    } finally { setBusy(''); }
+  }
+
+  async function submitManual(e) {
+    e.preventDefault();
+    if (!admin || busy) return;
+    const n = Number(amount);
+    if (!targetId) { notify('대상 팀원을 선택해 주세요.'); return; }
+    if (!Number.isFinite(n) || n <= 0 || Math.floor(n) !== n) { notify('지급/회수 포인트는 1P 이상의 정수로 입력해 주세요.'); return; }
+    if (!reasonText.trim()) { notify('사유를 입력해 주세요. (필수)'); return; }
+    const delta = mode === 'grant' ? n : -n;
+    setBusy('manual');
+    try {
+      const { data, error } = await db.rpc('admin_adjust_points', { p_user_id: targetId, p_delta: delta, p_reason: reasonText.trim() });
+      if (error) throw error;
+      notify(`${delta > 0 ? '지급' : '회수'} 완료 · ${memberName(targetId)} ${delta > 0 ? '+' : ''}${formatPoints(delta)}P · 잔액 ${formatPoints(data?.balance ?? balanceOf(targetId) + delta)}P`);
+      setAmount('');
+      setReasonText('');
+      await onRefresh();
+    } catch (err) {
+      notify('포인트 조정 실패: ' + pointErrorMessage(err));
+    } finally { setBusy(''); }
+  }
+
+  return (
+    <div className="admin-points">
+      <div className="welcome"><div><h1>포인트 관리</h1><p>포인트 단가를 정하고, 팀원에게 수동으로 지급하거나 회수합니다. (사유 필수)</p></div></div>
+      {loading && <div className="points-loading">포인트 정보 불러오는 중…</div>}
+      {!loading && !ready && (
+        <div className="points-setup-banner" role="status">
+          <b>포인트·샵 DB 준비 중입니다 (마이그레이션 적용 필요)</b>
+          <span>{reason || 'Supabase SQL Editor에서 supabase/migrations/202612300002_points_and_shop.sql 을 실행하면 포인트 관리가 열립니다.'}</span>
+        </div>
+      )}
+
+      <section className="panel admin-panel">
+        <h3><Coins size={17}/> 포인트 단가 설정 <small>1P = 1원 · 2027-01-01부터 신규분만</small></h3>
+        <form onSubmit={saveSettings} className="admin-settings-form">
+          <div className="admin-settings-grid">
+            {SETTING_FIELDS.map(([key, label, unit]) => (
+              <label key={key}>
+                <span>{label} <em>/ {unit}</em></span>
+                <div className="admin-setting-input">
+                  <input type="number" min="0" max="1000000" step="1" inputMode="numeric" value={form[key]} disabled={!ready} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}/>
+                  <b>P</b>
+                </div>
+              </label>
+            ))}
+          </div>
+          <button type="submit" className="primary" disabled={!ready || busy === 'settings'}><Save size={16}/> {busy === 'settings' ? '저장 중…' : '단가 저장'}</button>
+        </form>
+      </section>
+
+      <section className="panel admin-panel">
+        <h3>수동 지급 / 회수 <small>사유 필수 · 원장에 기록됩니다</small></h3>
+        <form onSubmit={submitManual} className="admin-manual-form">
+          <div className="admin-manual-row">
+            <label>대상 팀원
+              <select value={targetId} onChange={e => setTargetId(e.target.value)} disabled={!ready}>
+                <option value="">팀원 선택</option>
+                {approved.map(m => <option key={m.id} value={m.id}>{(m.full_name || m.email || '이름 없음')} · 보유 {formatPoints(balanceOf(m.id))}P</option>)}
+              </select>
+            </label>
+            <label>구분
+              <div className="admin-manual-mode">
+                <button type="button" className={mode === 'grant' ? 'active grant' : ''} onClick={() => setMode('grant')}><PlusCircle size={14}/> 지급</button>
+                <button type="button" className={mode === 'deduct' ? 'active deduct' : ''} onClick={() => setMode('deduct')}><MinusCircle size={14}/> 회수</button>
+              </div>
+            </label>
+            <label>포인트(P)
+              <input type="number" min="1" step="1" inputMode="numeric" value={amount} disabled={!ready} onChange={e => setAmount(e.target.value)} placeholder="예: 1000"/>
+            </label>
+          </div>
+          <label>사유 (필수)
+            <input value={reasonText} maxLength={120} disabled={!ready} onChange={e => setReasonText(e.target.value)} placeholder="예: 12월 우수 실행 과제 보너스"/>
+          </label>
+          <button type="submit" className={'primary manual-submit ' + mode} disabled={!ready || busy === 'manual'}>
+            {busy === 'manual' ? '처리 중…' : mode === 'grant' ? '포인트 지급' : '포인트 회수'}
+          </button>
+        </form>
+      </section>
+
+      <section className="panel admin-panel">
+        <h3>팀원 보유 포인트</h3>
+        <div className="admin-balance-list">
+          {approved.map(m => (
+            <div key={m.id} className="admin-balance-row">
+              <b>{m.full_name || m.email}</b>
+              <span>🪙 {ready ? formatPoints(balanceOf(m.id)) : '—'}P</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel admin-panel">
+        <h3>최근 수동 조정 내역</h3>
+        {manualRows.length === 0 ? <p className="muted">아직 수동 지급/회수 내역이 없습니다.</p> : (
+          <div className="admin-manual-list">
+            {manualRows.map(r => (
+              <div key={r.id} className="admin-manual-item">
+                <span className={'delta ' + (Number(r.delta) >= 0 ? 'plus' : 'minus')}>{Number(r.delta) > 0 ? '+' : ''}{formatPoints(r.delta)}P</span>
+                <div><b>{memberName(r.user_id)} · {r.meta?.reason || r.title}</b><small>{dateText(r.created_at)} · 처리 {memberName(r.created_by)}</small></div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

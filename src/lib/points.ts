@@ -1,0 +1,370 @@
+// Champions OKR 포인트 시스템 공용 규칙 (2027-01-01 00:00 KST 시작 · 1P = 1원 · 소급 없음)
+// - 모든 날짜/월 계산은 KST(Asia/Seoul) 기준 문자열로만 처리한다.
+// - 적립/차감은 전부 Supabase SECURITY DEFINER RPC가 원장(point_ledger)에 기록한다.
+//   여기서는 "무엇을 받을 수 있는지"를 계산하고 RPC 요청을 만들 뿐, 직접 INSERT 하지 않는다.
+
+export const POINTS_EPOCH = '2027-01-01';
+export const POINTS_MONTH_EPOCH = '2027-01';
+
+export type TitleRarityKey = 'NORMAL' | 'RARE' | 'EPIC' | 'LEGEND';
+
+export interface PointSettings {
+  daily_report_points: number;
+  initiative_points: number;
+  kr_points: number;
+  title_normal_points: number;
+  title_rare_points: number;
+  title_epic_points: number;
+  title_legend_points: number;
+}
+
+export const DEFAULT_POINT_SETTINGS: PointSettings = {
+  daily_report_points: 100,
+  initiative_points: 500,
+  kr_points: 3000,
+  title_normal_points: 500,
+  title_rare_points: 1500,
+  title_epic_points: 4000,
+  title_legend_points: 10000,
+};
+
+export function normalizePointSettings(raw: any): PointSettings {
+  const n = (v: any, def: number) => {
+    const x = Number(v);
+    return Number.isFinite(x) && x >= 0 ? Math.round(x) : def;
+  };
+  const r = raw || {};
+  return {
+    daily_report_points: n(r.daily_report_points, DEFAULT_POINT_SETTINGS.daily_report_points),
+    initiative_points: n(r.initiative_points, DEFAULT_POINT_SETTINGS.initiative_points),
+    kr_points: n(r.kr_points, DEFAULT_POINT_SETTINGS.kr_points),
+    title_normal_points: n(r.title_normal_points, DEFAULT_POINT_SETTINGS.title_normal_points),
+    title_rare_points: n(r.title_rare_points, DEFAULT_POINT_SETTINGS.title_rare_points),
+    title_epic_points: n(r.title_epic_points, DEFAULT_POINT_SETTINGS.title_epic_points),
+    title_legend_points: n(r.title_legend_points, DEFAULT_POINT_SETTINGS.title_legend_points),
+  };
+}
+
+export function titleRewardPoints(rarity: string, settings: PointSettings = DEFAULT_POINT_SETTINGS): number {
+  switch (String(rarity || '').toUpperCase()) {
+    case 'LEGEND': return settings.title_legend_points;
+    case 'EPIC': return settings.title_epic_points;
+    case 'RARE': return settings.title_rare_points;
+    default: return settings.title_normal_points;
+  }
+}
+
+export function formatPoints(value: any): string {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '0';
+  return Math.round(n).toLocaleString('ko-KR');
+}
+
+const KST_OFFSET_MS = 9 * 3600 * 1000;
+
+/** KST 날짜 문자열 YYYY-MM-DD */
+export function kstDateString(now: Date = new Date()): string {
+  return new Date(now.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** KST 월 문자열 YYYY-MM */
+export function kstMonthString(now: Date = new Date()): string {
+  return kstDateString(now).slice(0, 7);
+}
+
+/** timestamptz 문자열(UTC ISO 등) → KST 날짜 YYYY-MM-DD */
+export function kstDateOfTimestamp(ts: string | null | undefined): string {
+  if (!ts) return '';
+  const t = Date.parse(String(ts));
+  if (!Number.isFinite(t)) return String(ts).slice(0, 10);
+  return new Date(t + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** YYYY-MM-DD 두 날짜 사이 일수 (b - a) */
+export function daysBetween(a: string, b: string): number {
+  const ta = Date.parse(a + 'T00:00:00Z');
+  const tb = Date.parse(b + 'T00:00:00Z');
+  if (!Number.isFinite(ta) || !Number.isFinite(tb)) return 0;
+  return Math.round((tb - ta) / 86400000);
+}
+
+export const pointEventKey = {
+  daily: (date: string) => `daily:${date}`,
+  task: (initiativeId: string) => `task:${initiativeId}`,
+  kr: (period: string, krId: string) => `kr:${period}:${krId}`,
+  titleMonthly: (month: string, titleId: string) => `title:${month}:${titleId}`,
+  titleLifetime: (titleId: string) => `title:life:${titleId}`,
+  order: (orderId: string) => `order:${orderId}`,
+};
+
+export const POINT_KIND_LABEL: Record<string, string> = {
+  daily: '업무일지 등록',
+  task: '실행 과제 완료',
+  kr: 'KR 100% 달성',
+  title: '칭호 해금',
+  manual: '관리자 조정',
+  adjust: '관리자 조정',
+  purchase: '샵 구매',
+};
+
+/** 포인트 원장 한 줄 표시용 */
+export function pointLedgerKindLabel(row: any): string {
+  return POINT_KIND_LABEL[String(row?.kind || '')] || String(row?.kind || '포인트');
+}
+
+/** Supabase 오류 메시지 → 사용자용 안내 (이미 우리 RPC가 한국어면 그대로) */
+export function pointErrorMessage(err: any): string {
+  const code = String(err?.code || '');
+  const raw = String(err?.message || err || '').trim();
+  if (code === 'PGRST202' || code === 'PGRST205' || code === '42883' || code === '42P01') {
+    return '포인트·샵 DB 준비 중입니다 (마이그레이션 적용 필요)';
+  }
+  if (code === 'PT409' || code === '23505' || /이미 받은 포인트/.test(raw)) return '이미 받은 포인트입니다.';
+  if (code === '42501' || /permission denied/.test(raw)) return '권한이 없습니다.';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) return '네트워크 연결을 확인한 뒤 다시 시도해 주세요.';
+  return raw || '처리하지 못했습니다.';
+}
+
+/** 칭호 보상 받기 가능 여부 (도감 카드 공용) */
+export function titleRewardState(params: {
+  title: any;
+  month: string;
+  todayMonth: string;
+  epochOk: boolean;
+  claimedKeys: Set<string> | string[];
+  baselineTitleIds: Set<string> | string[];
+  isSelf: boolean;
+}) {
+  const { title, month, todayMonth, epochOk, claimedKeys, baselineTitleIds, isSelf } = params;
+  const claimed = claimedKeys instanceof Set ? claimedKeys : new Set(claimedKeys || []);
+  const baseline = baselineTitleIds instanceof Set ? baselineTitleIds : new Set(baselineTitleIds || []);
+  const rarity: string = title?.rarity;
+  const scope: string = title?.scope === 'lifetime' ? 'lifetime' : 'monthly';
+  const eventKey = scope === 'lifetime'
+    ? pointEventKey.titleLifetime(title.id)
+    : pointEventKey.titleMonthly(month, title.id);
+  const claimedAlready = claimed.has(eventKey);
+  let excluded = false;
+  let reason = '';
+  if (!title?.unlocked) { reason = '미해금'; }
+  else if (!isSelf) { reason = '본인만 받기'; }
+  else if (!epochOk) { reason = `${POINTS_EPOCH} 시작`; }
+  else if (scope === 'lifetime' && baseline.has(title.id)) { excluded = true; reason = '2026-12-31 기보유'; }
+  else if (scope === 'monthly' && (month < POINTS_MONTH_EPOCH || month > todayMonth)) { reason = month < POINTS_MONTH_EPOCH ? '2027-01부터' : '아직 지나지 않은 달'; }
+  const canClaim = !!title?.unlocked && isSelf && epochOk && !excluded && !claimedAlready && (scope === 'lifetime' || (month >= POINTS_MONTH_EPOCH && month <= todayMonth));
+  return { eventKey, claimed: claimedAlready, excluded, canClaim, reason, scope, month: scope === 'monthly' ? month : null };
+}
+
+export interface Mission {
+  key: string;
+  kind: 'daily' | 'task' | 'kr' | 'title';
+  categoryLabel: string;
+  eventKey: string;
+  title: string;
+  condition: string;
+  progress: number;
+  reward: number;
+  claimable: boolean;
+  waitLabel: string;
+  // RPC 인자
+  date?: string;
+  initiativeId?: string;
+  krId?: string;
+  period?: string;
+  krCurrent?: number | null;
+  titleId?: string;
+  scope?: 'monthly' | 'lifetime';
+  month?: string | null;
+}
+
+export function buildMissions(input: {
+  epochOk: boolean;
+  today: string;
+  month: string;
+  settings: PointSettings;
+  reportDates: string[];
+  initiatives: Array<any>;
+  krs: Array<any>;
+  titles: Array<any>;
+  baselineTitleIds: string[];
+  claimedKeys: string[];
+}): Mission[] {
+  const { epochOk, today, month, settings, reportDates, initiatives, krs, titles, baselineTitleIds, claimedKeys } = input;
+  const claimed = new Set(claimedKeys || []);
+  const baseline = new Set(baselineTitleIds || []);
+  const out: Mission[] = [];
+  const waitEpoch = `🪙 ${POINTS_EPOCH} 시작`;
+
+  // 1) 업무일지 등록 (+100P / 일) — 이번 달(KST) 내 보고일만, 중복 날짜 제거
+  const dates = [...new Set((reportDates || []).filter(Boolean))]
+    .filter(d => d >= POINTS_EPOCH && d <= today && d.slice(0, 7) === month)
+    .sort()
+    .reverse();
+  for (const d of dates) {
+    const eventKey = pointEventKey.daily(d);
+    const isClaimed = claimed.has(eventKey);
+    if (isClaimed) continue;
+    out.push({
+      key: eventKey, kind: 'daily', categoryLabel: '일일 퀘스트', eventKey,
+      title: `업무일지 등록 · ${d.slice(5).replace('-', '.')}`,
+      condition: '그날 업무일지를 제출하면 1일 1회 적립',
+      progress: 100, reward: settings.daily_report_points,
+      claimable: epochOk, waitLabel: epochOk ? '' : waitEpoch, date: d,
+    });
+  }
+
+  // 2) 실행 과제 완료 (+500P 기본 · 과제별 reward_points)
+  for (const i of initiatives || []) {
+    const eventKey = pointEventKey.task(i.id);
+    if (claimed.has(eventKey)) continue;
+    const completed = i.status === 'completed';
+    const reward = Number(i.reward_points ?? settings.initiative_points);
+    const beforeEpoch = completed && i.completedAt && kstDateOfTimestamp(i.completedAt) < POINTS_EPOCH;
+    const progress = completed ? 100 : i.status === 'in_progress' ? 50 : 0;
+    const claimable = epochOk && completed && !beforeEpoch && reward > 0;
+    let waitLabel = '';
+    if (!epochOk) waitLabel = waitEpoch;
+    else if (completed && beforeEpoch) waitLabel = '2027-01-01 이전 완료';
+    else if (completed && reward <= 0) waitLabel = '지급 0P';
+    else if (!completed) waitLabel = i.status === 'in_progress' ? '진행 중' : '예정';
+    out.push({
+      key: eventKey, kind: 'task', categoryLabel: '실행 과제', eventKey,
+      title: i.title || '실행 과제',
+      condition: `${i.krTitle || '핵심 결과'} · 실행 과제 완료`,
+      progress, reward, claimable, waitLabel, initiativeId: i.id,
+    });
+  }
+
+  // 3) KR 100% 달성 (+3,000P 기본 · KR별 reward_points)
+  for (const k of krs || []) {
+    const period = String(k.period || '2027-Q1');
+    if (period < '2027') continue;
+    const eventKey = pointEventKey.kr(period, k.id);
+    if (claimed.has(eventKey)) continue;
+    const reward = Number(k.reward_points ?? settings.kr_points);
+    const achieved = !!k.achieved;
+    const progressNum = Math.max(0, Math.min(100, Math.round(Number(k.progress) || 0)));
+    const claimable = epochOk && achieved && reward > 0;
+    let waitLabel = '';
+    if (!epochOk) waitLabel = waitEpoch;
+    else if (achieved && reward <= 0) waitLabel = '지급 0P';
+    else if (!achieved) waitLabel = k.pending ? '집계 대기' : `${progressNum}%`;
+    out.push({
+      key: eventKey, kind: 'kr', categoryLabel: 'KR 달성', eventKey,
+      title: k.title || '핵심 결과',
+      condition: `${k.currentText || ''} · KR 100% 달성`.replace(/^ · /, ''),
+      progress: achieved ? 100 : progressNum, reward, claimable, waitLabel,
+      krId: k.id, period, krCurrent: k.currentValue ?? null,
+    });
+  }
+
+  // 4) 칭호 해금 (월간: 매월 1회 · 평생: 2026-12-31 기준선 제외 후 영구 1회)
+  for (const t of titles || []) {
+    if (!t.unlocked) continue;
+    const scope: 'monthly' | 'lifetime' = t.scope === 'lifetime' ? 'lifetime' : 'monthly';
+    const eventKey = scope === 'lifetime' ? pointEventKey.titleLifetime(t.id) : pointEventKey.titleMonthly(month, t.id);
+    if (claimed.has(eventKey)) continue;
+    if (scope === 'lifetime' && baseline.has(t.id)) continue;
+    if (scope === 'monthly' && (month < POINTS_MONTH_EPOCH || month > today.slice(0, 7))) continue;
+    const reward = titleRewardPoints(t.rarity, settings);
+    out.push({
+      key: eventKey, kind: 'title', categoryLabel: '칭호 해금', eventKey,
+      title: `${t.emoji || t.icon || '🏅'} ${t.name}`,
+      condition: scope === 'monthly' ? `${month} 월간 칭호 해금` : '평생 칭호 신규 해금',
+      progress: 100, reward, claimable: epochOk && reward > 0,
+      waitLabel: epochOk ? '' : waitEpoch, titleId: t.id, scope, month: scope === 'monthly' ? month : null,
+    });
+  }
+
+  const catOrder: Record<string, number> = { daily: 0, task: 1, kr: 2, title: 3 };
+  out.sort((a, b) => Number(b.claimable) - Number(a.claimable)
+    || catOrder[a.kind] - catOrder[b.kind]
+    || b.reward - a.reward
+    || b.progress - a.progress
+    || a.title.localeCompare(b.title, 'ko'));
+  return out;
+}
+
+export interface PointsData {
+  ready: boolean;
+  loading?: boolean;
+  reason: string;
+  settings: PointSettings | null;
+  ledger: any[];
+  balances: any[];
+  items: any[];
+  orders: any[];
+  baseline: any[];
+}
+
+export const EMPTY_POINTS_DATA: PointsData = {
+  ready: false, loading: true, reason: '', settings: null, ledger: [], balances: [], items: [], orders: [], baseline: [],
+};
+
+/** 포인트·샵 관련 테이블만 조회(부분 갱신). 테이블이 아직 없으면 ready:false 로 안전 폴백. */
+export async function fetchPointsData(db: any): Promise<PointsData> {
+  const base: PointsData = { ready: false, loading: false, reason: '', settings: null, ledger: [], balances: [], items: [], orders: [], baseline: [] };
+  if (!db) return { ...base, reason: 'Supabase 연결 없음' };
+  try {
+    const [s, l, b, i, o, bl] = await Promise.all([
+      db.from('point_settings').select('*').eq('id', 1).maybeSingle(),
+      db.from('point_ledger').select('id,user_id,delta,kind,event_key,title,meta,created_by,created_at').order('created_at', { ascending: false }).limit(1000),
+      db.from('point_balances').select('user_id,balance,total_earned,total_spent,updated_at'),
+      db.from('shop_items').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+      db.from('shop_orders').select('*').order('created_at', { ascending: false }).limit(500),
+      db.from('baseline_unlocked_titles').select('user_id,title_id,scope,captured_at'),
+    ]);
+    const firstErr = [s, l, b, i, o, bl].find((r: any) => r && r.error)?.error;
+    if (firstErr) return { ...base, reason: String(firstErr.message || firstErr.code || '포인트·샵 DB 준비 중') };
+    return {
+      ready: true, loading: false, reason: '',
+      settings: s.data ? normalizePointSettings(s.data) : null,
+      ledger: l.data || [],
+      balances: b.data || [],
+      items: i.data || [],
+      orders: o.data || [],
+      baseline: bl.data || [],
+    };
+  } catch (e: any) {
+    return { ...base, reason: String(e?.message || '알 수 없는 오류') };
+  }
+}
+
+/** 원장 합산 잔액 (point_balances 뷰) */
+export function balanceOfUserId(pd: PointsData, userId: string | null | undefined): number {
+  if (!userId) return 0;
+  const row = (pd.balances || []).find((b: any) => b.user_id === userId);
+  const n = Number(row?.balance || 0);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** 특정 사용자의 원장 event_key 집합 */
+export function claimedKeysOfUser(pd: PointsData, userId: string | null | undefined): Set<string> {
+  const set = new Set<string>();
+  if (!userId) return set;
+  for (const row of pd.ledger || []) if (row.user_id === userId) set.add(row.event_key);
+  return set;
+}
+
+/** 특정 사용자의 2026-12-31 기준선 평생 칭호 id 집합 */
+export function baselineTitleIdsOfUser(pd: PointsData, userId: string | null | undefined): Set<string> {
+  const set = new Set<string>();
+  if (!userId) return set;
+  for (const row of pd.baseline || []) if (row.user_id === userId) set.add(row.title_id);
+  return set;
+}
+
+/** 샵 카드 상태: 구매 가능 / 포인트 부족 / 품절 */
+export function shopItemState(item: any, balance: number) {
+  const price = Number(item?.price || 0);
+  const stock = item?.stock;
+  const soldOut = stock !== null && stock !== undefined && Number(stock) <= 0;
+  const short = Math.max(0, price - Math.max(0, balance));
+  const canBuy = !soldOut && !!item?.active && short === 0 && price > 0;
+  return { price, soldOut, short, canBuy, affordable: !soldOut && short === 0 };
+}
+
+/** 현재 잔액으로 살 수 있는 상품이 하나라도 있는지 (샵 탭 점 표시) */
+export function hasAffordableItem(items: any[], balance: number): boolean {
+  return (items || []).some((it: any) => it && it.active && shopItemState(it, balance).canBuy);
+}
