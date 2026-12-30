@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Plus, Coins, Receipt, PackageCheck, Pencil, Trash2 } from 'lucide-react';
-import { formatPoints, pointErrorMessage, shopItemState } from '../lib/points';
+import { X, Plus, Receipt, PackageCheck, Pencil, Trash2, Search, Copy, Download, Truck } from 'lucide-react';
+import {
+  formatPoints, pointErrorMessage, shopItemState, shopCategoryOf, normalizeDeliveryType,
+  SHOP_DELIVERY_LABEL, fetchShopItemsPage, SHOP_PAGE_SIZE, SHOP_CATEGORY_LIST, kstDateString,
+} from '../lib/points';
 
-export const SHOP_CATEGORIES = ['카페·간식', '현장템', '외식·배달', '테크·생활', '프리미엄', '기타'];
+export const SHOP_CATEGORIES = SHOP_CATEGORY_LIST;
+
 const SHOP_CATEGORY_RULES = [
   ['프리미엄', ['프리미엄', '전설 보상', '전설보상']],
   ['현장템', ['현장템']],
@@ -13,14 +17,7 @@ const SHOP_CATEGORY_RULES = [
 
 /** 상품 카테고리 자동 분류: item.category 우선, 없으면 description·name 키워드로 매핑 */
 export function inferShopCategory(item) {
-  const raw = String(item?.category || '').trim();
-  if (raw) {
-    if (SHOP_CATEGORIES.includes(raw)) return raw;
-    for (const [label, words] of SHOP_CATEGORY_RULES) if (words.some(w => raw.includes(w))) return label;
-  }
-  const text = `${item?.description || ''} ${item?.name || ''}`;
-  for (const [label, words] of SHOP_CATEGORY_RULES) if (words.some(w => text.includes(w))) return label;
-  return '기타';
+  return shopCategoryOf(item);
 }
 
 /** 고른 카테고리를 설명 앞머리에 자연스럽게 반영(이미 같은 카테고리로 시작하면 그대로 둠) */
@@ -47,7 +44,7 @@ const SHOP_CATEGORY_THEMES = {
 const SHOP_EMOJI_RULES = [
   [/호텔|뷔페|조식/, '🍽️'],
   [/캐리어|여행/, '🧳'],
-  [/15만|150,?000|전설|밀레니엄|제왕|아홉수/, '👑'],
+  [/15만|150,?000|100만|1,000,?000|전설|밀레니엄|제왕|아홉수|드림/, '👑'],
   [/면도/, '🪒'],
   [/정수기/, '🚰'],
   [/청소기/, '🧹'],
@@ -57,7 +54,7 @@ const SHOP_EMOJI_RULES = [
   [/마사지/, '💆'],
   [/가습기/, '💧'],
   [/스피커/, '🔊'],
-  [/이어폰|헤드폰|에어팟/, '🎧'],
+  [/이어폰|헤드폰|에어팟|버즈/, '🎧'],
   [/마우스/, '🖱️'],
   [/핫팩|손난로/, '🔥'],
   [/보조배터리|충전기|케이블/, '🔋'],
@@ -84,6 +81,8 @@ const SHOP_EMOJI_RULES = [
   [/간식|과자|초콜릿|사탕/, '🍪'],
   [/음료|주스|탄산/, '🥤'],
   [/외식|도시락|점심/, '🍱'],
+  [/라면|간편식|즉석|냉동|식품/, '🍜'],
+  [/화장지|휴지|세제|물티슈/, '🧻'],
 ];
 
 /** 상품명·설명 키워드로 기본 아트워크 이모지를 고른다 */
@@ -98,14 +97,22 @@ export function shopItemArtwork(item) {
   const category = inferShopCategory(item);
   const theme = SHOP_CATEGORY_THEMES[category] || SHOP_CATEGORY_THEMES['기타'];
   const text = `${item?.name || ''} ${item?.description || ''}`;
-  const royal = category === '프리미엄' && (Number(item?.price || 0) >= 150000 || /15만|150,?000|전설|밀레니엄|황금/.test(text));
+  const royal = category === '프리미엄' && (Number(item?.price || 0) >= 150000 || /15만|150,?000|100만|1,000,?000|전설|밀레니엄|황금|드림/.test(text));
   return { category, theme, emoji: shopItemEmoji(item), royal };
 }
 
-const VISIBLE_STEP = 20;
 const MAX_IMAGE_DIM = 600;
 const MAX_IMAGE_BYTES = 50 * 1024;
+const DELIVERY_STORE_KEY = 'champions-shop-delivery-v1';
+const EMPTY_SHIP = { recipient_name: '', phone: '', postal_code: '', address_main: '', address_detail: '', delivery_memo: '' };
+const CSV_HEADERS = ['주문일시', '주문자', '상품명', '가격', '유형', '수령인', '연락처', '우편번호', '주소', '상세주소', '메모'];
 
+function readSavedDelivery() {
+  try { return JSON.parse(localStorage.getItem(DELIVERY_STORE_KEY) || '{}') || {}; } catch { return {}; }
+}
+function writeSavedDelivery(v) {
+  try { localStorage.setItem(DELIVERY_STORE_KEY, JSON.stringify(v)); } catch { /* 저장 불가 무시 */ }
+}
 function loadImageFile(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -154,77 +161,187 @@ function dateText(value) {
   if (!Number.isFinite(d.getTime())) return '';
   return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
+function dateFull(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+  const pick = t => parts.find(p => p.type === t)?.value || '';
+  return `${pick('year')}-${pick('month')}-${pick('day')} ${pick('hour')}:${pick('minute')}`;
+}
 
-export default function ShopTab({ db, session, admin, loading, ready, reason, items, orders, balance, members, onRefresh, notify }) {
+function isMissingFunctionError(err) {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || '');
+  return code === 'PGRST202' || code === '42883' || /Could not find the function|function .* does not exist/i.test(msg);
+}
+function isMissingColumnError(err) {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || '');
+  return code === '42703' || code === 'PGRST204' || /column .*does not exist|Could not find the '.*' column/i.test(msg);
+}
+function shopRpcError(err) {
+  if (isMissingFunctionError(err)) return '배송지·송장 DB 준비 전입니다 (6_shop_shipping_and_scale.txt 적용 후 사용할 수 있어요)';
+  return pointErrorMessage(err);
+}
+function csvEscape(v) {
+  const s = String(v ?? '');
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export default function ShopTab({ db, session, admin, loading, ready, reason, orders, balance, members, onRefresh, notify }) {
   const [confirmItem, setConfirmItem] = useState(null);
+  const [ship, setShip] = useState(EMPTY_SHIP);
   const [busy, setBusy] = useState('');
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [ordersScope, setOrdersScope] = useState('mine');
+  const [trackEdits, setTrackEdits] = useState({});
+  const [ordersBusy, setOrdersBusy] = useState('');
   const [itemModal, setItemModal] = useState(false);
   const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState({ name: '', price: '', stock: '10', unlimited: false, description: '', image_url: '', category: '' });
+  const [form, setForm] = useState({ name: '', price: '', stock: '10', unlimited: false, description: '', image_url: '', category: '', delivery_type: 'shipping' });
+  const [imagePreview, setImagePreview] = useState('');
+  const [uploading, setUploading] = useState(false);
+
+  // 서버 페이지 조회(20개씩)
   const [category, setCategory] = useState('전체');
   const [sortMode, setSortMode] = useState('default');
   const [onlyBuyable, setOnlyBuyable] = useState(false);
-  const [imagePreview, setImagePreview] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(VISIBLE_STEP);
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [listItems, setListItems] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [listPage, setListPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [listLoading, setListLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [listError, setListError] = useState('');
+  const [hasOtherCategory, setHasOtherCategory] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
   const fileRef = useRef(null);
   const moreRef = useRef(null);
+  const searchTimerRef = useRef(null);
+  const listSeqRef = useRef(0);
+  const loadMoreRef = useRef(() => {});
 
   const myId = session?.user?.id;
-  const itemList = useMemo(() => (items || []).filter(it => it && (it.active || admin)), [items, admin]);
-  const categorizedItems = useMemo(() => itemList.map(it => ({ item: it, category: inferShopCategory(it) })), [itemList]);
   const categoryTabs = useMemo(() => {
     const base = ['전체', '카페·간식', '현장템', '외식·배달', '테크·생활', '프리미엄'];
-    if (categorizedItems.some(x => x.category === '기타')) base.push('기타');
+    if (hasOtherCategory || category === '기타') base.push('기타');
     return base;
-  }, [categorizedItems]);
-  const visibleItems = useMemo(() => {
-    let list = categorizedItems.filter(x => category === '전체' || x.category === category);
-    if (onlyBuyable) list = list.filter(x => shopItemState(x.item, balance).canBuy);
-    const out = list.map(x => x.item);
-    if (sortMode === 'low') out.sort((a, b) => Number(a.price || 0) - Number(b.price || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
-    else if (sortMode === 'high') out.sort((a, b) => Number(b.price || 0) - Number(a.price || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
-    return out;
-  }, [categorizedItems, category, onlyBuyable, sortMode, balance]);
-  const shownItems = useMemo(() => visibleItems.slice(0, visibleCount), [visibleItems, visibleCount]);
-  const hasMoreItems = visibleCount < visibleItems.length;
+  }, [hasOtherCategory, category]);
 
-  // 카테고리·정렬·필터가 바뀌면 첫 20개부터 다시 보여 준다
-  useEffect(() => { setVisibleCount(VISIBLE_STEP); }, [category, onlyBuyable, sortMode]);
-
-  // 하단 ‘더 보기’ 영역이 화면에 가까워지면 20개씩 자동으로 붙인다
+  // 검색 디바운스 250ms
   useEffect(() => {
-    if (!hasMoreItems) return undefined;
+    if (searchTimerRef.current) window.clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = window.setTimeout(() => {
+      setSearchQuery(searchInput.trim());
+    }, 250);
+    return () => { if (searchTimerRef.current) window.clearTimeout(searchTimerRef.current); };
+  }, [searchInput]);
+
+  function submitSearchNow(e) {
+    if (e) e.preventDefault();
+    if (searchTimerRef.current) window.clearTimeout(searchTimerRef.current);
+    const q = searchInput.trim();
+    if (q === searchQuery) setReloadKey(k => k + 1);
+    else setSearchQuery(q);
+  }
+
+  const affordableKey = onlyBuyable ? balance : -1;
+
+  // 필터·검색·정렬·새로고침이 바뀌면 서버에서 첫 20개를 다시 받는다
+  useEffect(() => {
+    if (!ready || !db) { setListItems([]); setTotal(0); setHasMore(false); return undefined; }
+    let cancelled = false;
+    const seq = ++listSeqRef.current;
+    setListLoading(true);
+    setListError('');
+    fetchShopItemsPage(db, {
+      category, sort: sortMode, affordableOnly: onlyBuyable, balance, search: searchQuery, page: 0, pageSize: SHOP_PAGE_SIZE,
+    }).then(res => {
+      if (cancelled || seq !== listSeqRef.current) return;
+      const rows = res.items || [];
+      setListItems(rows);
+      setTotal(res.total || 0);
+      setHasMore(!!res.hasMore);
+      setListPage(0);
+      if (res.reason) setListError(res.reason);
+      if (rows.some(it => shopCategoryOf(it) === '기타')) setHasOtherCategory(true);
+    }).catch(err => {
+      if (cancelled || seq !== listSeqRef.current) return;
+      setListItems([]); setTotal(0); setHasMore(false);
+      setListError(pointErrorMessage(err));
+    }).finally(() => {
+      if (!cancelled && seq === listSeqRef.current) setListLoading(false);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, ready, category, sortMode, onlyBuyable, affordableKey, searchQuery, reloadKey, orders, admin]);
+
+  async function loadMore() {
+    if (!db || loadingMore || listLoading || !hasMore) return;
+    const seq = listSeqRef.current;
+    const nextPage = listPage + 1;
+    setLoadingMore(true);
+    try {
+      const res = await fetchShopItemsPage(db, {
+        category, sort: sortMode, affordableOnly: onlyBuyable, balance, search: searchQuery, page: nextPage, pageSize: SHOP_PAGE_SIZE,
+      });
+      if (seq !== listSeqRef.current) return;
+      if (res.reason) { setListError(res.reason); return; }
+      setListItems(prev => {
+        const seen = new Set(prev.map(x => x.id));
+        return [...prev, ...(res.items || []).filter(x => !seen.has(x.id))];
+      });
+      setTotal(res.total ?? 0);
+      setHasMore(!!res.hasMore);
+      setListPage(nextPage);
+    } catch (err) {
+      setListError(pointErrorMessage(err));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+  loadMoreRef.current = loadMore;
+
+  // 하단 '더 보기'가 화면에 가까워지면 다음 20개를 자동으로 붙인다
+  useEffect(() => {
+    if (!hasMore || listLoading) return undefined;
     const el = moreRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return undefined;
     const io = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) setVisibleCount(c => Math.min(c + VISIBLE_STEP, visibleItems.length));
-    }, { rootMargin: '200px 0px' });
+      if (entries.some(e => e.isIntersecting)) loadMoreRef.current();
+    }, { rootMargin: '260px 0px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [hasMoreItems, visibleItems.length, visibleCount]);
+  }, [hasMore, listLoading, listItems.length, listPage, category, sortMode, onlyBuyable, searchQuery]);
 
   const myOrders = useMemo(() => (orders || []).filter(o => o.user_id === myId), [orders, myId]);
   const shownOrders = admin && ordersScope === 'all' ? (orders || []) : myOrders;
-  const memberName = id => {
-    if (id === myId) return '나';
-    return (members || []).find(m => m.id === id)?.full_name || '팀원';
+  const pendingOrders = useMemo(() => shownOrders.filter(o => o.status !== 'fulfilled' && o.status !== 'canceled'), [shownOrders]);
+  const ordererName = id => {
+    const m = (members || []).find(x => x.id === id);
+    if (m?.full_name) return m.full_name;
+    return id === myId ? '나' : '팀원';
   };
+  const memberName = id => (id === myId ? '나' : ordererName(id));
 
   function openCreate() {
     setEditItem(null);
-    setForm({ name: '', price: '', stock: '10', unlimited: false, description: '', image_url: '', category: '' });
+    setForm({ name: '', price: '', stock: '10', unlimited: false, description: '', image_url: '', category: '', delivery_type: 'shipping' });
     setImagePreview('');
     setItemModal(true);
   }
   function openEdit(item) {
+    const cat = inferShopCategory(item);
     setEditItem(item);
     setForm({
       name: item.name || '', price: String(item.price ?? ''), stock: item.stock === null || item.stock === undefined ? '' : String(item.stock),
       unlimited: item.stock === null || item.stock === undefined, description: item.description || '', image_url: item.image_url || '',
-      category: SHOP_CATEGORIES.includes(inferShopCategory(item)) ? inferShopCategory(item) : '',
+      category: SHOP_CATEGORIES.includes(cat) ? cat : '',
+      delivery_type: normalizeDeliveryType(item),
     });
     setImagePreview(item.image_url || '');
     setItemModal(true);
@@ -263,13 +380,23 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
     if (!form.unlimited && (!Number.isFinite(stock) || stock < 0 || Math.floor(stock) !== stock)) { notify('재고는 0 이상의 정수로 입력해 주세요.'); return; }
     setBusy('item');
     try {
-      const payload = { name, description: applyShopCategoryToDescription(form.description, form.category), price, stock, image_url: form.image_url || null, active: true, updated_at: new Date().toISOString() };
-      const q = editItem ? db.from('shop_items').update(payload).eq('id', editItem.id) : db.from('shop_items').insert({ ...payload, created_by: myId });
-      const { error } = await q;
+      const description = applyShopCategoryToDescription(form.description, form.category);
+      const inferredCategory = form.category || inferShopCategory({ name, description });
+      const base = { name, description, price, stock, image_url: form.image_url || null, active: true, updated_at: new Date().toISOString() };
+      const full = { ...base, category: inferredCategory, delivery_type: form.delivery_type === 'gifticon' ? 'gifticon' : 'shipping' };
+      const run = payload => (editItem
+        ? db.from('shop_items').update(payload).eq('id', editItem.id)
+        : db.from('shop_items').insert({ ...payload, created_by: myId }));
+      let { error } = await run(full);
+      // 마이그레이션 전(category·delivery_type 컬럼 없음)이면 기존 컬럼만으로 다시 저장
+      if (error && isMissingColumnError(error)) {
+        ({ error } = await run(base));
+      }
       if (error) throw error;
       notify(editItem ? '상품을 수정했습니다.' : '상품을 등록했습니다.');
       setItemModal(false);
       setEditItem(null);
+      setReloadKey(k => k + 1);
       await onRefresh();
     } catch (err) {
       notify('상품 저장 실패: ' + pointErrorMessage(err));
@@ -283,22 +410,68 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
       const { error } = await db.from('shop_items').delete().eq('id', item.id);
       if (error) throw error;
       notify('상품을 삭제했습니다.');
+      setReloadKey(k => k + 1);
       await onRefresh();
     } catch (err) {
       notify('상품 삭제 실패: ' + pointErrorMessage(err));
     } finally { setBusy(''); }
   }
 
+  function openConfirm(item) {
+    const saved = readSavedDelivery();
+    setShip({
+      recipient_name: saved.recipient_name || '',
+      phone: saved.phone || '',
+      postal_code: saved.postal_code || '',
+      address_main: saved.address_main || '',
+      address_detail: saved.address_detail || '',
+      delivery_memo: saved.delivery_memo || '',
+    });
+    setConfirmItem(item);
+  }
+
   async function buy(item) {
     if (!item || busy) return;
+    const dt = normalizeDeliveryType(item);
+    const rec = ship.recipient_name.trim();
+    const phone = ship.phone.trim();
+    const mainAddr = ship.address_main.trim();
+    if (!rec) { notify('받는 분 이름을 입력해 주세요.'); return; }
+    if (!phone) { notify('휴대폰 번호를 입력해 주세요.'); return; }
+    if (dt === 'shipping' && !mainAddr) { notify('기본 주소를 입력해 주세요.'); return; }
     setBusy('buy');
     try {
-      const { data, error } = await db.rpc('purchase_shop_item', { p_item_id: item.id, p_quantity: 1 });
+      const fullPayload = {
+        p_item_id: item.id,
+        p_quantity: 1,
+        p_recipient_name: rec,
+        p_phone: phone,
+        p_postal_code: ship.postal_code.trim() || null,
+        p_address_main: dt === 'shipping' ? mainAddr : null,
+        p_address_detail: dt === 'shipping' ? (ship.address_detail.trim() || null) : null,
+        p_delivery_memo: dt === 'shipping' ? (ship.delivery_memo.trim() || null) : null,
+      };
+      let data = null;
+      let { data: d1, error } = await db.rpc('purchase_shop_item', fullPayload);
+      let deliverySaved = true;
+      if (error && isMissingFunctionError(error)) {
+        // 마이그레이션 전(2인자 RPC만 존재) → 배송 정보 없이 기존 RPC로 구매
+        const legacy = await db.rpc('purchase_shop_item', { p_item_id: item.id, p_quantity: 1 });
+        d1 = legacy.data; error = legacy.error;
+        deliverySaved = false;
+      }
       if (error) throw error;
+      data = d1;
       const paid = Number(data?.total_price ?? item.price);
       const after = Number(data?.balance ?? (balance - paid));
-      notify(`🛒 ${item.name} 구매 완료! -${formatPoints(paid)}P · 잔액 ${formatPoints(after)}P`);
+      writeSavedDelivery({
+        recipient_name: rec, phone,
+        postal_code: ship.postal_code.trim(), address_main: mainAddr,
+        address_detail: ship.address_detail.trim(), delivery_memo: ship.delivery_memo.trim(),
+      });
+      notify(`🛒 ${item.name} 구매 완료! -${formatPoints(paid)}P · 잔액 ${formatPoints(after)}P${deliverySaved ? '' : ' (배송지 저장은 DB 업데이트 후 적용)'}`);
       setConfirmItem(null);
+      setReloadKey(k => k + 1);
       await onRefresh();
     } catch (err) {
       notify('구매 실패: ' + pointErrorMessage(err));
@@ -319,6 +492,70 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
     } finally { setBusy(''); }
   }
 
+  async function saveTracking(order) {
+    if (!admin) return;
+    const edit = trackEdits[order.id] || {};
+    const carrier = String(edit.carrier ?? order.carrier ?? '').trim();
+    const tracking = String(edit.tracking_number ?? order.tracking_number ?? '').trim();
+    if (!carrier && !tracking) { notify('택배사와 송장번호를 입력해 주세요.'); return; }
+    setOrdersBusy(order.id);
+    try {
+      const { error } = await db.rpc('admin_update_order_tracking', {
+        p_order_id: order.id, p_carrier: carrier || null, p_tracking_number: tracking || null,
+      });
+      if (error) throw error;
+      notify(`송장 정보를 저장했습니다 · ${order.item_name}`);
+      setTrackEdits(prev => { const n = { ...prev }; delete n[order.id]; return n; });
+      await onRefresh();
+    } catch (err) {
+      notify('송장 저장 실패: ' + shopRpcError(err));
+    } finally { setOrdersBusy(''); }
+  }
+
+  function exportRows(list) {
+    return list.map(o => {
+      const dt = normalizeDeliveryType(o);
+      return [
+        dateFull(o.created_at), ordererName(o.user_id), o.item_name, String(o.total_price ?? ''),
+        SHOP_DELIVERY_LABEL[dt], o.recipient_name || '', o.phone || '', o.postal_code || '',
+        o.address_main || '', o.address_detail || '', o.delivery_memo || '',
+      ];
+    });
+  }
+
+  async function copyPendingOrders() {
+    if (!pendingOrders.length) { notify('복사할 미처리 주문이 없습니다.'); return; }
+    const rows = exportRows(pendingOrders);
+    const text = [CSV_HEADERS.join('\t'), ...rows.map(r => r.map(v => String(v).replace(/[\t\r\n]+/g, ' ')).join('\t'))].join('\n');
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+      else {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      notify(`미처리 주문 ${pendingOrders.length}건을 복사했습니다. (표 붙여넣기 가능)`);
+    } catch {
+      notify('클립보드 복사에 실패했습니다. CSV 다운로드를 이용해 주세요.');
+    }
+  }
+
+  function downloadPendingCsv() {
+    if (!pendingOrders.length) { notify('다운로드할 미처리 주문이 없습니다.'); return; }
+    const rows = exportRows(pendingOrders);
+    const csv = '\ufeff' + [CSV_HEADERS, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `shop_orders_pending_${kstDateString().replace(/-/g, '')}.csv`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    notify(`미처리 주문 ${pendingOrders.length}건 CSV를 다운로드했습니다.`);
+  }
+
+  const confirmDt = confirmItem ? normalizeDeliveryType(confirmItem) : 'shipping';
+
   return (
     <div className="shop-tab">
       <section className="shop-top">
@@ -327,8 +564,9 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
           <b>🪙 {loading ? '…' : ready ? formatPoints(balance) : '—'}<small>P</small></b>
         </div>
         <div className="shop-top-actions">
-          <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('mine'); setOrdersOpen(true); }}><Receipt size={15}/> 구매 내역</button>
-          {admin && <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('all'); setOrdersOpen(true); }}><PackageCheck size={15}/> 전체 주문 관리</button>}
+          <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('mine'); setOrdersOpen(true); }}><Receipt size={13}/> 구매 내역</button>
+          {admin && <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('all'); setOrdersOpen(true); }}><PackageCheck size={13}/> 주문 관리</button>}
+          {admin && ready && <button type="button" className="primary shop-orders-btn shop-add-icon" onClick={openCreate}><Plus size={14}/> 등록</button>}
         </div>
       </section>
 
@@ -342,38 +580,53 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
 
       {!loading && ready && (
         <>
-          {admin && (
-            <button type="button" className="shop-add-btn" onClick={openCreate}><Plus size={16}/> 상품 등록</button>
-          )}
-          {!itemList.length ? (
+          <form className="shop-search-row" role="search" onSubmit={submitSearchNow}>
+            <div className="shop-search">
+              <Search size={16} aria-hidden="true"/>
+              <input
+                type="search"
+                value={searchInput}
+                onChange={e => setSearchInput(e.target.value)}
+                placeholder="상품명 검색…"
+                aria-label="상품명 검색"
+                enterKeyHint="search"
+                autoComplete="off"
+              />
+              {searchInput && (
+                <button type="button" className="shop-search-clear" aria-label="검색어 지우기" onClick={() => { setSearchInput(''); setSearchQuery(''); }}><X size={14}/></button>
+              )}
+            </div>
+            <span className="shop-result-count">총 {formatPoints(total)}개</span>
+          </form>
+
+          <div className="shop-filter-bar">
+            <div className="shop-cat-chips" role="tablist" aria-label="상품 카테고리">
+              {categoryTabs.map(c => <button type="button" role="tab" aria-selected={category === c} key={c} className={'shop-cat-chip' + (category === c ? ' active' : '')} onClick={() => setCategory(c)}>{c}</button>)}
+            </div>
+            <div className="shop-sort-chips" role="group" aria-label="정렬과 구매 가능 필터">
+              <button type="button" className={'shop-sort-chip' + (sortMode === 'low' ? ' active' : '')} aria-pressed={sortMode === 'low'} onClick={() => setSortMode(v => v === 'low' ? 'default' : 'low')}>낮은 가격순</button>
+              <button type="button" className={'shop-sort-chip' + (sortMode === 'high' ? ' active' : '')} aria-pressed={sortMode === 'high'} onClick={() => setSortMode(v => v === 'high' ? 'default' : 'high')}>높은 가격순</button>
+              <button type="button" className={'shop-sort-chip' + (onlyBuyable ? ' active' : '')} aria-pressed={onlyBuyable} onClick={() => setOnlyBuyable(v => !v)}>구매 가능만</button>
+            </div>
+          </div>
+
+          {listError && <div className="shop-list-error" role="status">{listError}</div>}
+
+          {listLoading && !listItems.length ? (
+            <div className="shop-empty"><b>상품을 불러오는 중…</b><span>잠시만 기다려 주세요.</span></div>
+          ) : !listItems.length ? (
             <div className="shop-empty">
-              <b>{admin ? '아직 등록된 상품이 없어요.' : '아직 준비 중인 상품이 없어요.'}</b>
-              <span>{admin ? '위 “+ 상품 등록”으로 사진·이름·가격·재고를 넣어 첫 상품을 올려 보세요.' : '포인트를 모아 두면 관리자가 상품을 올리는 대로 살 수 있어요.'}</span>
+              <b>{searchQuery ? `‘${searchQuery}’ 검색 결과가 없어요.` : category !== '전체' || onlyBuyable ? '이 조건에 맞는 상품이 없어요.' : admin ? '아직 등록된 상품이 없어요.' : '아직 준비 중인 상품이 없어요.'}</b>
+              <span>{searchQuery ? '다른 검색어로 찾아보거나 검색어를 지워 보세요.' : category !== '전체' || onlyBuyable ? '카테고리나 ‘구매 가능만’ 필터를 바꿔 보세요.' : admin ? '오른쪽 위 “+ 등록”으로 사진·이름·가격·재고를 넣어 첫 상품을 올려 보세요.' : '포인트를 모아 두면 관리자가 상품을 올리는 대로 살 수 있어요.'}</span>
             </div>
           ) : (
-            <>
-              <div className="shop-filter-bar">
-                <div className="shop-cat-chips" role="tablist" aria-label="상품 카테고리">
-                  {categoryTabs.map(c => <button type="button" role="tab" aria-selected={category === c} key={c} className={'shop-cat-chip' + (category === c ? ' active' : '')} onClick={() => { setCategory(c); setVisibleCount(VISIBLE_STEP); }}>{c}</button>)}
-                </div>
-                <div className="shop-sort-chips" role="group" aria-label="정렬과 구매 가능 필터">
-                  <button type="button" className={'shop-sort-chip' + (sortMode === 'low' ? ' active' : '')} aria-pressed={sortMode === 'low'} onClick={() => { setSortMode(v => v === 'low' ? 'default' : 'low'); setVisibleCount(VISIBLE_STEP); }}>낮은 가격순</button>
-                  <button type="button" className={'shop-sort-chip' + (sortMode === 'high' ? ' active' : '')} aria-pressed={sortMode === 'high'} onClick={() => { setSortMode(v => v === 'high' ? 'default' : 'high'); setVisibleCount(VISIBLE_STEP); }}>높은 가격순</button>
-                  <button type="button" className={'shop-sort-chip' + (onlyBuyable ? ' active' : '')} aria-pressed={onlyBuyable} onClick={() => { setOnlyBuyable(v => !v); setVisibleCount(VISIBLE_STEP); }}>구매 가능만</button>
-                </div>
-              </div>
-              {!visibleItems.length ? (
-                <div className="shop-empty">
-                  <b>이 조건에 맞는 상품이 없어요.</b>
-                  <span>카테고리나 ‘구매 가능만’ 필터를 바꿔 보세요.</span>
-                </div>
-              ) : (
             <div className="shop-grid">
-              {shownItems.map(item => {
+              {listItems.map(item => {
                 const st = shopItemState(item, balance);
-                const btnLabel = st.soldOut ? '품절' : st.canBuy ? `${formatPoints(st.price)}P 구매` : `${formatPoints(st.short)}P 부족`;
+                const dt = normalizeDeliveryType(item);
+                if (st.soldOut) return null;
                 return (
-                  <article className={'shop-card' + (st.soldOut ? ' is-soldout' : '') + (item.active === false ? ' is-hidden' : '')} key={item.id}>
+                  <article className={'shop-card' + (st.soldOut ? ' is-soldout' : '')} key={item.id}>
                     <div className="shop-photo">
                       {item.image_url
                         ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async"/>
@@ -383,38 +636,42 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
                             <div className={'shop-art' + (art.theme.dark ? ' is-dark' : '') + (art.royal ? ' is-royal' : '')} style={{ background: art.theme.bg, '--art-glow': art.theme.glow }} aria-hidden="true">
                               <span className="shop-art-ring r1"/><span className="shop-art-ring r2"/><span className="shop-art-ring r3"/>
                               <span className="shop-art-emoji" style={{ color: art.theme.ink }}>{art.emoji}</span>
-                              <span className="shop-art-cat" style={{ background: art.theme.pillBg, color: art.theme.pillInk }}>{art.category}</span>
                             </div>
                           );
                         })()}
-                      {st.soldOut && <em className="shop-soldout">품절</em>}
+                      {dt === 'gifticon' && <span className="shop-delivery-badge">기프티콘</span>}
+                      {admin && (
+                        <div className="shop-card-admin">
+                          <button type="button" aria-label="상품 수정" title="수정" onClick={() => openEdit(item)} disabled={!!busy}><Pencil size={12}/></button>
+                          <button type="button" className="danger" aria-label="상품 삭제" title="삭제" onClick={() => removeItem(item)} disabled={!!busy}><Trash2 size={12}/></button>
+                        </div>
+                      )}
                     </div>
                     <div className="shop-card-body">
                       <b className="shop-name" title={item.name}>{item.name}</b>
-                      <button type="button" className={'shop-buy' + (st.canBuy ? '' : ' is-off')} disabled={!st.canBuy || !!busy} onClick={() => st.canBuy && setConfirmItem(item)}>
-                        {btnLabel}
-                      </button>
-                      {item.description && <small className="shop-card-desc" title={item.description}>{item.description}</small>}
-                      {admin && (
-                        <div className="shop-admin-row">
-                          <button type="button" onClick={() => openEdit(item)} disabled={!!busy}><Pencil size={12}/> 수정</button>
-                          <button type="button" className="danger-text" onClick={() => removeItem(item)} disabled={!!busy}><Trash2 size={12}/> 삭제</button>
-                        </div>
-                      )}
+                      <div className="shop-card-foot">
+                        <b className="shop-price">{formatPoints(st.price)}<small>P</small></b>
+                        <button type="button" className={'shop-buy' + (st.canBuy ? '' : ' is-off')} disabled={!st.canBuy || !!busy} onClick={() => st.canBuy && openConfirm(item)} title={st.canBuy ? `${formatPoints(st.price)}P로 구매` : `${formatPoints(st.short)}P 부족`}>
+                          {st.canBuy ? '구매' : '부족'}
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
               })}
             </div>
+          )}
+
+          {listItems.length > 0 && (
+            <div className="shop-more-wrap" ref={moreRef}>
+              {hasMore ? (
+                <button type="button" className="shop-more-btn" disabled={loadingMore} onClick={() => loadMore()}>
+                  {loadingMore ? '불러오는 중…' : <>더 보기 <span>({formatPoints(listItems.length)} / {formatPoints(total)}개)</span></>}
+                </button>
+              ) : (
+                <span className="shop-end-note">전체 {formatPoints(total)}개 상품을 모두 봤어요</span>
               )}
-              {visibleItems.length > 0 && hasMoreItems && (
-                <div className="shop-more-wrap" ref={moreRef}>
-                  <button type="button" className="shop-more-btn" onClick={() => setVisibleCount(c => Math.min(c + VISIBLE_STEP, visibleItems.length))}>
-                    더 보기 <span>({shownItems.length} / {visibleItems.length}개)</span>
-                  </button>
-                </div>
-              )}
-            </>
+            </div>
           )}
         </>
       )}
@@ -429,13 +686,31 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
               <div className="modal-head"><h3>구매 확인</h3><button type="button" onClick={() => setConfirmItem(null)} aria-label="닫기"><X size={18}/></button></div>
               <div className="shop-confirm-item">
                 <div className="shop-confirm-photo">{confirmItem.image_url ? <img src={confirmItem.image_url} alt={confirmItem.name}/> : (() => { const art = shopItemArtwork(confirmItem); return <span className="shop-art-mini" style={{ background: art.theme.bg }}>{art.emoji}</span>; })()}</div>
-                <div><b>{confirmItem.name}</b><small>{formatPoints(price)}P · 1개</small></div>
+                <div><b>{confirmItem.name}</b><small>{formatPoints(price)}P · 1개 · {SHOP_DELIVERY_LABEL[confirmDt]}</small></div>
               </div>
               <div className="shop-confirm-balance">
                 <div><small>차감 전</small><b>{formatPoints(balance)}P</b></div>
                 <span aria-hidden="true">→</span>
                 <div><small>구매 후 잔액</small><b className="after">{formatPoints(after)}P</b></div>
               </div>
+
+              <div className="shop-deliver-head">
+                <b>{confirmDt === 'shipping' ? '배송지 · 연락처' : '받는 분 · 연락처'}</b>
+                <small>* 필수 · 직전 입력값은 자동으로 채워집니다</small>
+              </div>
+              <div className="shop-deliver-form">
+                <label>받는 분 이름 *<input value={ship.recipient_name} onChange={e => setShip(s => ({ ...s, recipient_name: e.target.value }))} placeholder="홍길동" maxLength={40} autoComplete="name"/></label>
+                <label>휴대폰 번호 *<input value={ship.phone} onChange={e => setShip(s => ({ ...s, phone: e.target.value }))} placeholder="010-0000-0000" inputMode="tel" maxLength={30} autoComplete="tel"/></label>
+                {confirmDt === 'shipping' && (
+                  <>
+                    <label>우편번호<input value={ship.postal_code} onChange={e => setShip(s => ({ ...s, postal_code: e.target.value }))} placeholder="12345" inputMode="numeric" maxLength={10} autoComplete="postal-code"/></label>
+                    <label className="wide">기본 주소 *<input value={ship.address_main} onChange={e => setShip(s => ({ ...s, address_main: e.target.value }))} placeholder="도로명 · 지번 주소" maxLength={120} autoComplete="street-address"/></label>
+                    <label className="wide">상세 주소<input value={ship.address_detail} onChange={e => setShip(s => ({ ...s, address_detail: e.target.value }))} placeholder="동 · 호수 등 (선택)" maxLength={120}/></label>
+                    <label className="wide">배송 메모<input value={ship.delivery_memo} onChange={e => setShip(s => ({ ...s, delivery_memo: e.target.value }))} placeholder="예: 문 앞에 놓아 주세요 (선택)" maxLength={200}/></label>
+                  </>
+                )}
+              </div>
+              {confirmDt === 'gifticon' && <p className="shop-confirm-note">기프티콘은 받는 분 이름·휴대폰 번호로 발송됩니다.</p>}
               <p className="shop-confirm-note">즉시 구매하면 포인트가 바로 차감되고 주문이 기록됩니다. 취소·환불은 관리자에게 문의해 주세요.</p>
               <button type="button" className="primary wide shop-confirm-btn" disabled={busy === 'buy' || !st.canBuy} onClick={() => buy(confirmItem)}>
                 {busy === 'buy' ? '구매 처리 중…' : `즉시 구매 · -${formatPoints(price)}P`}
@@ -458,27 +733,57 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
                 <button type="button" className={ordersScope === 'all' ? 'active' : ''} onClick={() => setOrdersScope('all')}>전체 주문</button>
               </div>
             )}
+            {admin && ordersScope === 'all' && (
+              <div className="shop-orders-tools">
+                <button type="button" className="shop-tool-btn" onClick={copyPendingOrders} disabled={!pendingOrders.length}><Copy size={13}/> 미처리 주문 일괄 복사</button>
+                <button type="button" className="shop-tool-btn" onClick={downloadPendingCsv} disabled={!pendingOrders.length}><Download size={13}/> CSV 다운로드</button>
+                <span className="shop-tools-count">미처리 {pendingOrders.length} / 전체 {shownOrders.length}</span>
+              </div>
+            )}
             {!shownOrders.length ? (
               <p className="coin-empty">아직 주문 내역이 없습니다.</p>
             ) : (
               <div className="shop-order-list">
-                {shownOrders.map(o => (
-                  <div className={'shop-order-row' + (o.status === 'fulfilled' ? ' is-fulfilled' : '')} key={o.id}>
-                    <div className="shop-order-thumb">{o.item_image_url ? <img src={o.item_image_url} alt="" loading="lazy"/> : <span>{shopItemEmoji({ name: o.item_name })}</span>}</div>
-                    <div className="shop-order-main">
-                      <b>{o.item_name}</b>
-                      <small>{dateText(o.created_at)} · {formatPoints(o.unit_price)}P × {o.quantity} = <strong>{formatPoints(o.total_price)}P</strong>{ordersScope === 'all' && admin ? ' · ' + memberName(o.user_id) : ''}</small>
+                {shownOrders.map(o => {
+                  const dt = normalizeDeliveryType(o);
+                  const edit = trackEdits[o.id] || { carrier: o.carrier || '', tracking_number: o.tracking_number || '' };
+                  const hasDelivery = o.recipient_name || o.phone || o.address_main;
+                  return (
+                    <div className={'shop-order-row' + (o.status === 'fulfilled' ? ' is-fulfilled' : '')} key={o.id}>
+                      <div className="shop-order-thumb">{o.item_image_url ? <img src={o.item_image_url} alt="" loading="lazy"/> : <span>{shopItemEmoji({ name: o.item_name })}</span>}</div>
+                      <div className="shop-order-main">
+                        <b>{o.item_name}</b>
+                        <small>{dateText(o.created_at)} · {formatPoints(o.unit_price)}P × {o.quantity} = <strong>{formatPoints(o.total_price)}P</strong>{ordersScope === 'all' && admin ? ' · ' + memberName(o.user_id) : ''}</small>
+                        <div className="shop-order-delivery">
+                          <span className={'shop-order-type ' + dt}>{SHOP_DELIVERY_LABEL[dt]}</span>
+                          {hasDelivery ? (
+                            <>
+                              <span>{o.recipient_name || '수령인 없음'} · {o.phone || '연락처 없음'}</span>
+                              {o.address_main && <span>[{o.postal_code || ''}] {o.address_main}{o.address_detail ? ` ${o.address_detail}` : ''}</span>}
+                              {o.delivery_memo && <span className="memo">메모: {o.delivery_memo}</span>}
+                            </>
+                          ) : <span className="muted">배송 정보 없음</span>}
+                          {(o.carrier || o.tracking_number) && <span className="track"><Truck size={11}/> {o.carrier || '택배사'} {o.tracking_number || ''}</span>}
+                        </div>
+                        {admin && (
+                          <form className="shop-track-form" onSubmit={e => { e.preventDefault(); saveTracking(o); }}>
+                            <input aria-label="택배사" placeholder="택배사" value={edit.carrier} maxLength={40} onChange={e => setTrackEdits(p => ({ ...p, [o.id]: { ...edit, carrier: e.target.value } }))}/>
+                            <input aria-label="송장번호" placeholder="송장번호" value={edit.tracking_number} maxLength={60} onChange={e => setTrackEdits(p => ({ ...p, [o.id]: { ...edit, tracking_number: e.target.value } }))}/>
+                            <button type="submit" className="small-btn" disabled={ordersBusy === o.id}>{ordersBusy === o.id ? '저장 중…' : '저장'}</button>
+                          </form>
+                        )}
+                      </div>
+                      <div className="shop-order-side">
+                        <span className={'shop-order-status ' + (o.status === 'fulfilled' ? 'done' : 'wait')}>{o.status === 'fulfilled' ? '지급 완료' : '지급 대기'}</span>
+                        {admin && (
+                          <button type="button" className="small-btn" disabled={busy === 'order-' + o.id} onClick={() => toggleFulfill(o)}>
+                            {busy === 'order-' + o.id ? '처리 중…' : o.status === 'fulfilled' ? '지급 대기로' : '지급 완료'}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="shop-order-side">
-                      <span className={'shop-order-status ' + (o.status === 'fulfilled' ? 'done' : 'wait')}>{o.status === 'fulfilled' ? '지급 완료' : '지급 대기'}</span>
-                      {admin && (
-                        <button type="button" className="small-btn" disabled={busy === 'order-' + o.id} onClick={() => toggleFulfill(o)}>
-                          {busy === 'order-' + o.id ? '처리 중…' : o.status === 'fulfilled' ? '지급 대기로' : '지급 완료'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -497,7 +802,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
                 </div>
                 <small className="shop-upload-hint">자동으로 최대 600px · WebP/JPEG · 약 50KB 이하로 압축해 업로드합니다.</small>
               </label>
-              <label>상품명<input required maxLength={40} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="예: 스타벅스 아메리카노 기프티콘"/></label>
+              <label>상품명<input required maxLength={60} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="예: 스타벅스 아메리카노 기프티콘"/></label>
               <div className="shop-form-row">
                 <label>가격(P)<input required type="number" min="1" step="1" inputMode="numeric" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} placeholder="4500"/></label>
                 <label>재고
@@ -505,13 +810,21 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
                   <span className="shop-unlimited-check"><input type="checkbox" checked={form.unlimited} onChange={e => setForm(f => ({ ...f, unlimited: e.target.checked }))}/> 무제한</span>
                 </label>
               </div>
-              <label>카테고리
-                <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} aria-label="상품 카테고리">
-                  <option value="">자동 분류 (설명·상품명 기준)</option>
-                  {SHOP_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-                <small className="shop-upload-hint">고른 카테고리는 설명 앞머리에 붙습니다. 비워 두면 설명·상품명 키워드로 자동 분류합니다.</small>
-              </label>
+              <div className="shop-form-row">
+                <label>배송 유형
+                  <select value={form.delivery_type} onChange={e => setForm(f => ({ ...f, delivery_type: e.target.value }))} aria-label="배송 유형">
+                    <option value="shipping">실물 배송</option>
+                    <option value="gifticon">기프티콘</option>
+                  </select>
+                </label>
+                <label>카테고리
+                  <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} aria-label="상품 카테고리">
+                    <option value="">자동 분류</option>
+                    {SHOP_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </label>
+              </div>
+              <small className="shop-upload-hint">실물 배송은 구매 시 수령인·연락처·주소를 받습니다. 자동 분류는 설명·상품명 키워드로 카테고리를 정합니다.</small>
               <label>설명(선택)<textarea rows="2" maxLength={120} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="예: 카페 · 스타벅스 아메리카노 기프티콘"/></label>
               <button className="primary wide" disabled={busy === 'item' || uploading}>{busy === 'item' ? '저장 중…' : uploading ? '사진 업로드 중…' : editItem ? '변경사항 저장' : '상품 등록'}</button>
             </form>

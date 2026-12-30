@@ -389,30 +389,34 @@ export interface PointsData {
   settings: PointSettings | null;
   ledger: any[];
   balances: any[];
+  /** @deprecated 샵 상품은 fetchShopItemsPage 로 서버 페이지 조회한다(전체 배열 미적재). 하위 호환용 빈 배열. */
   items: any[];
+  /** 현재 잔액으로 살 수 있는 가장 싼 상품 가격(1행 조회) — 샵 탭 알림 점용. 없으면 null */
+  shopMinPrice: number | null;
   orders: any[];
   baseline: any[];
   titleRewards: Record<string, number>;
 }
 
 export const EMPTY_POINTS_DATA: PointsData = {
-  ready: false, loading: true, reason: '', settings: null, ledger: [], balances: [], items: [], orders: [], baseline: [], titleRewards: {},
+  ready: false, loading: true, reason: '', settings: null, ledger: [], balances: [], items: [], shopMinPrice: null, orders: [], baseline: [], titleRewards: {},
 };
 
 /** 포인트·샵 관련 테이블만 조회(부분 갱신). 테이블이 아직 없으면 ready:false 로 안전 폴백. */
 export async function fetchPointsData(db: any): Promise<PointsData> {
-  const base: PointsData = { ready: false, loading: false, reason: '', settings: null, ledger: [], balances: [], items: [], orders: [], baseline: [], titleRewards: {} };
+  const base: PointsData = { ready: false, loading: false, reason: '', settings: null, ledger: [], balances: [], items: [], shopMinPrice: null, orders: [], baseline: [], titleRewards: {} };
   if (!db) return { ...base, reason: 'Supabase 연결 없음' };
   try {
-    const [s, l, b, i, o, bl] = await Promise.all([
+    // 상품은 전체 배열을 내려받지 않는다(1만 개 대응) — 싼 순 50행만 받아 '살 수 있는 최저가'만 계산한다.
+    const [s, l, b, mp, o, bl] = await Promise.all([
       db.from('point_settings').select('*').eq('id', 1).maybeSingle(),
       db.from('point_ledger').select('id,user_id,delta,kind,event_key,title,meta,created_by,created_at').order('created_at', { ascending: false }).limit(1000),
       db.from('point_balances').select('user_id,balance,total_earned,total_spent,updated_at'),
-      db.from('shop_items').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+      db.from('shop_items').select('price,stock,active').eq('active', true).order('price', { ascending: true }).limit(50),
       db.from('shop_orders').select('*').order('created_at', { ascending: false }).limit(500),
       db.from('baseline_unlocked_titles').select('user_id,title_id,scope,captured_at'),
     ]);
-    const firstErr = [s, l, b, i, o, bl].find((r: any) => r && r.error)?.error;
+    const firstErr = [s, l, b, mp, o, bl].find((r: any) => r && r.error)?.error;
     if (firstErr) {
       const code = String(firstErr.code || '');
       const missing = ['PGRST205', '42P01', '42703', '42883', 'PGRST202', 'PGRST200'].includes(code);
@@ -428,12 +432,21 @@ export async function fetchPointsData(db: any): Promise<PointsData> {
         }
       }
     } catch { titleRewards = {}; }
+    let shopMinPrice: number | null = null;
+    for (const row of (Array.isArray(mp?.data) ? mp.data : [])) {
+      const price = Number(row?.price);
+      const stock = row?.stock;
+      if (!Number.isFinite(price) || price <= 0) continue;
+      if (stock !== null && stock !== undefined && Number(stock) <= 0) continue;
+      if (shopMinPrice === null || price < shopMinPrice) shopMinPrice = price;
+    }
     return {
       ready: true, loading: false, reason: '',
       settings: s.data ? normalizePointSettings(s.data) : null,
       ledger: l.data || [],
       balances: b.data || [],
-      items: i.data || [],
+      items: [],
+      shopMinPrice,
       orders: o.data || [],
       baseline: bl.data || [],
       titleRewards,
@@ -480,4 +493,133 @@ export function shopItemState(item: any, balance: number) {
 /** 현재 잔액으로 살 수 있는 상품이 하나라도 있는지 (샵 탭 점 표시) */
 export function hasAffordableItem(items: any[], balance: number): boolean {
   return (items || []).some((it: any) => it && it.active && shopItemState(it, balance).canBuy);
+}
+
+// ---------------------------------------------------------------------------
+// 샵 1만 개 대응: 서버 20개씩 페이지 조회 + 검색·카테고리·정렬·구매가능 필터
+// ---------------------------------------------------------------------------
+export const SHOP_PAGE_SIZE = 20;
+export const SHOP_CATEGORY_LIST = ['카페·간식', '현장템', '외식·배달', '테크·생활', '프리미엄', '기타'];
+const SHOP_CATEGORY_RULES: Array<[string, string[]]> = [
+  ['프리미엄', ['프리미엄', '전설 보상', '전설보상']],
+  ['현장템', ['현장템']],
+  ['카페·간식', ['카페', '편의점', '간식', '음료', '생수']],
+  ['외식·배달', ['외식', '배달', '치킨', '피자', '베이커리', '디저트', '문화']],
+  ['테크·생활', ['테크', '생활', '건강', '뷰티']],
+];
+
+/** 상품 카테고리 분류: item.category 우선, 없으면 description·name 키워드 */
+export function shopCategoryOf(item: any): string {
+  const raw = String(item?.category || '').trim();
+  if (raw) {
+    if (SHOP_CATEGORY_LIST.includes(raw)) return raw;
+    for (const [label, words] of SHOP_CATEGORY_RULES) if (words.some(w => raw.includes(w))) return label;
+  }
+  const text = `${item?.description || ''} ${item?.name || ''}`;
+  for (const [label, words] of SHOP_CATEGORY_RULES) if (words.some(w => text.includes(w))) return label;
+  return '기타';
+}
+
+export type ShopDeliveryType = 'gifticon' | 'shipping';
+export const SHOP_DELIVERY_LABEL: Record<ShopDeliveryType, string> = { gifticon: '기프티콘', shipping: '실물 배송' };
+const SHIPPING_KEYWORD_RE = /(상품권|기프트카드|교환권|관람권|식사권|금액권|예매권|모바일\s*카드|뷔페|원권)/;
+
+/** 배송 유형: item.delivery_type 우선, 컬럼이 없으면 이름·설명 키워드로 추정(기본 실물 배송) */
+export function normalizeDeliveryType(item: any): ShopDeliveryType {
+  const raw = String(item?.delivery_type || '').trim().toLowerCase();
+  if (raw === 'gifticon' || raw === 'shipping') return raw;
+  const text = `${item?.name || ''} ${item?.description || ''}`;
+  return SHIPPING_KEYWORD_RE.test(text) ? 'gifticon' : 'shipping';
+}
+
+export interface ShopItemsPageResult {
+  items: any[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+  /** category 컬럼 미적용(마이그레이션 전) 등으로 클라이언트 필터 폴백을 탔는지 */
+  fallback: boolean;
+  reason?: string;
+}
+
+export interface ShopItemsPageParams {
+  category?: string;
+  sort?: 'default' | 'low' | 'high' | string;
+  affordableOnly?: boolean;
+  balance?: number;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+function escapeIlike(q: string): string {
+  return q.replace(/[\\%_]/g, '\\$&');
+}
+
+function isMissingColumnError(err: any): boolean {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || '');
+  return code === '42703' || code === 'PGRST204' || /column .*does not exist/i.test(msg) || /Could not find the '.*' column/i.test(msg);
+}
+
+/** 마이그레이션 전(카테고리 컬럼 없음) 폴백: 전체를 한 번에 받아 클라이언트에서 필터·정렬한다 */
+async function fetchShopItemsLegacy(db: any, p: { category: string; sort: string; affordableOnly: boolean; balance: number; search: string; page: number; pageSize: number }): Promise<ShopItemsPageResult> {
+  const res: any = await db.from('shop_items').select('*').eq('active', true)
+    .order('sort_order', { ascending: true }).order('created_at', { ascending: false }).limit(2000);
+  if (res?.error) throw res.error;
+  const needle = p.search.toLowerCase();
+  let list = (Array.isArray(res?.data) ? res.data : []).filter((it: any) => it && it.active !== false);
+  if (p.category !== '전체') list = list.filter((it: any) => shopCategoryOf(it) === p.category);
+  if (needle) list = list.filter((it: any) => String(it.name || '').toLowerCase().includes(needle));
+  if (p.affordableOnly) list = list.filter((it: any) => shopItemState(it, p.balance).canBuy);
+  if (p.sort === 'low') list.sort((a: any, b: any) => Number(a.price || 0) - Number(b.price || 0) || String(a.id || '').localeCompare(String(b.id || '')));
+  else if (p.sort === 'high') list.sort((a: any, b: any) => Number(b.price || 0) - Number(a.price || 0) || String(a.id || '').localeCompare(String(b.id || '')));
+  const total = list.length;
+  const from = p.page * p.pageSize;
+  const items = list.slice(from, from + p.pageSize);
+  return { items, total, page: p.page, pageSize: p.pageSize, hasMore: from + p.pageSize < total, fallback: true };
+}
+
+/** 샵 상품 서버 페이지 조회 (20개씩 · count exact) */
+export async function fetchShopItemsPage(db: any, params: ShopItemsPageParams = {}): Promise<ShopItemsPageResult> {
+  const pageSize = Math.max(1, Math.min(100, Math.floor(Number(params.pageSize) || SHOP_PAGE_SIZE)));
+  const page = Math.max(0, Math.floor(Number(params.page) || 0));
+  const category = String(params.category || '전체').trim() || '전체';
+  const search = String(params.search || '').trim();
+  const sort = params.sort === 'low' || params.sort === 'high' ? params.sort : 'default';
+  const affordableOnly = !!params.affordableOnly;
+  const balance = Math.max(0, Math.floor(Number(params.balance) || 0));
+  const empty: ShopItemsPageResult = { items: [], total: 0, page, pageSize, hasMore: false, fallback: false };
+  if (!db) return { ...empty, reason: 'Supabase 연결 없음' };
+
+  const build = (withCategory: boolean) => {
+    let q: any = db.from('shop_items').select('*', { count: 'exact' }).eq('active', true);
+    if (withCategory && category !== '전체') q = q.eq('category', category);
+    if (search) q = q.ilike('name', `%${escapeIlike(search)}%`);
+    if (affordableOnly) {
+      q = q.lte('price', balance);
+      if (typeof q.or === 'function') q = q.or('stock.is.null,stock.gt.0');
+    }
+    if (sort === 'low') q = q.order('price', { ascending: true }).order('id', { ascending: true });
+    else if (sort === 'high') q = q.order('price', { ascending: false }).order('id', { ascending: true });
+    else q = q.order('sort_order', { ascending: true }).order('created_at', { ascending: false }).order('id', { ascending: true });
+    return q.range(page * pageSize, page * pageSize + pageSize - 1);
+  };
+
+  try {
+    const res: any = await build(category !== '전체');
+    if (res?.error) {
+      if (category !== '전체' && isMissingColumnError(res.error)) {
+        return await fetchShopItemsLegacy(db, { category, sort, affordableOnly, balance, search, page, pageSize });
+      }
+      throw res.error;
+    }
+    const items = Array.isArray(res?.data) ? res.data : [];
+    const totalNum = Number(res?.count);
+    const total = Number.isFinite(totalNum) ? totalNum : items.length;
+    return { items, total, page, pageSize, hasMore: (page + 1) * pageSize < total, fallback: false };
+  } catch (e: any) {
+    return { ...empty, reason: pointErrorMessage(e) };
+  }
 }

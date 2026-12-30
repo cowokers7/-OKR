@@ -2741,3 +2741,104 @@ html,body{overscroll-behavior-y:contain}
 .ptr-pill.is-done{background:rgba(4,120,87,.88)}
 .ptr-spin{animation:ptr-spin .9s linear infinite}
 @keyframes ptr-spin{to{transform:rotate(360deg)}}
+
+/* ===== 샵 쿠팡 구조 초컴팩트 + 검색·서버 페이지·배송지·연락처·송장 (2026-12-30) ===== */
+.shop-tab{gap:8px}
+.shop-top{flex-direction:row!important;align-items:center!important;justify-content:space-between;padding:8px 10px!important;border-radius:12px;gap:6px;flex-wrap:nowrap}
+.shop-balance{display:flex!important;align-items:baseline;gap:5px;min-width:0}
+.shop-balance span{font-size:10.5px!important;white-space:nowrap;font-weight:700;color:#64748b}
+.shop-balance b{font-size:17px!important;white-space:nowrap;line-height:1.1}
+.shop-balance b small{font-size:11px!important}
+.shop-top-actions{display:flex!important;gap:4px;flex-wrap:nowrap;justify-content:flex-end;width:auto!important;min-width:0}
+.shop-orders-btn{width:auto!important;height:30px!important;padding:0 8px!important;font-size:11px!important;border-radius:8px!important;gap:3px!important;white-space:nowrap;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center}
+.shop-orders-btn svg{width:13px!important;height:13px!important;flex:0 0 auto}
+.shop-add-icon{background:#0f1e36!important;color:#fff!important;border-color:#0f1e36!important}
+
+/* 검색 1줄 */
+.shop-search-row{display:flex;align-items:center;gap:8px;width:100%;min-width:0;margin:0}
+.shop-search{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:38px;padding:0 10px;border:1.5px solid #0f1e36;border-radius:10px;background:#fff;color:#475569}
+.shop-search input{flex:1;min-width:0;width:100%;height:100%;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important;font-size:13px!important;font-weight:600;color:#0f172a;-webkit-appearance:none;appearance:none}
+.shop-search input::placeholder{color:#94a3b8;font-weight:500}
+.shop-search input::-webkit-search-cancel-button,.shop-search input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.shop-search-clear{flex:0 0 auto;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:#e2e8f0;color:#475569;cursor:pointer}
+.shop-result-count{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#64748b;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* 필터 칩 컴팩트 */
+.shop-filter-bar{gap:6px!important;margin:0!important}
+.shop-cat-chip{height:32px!important;min-height:0!important;font-size:11.5px!important;padding:0 4px!important}
+.shop-sort-chip{height:30px!important;min-height:0!important;font-size:11px!important;padding:0 4px!important}
+.shop-list-error{padding:8px 10px;border-radius:9px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:11.5px;font-weight:700}
+
+/* 초컴팩트 2열 카드 */
+.shop-grid{gap:7px!important}
+.shop-card{border-radius:10px!important;content-visibility:auto;contain-intrinsic-size:210px}
+.shop-photo{aspect-ratio:1/1}
+.shop-card-body{padding:6px 7px 7px!important;gap:4px!important;display:grid}
+.shop-name{font-size:11.5px!important;font-weight:700!important;line-height:1.3!important}
+.shop-card-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.shop-price{font-size:12.5px;font-weight:900;color:#0f172a;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
+.shop-price small{font-size:10px;font-weight:800;color:#64748b;margin-left:1px}
+.shop-buy{width:auto!important;min-width:42px;height:32px!important;min-height:0!important;padding:0 8px!important;border-radius:8px!important;font-size:11.5px!important;flex:0 0 auto}
+.shop-card-desc{display:none!important}
+.shop-card-admin{position:absolute;top:4px;right:4px;z-index:5;display:flex;gap:3px}
+.shop-card-admin button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:7px;background:rgba(255,255,255,.92);color:#334155;box-shadow:0 1px 4px rgba(15,23,42,.18);cursor:pointer}
+.shop-card-admin button.danger{color:#dc2626}
+.shop-card-admin button svg{width:12px!important;height:12px!important}
+.shop-delivery-badge{position:absolute;left:5px;bottom:5px;z-index:4;padding:2px 5px;border-radius:5px;background:rgba(15,30,54,.78);color:#fff;font-size:8.5px;font-weight:800;line-height:1.1}
+.shop-art-emoji{font-size:clamp(30px,10.5vw,44px)}
+.shop-more-wrap{margin:0}
+.shop-more-btn{height:36px!important;font-size:11.5px!important;border-radius:10px}
+.shop-end-note{font-size:10.5px;color:#94a3b8;font-weight:700;padding:4px 0 2px}
+
+/* 구매 확인 모달 — 배송지·연락처 */
+.shop-confirm-modal{width:min(100%,420px)}
+.shop-deliver-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:2px 0 6px}
+.shop-deliver-head b{font-size:12.5px;color:#0f172a}
+.shop-deliver-head small{font-size:9.5px;color:#94a3b8;font-weight:600}
+.shop-deliver-form{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.shop-deliver-form label{display:grid;gap:3px;font-size:10.5px;font-weight:700;color:#475569;min-width:0}
+.shop-deliver-form label.wide{grid-column:1/-1}
+.shop-deliver-form input{width:100%;min-width:0;height:34px;padding:0 9px!important;border:1px solid var(--ui-border,#e2e8f0);border-radius:8px;font-size:12px!important;background:#fff;color:#0f172a}
+.shop-deliver-form input:focus{border-color:#0f1e36;outline:none}
+
+/* 전체 주문 관리 — 배송지 표시·송장 입력·일괄 복사/CSV */
+.shop-orders-modal{width:min(100%,560px)}
+.shop-orders-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0 8px}
+.shop-tool-btn{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f1e36;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}
+.shop-tool-btn:disabled{opacity:.45}
+.shop-tool-btn svg{width:13px;height:13px}
+.shop-tools-count{margin-left:auto;font-size:10px;font-weight:700;color:#64748b;white-space:nowrap}
+.shop-order-row{grid-template-columns:40px minmax(0,1fr)!important;align-items:start!important;gap:8px!important;padding:8px!important}
+.shop-order-thumb{width:40px!important;height:40px!important;border-radius:8px!important}
+.shop-order-main{min-width:0}
+.shop-order-main b{font-size:12px!important}
+.shop-order-main small{font-size:10px!important}
+.shop-order-delivery{display:grid;gap:1px;margin-top:3px;font-size:10.5px;color:#475569;line-height:1.4;word-break:break-word}
+.shop-order-delivery .muted{color:#94a3b8}
+.shop-order-delivery .memo{color:#b45309}
+.shop-order-delivery .track{display:inline-flex;align-items:center;gap:3px;color:#0f766e;font-weight:700}
+.shop-order-type{justify-self:start;display:inline-block;padding:1px 5px;border-radius:5px;font-size:9px;font-weight:800;background:#fef3c7;color:#92400e;margin-right:4px}
+.shop-order-type.shipping{background:#e0f2fe;color:#075985}
+.shop-track-form{display:flex;gap:4px;margin-top:5px;min-width:0}
+.shop-track-form input{min-width:0;height:28px;padding:0 7px!important;border:1px solid var(--ui-border,#e2e8f0);border-radius:7px;font-size:10.5px!important;background:#fff}
+.shop-track-form input:first-child{flex:0 0 72px}
+.shop-track-form input:nth-child(2){flex:1}
+.shop-track-form .small-btn{flex:0 0 auto;height:28px;padding:0 8px;font-size:10.5px;font-weight:800;border-radius:7px}
+.shop-order-side{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-end;gap:5px;justify-items:end!important}
+
+@media(max-width:640px){
+ .shop-balance span{font-size:10px!important}
+ .shop-balance b{font-size:16px!important}
+ .shop-orders-btn{height:28px!important;padding:0 6px!important;font-size:10.5px!important}
+ .shop-search{height:36px;padding:0 8px}
+ .shop-search input{font-size:12.5px!important}
+ .shop-result-count{font-size:10px}
+ .shop-cat-chip{height:32px!important;font-size:11px!important}
+ .shop-sort-chip{height:30px!important;font-size:10.5px!important}
+ .shop-card-body{padding:5px 6px 6px!important}
+ .shop-name{font-size:11px!important}
+ .shop-price{font-size:12px}
+ .shop-buy{height:30px!important;min-width:40px;padding:0 7px!important;font-size:11px!important}
+ .shop-confirm-modal,.shop-orders-modal,.shop-item-modal{padding-left:12px;padding-right:12px}
+ .shop-tools-count{width:100%;margin-left:0;text-align:right}
+}

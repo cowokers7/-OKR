@@ -815,7 +815,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  const pMissions=buildUserMissions(dashUserId);
  const pMyDotMissions=dashUserId===session?.user?.id?pMissions:buildUserMissions(session?.user?.id||'');
  const homeClaimableCount=pMyDotMissions.filter(m=>m.claimable).length;
- const shopDot=pointReady&&hasAffordableItem(pointsData.items,myPointBalance);
+ const shopDot=pointReady&&Number(pointsData.shopMinPrice||0)>0&&myPointBalance>=Number(pointsData.shopMinPrice||0);
  const growthTitleMemberId=titleBookMemberId||selectedGrowthMemberId||session?.user?.id||'';
  const growthTitleMember=members.find(m=>m.id===growthTitleMemberId)||(growthTitleMemberId===session?.user?.id?profile:null)||{full_name:profile?.full_name};
  const growthTitleTitles=titleDataByMember[growthTitleMemberId]||[];
