@@ -1,12 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, Trophy, BarChart3, Check, Lock } from 'lucide-react';
+import { X, Search, Check, Lock } from 'lucide-react';
 import AvatarTurntable from './AvatarTurntable';
 import AvatarPickerModal from './AvatarPickerModal';
 import SeasonRoadmapModal from './SeasonRoadmapModal';
 import TitleDetailModal from './TitleDetailModal';
-import { getAvatar, avatarHeadUrl } from '../lib/avatars';
-import { formatDiamonds } from '../lib/diamonds';
+import { getAvatar, avatarHeadUrl, badgeCssVars } from '../lib/avatars';
+import { formatDiamonds, compactNumber } from '../lib/diamonds';
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const sum = (list, key) => list.reduce((a, r) => a + n(r[key]), 0);
@@ -114,14 +114,14 @@ function HexRadar({ stats, activeIndex, onSelect }) {
     <svg className="hex-radar" viewBox="0 0 304 292" role="img" aria-label="6축 스탯 육각형 레이더 차트">
       <defs>
         <linearGradient id="hexFill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.52" />
-          <stop offset="55%" stopColor="#38BDF8" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#FBBF24" stopOpacity="0.42" />
+          <stop offset="0%" stopColor="#2563EB" stopOpacity="0.55" />
+          <stop offset="55%" stopColor="#0EA5E9" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.45" />
         </linearGradient>
         <linearGradient id="hexStroke" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#67E8F9" />
-          <stop offset="55%" stopColor="#22D3EE" />
-          <stop offset="100%" stopColor="#FBBF24" />
+          <stop offset="0%" stopColor="#1D4ED8" />
+          <stop offset="55%" stopColor="#0EA5E9" />
+          <stop offset="100%" stopColor="#F59E0B" />
         </linearGradient>
       </defs>
       {[25, 50, 75, 100].map((pct) => (
@@ -168,6 +168,9 @@ export default function CharacterTab({
   seasonStats, isAdmin = false, isTeamLeader = false,
   pointsReady = false, pointSettings, titleRewards, claimedKeys, baselineIds,
   todayMonth = '', onClaimTitle, claimBusy, onEquipTitle,
+  // v3 메인 로비 크롬
+  pointBalance = 0, pointsLoading = false, missionBadge = 0,
+  onOpenPoints, onOpenDiamonds, onOpenStore, onOpenMissions, onOpenNews, onOpenOkr, onOpenAdmin, onOpenUpload,
 }) {
   const avatar = getAvatar(avatarId);
   const [memberSheet, setMemberSheet] = useState(false);
@@ -207,6 +210,7 @@ export default function CharacterTab({
     particle: suffix(equipped?.particle?.id || 'particle_none', 'particle'),
     badge: suffix(badgeKey, 'badge'),
   };
+  const badgeVars = badgeCssVars(avatar.id);
 
   const rookieTitle = {
     id: 'rookie_player', name: '루키 플레이어', icon: '🌱', emoji: '🌱', scope: 'lifetime', rarity: 'NORMAL', tier: 'normal',
@@ -223,61 +227,111 @@ export default function CharacterTab({
     setStatSheet(true);
   };
 
+  // 안드로이드 뒤로가기: 로비 위에 열린 내부 시트(팀원 로스터·스탯·캐릭터·시즌·대표 칭호)만 닫고 로비로 복귀
+  const lobbySheetOpen = memberSheet || statSheet || pickerOpen || seasonOpen || titleOpen;
+  useEffect(() => {
+    const onPop = () => {
+      if (statSheet) setStatSheet(false);
+      if (memberSheet) setMemberSheet(false);
+      if (pickerOpen) setPickerOpen(false);
+      if (seasonOpen) setSeasonOpen(false);
+      if (titleOpen) setTitleOpen(false);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [statSheet, memberSheet, pickerOpen, seasonOpen, titleOpen]);
+  useEffect(() => {
+    if (!lobbySheetOpen) {
+      try {
+        if (window.history.state && window.history.state.championsLobbySheet) window.history.replaceState({ ...window.history.state, championsLobbySheet: false }, '', window.location.href);
+      } catch { /* noop */ }
+    }
+  }, [lobbySheetOpen]);
+  const pushSheetHistory = () => { try { window.history.pushState({ ...window.history.state, championsLobbySheet: true }, '', window.location.href); } catch { /* noop */ } };
+
+  const memberCount = (members || []).length;
+  const pointText = pointsLoading ? '…' : (pointsReady || pointBalance > 0 ? compactNumber(Number(pointBalance) || 0) : '0');
+  const diamondText = compactNumber(Number(diamondBalance) || 0);
+
   return (
-    <div className="character-tab">
-      <header className="char-topbar">
+    <div className="character-tab lobby">
+      <header className="lobby-top">
         <button
           type="button"
-          className="char-member-pill"
-          onClick={() => { if (canBrowse) { setQuery(''); setMemberSheet(true); } }}
+          className="lobby-pill lobby-member-pill"
+          onClick={() => { if (canBrowse) { setQuery(''); setMemberSheet(true); pushSheetHistory(); } }}
           disabled={!canBrowse}
           aria-haspopup={canBrowse ? 'dialog' : undefined}
-          aria-label={canBrowse ? displayName + ' · 팀원 전환' : displayName}
+          aria-label={canBrowse ? displayName + ' · 팀원 전환 (총 ' + memberCount + '명)' : displayName}
         >
           <img src={avatarHeadUrl(avatar.id)} alt="" draggable="false" decoding="async" />
           <b>{displayName}</b>
           {canBrowse && <span className="char-caret" aria-hidden="true">▾</span>}
         </button>
-        <div className="char-top-actions">
-          <button type="button" onClick={() => onOpenTitleBook && onOpenTitleBook()} aria-label="칭호 도감 열기"><span aria-hidden="true">🏆</span> 도감</button>
-          {!publicMode && <button type="button" onClick={openStatSheet} aria-label="스탯 보기"><BarChart3 size={14} aria-hidden="true"/> 스탯</button>}
-          {isSelf && <button type="button" onClick={() => setPickerOpen(true)} aria-label="캐릭터 변경">캐릭터</button>}
+        <div className="lobby-top-right">
+          {isAdmin && (
+            <button type="button" className="lobby-pill lobby-admin-pill" onClick={() => onOpenAdmin && onOpenAdmin()} aria-label="관리 열기">
+              <span aria-hidden="true">⚙️</span><span className="lobby-admin-label">관리</span>
+            </button>
+          )}
+          <button type="button" className="lobby-pill lobby-coin-pill" onClick={() => onOpenPoints && onOpenPoints()} aria-label="포인트 내역 보기" title="포인트 내역">
+            <span aria-hidden="true">🪙</span><b>{pointText}</b><span className="lobby-pill-unit">P</span>
+          </button>
+          <button type="button" className="lobby-pill lobby-diamond-pill" onClick={() => onOpenDiamonds && onOpenDiamonds()} aria-label="보유 다이아 · 다이아 스토어 열기" title="보유 다이아 · 다이아 스토어">
+            <span aria-hidden="true">💎</span><b>{diamondText}</b>
+          </button>
         </div>
       </header>
 
       <section
-        className={'char-stage theme-' + focusEquipped.bg + ' aura-' + focusEquipped.aura + ' frame-' + focusEquipped.frame + ' particle-' + focusEquipped.particle + ' badge-' + focusEquipped.badge + (bgImage ? ' has-bg-image' : '')}
-        style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}
+        className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + ' aura-' + focusEquipped.aura + ' frame-' + focusEquipped.frame + ' particle-' + focusEquipped.particle + ' badge-' + focusEquipped.badge + (bgImage ? ' has-bg-image' : '')}
+        style={{ ...(bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : {}), ...badgeVars }}
         aria-label={displayName + ' 캐릭터 스테이지'}
       >
         <div className="char-aura" aria-hidden="true"/>
         <div className="char-particles" aria-hidden="true">{[...Array(12)].map((_, i) => <i key={i}/>)}</div>
-        <div className="char-avatar-wrap" style={{ '--avatar-accent': avatar.accent }}>
+        <div className={'char-avatar-wrap avatar-' + avatar.id} style={badgeVars}>
           {badgeImage && badgeKey === 'badge_wings' && <img className="char-badge-3d char-badge-wings" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>}
           <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} />
+          <span className="char-contact-shadow" aria-hidden="true"/>
           {badgeImage && badgeKey === 'badge_crown' && <img className="char-badge-3d char-badge-crown" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>}
           {badgeImage && badgeKey === 'badge_bolt' && <img className="char-badge-3d char-badge-bolt" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>}
         </div>
         <div className="char-frame" aria-hidden="true"/>
       </section>
 
-      <footer className="char-bottombar">
-        <div className="char-summary-row">
-          <span className={'char-ovr tier-' + (tierOf(ovr) || 'bronze')} title="최근 업무일지 기준 OVR"><strong>{ovr ?? '—'}</strong><small>OVR</small></span>
-          <button type="button" className={'char-lv-pill' + (ss.maxed ? ' is-max' : '')} onClick={() => setSeasonOpen(true)} title="시즌 레벨 · 캐릭터 해금 로드 보기" aria-label={'시즌 레벨 ' + ss.shortLabel + ' Lv.' + ss.level + ' · 해금 로드 보기'} aria-haspopup="dialog"><em>{ss.shortLabel}</em><span>Lv.<strong>{ss.level}</strong></span></button>
+      <nav className="lobby-rail lobby-rail-left" aria-label="내 정보 메뉴">
+        <button type="button" className="lobby-rail-btn" onClick={() => onOpenTitleBook && onOpenTitleBook()} aria-label="칭호 도감 열기"><span className="lobby-rail-ico" aria-hidden="true">🏆</span><span className="lobby-rail-lbl">도감</span></button>
+        {!publicMode && <button type="button" className="lobby-rail-btn" onClick={openStatSheet} aria-label="스탯 보기"><span className="lobby-rail-ico" aria-hidden="true">📊</span><span className="lobby-rail-lbl">스탯</span></button>}
+        {isSelf && <button type="button" className="lobby-rail-btn" onClick={() => { setPickerOpen(true); pushSheetHistory(); }} aria-label="캐릭터 변경"><span className="lobby-rail-ico" aria-hidden="true">✨</span><span className="lobby-rail-lbl">캐릭터</span></button>}
+        <button type="button" className="lobby-rail-btn" onClick={() => onOpenOkr && onOpenOkr()} aria-label="목표 열기"><span className="lobby-rail-ico" aria-hidden="true">🎯</span><span className="lobby-rail-lbl">목표</span></button>
+      </nav>
+      <nav className="lobby-rail lobby-rail-right" aria-label="게임 메뉴">
+        <button type="button" className="lobby-rail-btn" onClick={() => onOpenMissions && onOpenMissions()} aria-label={missionBadge > 0 ? '미션 열기 · 받을 보상 ' + missionBadge + '개' : '미션 열기'}>
+          <span className="lobby-rail-ico" aria-hidden="true">🎁</span><span className="lobby-rail-lbl">미션</span>
+          {missionBadge > 0 && <i className="lobby-rail-badge" aria-hidden="true">{missionBadge > 99 ? '99+' : missionBadge}</i>}
+        </button>
+        <button type="button" className="lobby-rail-btn" onClick={() => onOpenNews && onOpenNews()} aria-label="소식 열기"><span className="lobby-rail-ico" aria-hidden="true">📰</span><span className="lobby-rail-lbl">소식</span></button>
+        <button type="button" className="lobby-rail-btn" onClick={() => onOpenStore && onOpenStore()} aria-label="스토어 열기"><span className="lobby-rail-ico" aria-hidden="true">🛍️</span><span className="lobby-rail-lbl">스토어</span></button>
+      </nav>
+
+      <footer className="char-bottombar lobby-bottom">
+        <div className="lobby-bottom-row">
+          <span className={'char-ovr lobby-hpill tier-' + (ovr == null ? 'none' : (tierOf(ovr) || 'bronze'))} title="최근 업무일지 기준 OVR"><strong>{ovr ?? '—'}</strong><small>OVR</small></span>
+          <button type="button" className={'char-lv-pill lobby-hpill' + (ss.maxed ? ' is-max' : '')} onClick={() => { setSeasonOpen(true); pushSheetHistory(); }} title="시즌 레벨 · 캐릭터 해금 로드 보기" aria-label={'시즌 레벨 ' + ss.shortLabel + ' Lv.' + ss.level + ' · 해금 로드 보기'} aria-haspopup="dialog"><em>{ss.shortLabel}</em><span>Lv.<strong>{ss.level}</strong></span></button>
           <button
             type="button"
-            className={'char-title-badge field-title-pill ' + (representative ? representative.tier : 'normal')}
-            onClick={() => setTitleOpen(true)}
+            className={'char-title-badge field-title-pill lobby-hpill ' + (representative ? representative.tier : 'normal')}
+            onClick={() => { setTitleOpen(true); pushSheetHistory(); }}
             aria-haspopup="dialog"
             aria-label={(representative ? representative.name : '루키 플레이어') + ' 칭호 자세히 보기'}
             title="대표 칭호 자세히 보기"
           >
             {representative ? representative.emoji + ' ' + representative.name : '🌱 루키 플레이어'}
           </button>
-          <span className="char-avatar-tag" title={avatar.desc}>{avatar.name} · {avatar.statLabel}</span>
+          {isSelf && <button type="button" className="lobby-log-btn" onClick={() => onOpenUpload && onOpenUpload()} aria-label="업무일지 등록"><b>+ 일지</b></button>}
         </div>
-        <button type="button" className="char-xp-row" onClick={() => setSeasonOpen(true)} title="시즌 레벨 · 캐릭터 해금 로드" aria-label={ss.shortLabel + ' 시즌 XP ' + ss.currentInLevel + ' / ' + ss.stepXp + ' · 해금 로드 열기'} aria-haspopup="dialog">
+        <button type="button" className="char-xp-row lobby-xp-row" onClick={() => { setSeasonOpen(true); pushSheetHistory(); }} title="시즌 레벨 · 캐릭터 해금 로드" aria-label={ss.shortLabel + ' 시즌 XP ' + ss.currentInLevel + ' / ' + ss.stepXp + ' · 해금 로드 열기'} aria-haspopup="dialog">
           <span className="char-xp-track" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, ss.progressPct)) + '%' }} /></span>
           <small>{ss.maxed ? 'MAX' : 'XP ' + ss.currentInLevel + ' / ' + ss.stepXp}</small>
         </button>
@@ -287,7 +341,7 @@ export default function CharacterTab({
             <span><b>공개 프로필 모드</b> · 캐릭터 · 칭호 · 시즌 레벨만 표시돼요</span>
           </div>
         ) : (
-          <div className="char-gauges">
+          <div className="char-gauges lobby-gauges">
             <button type="button" className="char-gauge char-gauge-monthly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} title="월간 목표 산출 근거 보기">
               <div className="char-gauge-head">
                 <span>월간 목표</span>
@@ -354,17 +408,17 @@ export default function CharacterTab({
       )}
 
       {memberSheet && sheetPortal(
-        <div className="char-sheet-bg" role="presentation" onClick={() => setMemberSheet(false)}>
-          <section className="char-sheet char-member-sheet" role="dialog" aria-modal="true" aria-label="팀원 전환" onClick={(e) => e.stopPropagation()}>
-            <div className="char-sheet-head">
-              <div><span className="coach-eyebrow">CHAMPIONS · ROSTER</span><h3>팀원 전환</h3></div>
-              <button type="button" className="char-sheet-close" onClick={() => setMemberSheet(false)} aria-label="닫기"><X size={18}/></button>
+        <div className="char-sheet-bg v3-sheet-bg" role="presentation" onClick={() => setMemberSheet(false)}>
+          <section className="char-sheet char-member-sheet v3-fullsheet v3-roster-sheet" role="dialog" aria-modal="true" aria-label="팀원 전환" onClick={(e) => e.stopPropagation()}>
+            <div className="v3-sheet-head">
+              <div className="v3-sheet-title"><span className="v3-sheet-icon" aria-hidden="true">👥</span><div><span className="v3-kicker">CHAMPIONS · ROSTER</span><h2>팀원 로스터</h2></div></div>
+              <button type="button" className="v3-sheet-close" onClick={() => setMemberSheet(false)} aria-label="닫기"><X size={26}/></button>
             </div>
             <label className="char-sheet-search">
-              <Search size={15} aria-hidden="true"/>
+              <Search size={16} aria-hidden="true"/>
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름 또는 팀 검색" aria-label="팀원 검색"/>
             </label>
-            <div className="char-sheet-list">
+            <div className="char-sheet-list v3-sheet-body">
               {filteredMembers.map((m) => {
                 const active = m.id === selectedMemberId;
                 return (
@@ -393,13 +447,13 @@ export default function CharacterTab({
       )}
 
       {statSheet && sheetPortal(
-        <div className="char-sheet-bg stat-sheet-bg" role="presentation" onClick={() => setStatSheet(false)}>
-          <section className="char-sheet char-stat-sheet" role="dialog" aria-modal="true" aria-label={displayName + ' 스탯'} onClick={(e) => e.stopPropagation()}>
-            <div className="char-sheet-head char-stat-head">
-              <div><span className="coach-eyebrow">CHAMPIONS · STATS</span><h3>{displayName} 스탯</h3></div>
-              <button type="button" className="char-sheet-close" onClick={() => setStatSheet(false)} aria-label="닫기"><X size={18}/></button>
+        <div className="char-sheet-bg stat-sheet-bg v3-sheet-bg" role="presentation" onClick={() => setStatSheet(false)}>
+          <section className="char-sheet char-stat-sheet v3-fullsheet v3-stats-sheet" role="dialog" aria-modal="true" aria-label={displayName + ' 스탯'} onClick={(e) => e.stopPropagation()}>
+            <div className="v3-sheet-head">
+              <div className="v3-sheet-title"><span className="v3-sheet-icon" aria-hidden="true">📊</span><div><span className="v3-kicker">CHAMPIONS · STATS</span><h2>{displayName} 스탯</h2></div></div>
+              <button type="button" className="v3-sheet-close" onClick={() => setStatSheet(false)} aria-label="닫기"><X size={26}/></button>
             </div>
-            <div className="char-sheet-scroll char-stat-scroll">
+            <div className="char-sheet-scroll char-stat-scroll v3-sheet-body">
               {availableMonths && availableMonths.length > 0 && (
                 <label className="char-stat-month">
                   <span>조회 월</span>

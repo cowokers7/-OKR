@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DIAMOND_ITEMS, DIAMOND_SLOT_LABEL, DIAMOND_SLOT_ORDER, DIAMOND_RARITY_LABEL, formatDiamonds, equippedDiamondsOf, isDiamondOwned, diamondSpentOf } from '../lib/diamonds';
-import { getAvatar } from '../lib/avatars';
+import { getAvatar, badgeCssVars } from '../lib/avatars';
 
 const CHIPS = [
   { label: '전체', slot: 'all' },
@@ -19,7 +19,7 @@ function ItemPreview({ item, avatar }) {
   const showChar = ['bg', 'frame', 'aura', 'particle'].includes(item.slot) || (item.slot === 'badge' && hasArt);
   const badgeClass = item.slot === 'badge' && hasArt ? ' dp-badge-art badge-' + String(item.id).replace(/^badge_/, '') : '';
   return (
-    <div className={'dp dp-' + visual + (hasArt ? ' has-art' : '') + badgeClass} aria-hidden="true">
+    <div className={'dp dp-' + visual + (hasArt ? ' has-art' : '') + badgeClass + ' avatar-' + avatar.id} style={badgeCssVars(avatar.id)} aria-hidden="true">
       {item.slot === 'bg' && hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" draggable="false"/>}
       {showChar && <img className={'dp-char' + (item.slot === 'bg' && hasArt ? ' is-on-art' : '')} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" draggable="false"/>}
       {item.slot === 'aura' && <i className="dp-aura"/>}

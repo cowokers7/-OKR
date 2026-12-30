@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
-import { getAvatar } from '../lib/avatars';
+import { getAvatar, badgeCssVars } from '../lib/avatars';
 
 const suffix = (id, prefix) => String(id || '').replace(new RegExp('^' + prefix + '_'), '');
 const tierOf = (v) => (v == null ? '' : v >= 90 ? 'ace' : v >= 80 ? 'platinum' : v >= 70 ? 'gold' : v >= 55 ? 'silver' : 'bronze');
@@ -49,9 +49,10 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
         <div className={'mpm-stage theme-' + focus.bg + ' aura-' + focus.aura + ' frame-' + frameId + ' particle-' + focus.particle + ' badge-' + suffix(badgeKey, 'badge') + (bgImage ? ' has-bg-image' : '')}
           style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}>
           <div className="mpm-aura" aria-hidden="true"/>
-          <div className="mpm-char-wrap">
+          <div className={'mpm-char-wrap avatar-' + avatar.id} style={badgeCssVars(avatar.id)}>
             {badgeImage && badgeKey === 'badge_wings' && <img className="mpm-badge-3d badge-wings" src={badgeImage} alt="" aria-hidden="true" draggable="false"/>}
             <img className="mpm-char" src={avatar.frontUrl} alt="" draggable="false" decoding="async"/>
+            <span className="mp-contact-shadow" aria-hidden="true"/>
             {badgeImage && badgeKey === 'badge_crown' && <img className="mpm-badge-3d badge-crown" src={badgeImage} alt="" aria-hidden="true" draggable="false"/>}
             {badgeImage && badgeKey === 'badge_bolt' && <img className="mpm-badge-3d badge-bolt" src={badgeImage} alt="" aria-hidden="true" draggable="false"/>}
           </div>

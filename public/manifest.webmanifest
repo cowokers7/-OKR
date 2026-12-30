@@ -3,9 +3,9 @@
   "short_name": "Champions",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "display": "fullscreen",
+  "background_color": "#1D4ED8",
+  "theme_color": "#1D4ED8",
   "description": "팀의 목표와 핵심 결과를 한곳에서 관리하는 OKR 플랫폼",
   "icons": [
     {
