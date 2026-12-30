@@ -2063,6 +2063,7 @@ html,body,#root,.app{background:#EEF2F7}
  .home-checkin,.home-initiatives,.home-race{padding:14px 13px!important;border-radius:14px!important}
  .home-kr-row{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"main main" "progress progress" "actions actions";gap:6px!important;padding:8px 10px!important}
  .home-kr-title-line>b{font-size:13px}
+ .home-kr-title-line>em{display:none}
  .home-kr-meta{display:none}
  .home-kr-actions{width:100%}
  .home-current-value{flex:1 1 auto}
