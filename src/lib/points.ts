@@ -315,7 +315,11 @@ export async function fetchPointsData(db: any): Promise<PointsData> {
       db.from('baseline_unlocked_titles').select('user_id,title_id,scope,captured_at'),
     ]);
     const firstErr = [s, l, b, i, o, bl].find((r: any) => r && r.error)?.error;
-    if (firstErr) return { ...base, reason: String(firstErr.message || firstErr.code || '포인트·샵 DB 준비 중') };
+    if (firstErr) {
+      const code = String(firstErr.code || '');
+      const missing = ['PGRST205', '42P01', '42703', '42883', 'PGRST202', 'PGRST200'].includes(code);
+      return { ...base, reason: missing ? '' : String(firstErr.message || code || '포인트·샵 DB 준비 중') };
+    }
     return {
       ready: true, loading: false, reason: '',
       settings: s.data ? normalizePointSettings(s.data) : null,
