@@ -19,13 +19,15 @@ const SETTING_FIELDS = [
   ['title_legend_points', '칭호 LEGEND', '회'],
 ];
 
-export default function AdminPointsPanel({ db, admin, loading, ready, reason, settings, members, ledger, balances, onRefresh, notify }) {
+export default function AdminPointsPanel({ db, admin, loading, ready, reason, settings, members, ledger, balances, objectives, onRefresh, onReloadAll, notify }) {
   const [form, setForm] = useState(() => normalizePointSettings(settings || DEFAULT_POINT_SETTINGS));
   const [busy, setBusy] = useState('');
   const [targetId, setTargetId] = useState('');
   const [mode, setMode] = useState('grant');
   const [amount, setAmount] = useState('');
   const [reasonText, setReasonText] = useState('');
+  const [drafts, setDrafts] = useState({});
+  const [busyRow, setBusyRow] = useState('');
 
   useEffect(() => {
     if (settings) setForm(normalizePointSettings(settings));
@@ -88,6 +90,56 @@ export default function AdminPointsPanel({ db, admin, loading, ready, reason, se
     } finally { setBusy(''); }
   }
 
+  const krBase = Number(settings?.kr_points ?? 3000);
+  const taskBase = Number(settings?.initiative_points ?? 500);
+  const activeObjectives = (objectives || []).filter(o => o && o.objective_status !== 'completed');
+
+  async function saveReward(kind, id, basePoints) {
+    if (!admin || busyRow) return;
+    const key = kind + id;
+    const raw = String(drafts[key] ?? '').trim();
+    let val = null;
+    if (raw !== '') {
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n || n > 1000000) {
+        notify('개별 보상 포인트는 0 ~ 1,000,000 사이의 정수로 입력해 주세요.');
+        return;
+      }
+      val = n === basePoints ? null : n;
+    }
+    setBusyRow(key);
+    try {
+      const table = kind === 'kr' ? 'key_results' : 'initiatives';
+      const { error } = await db.from(table).update({ reward_points: val }).eq('id', id);
+      if (error) throw error;
+      notify(val === null ? `기본 단가(${formatPoints(basePoints)}P)로 되돌렸습니다.` : `개별 보상을 ${formatPoints(val)}P로 저장했습니다.`);
+      setDrafts(d => ({ ...d, [key]: '' }));
+      if (onReloadAll) await onReloadAll();
+    } catch (err) {
+      notify('개별 보상 조정 실패: ' + pointErrorMessage(err));
+    } finally { setBusyRow(''); }
+  }
+
+  function rewardRow(kind, item, basePoints, ownerName) {
+    const key = kind + item.id;
+    const stored = item.reward_points === null || item.reward_points === undefined ? '' : String(item.reward_points);
+    const value = drafts[key] !== undefined ? drafts[key] : stored;
+    return (
+      <div className="admin-reward-row" key={key}>
+        <span className={'admin-reward-kind ' + kind}>{kind === 'kr' ? 'KR' : '과제'}</span>
+        <div className="admin-reward-main">
+          <b>{item.title}</b>
+          <small>{ownerName} · 기본 {formatPoints(basePoints)}P{stored !== '' ? ' · 현재 ' + formatPoints(stored) + 'P' : ''}</small>
+        </div>
+        <div className="admin-reward-input">
+          <input type="number" min="0" max="1000000" step="1" inputMode="numeric" disabled={!ready} value={value} placeholder={String(basePoints)} onChange={e => setDrafts(d => ({ ...d, [key]: e.target.value }))} aria-label={(kind === 'kr' ? 'KR' : '실행 과제') + ' 보상 포인트'}/>
+          <b>P</b>
+          <button type="button" className="small-btn" disabled={!ready || busyRow === key} onClick={() => saveReward(kind, item.id, basePoints)}>{busyRow === key ? '저장 중…' : '저장'}</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="admin-points">
       <div className="welcome"><div><h1>포인트 관리</h1><p>포인트 단가를 정하고, 팀원에게 수동으로 지급하거나 회수합니다. (사유 필수)</p></div></div>
@@ -144,6 +196,26 @@ export default function AdminPointsPanel({ db, admin, loading, ready, reason, se
             {busy === 'manual' ? '처리 중…' : mode === 'grant' ? '포인트 지급' : '포인트 회수'}
           </button>
         </form>
+      </section>
+
+      <section className="panel admin-panel">
+        <h3>실행 과제 · KR 개별 보상 조정 <small>비우면 기본 단가 · 과제/KR 1건당 적립 포인트</small></h3>
+        {!ready && <p className="muted">마이그레이션 적용 후 조정할 수 있습니다.</p>}
+        {activeObjectives.length === 0 && <p className="muted">진행 중인 목표가 없습니다.</p>}
+        {activeObjectives.map(o => {
+          const krs = o.key_results || [];
+          const tasks = krs.flatMap(k => k.initiatives || []);
+          const ownerOf = id => (members || []).find(m => m.id === id)?.full_name || '담당자 미지정';
+          return (
+            <details className="admin-reward-group" key={o.id}>
+              <summary>{o.title} <small>KR {krs.length} · 과제 {tasks.length}</small></summary>
+              <div className="admin-reward-list">
+                {krs.map(k => rewardRow('kr', k, krBase, ownerOf(k.owner_id)))}
+                {krs.flatMap(k => (k.initiatives || []).map(i => rewardRow('task', i, taskBase, ownerOf(i.assigned_to))))}
+              </div>
+            </details>
+          );
+        })}
       </section>
 
       <section className="panel admin-panel">

@@ -2629,3 +2629,26 @@ button.initiative-check:disabled{cursor:not-allowed;opacity:.55}
 .admin-manual-item b{display:block;font-weight:700;color:#0f172a}
 .admin-manual-item small{color:#94a3b8;font-size:10.5px}
 @media(max-width:640px){.admin-manual-row{grid-template-columns:1fr}}
+
+/* 관리: 과제/KR 개별 보상 조정 */
+.admin-reward-group{border:1px solid var(--ui-border);border-radius:10px;padding:0 10px;margin-bottom:8px;background:#fff}
+.admin-reward-group>summary{cursor:pointer;padding:10px 2px;font-size:12.5px;font-weight:800;color:#1e293b;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}
+.admin-reward-group>summary::-webkit-details-marker{display:none}
+.admin-reward-group>summary small{font-size:10.5px;font-weight:700;color:#94a3b8;white-space:nowrap}
+.admin-reward-list{display:grid;gap:2px;padding:2px 0 8px;border-top:1px solid #f1f5f9}
+.admin-reward-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f8fafc}
+.admin-reward-kind{font-size:9.5px;font-weight:900;padding:3px 6px;border-radius:6px;white-space:nowrap}
+.admin-reward-kind.kr{background:#eef2ff;color:#4338ca}
+.admin-reward-kind.task{background:#ecfdf5;color:#047857}
+.admin-reward-main{min-width:0}
+.admin-reward-main b{display:block;font-size:12px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-reward-main small{display:block;font-size:10.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-reward-input{display:flex;align-items:center;gap:4px}
+.admin-reward-input input{width:82px;padding:6px 8px!important;border:1px solid var(--ui-border);border-radius:8px;font-size:12px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.admin-reward-input b{font-size:10.5px;color:#94a3b8}
+.admin-reward-input .small-btn{padding:6px 9px;font-size:11px;font-weight:800}
+@media(max-width:640px){
+ .admin-reward-row{grid-template-columns:auto minmax(0,1fr)}
+ .admin-reward-input{grid-column:1 / -1;justify-content:flex-end}
+ .admin-reward-input input{width:110px}
+}
