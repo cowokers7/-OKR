@@ -1,0 +1,175 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AVATAR_SHEET, avatarFrontUrl, avatarSheetUrl, getAvatar } from '../lib/avatars';
+
+const FRAMES = AVATAR_SHEET.frames; // 24
+const COLS = AVATAR_SHEET.cols;     // 6
+const ROWS = AVATAR_SHEET.rows;     // 4
+const HINT_KEY = 'champions-avatar-turn-hint-v1';
+
+const wrapFrame = (f) => ((Math.round(f) % FRAMES) + FRAMES) % FRAMES;
+
+/**
+ * 6×4 스프라이트 시트(24프레임) 기반 0ms 실시간 좌우 스와이프 360° 턴테이블.
+ * - touch-action: pan-y → 안드로이드 세로 스크롤을 전혀 방해하지 않는다.
+ * - front.webp를 즉시 표시하고 sheet.webp 프리로드가 끝나면 매끈하게 교체.
+ */
+export default function AvatarTurntable({ avatarId, interactive = true, showHint = true, className = '', label }) {
+  const avatar = getAvatar(avatarId);
+  const sheetUrl = avatarSheetUrl(avatar.id);
+  const frontUrl = avatarFrontUrl(avatar.id);
+  const [frame, setFrame] = useState(0);
+  const [sheetReady, setSheetReady] = useState(false);
+  const [hintVisible, setHintVisible] = useState(() => {
+    try { return localStorage.getItem(HINT_KEY) !== '1'; } catch { return true; }
+  });
+  const frameRef = useRef(0);
+  const dragRef = useRef(null);
+  const rafRef = useRef(0);
+  const rootRef = useRef(null);
+
+  const cancelAnim = useCallback(() => {
+    if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }
+  }, []);
+
+  const applyFrame = useCallback((f) => {
+    const nf = wrapFrame(f);
+    if (nf !== frameRef.current) { frameRef.current = nf; setFrame(nf); }
+  }, []);
+
+  // 시트 프리로드
+  useEffect(() => {
+    let alive = true;
+    setSheetReady(false);
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => { if (alive) setSheetReady(true); };
+    img.src = sheetUrl;
+    if (img.complete && img.naturalWidth) setSheetReady(true);
+    return () => { alive = false; img.onload = null; };
+  }, [sheetUrl]);
+
+  // 캐릭터가 바뀌면 정면(0프레임)으로 리셋
+  useEffect(() => {
+    cancelAnim();
+    dragRef.current = null;
+    frameRef.current = 0;
+    setFrame(0);
+  }, [avatar.id, cancelAnim]);
+
+  useEffect(() => () => cancelAnim(), [cancelAnim]);
+
+  const hideHint = useCallback(() => {
+    setHintVisible(false);
+    try { localStorage.setItem(HINT_KEY, '1'); } catch { /* noop */ }
+  }, []);
+
+  const startInertia = useCallback((velocity) => {
+    cancelAnim();
+    let v = velocity; // frames / ms
+    let f = frameRef.current;
+    let last = performance.now();
+    const tick = (t) => {
+      const dt = Math.min(48, Math.max(1, t - last));
+      last = t;
+      f += v * dt;
+      v *= Math.pow(0.93, dt / 16.7);
+      applyFrame(f);
+      if (Math.abs(v) > 0.0016) rafRef.current = requestAnimationFrame(tick);
+      else rafRef.current = 0;
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  }, [applyFrame, cancelAnim]);
+
+  const onPointerDown = (e) => {
+    if (!interactive || !sheetReady) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    cancelAnim();
+    hideHint();
+    const el = e.currentTarget;
+    try { el.setPointerCapture(e.pointerId); } catch { /* noop */ }
+    const rect = el.getBoundingClientRect();
+    const width = rect.width || 160;
+    dragRef.current = {
+      id: e.pointerId,
+      startX: e.clientX,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      startFrame: frameRef.current,
+      step: Math.max(84, width * 0.9), // 이 px만큼 가로로 끌면 한 바퀴(24프레임)
+      moved: false,
+      velocity: 0,
+    };
+  };
+
+  const onPointerMove = (e) => {
+    const d = dragRef.current;
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.startX;
+    if (!d.moved && Math.abs(dx) < 4) return;
+    d.moved = true;
+    const now = performance.now();
+    const dt = Math.max(1, now - d.lastTime);
+    const deltaFrames = -((e.clientX - d.lastX) / d.step) * FRAMES;
+    d.velocity = d.velocity * 0.55 + (deltaFrames / dt) * 0.45;
+    d.lastX = e.clientX;
+    d.lastTime = now;
+    applyFrame(d.startFrame + (-dx / d.step) * FRAMES);
+  };
+
+  const endDrag = (e, allowInertia) => {
+    const d = dragRef.current;
+    if (!d || (e && e.pointerId !== d.id)) return;
+    dragRef.current = null;
+    if (e && e.currentTarget && e.currentTarget.releasePointerCapture) {
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+    }
+    if (!d.moved) return;
+    const now = performance.now();
+    const idle = now - d.lastTime;
+    const v = idle > 90 ? 0 : d.velocity;
+    if (allowInertia && Math.abs(v) > 0.004) startInertia(v);
+  };
+
+  const onKeyDown = (e) => {
+    if (!interactive || !sheetReady) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); cancelAnim(); hideHint(); applyFrame(frameRef.current - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); cancelAnim(); hideHint(); applyFrame(frameRef.current + 1); }
+  };
+
+  const col = frame % COLS;
+  const row = Math.floor(frame / COLS);
+  const posX = COLS > 1 ? (col / (COLS - 1)) * 100 : 0;
+  const posY = ROWS > 1 ? (row / (ROWS - 1)) * 100 : 0;
+
+  return (
+    <div
+      ref={rootRef}
+      className={'avatar-turn' + (sheetReady ? ' is-ready' : '') + (interactive ? ' is-interactive' : '') + (className ? ' ' + className : '')}
+      style={{ '--avatar-accent': avatar.accent }}
+      tabIndex={interactive ? 0 : -1}
+      role="img"
+      aria-label={`${label || avatar.name + ' 캐릭터'} · 좌우로 드래그해 360도로 돌려보기`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(e) => endDrag(e, true)}
+      onPointerCancel={(e) => endDrag(e, false)}
+      onKeyDown={onKeyDown}
+    >
+      <img className={'avatar-turn-front' + (sheetReady ? ' is-hidden' : '')} src={frontUrl} alt="" draggable="false" decoding="async" />
+      {sheetReady && (
+        <div
+          className="avatar-turn-sprite"
+          style={{ backgroundImage: `url(${sheetUrl})`, backgroundPosition: `${posX}% ${posY}%` }}
+          aria-hidden="true"
+        />
+      )}
+      <span className="avatar-turn-floor" aria-hidden="true" />
+      {sheetReady && showHint && hintVisible && interactive && (
+        <span className="avatar-turn-hint" aria-hidden="true">↔ 좌우로 돌려보기</span>
+      )}
+      {sheetReady && interactive && (
+        <span className="avatar-turn-angle" aria-hidden="true">{Math.round((frame / FRAMES) * 360)}°</span>
+      )}
+    </div>
+  );
+}

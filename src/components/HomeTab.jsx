@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronRight, Coins, ShieldCheck, Sparkles } from 'lucide-react';
 import { formatPoints, POINTS_EPOCH } from '../lib/points';
+import HomeFeed from './HomeFeed';
 
 const CATEGORY_ORDER = ['daily', 'task', 'kr', 'title'];
 
@@ -37,7 +38,7 @@ export default function HomeTab({
   admin, profile, dashMember, dashUserId, viewingOther, adminPreviewMembers, teamNameOf,
   viewUserId, onViewUser, myRepresentative, lockedNext, titleRemainingText, myTitles, openTitleBook,
   teamSummary, pointsLoading, pointsReady, pointsReason, missions, claimMission, claimBusy,
-  epochOk, daysToEpoch, myBalance, onGoOkr, onOpenPoints, onGoUpload, onOpenNextTitle,
+  epochOk, daysToEpoch, myBalance, onGoOkr, onOpenPoints, onGoUpload, onOpenNextTitle, feed = [],
 }) {
   const [showAll, setShowAll] = useState(false);
   const list = missions || [];
@@ -162,6 +163,8 @@ export default function HomeTab({
           </div>
         )}
       </section>
+
+      <HomeFeed items={feed} />
     </div>
   );
 }
