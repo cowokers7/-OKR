@@ -9,6 +9,7 @@ export interface TitleResult {
 }
 export type FieldTitle = TitleResult;
 export type TitleMember = { id: string; full_name?: string; created_at?: string; team_id?: string | null };
+export type TitleLeaderboardRow = { user_id: string; ym: string; sales: number; development_amount: number; field_hours: number; report_days: number };
 const toNum = (v: unknown): number => Number.isFinite(Number(v)) ? Number(v) : 0;
 const nullableNum = (v: unknown): number | null => { if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const clamp = (v: number) => Math.max(0, Math.min(99, Math.floor(Number.isFinite(v) ? v : 0)));
@@ -26,7 +27,7 @@ export function normalizeLocation(value: unknown): string {
   return !raw || raw === "-" ? "" : raw;
 }
 const defs: Array<{id:string;name:string;icon:string;scope:TitleScope;rarity:TitleRarity;condition:string;flavor:string}> = [
-  {id:"ace",name:"이달의 에이스",icon:"🔥",scope:"monthly",rarity:"LEGEND",condition:"월 실적 1위",flavor:"이달의 주인공은 바로 당신! 다들 이번 달 활약을 부러운 눈으로 지켜보고 있어요."},
+  {id:"ace",name:"이달의 에이스",icon:"🔥",scope:"monthly",rarity:"LEGEND",condition:"전체 월 실적 1위",flavor:"이달의 주인공은 바로 당신! 다들 이번 달 활약을 부러운 눈으로 지켜보고 있어요."},
   {id:"amount_sniper",name:"어마운트 저격수",icon:"🎯",scope:"monthly",rarity:"LEGEND",condition:"건당 평균 개발액 25,000원 이상",flavor:"건당 금액을 노리는 눈썰미, 영업장의 저격수다운 정확함이에요."},
   {id:"clean_finisher",name:"클린 피니셔",icon:"💎",scope:"monthly",rarity:"RARE",condition:"비고·즉탈 관련 KR 달성률 100% 이상",flavor:"비고도 즉탈도 없이 깔끔하게 마무리하는 솜씨, 보는 사람까지 홀가분해요."},
   {id:"closing_master",name:"클로징 장인",icon:"🧠",scope:"monthly",rarity:"NORMAL",condition:"컨택 30회 및 클로즈율 35% 이상",flavor:"컨택만큼 클로즈도 챙기는 계산된 수다. 상대의 마음을 여는 기술이네요."},
@@ -112,13 +113,15 @@ function ovrFor(rows:any[]){
   const vals=[hours>0?score(contacts/hours,8):null,contacts>0?score(closes/contacts,.5):null,sales>0?score(dev/sales,2.5):null,days?Math.min(99,Math.round(40+Math.min(80,hours)/80*35+Math.min(20,days)/20*24)):null,days?score(new Set(rows.filter(r=>r.sales>0).map(r=>r.report_date)).size/days,1):null].filter(v=>v!==null) as number[];
   return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null;
 }
-export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports:any[],allMembers:TitleMember[],allKeyResults:any[],allReports:any[],checkins:any[]=[],now=new Date(),selectedMonth?:string):FieldTitle[]{
+export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports:any[],allMembers:TitleMember[],allKeyResults:any[],allReports:any[],checkins:any[]=[],now=new Date(),selectedMonth?:string,leaderboard?:TitleLeaderboardRow[]|null):FieldTitle[]{
   const id=member.id, month=selectedMonth||`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
   const ownAll=aggregate(reports.filter(r=>r.author_id===id)), monthly=ownAll.filter(r=>r.report_date.startsWith(month));
   const ownKR=keyResults.filter(k=>k.owner_id===id);
   const sales=monthly.reduce((s,r)=>s+r.sales,0),contacts=monthly.reduce((s,r)=>s+r.contacts,0),closes=monthly.reduce((s,r)=>s+r.closes,0),hours=monthly.reduce((s,r)=>s+r.field_hours,0),dev=monthly.reduce((s,r)=>s+r.development_amount,0);
   const validDevRows=monthly.filter(r=>!r.hasOutlierDevAmount),validSales=validDevRows.reduce((s,r)=>s+r.sales,0),validDev=validDevRows.reduce((s,r)=>s+r.development_amount,0),avgWon=validSales>0?validDev*10000/validSales:0;
-  const activeMembers=allMembers.map(m=>{const rows=aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month)));const v=rows.reduce((s,r)=>s+r.sales,0),d=rows.reduce((s,r)=>s+r.development_amount,0);return{id:m.id,sales:v,dev:d,has:rows.length>0};}).filter(x=>x.has);
+  const boardRows=(leaderboard||[]).filter(r=>r.ym===month);
+  const boardActive=boardRows.filter(r=>toNum(r.report_days)>0).map(r=>({id:r.user_id,sales:toNum(r.sales),dev:toNum(r.development_amount),hours:toNum(r.field_hours),has:true}));
+  const activeMembers=boardRows.length?boardActive:allMembers.map(m=>{const rows=aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month)));const v=rows.reduce((s,r)=>s+r.sales,0),d=rows.reduce((s,r)=>s+r.development_amount,0),h=rows.reduce((s,r)=>s+r.field_hours,0);return{id:m.id,sales:v,dev:d,hours:h,has:rows.length>0};}).filter(x=>x.has);
   const salesRank=activeMembers.filter(x=>x.sales>sales).length+1,devRank=activeMembers.filter(x=>x.dev>dev).length+1,myRank=Math.min(salesRank,devRank);
   const maxRankedSales=activeMembers.length?Math.max(...activeMembers.map(x=>x.sales)):0;
   const days=monthly.length, sumContacts=contacts,sumCloses=closes,contactRate=sumContacts>0?sumCloses/sumContacts:0;
@@ -134,7 +137,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const monthlyRate=monthlyProgress.target!==null&&monthlyProgress.target>0?monthlyProgress.ratio:0;
   const priorRows=ownAll.filter(r=>r.report_date.startsWith(getPrevYearMonth(month)));
   const monthDevOutlier=monthly.some(r=>r.hasOutlierDevAmount);
-  const fieldRank=allMembers.map(m=>({id:m.id,h:aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month))).reduce((s,r)=>s+r.field_hours,0)})).sort((a,b)=>b.h-a.h).findIndex(x=>x.id===id)+1;
+  const fieldRank=boardRows.length?boardActive.filter(x=>x.hours>hours).length+1:allMembers.map(m=>({id:m.id,h:aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month))).reduce((s,r)=>s+r.field_hours,0)})).sort((a,b)=>b.h-a.h).findIndex(x=>x.id===id)+1;
   const monthLocationCount=(()=>{const s=new Set<string>();monthly.forEach(r=>r.locations.forEach((loc:string)=>s.add(loc)));return s.size;})();
   const first=monthly[0],rocketSales=monthly.reduce((s,r)=>s+r.sales,0);
   const ordered=monthly;

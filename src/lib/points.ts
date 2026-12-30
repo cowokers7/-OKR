@@ -54,6 +54,102 @@ export function titleRewardPoints(rarity: string, settings: PointSettings = DEFA
   }
 }
 
+export const TITLE_REWARD_MAP: Record<string, number> = {
+  ace: 5000,
+  amount_sniper: 3500,
+  clean_finisher: 1500,
+  closing_master: 700,
+  openrun_killer: 600,
+  rocket_start: 1000,
+  rising_curve: 3000,
+  field_king: 2000,
+  bulldozer: 500,
+  zero_breaker: 500,
+  perfect_attendance: 1800,
+  iron_streak: 500,
+  weekend_warrior: 1000,
+  club_100h: 1200,
+  no_zero_week: 600,
+  sniper: 1000,
+  machine_gun: 4000,
+  thousand_contacts: 4500,
+  sharpshooter: 1500,
+  time_wizard: 2500,
+  one_shot: 1200,
+  hat_trick: 400,
+  focus_king: 2000,
+  monthly_finisher: 3000,
+  overachiever: 4500,
+  first_step: 1000,
+  veteran: 4000,
+  hundred_battles: 12000,
+  contact_collector: 4000,
+  contact_monster: 35000,
+  half_century: 4500,
+  centurion: 8000,
+  nomad: 4000,
+  local_boss: 5000,
+  phoenix: 10000,
+  rookie_grad: 2500,
+  half_hundred_days: 6000,
+  hours_300: 7000,
+  hours_1000: 22000,
+  talk_rookie: 2000,
+  contact_10k: 100000,
+  closing_lover: 2000,
+  handshake_god: 5000,
+  first_harvest: 2000,
+  legend_200: 15000,
+  sales_300: 22000,
+  sales_400: 30000,
+  sales_500: 42000,
+  sales_600: 55000,
+  sales_700: 70000,
+  sales_800: 90000,
+  sales_900: 120000,
+  sales_1000: 150000,
+  million_field: 2500,
+  three_million_club: 7000,
+  town_explorer: 1500,
+  map_master: 8000,
+  alley_captain: 12000,
+  weekend_artisan: 2500,
+  four_seasons: 6000,
+  half_year_runner: 10000,
+  multikill_artisan: 2000,
+  iron_stamina: 2500,
+  month_sales_10: 800,
+  month_sales_20: 1500,
+  month_sales_30: 2500,
+  month_dev_30: 800,
+  month_dev_60: 1800,
+  month_dev_100: 3500,
+  month_hours_50: 800,
+  month_hours_150: 4000,
+  month_regions_5: 700,
+  month_contact_500: 1500,
+};
+
+/** 칭호 1종의 지급 포인트 — DB point_title_rewards.reward_points 우선 → 73종 개별 배정표 → 등급 단가 폴백 */
+export function getTitleRewardPoints(titleId: string | null | undefined, rarity: string, settings: PointSettings = DEFAULT_POINT_SETTINGS, rewardsMap?: Record<string, number> | null): number {
+  const id = String(titleId || '');
+  if (id) {
+    const dbVal = rewardsMap && Object.prototype.hasOwnProperty.call(rewardsMap, id) ? Number(rewardsMap[id]) : NaN;
+    if (Number.isFinite(dbVal) && dbVal >= 0) return Math.round(dbVal);
+    if (Object.prototype.hasOwnProperty.call(TITLE_REWARD_MAP, id)) return TITLE_REWARD_MAP[id];
+  }
+  return titleRewardPoints(rarity, settings);
+}
+
+/**
+ * 73종 칭호 개별 배정표 (2026-12-30 확정)
+ * 원칙: 등급(NORMAL/RARE/EPIC/LEGEND)과 무관하게 '달성에 걸리는 시간'이 길수록 계단식으로 크게 지급.
+ * - 신입·입문(첫 주~첫 달, 평생 1회): 1,000~2,500P (첫 달 커피 1~2잔 보상감)
+ * - 월간 기본·입문(매월 1회): 400~5,000P (전체 1위 이달의 에이스 5,000P)
+ * - 평생 2~6개월 누적: 4,000~15,000P
+ * - 평생 6~12개월 누적: 22,000~55,000P
+ * - 평생 1.5~3년+ 마스터: 70,000~150,000P (밀레니엄 킹 1,000건 = 150,000P)
+ */
 export function formatPoints(value: any): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return '0';
@@ -188,8 +284,9 @@ export function buildMissions(input: {
   titles: Array<any>;
   baselineTitleIds: string[];
   claimedKeys: string[];
+  titleRewards?: Record<string, number> | null;
 }): Mission[] {
-  const { epochOk, today, month, settings, reportDates, initiatives, krs, titles, baselineTitleIds, claimedKeys } = input;
+  const { epochOk, today, month, settings, reportDates, initiatives, krs, titles, baselineTitleIds, claimedKeys, titleRewards } = input;
   const claimed = new Set(claimedKeys || []);
   const baseline = new Set(baselineTitleIds || []);
   const out: Mission[] = [];
@@ -266,7 +363,7 @@ export function buildMissions(input: {
     if (claimed.has(eventKey)) continue;
     if (scope === 'lifetime' && baseline.has(t.id)) continue;
     if (scope === 'monthly' && (month < POINTS_MONTH_EPOCH || month > today.slice(0, 7))) continue;
-    const reward = titleRewardPoints(t.rarity, settings);
+    const reward = getTitleRewardPoints(t.id, t.rarity, settings, titleRewards);
     out.push({
       key: eventKey, kind: 'title', categoryLabel: '칭호 해금', eventKey,
       title: `${t.emoji || t.icon || '🏅'} ${t.name}`,
@@ -295,15 +392,16 @@ export interface PointsData {
   items: any[];
   orders: any[];
   baseline: any[];
+  titleRewards: Record<string, number>;
 }
 
 export const EMPTY_POINTS_DATA: PointsData = {
-  ready: false, loading: true, reason: '', settings: null, ledger: [], balances: [], items: [], orders: [], baseline: [],
+  ready: false, loading: true, reason: '', settings: null, ledger: [], balances: [], items: [], orders: [], baseline: [], titleRewards: {},
 };
 
 /** 포인트·샵 관련 테이블만 조회(부분 갱신). 테이블이 아직 없으면 ready:false 로 안전 폴백. */
 export async function fetchPointsData(db: any): Promise<PointsData> {
-  const base: PointsData = { ready: false, loading: false, reason: '', settings: null, ledger: [], balances: [], items: [], orders: [], baseline: [] };
+  const base: PointsData = { ready: false, loading: false, reason: '', settings: null, ledger: [], balances: [], items: [], orders: [], baseline: [], titleRewards: {} };
   if (!db) return { ...base, reason: 'Supabase 연결 없음' };
   try {
     const [s, l, b, i, o, bl] = await Promise.all([
@@ -320,6 +418,16 @@ export async function fetchPointsData(db: any): Promise<PointsData> {
       const missing = ['PGRST205', '42P01', '42703', '42883', 'PGRST202', 'PGRST200'].includes(code);
       return { ...base, reason: missing ? '' : String(firstErr.message || code || '포인트·샵 DB 준비 중') };
     }
+    let titleRewards: Record<string, number> = {};
+    try {
+      const tr: any = await db.from('point_title_rewards').select('title_id,reward_points');
+      if (!tr?.error && Array.isArray(tr?.data)) {
+        for (const row of tr.data) {
+          const v = Number(row?.reward_points);
+          if (row?.title_id && row.reward_points !== null && row.reward_points !== undefined && Number.isFinite(v) && v >= 0) titleRewards[row.title_id] = Math.round(v);
+        }
+      }
+    } catch { titleRewards = {}; }
     return {
       ready: true, loading: false, reason: '',
       settings: s.data ? normalizePointSettings(s.data) : null,
@@ -328,6 +436,7 @@ export async function fetchPointsData(db: any): Promise<PointsData> {
       items: i.data || [],
       orders: o.data || [],
       baseline: bl.data || [],
+      titleRewards,
     };
   } catch (e: any) {
     return { ...base, reason: String(e?.message || '알 수 없는 오류') };

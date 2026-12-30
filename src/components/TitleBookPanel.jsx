@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { X, Coins, Check } from 'lucide-react';
-import { formatPoints, titleRewardState } from '../lib/points';
+import { formatPoints, getTitleRewardPoints, titleRewardState } from '../lib/points';
 
 const RARITY_RANK = { LEGEND: 4, EPIC: 3, RARE: 2, NORMAL: 1 };
 const FILTERS = ['전체', '월간', '평생', '획득', '미획득'];
 
 export default function TitleBookPanel({
   members, canBrowse, memberId, onSelectMember, memberName, titles, selectedMonth, todayMonth,
-  isSelf, equippedId, onEquip, pointsReady, pointsReason, settings, claimedKeys, baselineIds,
+  isSelf, equippedId, onEquip, pointsReady, pointsReason, settings, titleRewards, claimedKeys, baselineIds,
   onClaimTitle, claimBusy,
 }) {
   const [filter, setFilter] = useState('전체');
@@ -72,7 +72,7 @@ export default function TitleBookPanel({
                 <small className="title-hint">{t.hint}</small>
               </button>
               <div className="title-card-foot">
-                <RewardBadge title={t} settings={settings}/>
+                <RewardBadge title={t} settings={settings} titleRewards={titleRewards}/>
                 {t.unlocked && isSelf && (
                   st.claimed ? <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>
                   : st.excluded ? <span className="title-claim-state muted">2026-12-31 기보유</span>
@@ -108,7 +108,7 @@ export default function TitleBookPanel({
               <small className="title-hint">{detail.hint}</small>
             </div>
             <div className="title-detail-reward">
-              <RewardBadge title={detail} settings={settings}/>
+              <RewardBadge title={detail} settings={settings} titleRewards={titleRewards}/>
               {detail.unlocked && isSelf && (() => {
                 const st = stateOf(detail);
                 if (st.claimed) return <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>;
@@ -128,11 +128,8 @@ export default function TitleBookPanel({
   );
 }
 
-function RewardBadge({ title, settings }) {
-  const pts = title?.rarity === 'LEGEND' ? settings?.title_legend_points ?? 10000
-    : title?.rarity === 'EPIC' ? settings?.title_epic_points ?? 4000
-    : title?.rarity === 'RARE' ? settings?.title_rare_points ?? 1500
-    : settings?.title_normal_points ?? 500;
+function RewardBadge({ title, settings, titleRewards }) {
+  const pts = getTitleRewardPoints(title?.id, title?.rarity, settings, titleRewards);
   return (
     <span className={'title-reward-badge r-' + String(title?.rarity || 'NORMAL').toLowerCase()} title={'해금 보상 ' + formatPoints(pts) + 'P'}>
       <Coins size={11}/> +{formatPoints(pts)}P

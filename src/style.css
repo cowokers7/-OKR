@@ -2652,3 +2652,33 @@ button.initiative-check:disabled{cursor:not-allowed;opacity:.55}
  .admin-reward-input{grid-column:1 / -1;justify-content:flex-end}
  .admin-reward-input input{width:110px}
 }
+
+/* 샵 카테고리 필터 칩 · 정렬/구매 가능 필터 (2026-12-30) */
+.shop-filter-bar{display:flex;flex-direction:column;gap:8px;margin:2px 0 12px}
+.shop-cat-chips,.shop-sort-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;min-width:0}
+.shop-cat-chips::-webkit-scrollbar,.shop-sort-chips::-webkit-scrollbar{display:none}
+.shop-cat-chip{flex:0 0 auto;white-space:nowrap;border:1px solid #e2e8f0;border-radius:999px;background:#fff;color:#475569;font-size:12.5px;font-weight:700;line-height:1;padding:9px 13px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.shop-cat-chip.active{background:#0F1E36;border-color:#0F1E36;color:#fff}
+.shop-sort-chips{padding-top:1px}
+.shop-sort-chip{flex:0 0 auto;white-space:nowrap;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;color:#475569;font-size:11.5px;font-weight:700;line-height:1;padding:7px 10px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.shop-sort-chip.active{background:#0F1E36;border-color:#0F1E36;color:#fff}
+.shop-item-form select{width:100%;border:1px solid var(--ui-border);border-radius:10px;background:#fff;color:#0f172a;font-size:13px;padding:10px 11px}
+
+/* 샵 기본 아트워크 썸네일 — 카테고리 그라데이션·장식 원·이모지·pill (2026-12-30) */
+.shop-art{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.shop-art::before{content:'';position:absolute;width:74%;height:74%;border-radius:50%;right:-24%;top:-28%;background:var(--art-glow,rgba(255,255,255,.35))}
+.shop-art::after{content:'';position:absolute;width:46%;height:46%;border-radius:50%;left:-14%;bottom:-18%;background:var(--art-glow,rgba(255,255,255,.3))}
+.shop-art-ring{position:absolute;border-radius:50%;border:1.5px solid var(--art-glow,rgba(255,255,255,.35));opacity:.6}
+.shop-art-ring.r1{width:38%;height:38%;left:11%;top:13%}
+.shop-art-ring.r2{width:22%;height:22%;right:13%;bottom:15%}
+.shop-art-ring.r3{width:12%;height:12%;right:22%;top:20%;opacity:.4}
+.shop-art-emoji{position:relative;z-index:2;width:58%;aspect-ratio:1/1;max-width:150px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.64);box-shadow:0 8px 22px rgba(15,23,42,.10),inset 0 1px 0 rgba(255,255,255,.78);font-size:clamp(36px,6.4vw,60px);line-height:1;filter:drop-shadow(0 3px 5px rgba(15,23,42,.12))}
+.shop-art.is-dark .shop-art-emoji{background:rgba(255,255,255,.13);box-shadow:0 10px 26px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22);filter:drop-shadow(0 0 12px rgba(251,191,36,.35))}
+.shop-art.is-royal{box-shadow:inset 0 0 0 2px rgba(251,191,36,.75),inset 0 0 26px rgba(251,191,36,.20)}
+.shop-card:has(.shop-art.is-royal){border-color:#EDC458;box-shadow:0 0 0 1px rgba(237,196,88,.4),0 8px 20px rgba(15,30,54,.08)}
+.shop-art-cat{position:absolute;top:8px;left:8px;z-index:3;padding:4px 8px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:-.1px;backdrop-filter:blur(4px);line-height:1}
+.shop-art-mini{width:100%;height:100%;display:grid;place-items:center;font-size:28px;line-height:1}
+@media(max-width:640px){
+ .shop-art-cat{top:6px;left:6px;padding:3px 6px;font-size:8.5px}
+ .shop-art-emoji{font-size:clamp(30px,10.5vw,46px)}
+}

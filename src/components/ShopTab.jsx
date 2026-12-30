@@ -2,6 +2,106 @@ import React, { useMemo, useRef, useState } from 'react';
 import { X, Plus, Coins, Receipt, PackageCheck, Pencil, Trash2 } from 'lucide-react';
 import { formatPoints, pointErrorMessage, shopItemState } from '../lib/points';
 
+export const SHOP_CATEGORIES = ['카페·간식', '현장템', '외식·배달', '테크·생활', '프리미엄', '기타'];
+const SHOP_CATEGORY_RULES = [
+  ['프리미엄', ['프리미엄', '전설 보상', '전설보상']],
+  ['현장템', ['현장템']],
+  ['카페·간식', ['카페', '편의점', '간식', '음료', '생수']],
+  ['외식·배달', ['외식', '배달', '치킨', '피자', '베이커리', '디저트', '문화']],
+  ['테크·생활', ['테크', '생활', '건강', '뷰티']],
+];
+
+/** 상품 카테고리 자동 분류: item.category 우선, 없으면 description·name 키워드로 매핑 */
+export function inferShopCategory(item) {
+  const raw = String(item?.category || '').trim();
+  if (raw) {
+    if (SHOP_CATEGORIES.includes(raw)) return raw;
+    for (const [label, words] of SHOP_CATEGORY_RULES) if (words.some(w => raw.includes(w))) return label;
+  }
+  const text = `${item?.description || ''} ${item?.name || ''}`;
+  for (const [label, words] of SHOP_CATEGORY_RULES) if (words.some(w => text.includes(w))) return label;
+  return '기타';
+}
+
+/** 고른 카테고리를 설명 앞머리에 자연스럽게 반영(이미 같은 카테고리로 시작하면 그대로 둠) */
+export function applyShopCategoryToDescription(description, category) {
+  const desc = String(description || '').trim();
+  const cat = String(category || '').trim();
+  const rule = SHOP_CATEGORY_RULES.find(([label]) => label === cat);
+  if (!rule) return desc;
+  if (!desc) return cat;
+  const head = desc.replace(/^\[[^\]]*\]\s*/, '').replace(/^[\s·:|-]+/, '');
+  if (rule[1].some(w => head.startsWith(w))) return desc;
+  return `${cat} · ${desc}`;
+}
+
+const SHOP_CATEGORY_THEMES = {
+  '카페·간식': { bg: 'linear-gradient(135deg, #FFF3E0, #FDE2B8)', glow: 'rgba(245,158,11,.24)', ink: '#7C3A0B', pillBg: 'rgba(255,255,255,.72)', pillInk: '#92400E' },
+  '현장템': { bg: 'linear-gradient(135deg, #E0F2FE, #BAE6FD)', glow: 'rgba(14,165,233,.24)', ink: '#0C4A6E', pillBg: 'rgba(255,255,255,.72)', pillInk: '#0369A1' },
+  '외식·배달': { bg: 'linear-gradient(135deg, #FFE4E6, #FED7AA)', glow: 'rgba(251,113,133,.24)', ink: '#9F1239', pillBg: 'rgba(255,255,255,.72)', pillInk: '#BE123C' },
+  '테크·생활': { bg: 'linear-gradient(135deg, #E0E7FF, #CBD5E1)', glow: 'rgba(99,102,241,.24)', ink: '#312E81', pillBg: 'rgba(255,255,255,.72)', pillInk: '#3730A3' },
+  '프리미엄': { bg: 'linear-gradient(135deg, #0F1E36, #1E3A5F)', glow: 'rgba(251,191,36,.30)', ink: '#FDE68A', pillBg: 'rgba(251,191,36,.16)', pillInk: '#FDE68A', dark: true },
+  '기타': { bg: 'linear-gradient(135deg, #F1F5F9, #E2E8F0)', glow: 'rgba(100,116,139,.20)', ink: '#334155', pillBg: 'rgba(255,255,255,.75)', pillInk: '#475569' },
+};
+
+const SHOP_EMOJI_RULES = [
+  [/호텔|뷔페|조식/, '🍽️'],
+  [/캐리어|여행/, '🧳'],
+  [/15만|150,?000|전설|밀레니엄|제왕|아홉수|황금/, '👑'],
+  [/면도/, '🪒'],
+  [/정수기/, '🚰'],
+  [/청소기/, '🧹'],
+  [/이불|베개|침구/, '🛏️'],
+  [/체중계/, '⚖️'],
+  [/칫솔/, '🪥'],
+  [/마사지/, '💆'],
+  [/가습기/, '💧'],
+  [/스피커/, '🔊'],
+  [/이어폰|헤드폰|에어팟/, '🎧'],
+  [/마우스/, '🖱️'],
+  [/보조배터리|충전기|케이블/, '🔋'],
+  [/양말|깔창|슬라이드|러닝화|운동화|신발/, '👟'],
+  [/장갑|넥워머|목도리/, '🧤'],
+  [/우산/, '☂️'],
+  [/텀블러|보온병/, '🥤'],
+  [/파스/, '🩹'],
+  [/립밤|핸드크림/, '🧴'],
+  [/핫팩|손난로/, '🔥'],
+  [/비타민|유산균|영양제/, '💊'],
+  [/에너지/, '⚡'],
+  [/버거|햄버거/, '🍔'],
+  [/치킨/, '🍗'],
+  [/피자/, '🍕'],
+  [/디저트|설빙|빙수/, '🍧'],
+  [/아이스크림/, '🍦'],
+  [/영화|문화/, '🎬'],
+  [/배달/, '🛵'],
+  [/생수/, '💧'],
+  [/커피|라떼|아메리카노|카페/, '☕'],
+  [/편의점/, '🏪'],
+  [/상품권|기프트카드|기프트/, '🎫'],
+  [/백화점/, '🎁'],
+  [/간식|과자|초콜릿|사탕/, '🍪'],
+  [/음료|주스|탄산/, '🥤'],
+  [/외식|도시락|점심/, '🍱'],
+];
+
+/** 상품명·설명 키워드로 기본 아트워크 이모지를 고른다 */
+export function shopItemEmoji(item) {
+  const text = `${item?.name || ''} ${item?.description || ''}`;
+  for (const [re, emoji] of SHOP_EMOJI_RULES) if (re.test(text)) return emoji;
+  return '✨';
+}
+
+/** image_url 이 없을 때 쓰는 카테고리별 기본 아트워크(그라데이션·장식 원·이모지·카테고리 pill) */
+export function shopItemArtwork(item) {
+  const category = inferShopCategory(item);
+  const theme = SHOP_CATEGORY_THEMES[category] || SHOP_CATEGORY_THEMES['기타'];
+  const text = `${item?.name || ''} ${item?.description || ''}`;
+  const royal = category === '프리미엄' && (Number(item?.price || 0) >= 150000 || /15만|150,?000|전설|밀레니엄|황금/.test(text));
+  return { category, theme, emoji: shopItemEmoji(item), royal };
+}
+
 const MAX_IMAGE_DIM = 600;
 const MAX_IMAGE_BYTES = 50 * 1024;
 
@@ -61,13 +161,30 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
   const [ordersScope, setOrdersScope] = useState('mine');
   const [itemModal, setItemModal] = useState(false);
   const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState({ name: '', price: '', stock: '10', unlimited: false, description: '', image_url: '' });
+  const [form, setForm] = useState({ name: '', price: '', stock: '10', unlimited: false, description: '', image_url: '', category: '' });
+  const [category, setCategory] = useState('전체');
+  const [sortMode, setSortMode] = useState('default');
+  const [onlyBuyable, setOnlyBuyable] = useState(false);
   const [imagePreview, setImagePreview] = useState('');
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
 
   const myId = session?.user?.id;
   const itemList = useMemo(() => (items || []).filter(it => it && (it.active || admin)), [items, admin]);
+  const categorizedItems = useMemo(() => itemList.map(it => ({ item: it, category: inferShopCategory(it) })), [itemList]);
+  const categoryTabs = useMemo(() => {
+    const base = ['전체', '카페·간식', '현장템', '외식·배달', '테크·생활', '프리미엄'];
+    if (categorizedItems.some(x => x.category === '기타')) base.push('기타');
+    return base;
+  }, [categorizedItems]);
+  const visibleItems = useMemo(() => {
+    let list = categorizedItems.filter(x => category === '전체' || x.category === category);
+    if (onlyBuyable) list = list.filter(x => shopItemState(x.item, balance).canBuy);
+    const out = list.map(x => x.item);
+    if (sortMode === 'low') out.sort((a, b) => Number(a.price || 0) - Number(b.price || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    else if (sortMode === 'high') out.sort((a, b) => Number(b.price || 0) - Number(a.price || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    return out;
+  }, [categorizedItems, category, onlyBuyable, sortMode, balance]);
   const myOrders = useMemo(() => (orders || []).filter(o => o.user_id === myId), [orders, myId]);
   const shownOrders = admin && ordersScope === 'all' ? (orders || []) : myOrders;
   const memberName = id => {
@@ -77,7 +194,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
 
   function openCreate() {
     setEditItem(null);
-    setForm({ name: '', price: '', stock: '10', unlimited: false, description: '', image_url: '' });
+    setForm({ name: '', price: '', stock: '10', unlimited: false, description: '', image_url: '', category: '' });
     setImagePreview('');
     setItemModal(true);
   }
@@ -86,6 +203,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
     setForm({
       name: item.name || '', price: String(item.price ?? ''), stock: item.stock === null || item.stock === undefined ? '' : String(item.stock),
       unlimited: item.stock === null || item.stock === undefined, description: item.description || '', image_url: item.image_url || '',
+      category: SHOP_CATEGORIES.includes(inferShopCategory(item)) ? inferShopCategory(item) : '',
     });
     setImagePreview(item.image_url || '');
     setItemModal(true);
@@ -124,7 +242,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
     if (!form.unlimited && (!Number.isFinite(stock) || stock < 0 || Math.floor(stock) !== stock)) { notify('재고는 0 이상의 정수로 입력해 주세요.'); return; }
     setBusy('item');
     try {
-      const payload = { name, description: form.description.trim(), price, stock, image_url: form.image_url || null, active: true, updated_at: new Date().toISOString() };
+      const payload = { name, description: applyShopCategoryToDescription(form.description, form.category), price, stock, image_url: form.image_url || null, active: true, updated_at: new Date().toISOString() };
       const q = editItem ? db.from('shop_items').update(payload).eq('id', editItem.id) : db.from('shop_items').insert({ ...payload, created_by: myId });
       const { error } = await q;
       if (error) throw error;
@@ -212,8 +330,25 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
               <span>{admin ? '위 “+ 상품 등록”으로 사진·이름·가격·재고를 넣어 첫 상품을 올려 보세요.' : '포인트를 모아 두면 관리자가 상품을 올리는 대로 살 수 있어요.'}</span>
             </div>
           ) : (
+            <>
+              <div className="shop-filter-bar">
+                <div className="shop-cat-chips" role="tablist" aria-label="상품 카테고리">
+                  {categoryTabs.map(c => <button type="button" role="tab" aria-selected={category === c} key={c} className={'shop-cat-chip' + (category === c ? ' active' : '')} onClick={() => setCategory(c)}>{c}</button>)}
+                </div>
+                <div className="shop-sort-chips" role="group" aria-label="정렬과 구매 가능 필터">
+                  <button type="button" className={'shop-sort-chip' + (sortMode === 'low' ? ' active' : '')} aria-pressed={sortMode === 'low'} onClick={() => setSortMode(v => v === 'low' ? 'default' : 'low')}>낮은 가격순</button>
+                  <button type="button" className={'shop-sort-chip' + (sortMode === 'high' ? ' active' : '')} aria-pressed={sortMode === 'high'} onClick={() => setSortMode(v => v === 'high' ? 'default' : 'high')}>높은 가격순</button>
+                  <button type="button" className={'shop-sort-chip' + (onlyBuyable ? ' active' : '')} aria-pressed={onlyBuyable} onClick={() => setOnlyBuyable(v => !v)}>구매 가능만</button>
+                </div>
+              </div>
+              {!visibleItems.length ? (
+                <div className="shop-empty">
+                  <b>이 조건에 맞는 상품이 없어요.</b>
+                  <span>카테고리나 ‘구매 가능만’ 필터를 바꿔 보세요.</span>
+                </div>
+              ) : (
             <div className="shop-grid">
-              {itemList.map(item => {
+              {visibleItems.map(item => {
                 const st = shopItemState(item, balance);
                 const btnLabel = st.soldOut ? '품절' : st.canBuy ? `${formatPoints(st.price)}P 구매` : `${formatPoints(st.short)}P 부족`;
                 return (
@@ -221,7 +356,16 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
                     <div className="shop-photo">
                       {item.image_url
                         ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async"/>
-                        : <span className="shop-photo-fallback" aria-hidden="true">🎁</span>}
+                        : (() => {
+                          const art = shopItemArtwork(item);
+                          return (
+                            <div className={'shop-art' + (art.theme.dark ? ' is-dark' : '') + (art.royal ? ' is-royal' : '')} style={{ background: art.theme.bg, '--art-glow': art.theme.glow }} aria-hidden="true">
+                              <span className="shop-art-ring r1"/><span className="shop-art-ring r2"/><span className="shop-art-ring r3"/>
+                              <span className="shop-art-emoji" style={{ color: art.theme.ink }}>{art.emoji}</span>
+                              <span className="shop-art-cat" style={{ background: art.theme.pillBg, color: art.theme.pillInk }}>{art.category}</span>
+                            </div>
+                          );
+                        })()}
                       {st.soldOut && <em className="shop-soldout">품절</em>}
                     </div>
                     <div className="shop-card-body">
@@ -241,6 +385,8 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
                 );
               })}
             </div>
+              )}
+            </>
           )}
         </>
       )}
@@ -254,7 +400,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
             <div className="modal shop-confirm-modal" role="dialog" aria-modal="true" aria-label="구매 확인" onClick={e => e.stopPropagation()}>
               <div className="modal-head"><h3>구매 확인</h3><button type="button" onClick={() => setConfirmItem(null)} aria-label="닫기"><X size={18}/></button></div>
               <div className="shop-confirm-item">
-                <div className="shop-confirm-photo">{confirmItem.image_url ? <img src={confirmItem.image_url} alt={confirmItem.name}/> : <span>🎁</span>}</div>
+                <div className="shop-confirm-photo">{confirmItem.image_url ? <img src={confirmItem.image_url} alt={confirmItem.name}/> : (() => { const art = shopItemArtwork(confirmItem); return <span className="shop-art-mini" style={{ background: art.theme.bg }}>{art.emoji}</span>; })()}</div>
                 <div><b>{confirmItem.name}</b><small>{formatPoints(price)}P · 1개</small></div>
               </div>
               <div className="shop-confirm-balance">
@@ -290,7 +436,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
               <div className="shop-order-list">
                 {shownOrders.map(o => (
                   <div className={'shop-order-row' + (o.status === 'fulfilled' ? ' is-fulfilled' : '')} key={o.id}>
-                    <div className="shop-order-thumb">{o.item_image_url ? <img src={o.item_image_url} alt="" loading="lazy"/> : <span>🎁</span>}</div>
+                    <div className="shop-order-thumb">{o.item_image_url ? <img src={o.item_image_url} alt="" loading="lazy"/> : <span>{shopItemEmoji({ name: o.item_name })}</span>}</div>
                     <div className="shop-order-main">
                       <b>{o.item_name}</b>
                       <small>{dateText(o.created_at)} · {formatPoints(o.unit_price)}P × {o.quantity} = <strong>{formatPoints(o.total_price)}P</strong>{ordersScope === 'all' && admin ? ' · ' + memberName(o.user_id) : ''}</small>
@@ -331,7 +477,14 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, it
                   <span className="shop-unlimited-check"><input type="checkbox" checked={form.unlimited} onChange={e => setForm(f => ({ ...f, unlimited: e.target.checked }))}/> 무제한</span>
                 </label>
               </div>
-              <label>설명(선택)<textarea rows="2" maxLength={120} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="상품 설명을 한 줄로 적어 주세요."/></label>
+              <label>카테고리
+                <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} aria-label="상품 카테고리">
+                  <option value="">자동 분류 (설명·상품명 기준)</option>
+                  {SHOP_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <small className="shop-upload-hint">고른 카테고리는 설명 앞머리에 붙습니다. 비워 두면 설명·상품명 키워드로 자동 분류합니다.</small>
+              </label>
+              <label>설명(선택)<textarea rows="2" maxLength={120} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="예: 카페 · 스타벅스 아메리카노 기프티콘"/></label>
               <button className="primary wide" disabled={busy === 'item' || uploading}>{busy === 'item' ? '저장 중…' : uploading ? '사진 업로드 중…' : editItem ? '변경사항 저장' : '상품 등록'}</button>
             </form>
           </div>
