@@ -1906,3 +1906,10 @@ html,body,#root,.app{background:#EEF2F7}
 .home-kr-row.status-emerald,.home-kr-row.status-blue,.home-kr-row.status-amber,.home-kr-row.status-gray{background:#fff!important;color:#0F172A!important}
 .home-kr-row.is-flashing{background:#ECFDF5!important}
 .kr.kr-status{background:#fff!important;color:#0F172A!important}
+
+/* Home hero above the title bar: mobile summary affordance */
+.home-summary>summary::-webkit-details-marker{display:none}
+.home-summary>summary::after{content:'펼쳐 보기 ▾';flex:0 0 auto;margin-left:10px;padding:3px 9px;border:1px solid rgba(148,197,255,.42);border-radius:999px;color:#BFE0FF;font-size:11px;font-weight:800;white-space:nowrap}
+.home-summary[open]>summary::after{content:'접기 ▴'}
+/* Objective card footer lines stay on separate rows at all widths */
+.objective-card>small{display:block}
