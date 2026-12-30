@@ -1898,3 +1898,11 @@ html,body,#root,.app{background:#EEF2F7}
  .kr-progress-head strong{font-size:12px!important}
  .home-more-grid{padding:0 14px 14px}
 }
+
+/* Hero average block must stay transparent on the navy hero */
+.home-summary .home-average{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0 0 14px!important}
+/* status-* classes paint their own element; row wrappers keep white cards + dark text */
+.home-kr-row{color:#0F172A!important}
+.home-kr-row.status-emerald,.home-kr-row.status-blue,.home-kr-row.status-amber,.home-kr-row.status-gray{background:#fff!important;color:#0F172A!important}
+.home-kr-row.is-flashing{background:#ECFDF5!important}
+.kr.kr-status{background:#fff!important;color:#0F172A!important}
