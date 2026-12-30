@@ -11,7 +11,8 @@ export type FieldTitle = TitleResult;
 export type TitleMember = { id: string; full_name?: string; created_at?: string; team_id?: string | null };
 const toNum = (v: unknown): number => Number.isFinite(Number(v)) ? Number(v) : 0;
 const nullableNum = (v: unknown): number | null => { if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
-const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(Number.isFinite(v) ? v : 0)));
+const clamp = (v: number) => Math.max(0, Math.min(99, Math.floor(Number.isFinite(v) ? v : 0)));
+const floor2 = (v: number) => Math.floor((Number.isFinite(v) ? v : 0) * 100) / 100;
 const rounded = (v: number) => Number(v.toFixed(2));
 const day = (v: unknown) => String(v ?? "").slice(0, 10);
 const dateEpoch = (s: string) => Date.parse(s + "T00:00:00Z");
@@ -153,10 +154,10 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const longDayCount=ownAll.filter(r=>r.field_hours>=8).length;
   const vals:Record<string,{ok:boolean;progress:number;hint:string}> = {
     ace:{ok:days>0&&((sales>0&&salesRank===1)||(dev>0&&devRank===1)),progress:days?clamp(100-(myRank-1)*20):0,hint:days?`현재 ${myRank}위 · 1위 필요`:"이번 달 기록이 필요해요"},
-    amount_sniper:{ok:validSales>0&&avgWon>=25000,progress:clamp(avgWon/25000*100),hint:`건당 ${Math.round(avgWon).toLocaleString()}원 · ${Math.max(0,Math.round(25000-avgWon)).toLocaleString()}원 더 필요`},
-    clean_finisher:{ok:!!cleanKR&&cleanRate>=100,progress:cleanKR?clamp(cleanRate):0,hint:cleanKR?`목표 달성률 ${Math.round(cleanRate)}% · 100% 필요`:"목표 달성률 100% 필요"},
-    closing_master:{ok:contacts>=30&&contactRate>=.35,progress:clamp(Math.min(contacts/30,contactRate/.35)*100),hint:contacts<30?`컨택 ${contacts}/30회 · ${30-contacts}회 남음`:`클로즈율 ${Math.round(contactRate*100)}% · 35% 필요`},
-    openrun_killer:{ok:ownKR.some(k=>pctKR(k)>=80),progress:clamp(Math.max(0,...ownKR.map(pctKR))),hint:ownKR.length?`최고 달성률 ${Math.round(Math.max(...ownKR.map(pctKR)))}% · 80% 필요`:"담당 KR 기록이 필요해요"},
+    amount_sniper:{ok:validSales>0&&avgWon>=25000,progress:clamp(avgWon/25000*100),hint:`건당 ${Math.floor(avgWon).toLocaleString()}원 · ${Math.max(1,Math.ceil(25000-avgWon)).toLocaleString()}원 더 필요`},
+    clean_finisher:{ok:!!cleanKR&&cleanRate>=100,progress:cleanKR?clamp(cleanRate):0,hint:cleanKR?`목표 달성률 ${Math.floor(cleanRate)}% · 100% 필요`:"목표 달성률 100% 필요"},
+    closing_master:{ok:contacts>=30&&contactRate>=.35,progress:clamp(Math.min(contacts/30,contactRate/.35)*100),hint:contacts<30?`컨택 ${contacts}/30회 · ${30-contacts}회 남음`:`클로즈율 ${Math.floor(contactRate*100)}% · 35% 필요`},
+    openrun_killer:{ok:ownKR.some(k=>pctKR(k)>=80),progress:clamp(Math.max(0,...ownKR.map(pctKR))),hint:ownKR.length?`최고 달성률 ${Math.floor(Math.max(...ownKR.map(pctKR)))}% · 80% 필요`:"담당 KR 기록이 필요해요"},
     rocket_start:{ok:days>0&&rocketSales>=1,progress:clamp(rocketSales?100:0),hint:`월 누적 세일즈 ${rocketSales}/1건`},
     rising_curve:{ok:curveGain>=10||curveRateGain>=10,progress:clamp(Math.max(curveGain,curveRateGain)/10*100),hint:lastTwo.length===2?`세일즈 변화 ${Math.round(curveGain)}% · 달성률 변화 ${Math.round(curveRateGain)}%p`:"비교할 보고일 2일이 필요해요"},
     field_king:{ok:contacts>=300||fieldRank>0&&fieldRank<=2,progress:contacts>=300?100:fieldRank>0?clamp(100-(fieldRank-1)*35):0,hint:`월 컨택 ${contacts}회 · 필드시간 ${hours.toFixed(1)}시간 · 현재 ${fieldRank||"-"}위`},
@@ -167,16 +168,16 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     weekend_warrior:{ok:weekendDays>=1,progress:weekendDays?100:0,hint:`토·일 출근 ${weekendDays}회`},
     club_100h:{ok:hours>=100,progress:clamp(hours/100*100),hint:`누적 ${hours.toFixed(1)}/100시간`},
     no_zero_week:{ok:maxNoZeroStreak>=5,progress:clamp(maxNoZeroStreak/5*100),hint:`연속 세일즈 ${maxNoZeroStreak}/5출근일`},
-    sniper:{ok:maxDayRate>=.5,progress:clamp(maxDayRate/.5*100),hint:`컨택 20명+ 중 최고 전환율 ${Math.round(maxDayRate*100)}% · 50% 필요`},
+    sniper:{ok:maxDayRate>=.5,progress:clamp(maxDayRate/.5*100),hint:`컨택 20명+ 중 최고 전환율 ${Math.floor(maxDayRate*100)}% · 50% 필요`},
     machine_gun:{ok:maxDayContacts>=80,progress:clamp(maxDayContacts/80*100),hint:`최고 ${maxDayContacts}/80명`},
     thousand_contacts:{ok:sumContacts>=1000,progress:clamp(sumContacts/1000*100),hint:`누적 ${sumContacts.toLocaleString()}/1,000명`},
-    sharpshooter:{ok:days>=5&&sumContacts>0&&contactRate>=.35,progress:days<5?clamp(days/5*40):clamp(contactRate/.35*100),hint:days<5?`출근 ${days}/5일 이상 필요`:`월 전환율 ${Math.round(contactRate*100)}% · 35% 필요`},
-    time_wizard:{ok:maxContactsPerHour>=7,progress:clamp(maxContactsPerHour/7*100),hint:`6h+ 기준 최고 시간당 ${Math.round(maxContactsPerHour)}명 · 7명 필요`},
-    one_shot:{ok:oneShotRows.some(r=>r.development_amount>=3),progress:clamp(oneShotDev/3*100),hint:`1건 최고 ${rounded(oneShotDev)}만원 · 3만원 필요`},
+    sharpshooter:{ok:days>=5&&sumContacts>0&&contactRate>=.35,progress:days<5?clamp(days/5*40):clamp(contactRate/.35*100),hint:days<5?`출근 ${days}/5일 이상 필요`:`월 전환율 ${Math.floor(contactRate*100)}% · 35% 필요`},
+    time_wizard:{ok:maxContactsPerHour>=7,progress:clamp(maxContactsPerHour/7*100),hint:`6h+ 기준 최고 시간당 ${Math.floor(maxContactsPerHour*10)/10}명 · 7명 필요`},
+    one_shot:{ok:oneShotRows.some(r=>r.development_amount>=3),progress:clamp(oneShotDev/3*100),hint:`1건 최고 ${floor2(oneShotDev)}만원 · 3만원 필요`},
     hat_trick:{ok:maxDaySales>=3,progress:clamp(maxDaySales/3*100),hint:`일 최고 ${maxDaySales}/3건`},
     focus_king:{ok:maxDaySales>=5,progress:clamp(maxDaySales/5*100),hint:`일 최고 ${maxDaySales}/5건`},
-    monthly_finisher:{ok:monthlyRate>=1,progress:clamp(monthlyRate*100),hint:`월간 목표 ${Math.round(monthlyRate*100)}% (25일 마감) · 100% 필요`},
-    overachiever:{ok:monthlyRate>=1.2,progress:clamp(monthlyRate/1.2*100),hint:`월간 목표 ${Math.round(monthlyRate*100)}% (25일 마감) · 120% 필요`},
+    monthly_finisher:{ok:monthlyRate>=1,progress:clamp(monthlyRate*100),hint:`월간 목표 ${Math.floor(monthlyRate*100)}% (25일 마감) · 100% 필요`},
+    overachiever:{ok:monthlyRate>=1.2,progress:clamp(monthlyRate/1.2*100),hint:`월간 목표 ${Math.floor(monthlyRate*100)}% (25일 마감) · 120% 필요`},
     first_step:{ok:ownAll.length>=1,progress:ownAll.length?100:0,hint:`누적 출근일 ${ownAll.length}/1일`},
     veteran:{ok:ownAll.length>=30,progress:clamp(ownAll.length/30*100),hint:`누적 출근일 ${ownAll.length}/30일`},
     hundred_battles:{ok:ownAll.length>=100,progress:clamp(ownAll.length/100*100),hint:`누적 출근일 ${ownAll.length}/100일`},
@@ -205,8 +206,8 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     sales_800:{ok:lifetimeSales>=800,progress:clamp(lifetimeSales/800*100),hint:`누적 세일즈 ${lifetimeSales}/800건 · ${Math.max(0,800-lifetimeSales)}건 남음`},
     sales_900:{ok:lifetimeSales>=900,progress:clamp(lifetimeSales/900*100),hint:`누적 세일즈 ${lifetimeSales}/900건 · ${Math.max(0,900-lifetimeSales)}건 남음`},
     sales_1000:{ok:lifetimeSales>=1000,progress:clamp(lifetimeSales/1000*100),hint:`누적 세일즈 ${lifetimeSales}/1,000건 · ${Math.max(0,1000-lifetimeSales)}건 남음`},
-    million_field:{ok:lifetimeDev>=100,progress:clamp(lifetimeDev/100*100),hint:`누적 개발액 ${Math.round(lifetimeDev).toLocaleString()}/100만원`},
-    three_million_club:{ok:lifetimeDev>=300,progress:clamp(lifetimeDev/300*100),hint:`누적 개발액 ${Math.round(lifetimeDev).toLocaleString()}/300만원`},
+    million_field:{ok:lifetimeDev>=100,progress:clamp(lifetimeDev/100*100),hint:`누적 개발액 ${rounded(lifetimeDev).toLocaleString()}/100만원`},
+    three_million_club:{ok:lifetimeDev>=300,progress:clamp(lifetimeDev/300*100),hint:`누적 개발액 ${rounded(lifetimeDev).toLocaleString()}/300만원`},
     town_explorer:{ok:locationDays.size>=5,progress:clamp(locationDays.size/5*100),hint:`서로 다른 지역 ${locationDays.size}/5곳`},
     map_master:{ok:locationDays.size>=20,progress:clamp(locationDays.size/20*100),hint:`서로 다른 지역 ${locationDays.size}/20곳`},
     alley_captain:{ok:maxLocationDays>=30,progress:clamp(maxLocationDays/30*100),hint:`최다 지역 출근 ${maxLocationDays}/30일`},
@@ -218,9 +219,9 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     ,month_sales_10:{ok:sales>=10,progress:clamp(sales/10*100),hint:`월 누적 세일즈 ${sales}/10건`}
     ,month_sales_20:{ok:sales>=20,progress:clamp(sales/20*100),hint:`월 누적 세일즈 ${sales}/20건`}
     ,month_sales_30:{ok:sales>=30,progress:clamp(sales/30*100),hint:`월 누적 세일즈 ${sales}/30건`}
-    ,month_dev_30:{ok:dev>=30,progress:clamp(dev/30*100),hint:`월 개발액 ${rounded(dev)}/30만원`}
-    ,month_dev_60:{ok:dev>=60,progress:clamp(dev/60*100),hint:`월 개발액 ${rounded(dev)}/60만원`}
-    ,month_dev_100:{ok:dev>=100,progress:clamp(dev/100*100),hint:`월 개발액 ${rounded(dev)}/100만원`}
+    ,month_dev_30:{ok:dev>=30,progress:clamp(dev/30*100),hint:`월 개발액 ${floor2(dev)}/30만원`}
+    ,month_dev_60:{ok:dev>=60,progress:clamp(dev/60*100),hint:`월 개발액 ${floor2(dev)}/60만원`}
+    ,month_dev_100:{ok:dev>=100,progress:clamp(dev/100*100),hint:`월 개발액 ${floor2(dev)}/100만원`}
     ,month_hours_50:{ok:hours>=50,progress:clamp(hours/50*100),hint:`월 현장시간 ${hours.toFixed(1)}/50시간`}
     ,month_hours_150:{ok:hours>=150,progress:clamp(hours/150*100),hint:`월 현장시간 ${hours.toFixed(1)}/150시간`}
     ,month_regions_5:{ok:monthLocationCount>=5,progress:clamp(monthLocationCount/5*100),hint:`월 서로 다른 지역 ${monthLocationCount}/5곳`}
