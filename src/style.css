@@ -2210,3 +2210,10 @@ html,body,#root,.app{background:#EEF2F7}
 
 .objective-card .obj-top{justify-content:flex-start!important}
 .objective-card .obj-top .objective-start-badge{margin-left:auto}
+
+/* 모바일 하단 내비 위로 KR 메뉴가 떠 보이지 않게 + 터치 영역 40px 보정 */
+.detail .kr-more-menu{z-index:auto!important}
+@media(max-width:768px){
+ .sidebar{z-index:60!important}
+ .detail .detail-actions .edit-action,.detail .detail-actions .delete-action,.detail .detail-actions .history-move-btn{min-height:40px!important}
+}
