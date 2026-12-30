@@ -37,7 +37,7 @@ export default function HomeTab({
   admin, profile, dashMember, dashUserId, viewingOther, adminPreviewMembers, teamNameOf,
   viewUserId, onViewUser, myRepresentative, lockedNext, titleRemainingText, myTitles, openTitleBook,
   teamSummary, pointsLoading, pointsReady, pointsReason, missions, claimMission, claimBusy,
-  epochOk, daysToEpoch, myBalance, onGoOkr, onOpenPoints, onOpenNextTitle,
+  epochOk, daysToEpoch, myBalance, onGoOkr, onOpenPoints, onGoUpload, onOpenNextTitle,
 }) {
   const [showAll, setShowAll] = useState(false);
   const list = missions || [];
@@ -54,17 +54,15 @@ export default function HomeTab({
 
   return (
     <div className="home-tab">
-      {(admin || viewingOther) && (
+      {admin && (
         <div className="home-admin-row">
-          {admin && (
-            <label className="admin-preview-switch">
-              <span className="admin-preview-switch-label">대시보드 보기</span>
-              <select aria-label="다른 팀원 대시보드 보기" value={viewingOther ? viewUserId : ''} onChange={e => onViewUser(e.target.value)}>
-                <option value="">내 대시보드 ({profile?.full_name || '나'})</option>
-                {(adminPreviewMembers || []).map(m => <option key={m.id} value={m.id}>{(m.full_name || m.email) + ' · ' + teamNameOf(m.team_id)}</option>)}
-              </select>
-            </label>
-          )}
+          <label className="admin-preview-switch">
+            <span className="admin-preview-switch-label">대시보드 보기</span>
+            <select aria-label="다른 팀원 대시보드 보기" value={viewingOther ? viewUserId : ''} onChange={e => onViewUser(e.target.value)}>
+              <option value="">내 대시보드 ({profile?.full_name || '나'})</option>
+              {(adminPreviewMembers || []).map(m => <option key={m.id} value={m.id}>{(m.full_name || m.email) + ' · ' + teamNameOf(m.team_id)}</option>)}
+            </select>
+          </label>
           <div className="home-team-line">
             챔피언 팀 평균 <b>{teamSummary?.avg === null || teamSummary?.avg === undefined ? '—' : teamSummary.avg + '%'}</b>
             <span>· 목표 {teamSummary?.objectives ?? 0}개</span>
@@ -123,12 +121,12 @@ export default function HomeTab({
         <div className="home-missions-head">
           <div>
             <h3>내 미션</h3>
-            <p>완료한 미션을 누르면 바로 포인트로 적립됩니다.</p>
           </div>
           <div className="home-missions-head-side">
             <button type="button" className="home-ledger-link" onClick={onOpenPoints} title="포인트 내역 보기">
               내역 <ChevronRight size={13}/>
             </button>
+            <button type="button" className="home-log-btn" onClick={onGoUpload} aria-label="성장 탭 일지 업로드로 이동">+ 일지</button>
           </div>
         </div>
 

@@ -52,13 +52,13 @@ function rowsFromStats(member) {
 
 const fixture = Object.fromEntries(Object.entries(MEMBERS).map(([name, m]) => [name, rowsFromStats(m)]));
 
-// 1) 2027-01 expected targets (final formula, -10 완화, avg>=60 vs avg<60)
+// 1) 2027-01 expected targets (final formula: avg>=60 → 평균 100% 10만 단위 반올림, avg<60 → 직전월+10)
 const EXPECTED_2027_01 = {
   박민석: 140,
   김수현: 90,
-  이수진: 80,
+  이수진: 90,
   김동환: 80,
-  정재원: 70,
+  정재원: 80,
   박준서: 50,
   김지웅: 50,
   전석재: 30,
@@ -90,7 +90,7 @@ console.log('✓ 신입 1·2·3개월차: 20 → 30 → 40만원');
 // 3) Detail/basis examples from the specification
 assert.equal(
   calculateMonthlyTarget(fixture.김동환, '2027-01').detail,
-  '직전 6개월 정상월 평균 79.2만원 × 110% = 87.1만 → 10만 단위 반올림 90만 → -10만 완화 = 80만원'
+  '직전 6개월 정상월 평균 79.2만원 × 100% → 10만 단위 반올림 = 80만원'
 );
 assert.equal(
   calculateMonthlyTarget(fixture.박준서, '2027-01').detail,
@@ -101,7 +101,11 @@ assert.equal(calculateMonthlyTarget(fixture.박준서, '2027-01').stageLabel, '�
 assert.equal(calculateMonthlyTarget(fixture.정건영, '2027-01').stageLabel, '신입 (1~3개월차)');
 assert.equal(
   calculateMonthlyTarget(fixture.정재원, '2027-01').basis,
-  '목표 70만원 · 직전 4개월 평균 76.1만×110% (-10만 완화)'
+  '목표 80만원 · 직전 4개월 정상월 평균 76.1만원 (10만 단위)'
+);
+assert.equal(
+  calculateMonthlyTarget(fixture.박민석, '2027-01').basis,
+  '목표 140만원 · 직전 6개월 정상월 평균 137.7만원 (10만 단위)'
 );
 console.log('✓ 산출 근거 문구/구간 배지 예시 일치');
 
@@ -118,7 +122,7 @@ console.log('✓ 산출 근거 문구/구간 배지 예시 일치');
   rows.push({ report_date: '2026-01-05', development_amount: 0 }); // first month anchor (>=7 months)
   const res = calculateMonthlyTarget(rows, '2027-01');
   assert.ok(Math.abs(res.average - 370 / 6) < 1e-9); // (70*5 + 20) / 6, outlier excluded
-  assert.equal(res.target, 60); // round(61.67*1.1/10)*10 - 10 = 70 - 10
+  assert.equal(res.target, 60); // round(61.67/10)*10 = 60
   console.log('✓ 이상치(>=100) 제외 평균 계산');
 }
 {

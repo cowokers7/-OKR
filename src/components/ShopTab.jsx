@@ -664,10 +664,6 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
   return (
     <div className="shop-tab">
       <section className="shop-top">
-        <div className="shop-balance">
-          <span>보유 포인트</span>
-          <b>🪙 {loading ? '…' : ready ? formatPoints(balance) : '—'}<small>P</small></b>
-        </div>
         <div className="shop-top-actions">
           <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('mine'); setOrdersOpen(true); }}><Receipt size={13}/> 구매 내역</button>
           {admin && <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('all'); setOrdersOpen(true); }}><PackageCheck size={13}/> 주문 관리</button>}

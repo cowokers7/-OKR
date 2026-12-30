@@ -155,7 +155,19 @@ export default function AdminPointsPanel({ db, admin, loading, ready, reason, se
         <h3><Coins size={17}/> 포인트 단가 설정 <small>1P = 1원 · 2027-01-01부터 신규분만</small></h3>
         <form onSubmit={saveSettings} className="admin-settings-form">
           <div className="admin-settings-grid">
-            {SETTING_FIELDS.map(([key, label, unit]) => (
+            {SETTING_FIELDS.slice(0, 3).map(([key, label, unit]) => (
+              <label key={key}>
+                <span>{label} <em>/ {unit}</em></span>
+                <div className="admin-setting-input">
+                  <input type="number" min="0" max="1000000" step="1" inputMode="numeric" value={form[key]} disabled={!ready} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}/>
+                  <b>P</b>
+                </div>
+              </label>
+            ))}
+          </div>
+          <p className="admin-title-tier-note">※ 현재 73종 개별 배점표가 우선 적용되며, 아래 등급별 값은 신규 기본값입니다.</p>
+          <div className="admin-settings-grid admin-settings-title-grid">
+            {SETTING_FIELDS.slice(3).map(([key, label, unit]) => (
               <label key={key}>
                 <span>{label} <em>/ {unit}</em></span>
                 <div className="admin-setting-input">
