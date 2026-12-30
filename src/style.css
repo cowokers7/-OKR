@@ -2324,3 +2324,39 @@ html,body,#root,.app{background:#EEF2F7}
   .detail .kr-meta-row .kr-pct-badge{min-width:38px;min-height:21px;padding:1px 6px;font-size:11px!important}
   .detail .kr-details>summary{min-height:40px!important;padding:5px 10px!important}
 }
+
+/* =====================================================================
+   2026-12-30 — 완료 실행 과제 복원 UI + 관리자 대시보드 미리보기
+   ===================================================================== */
+
+/* ---- 완료 과제 복원 버튼 ---- */
+.initiative-restore{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;min-width:40px;padding:0 12px;border:1px solid #86D8B0;border-radius:999px;background:#ECFDF3;color:#065F46;font-size:11.5px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer}
+.initiative-restore:hover{background:#D1FAE5;border-color:#34D399}
+.initiative-restore:disabled{opacity:.45;cursor:not-allowed}
+.detail .initiative-actions{flex-wrap:wrap;justify-content:flex-end}
+.home-initiative-row .initiative-restore{flex:0 0 auto;margin-left:auto}
+button.initiative-check.done{border:0;padding:0;cursor:pointer}
+button.initiative-check.done:hover{filter:brightness(.94)}
+button.initiative-check:disabled{cursor:not-allowed;opacity:.55}
+.home-initiative-row.completed{opacity:1}
+.home-initiative-row.completed .home-initiative-copy{opacity:.62}
+.home-initiatives .home-filter-controls{flex-wrap:wrap;justify-content:flex-end}
+
+/* ---- 관리자 대시보드 미리보기 ---- */
+.admin-preview-switch{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.admin-preview-switch-label{font-size:11px;font-weight:800;color:#475569;white-space:nowrap}
+.admin-preview-switch select{min-height:40px;max-width:min(280px,48vw);padding:0 10px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#0F1E36;font-size:12.5px;font-weight:700}
+.admin-preview-switch select:focus-visible{outline:2px solid #0F1E36;outline-offset:2px}
+.hero-preview-role{display:inline-flex;align-items:center;min-height:20px;padding:1px 7px;border-radius:999px;background:#EEF2FF;color:#3730A3;font-size:10.5px;font-weight:800;white-space:nowrap}
+.admin-preview-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 14px;border:1px solid #F5C84C;border-radius:12px;background:#FFFBEB;color:#78350F;font-size:13px;font-weight:700;line-height:1.4}
+.admin-preview-banner b{font-weight:900}
+.admin-preview-banner button{flex:0 0 auto;min-height:40px;padding:0 14px;border:1px solid #0F1E36;border-radius:10px;background:#0F1E36;color:#fff;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.admin-preview-banner button:hover{background:#1E3A5F}
+@media(max-width:768px){
+ .welcome-compact{flex-wrap:wrap!important;row-gap:8px}
+ .admin-preview-switch{order:3;flex:1 1 100%;justify-content:space-between}
+ .admin-preview-switch select{flex:1;max-width:none;min-width:0}
+ .admin-preview-banner{padding:10px 12px;font-size:12px}
+ .admin-preview-banner span{min-width:0}
+ .home-initiative-row .initiative-restore{min-height:40px;padding:0 10px;font-size:11px}
+}
