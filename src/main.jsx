@@ -230,6 +230,15 @@ function App(){
    }
    P(profileData);
    if(p.status!=='approved'){N('계정 승인 대기 상태라 데이터를 불러올 수 없습니다.');RefreshState('error');return false;}
+   // 목표 인원 집계 RPC만 빼고 나머지 상태는 즉시 반영해 화면을 먼저 완성한다
+   if(m.error)errors.push('팀원: '+m.error.message);else M(m.data||[]);
+   if(t.error)errors.push('팀: '+t.error.message);else T(t.data||[]);
+   if(g.error)errors.push('성장 기록: '+g.error.message);else GrowthEntries(g.data||[]);
+   if(pr.error)errors.push('업무일지: '+pr.error.message);else PerformanceReports(pr.data||[]);
+   if(ch.error)errors.push('체크인 기록: '+ch.error.message);else CheckinHistory(ch.data||[]);
+   setPointsData(pointsSnapshot);
+   const leaderboardRows=(lb&&!lb.error&&Array.isArray(lb.data))?lb.data:[];
+   TitleLeaderboard(leaderboardRows);
    let objectiveRows=[],countMap=null;
    if(a.error)errors.push('목표: '+a.error.message);
    else{
@@ -242,14 +251,6 @@ function App(){
     }));
     countMap=Object.fromEntries(counts.filter(([,count])=>count!==null));OC(countMap);
    }
-   if(m.error)errors.push('팀원: '+m.error.message);else M(m.data||[]);
-   if(t.error)errors.push('팀: '+t.error.message);else T(t.data||[]);
-   if(g.error)errors.push('성장 기록: '+g.error.message);else GrowthEntries(g.data||[]);
-   if(pr.error)errors.push('업무일지: '+pr.error.message);else PerformanceReports(pr.data||[]);
-   if(ch.error)errors.push('체크인 기록: '+ch.error.message);else CheckinHistory(ch.data||[]);
-   setPointsData(pointsSnapshot);
-   const leaderboardRows=(lb&&!lb.error&&Array.isArray(lb.data))?lb.data:[];
-   TitleLeaderboard(leaderboardRows);
    const finishedAt=new Date();
    if(!errors.length){
     // 경량 SWR 캐시: 다음 재오픈 때 직전 화면을 즉시 그리기 위한 스냅샷 (로그인 사용자 id 키, 비밀·토큰 저장 안 함)
