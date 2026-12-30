@@ -83,4 +83,166 @@ assert.equal(D.compactNumber(12340), '1.2만');
 assert.equal(D.compactNumber(950), '950');
 assert.equal(D.formatDiamonds(12340), '12,340');
 
-console.log('diamonds tests passed: 5 groups');
+// 6) 개인 적립: 2027-01-01(이전 0💎) · 본인(userId) 실적만 · 타인 격리 · 기존 칭호 0💎 · 시즌 레벨 보상
+const pRows = [
+  // 2026년 기록 — 소급 0💎
+  { author_id: 'u1', report_date: '2026-12-30', contacts: 90, closes: 9 },
+  { author_id: 'u1', report_date: '2026-12-31', contacts: 80, closes: 8 },
+  // 2027-01-01 이후 본인 기록
+  { author_id: 'u1', report_date: '2027-01-02', contacts: 25, closes: 2 },
+  { author_id: 'u1', report_date: '2027-01-02', contacts: 5, closes: 1 }, // 같은 날 → 출근 1일
+  { author_id: 'u1', report_date: '2027-01-03', contacts: 10, closes: 0 },
+  // 타인 기록 — 내 적립에 절대 미포함
+  { author_id: 'u2', report_date: '2027-01-02', contacts: 500, closes: 50 },
+  { author_id: 'u2', report_date: '2027-01-03', contacts: 500, closes: 50 },
+];
+const pTitles = [
+  { rarity: 'LEGEND', unlocked: true, unlockedDate: '2026-12-20' }, // 기존 칭호 → 0💎
+  { rarity: 'EPIC', unlocked: true, unlockedDate: '2027-01-03' },   // 신규 해금 → +500💎
+  { rarity: 'RARE', unlocked: true, month: '2026-12' },             // 2026-12 월간 → 0💎
+  { rarity: 'RARE', unlocked: true, month: '2027-01' },             // 2027-01 월간 → +250💎
+  { rarity: 'NORMAL', unlocked: false, unlockedDate: '2027-01-03' }, // 미해금
+  { rarity: 'NORMAL', unlocked: true },                              // 날짜 불명 → 제외
+];
+const personal = D.calcPersonalDiamondEarnings({ userId: 'u1', reports: pRows, titles: pTitles, seasonLevel: 1 });
+assert.equal(personal.reportDays, 2); // 2027-01-02, 2027-01-03 (2026년 기록 제외)
+assert.equal(personal.dayDiamonds, 100);
+assert.equal(personal.contacts, 40); // 25+5+10 (타인 1000명 미포함)
+assert.equal(personal.contactDiamonds, 40); // 10명당 10💎 → 4회
+assert.equal(personal.closes, 3);
+assert.equal(personal.closeDiamonds, 15);
+assert.equal(personal.titleCount, 2);
+assert.equal(personal.titleDiamonds, 500 + 250);
+assert.equal(personal.seasonDiamonds, 0);
+assert.equal(personal.total, 100 + 40 + 15 + 750);
+
+// 2026-12-31 이전 실적만 있는 일반 팀원 → 0💎 출발
+const onlyPre = D.calcPersonalDiamondEarnings({
+  userId: 'u1',
+  reports: pRows.filter(r => r.report_date < '2027-01-01'),
+  titles: pTitles.filter(t => (t.unlockedDate || (t.month ? t.month + '-01' : '')) < '2027-01-01'),
+});
+assert.equal(onlyPre.reportDays, 0);
+assert.equal(onlyPre.contacts, 0);
+assert.equal(onlyPre.closes, 0);
+assert.equal(onlyPre.titleCount, 0);
+assert.equal(onlyPre.total, 0);
+
+// 개인별 격리: 같은 rows라도 u2는 u2 기록만
+const personalU2 = D.calcPersonalDiamondEarnings({ userId: 'u2', reports: pRows, titles: [] });
+assert.equal(personalU2.reportDays, 2);
+assert.equal(personalU2.contacts, 1000);
+assert.equal(personalU2.contactDiamonds, 1000); // 1000/10*10
+assert.equal(personalU2.closes, 100);
+assert.equal(personalU2.closeDiamonds, 500);
+assert.equal(personalU2.total, 100 + 1000 + 500);
+
+// 시즌 레벨 보상 포함 (Lv.100 = +3,400💎)
+const personalMax = D.calcPersonalDiamondEarnings({ userId: 'u1', reports: pRows, titles: pTitles, seasonLevel: 100 });
+assert.equal(personalMax.seasonDiamonds, 3400);
+assert.equal(personalMax.total, personal.total + 3400);
+assert.equal(personalMax.seasonLevel, 100);
+
+// 관리자(테스트 계정) 기존 지점 합산 잔액 유지: calcDiamondEarnings는 기존과 동일하게 전체 합산을 계산한다
+const branch = D.calcDiamondEarnings({ reportDays: 300, contacts: 12000, closes: 900, titles: [{ rarity: 'LEGEND' }, { rarity: 'EPIC' }, { rarity: 'RARE' }, { rarity: 'NORMAL' }] });
+assert.equal(branch.dayDiamonds, 300 * 50);
+assert.equal(branch.contactDiamonds, 12000);
+assert.equal(branch.closeDiamonds, 900 * 5);
+assert.equal(branch.titleDiamonds, 1000 + 500 + 250 + 100);
+assert.equal(branch.seasonDiamonds, 0); // seasonLevel 미지정 → 기존 합산 그대로
+assert.equal(branch.total, 15000 + 12000 + 4500 + 1850);
+// seasonLevel=1 (2026-12-31 현재 최고 레벨) → 보너스 0, 잔액 불변
+assert.equal(D.calcDiamondEarnings({ reportDays: 300, contacts: 12000, closes: 900, titles: [{ rarity: 'LEGEND' }, { rarity: 'EPIC' }, { rarity: 'RARE' }, { rarity: 'NORMAL' }], seasonLevel: 1 }).total, branch.total);
+
+// 7) 슬롯당 정확히 1개 장착 — 같은 슬롯 연속 구매·장착 시 중복 장착 0
+const slotsOf = (store, uid) => store.users[uid].equipped;
+let q = D.emptyDiamondStore();
+const seqBuy = ['bg_cyan', 'bg_gold', 'bg_purple', 'aura_gold', 'aura_emerald', 'frame_neon', 'frame_gold', 'particle_gold', 'particle_ember', 'badge_crown', 'badge_bolt'];
+for (const id of seqBuy) {
+  const res = D.buyDiamondItem(q, 'u9', id, 100000);
+  assert.equal(res.ok, true, id);
+  q = res.state;
+  const eq = slotsOf(q, 'u9');
+  // 매 단계마다: 등록된 키는 모두 유효 슬롯, 값은 정확히 1개 문자열, 아이템 슬롯과 일치
+  for (const [slot, val] of Object.entries(eq)) {
+    assert.equal(typeof val, 'string', slot + ' must be single string');
+    assert.equal(D.DIAMOND_ITEM_MAP[val].slot, slot, val + ' belongs to ' + slot);
+  }
+  assert.ok(Object.keys(eq).length <= D.DIAMOND_SLOT_ORDER.length);
+}
+const eqAfter = slotsOf(q, 'u9');
+assert.equal(eqAfter.bg, 'bg_purple');
+assert.equal(eqAfter.aura, 'aura_emerald');
+assert.equal(eqAfter.frame, 'frame_gold');
+assert.equal(eqAfter.particle, 'particle_ember');
+assert.equal(eqAfter.badge, 'badge_bolt');
+assert.equal(Object.keys(eqAfter).length, 5);
+// 각 슬롯당 정확히 1개 아이템만 equippedDiamondsOf에 반환
+const eqItems = D.equippedDiamondsOf(q, 'u9');
+for (const slot of D.DIAMOND_SLOT_ORDER) assert.equal(eqItems[slot].slot, slot);
+assert.equal(eqItems.bg.id, 'bg_purple');
+
+// 같은 슬롯 다른 아이템으로 equip 교체 → 슬롯당 1개 유지
+let eqRes = D.equipDiamondItem(q, 'u9', 'bg_cyan');
+assert.equal(eqRes.ok, true);
+q = eqRes.state;
+assert.equal(slotsOf(q, 'u9').bg, 'bg_cyan');
+assert.equal(Object.keys(slotsOf(q, 'u9')).length, 5);
+eqRes = D.equipDiamondItem(q, 'u9', 'aura_gold');
+assert.equal(eqRes.ok, true);
+q = eqRes.state;
+assert.equal(slotsOf(q, 'u9').aura, 'aura_gold');
+assert.equal(Object.keys(slotsOf(q, 'u9')).length, 5);
+// 미보유 아이템은 장착 불가
+assert.equal(D.equipDiamondItem(q, 'u9', 'frame_default').ok, true); // 무료 기본은 보유 취급
+assert.equal(D.equipDiamondItem(q, 'u9', 'bg_navy').ok, true);
+assert.equal(Object.keys(slotsOf(D.equipDiamondItem(q, 'u9', 'bg_navy').state, 'u9')).length, 5);
+// 보유하지 않은 유료 아이템
+assert.equal(D.equipDiamondItem(q, 'u9', 'particle_gold').ok, true); // 이미 보유
+assert.equal(D.equipDiamondItem(q, 'u1', 'bg_cyan').ok, false); // 다른 사용자
+
+// 토글 연속(장착 ↔ 기본)에도 슬롯당 1개 유지
+const t1 = D.toggleDiamondItem(q, 'u9', 'bg_navy'); // 장착 중(bg_navy) → 기본으로 되돌림
+assert.equal(t1.ok, true);
+assert.equal(slotsOf(t1.state, 'u9').bg, 'bg_navy');
+const t2 = D.toggleDiamondItem(t1.state, 'u9', 'bg_cyan'); // 다시 장착
+assert.equal(t2.ok, true);
+assert.equal(slotsOf(t2.state, 'u9').bg, 'bg_cyan');
+assert.equal(Object.keys(slotsOf(t2.state, 'u9')).length, 5);
+
+// 오염된 저장 상태(배열·별칭 키 theme/effect·다른 슬롯 아이템·중복) 정규화 → 슬롯당 1개
+const dirty = {
+  version: 1,
+  users: {
+    u9: {
+      owned: ['bg_cyan', 'bg_gold', 'aura_gold', 'frame_gold', 'particle_gold', 'badge_crown', 'bg_cyan'],
+      equipped: {
+        theme: 'bg_gold',
+        bg: ['bg_gold', 'bg_cyan'],
+        aura: 'aura_gold',
+        frame: 'bg_gold', // 슬롯 불일치 → 버림
+        effect: ['particle_gold', 'aura_gold'], // 별칭 → 마지막 유효값 particle_gold
+        badge: ['badge_crown'],
+        crown: 'badge_bolt', // 별칭 중복 → 본키 badge 우선
+        unknown: 'whatever',
+      },
+    },
+  },
+};
+const cleaned = D.normalizeDiamondStore(dirty);
+const ceq = slotsOf(cleaned, 'u9');
+assert.equal(ceq.bg, 'bg_cyan'); // 본키 bg 우선 · 배열의 마지막 유효값
+assert.equal(ceq.aura, 'aura_gold');
+assert.equal(ceq.frame, undefined); // 슬롯 불일치 제거
+assert.equal(ceq.particle, 'particle_gold');
+assert.equal(ceq.badge, 'badge_crown'); // 본키 우선
+assert.equal(Object.keys(ceq).length, 4);
+for (const [slot, val] of Object.entries(ceq)) {
+  assert.equal(typeof val, 'string');
+  assert.equal(D.DIAMOND_ITEM_MAP[val].slot, slot);
+}
+assert.equal(new Set(cleaned.users.u9.owned).size, cleaned.users.u9.owned.length); // 보유 중복 제거
+// 정규화 함수는 배열/별칭을 그대로 1개로 접는다
+assert.deepEqual(D.normalizeEquipped({ bg: ['bg_navy', 'bg_cyan', 'bg_gold'], theme: 'bg_purple' }), { bg: 'bg_gold' });
+
+console.log('diamonds tests passed: 7 groups');

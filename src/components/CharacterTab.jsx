@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Search, Trophy, BarChart3, Check } from 'lucide-react';
 import AvatarTurntable from './AvatarTurntable';
 import AvatarPickerModal from './AvatarPickerModal';
+import SeasonRoadmapModal from './SeasonRoadmapModal';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
 import { formatDiamonds } from '../lib/diamonds';
 
@@ -37,12 +38,15 @@ export default function CharacterTab({
   titles, representative, ovr, rows, avatarId, isSelf, onPickAvatar, onOpenTitleBook,
   monthlyProgress, weeklyGoalProgress, onOpenGoalBasis, equipped,
   selectedGrowthMonth, availableMonths, onSelectMonth, memberName, diamondBalance,
+  seasonStats, isAdmin = false,
 }) {
   const avatar = getAvatar(avatarId);
   const [memberSheet, setMemberSheet] = useState(false);
   const [statSheet, setStatSheet] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [seasonOpen, setSeasonOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const ss = seasonStats || { seasonLabel: '2027 Q1', shortLabel: 'Q1', xp: 0, level: 1, currentInLevel: 0, stepXp: 175, progressPct: 0, maxed: false, maxLevelEver: 1 };
 
   const selected = members.find((m) => m.id === selectedMemberId) || null;
   const displayName = (selected && selected.name) || memberName || profileName || 'PLAYER';
@@ -106,11 +110,16 @@ export default function CharacterTab({
       <footer className="char-bottombar">
         <div className="char-summary-row">
           <span className={'char-ovr tier-' + (tierOf(ovr) || 'bronze')} title="최근 업무일지 기준 OVR"><strong>{ovr ?? '—'}</strong><small>OVR</small></span>
+          <button type="button" className={'char-lv-pill' + (ss.maxed ? ' is-max' : '')} onClick={() => setSeasonOpen(true)} title="시즌 레벨 · 캐릭터 해금 로드 보기" aria-label={'시즌 레벨 ' + ss.shortLabel + ' Lv.' + ss.level + ' · 해금 로드 보기'} aria-haspopup="dialog"><em>{ss.shortLabel}</em><span>Lv.<strong>{ss.level}</strong></span></button>
           <span className={'char-title-badge field-title-pill ' + (representative ? representative.tier : 'normal')}>
             {representative ? representative.emoji + ' ' + representative.name : '🌱 루키 플레이어'}
           </span>
           <span className="char-avatar-tag" title={avatar.desc}>{avatar.name} · {avatar.statLabel}</span>
         </div>
+        <button type="button" className="char-xp-row" onClick={() => setSeasonOpen(true)} title="시즌 레벨 · 캐릭터 해금 로드" aria-label={ss.shortLabel + ' 시즌 XP ' + ss.currentInLevel + ' / ' + ss.stepXp + ' · 해금 로드 열기'} aria-haspopup="dialog">
+          <span className="char-xp-track" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, ss.progressPct)) + '%' }} /></span>
+          <small>{ss.maxed ? 'MAX' : 'XP ' + ss.currentInLevel + ' / ' + ss.stepXp}</small>
+        </button>
         <div className="char-gauges">
           <button type="button" className="char-gauge char-gauge-monthly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} title="월간 목표 산출 근거 보기">
             <div className="char-gauge-head">
@@ -140,8 +149,20 @@ export default function CharacterTab({
         open={pickerOpen}
         currentId={avatar.id}
         memberName={displayName}
+        seasonStats={ss}
+        maxLevelEver={ss.maxLevelEver}
+        isAdmin={isAdmin}
+        shortLabel={ss.shortLabel}
         onClose={() => setPickerOpen(false)}
-        onPick={(id) => { if (onPickAvatar) onPickAvatar(id); setPickerOpen(false); }}
+        onPick={(id) => { const res = onPickAvatar ? onPickAvatar(id) : undefined; if (res !== false) setPickerOpen(false); }}
+      />
+
+      <SeasonRoadmapModal
+        open={seasonOpen}
+        stats={ss}
+        displayName={displayName}
+        isAdmin={isAdmin}
+        onClose={() => setSeasonOpen(false)}
       />
 
       {memberSheet && sheetPortal(
@@ -171,6 +192,7 @@ export default function CharacterTab({
                       <b>{m.name}</b>
                       <small>{m.teamName}{m.title ? ' · ' + m.title.emoji + ' ' + m.title.name : ''}</small>
                     </span>
+                    <span className="char-sheet-lv">{m.seasonShort || ss.shortLabel} Lv.{m.seasonLevel ?? 1}</span>
                     <span className={'char-sheet-ovr tier-' + (tierOf(m.ovr) || 'bronze')}><strong>{m.ovr ?? '—'}</strong><small>OVR</small></span>
                     {active && <Check size={16} className="char-sheet-check" aria-hidden="true"/>}
                   </button>

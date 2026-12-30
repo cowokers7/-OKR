@@ -8,6 +8,12 @@ export interface AvatarDef {
   sheetUrl: string;
   headUrl: string;
   frontUrl: string;
+  /** 시즌 최고 레벨(maxLevelEver) 해금 기준 — 한 번 해금하면 영구 소장 */
+  unlockLevel: number;
+  /** 추후 시즌 한정 캐릭터 확장용 */
+  seasonOnly?: boolean;
+  /** 해금 조건 안내 문구 (선택) */
+  unlockNote?: string;
 }
 
 /** 6×4 그리드 24프레임 스프라이트 시트 규격 (셀 240×427 · 1440×1708 WebP) */
@@ -16,16 +22,16 @@ export const AVATAR_SHEET = { cols: 6, rows: 4, frames: 24, cellW: 240, cellH: 4
 const base = (id: string) => `/avatars/${id}`;
 
 export const AVATARS: AvatarDef[] = [
-  { id: 'fox', name: '여우', statLabel: '돌파력', accent: '#22D3EE', desc: '기회를 보면 누구보다 빠르게 달려드는 시안빛 돌격수', sheetUrl: `${base('fox')}/sheet.webp`, headUrl: `${base('fox')}/head.webp`, frontUrl: `${base('fox')}/front.webp` },
-  { id: 'lion', name: '사자', statLabel: '화력', accent: '#F5C044', desc: '한 번 물면 놓치지 않는 골드빛 해결사', sheetUrl: `${base('lion')}/sheet.webp`, headUrl: `${base('lion')}/head.webp`, frontUrl: `${base('lion')}/front.webp` },
-  { id: 'eagle', name: '독수리', statLabel: '마무리', accent: '#3B82F6', desc: '높은 곳에서 내려앉아 마지막 한 끗을 닫는 블루 피니셔', sheetUrl: `${base('eagle')}/sheet.webp`, headUrl: `${base('eagle')}/head.webp`, frontUrl: `${base('eagle')}/front.webp` },
-  { id: 'wolf', name: '늑대', statLabel: '지구력', accent: '#7DD3FC', desc: '긴 하루도 흔들림 없이 달리는 아이스블루 러너', sheetUrl: `${base('wolf')}/sheet.webp`, headUrl: `${base('wolf')}/head.webp`, frontUrl: `${base('wolf')}/front.webp` },
-  { id: 'bear', name: '곰', statLabel: '안정감', accent: '#F59E0B', desc: '언제나 묵직하게 제로를 막아내는 앰버 수호자', sheetUrl: `${base('bear')}/sheet.webp`, headUrl: `${base('bear')}/head.webp`, frontUrl: `${base('bear')}/front.webp` },
-  { id: 'owl', name: '부엉이', statLabel: '효율성', accent: '#8B5CF6', desc: '밤에도 눈을 뜨고 가장 짧은 길을 찾는 바이올렛 전략가', sheetUrl: `${base('owl')}/sheet.webp`, headUrl: `${base('owl')}/head.webp`, frontUrl: `${base('owl')}/front.webp` },
-  { id: 'tiger', name: '호랑이', statLabel: '승부사', accent: '#FB923C', desc: '이기는 판을 직감하는 오렌지 승부사', sheetUrl: `${base('tiger')}/sheet.webp`, headUrl: `${base('tiger')}/head.webp`, frontUrl: `${base('tiger')}/front.webp` },
-  { id: 'panda', name: '판다', statLabel: '밸런스', accent: '#34D399', desc: '어떤 날에도 흔들리지 않는 민트빛 균형 잡힌 플레이어', sheetUrl: `${base('panda')}/sheet.webp`, headUrl: `${base('panda')}/head.webp`, frontUrl: `${base('panda')}/front.webp` },
-  { id: 'cheetah', name: '치타', statLabel: '오픈런', accent: '#FDE047', desc: '문 열리는 순간 이미 현장에 도착한 네온옐로 스프린터', sheetUrl: `${base('cheetah')}/sheet.webp`, headUrl: `${base('cheetah')}/head.webp`, frontUrl: `${base('cheetah')}/front.webp` },
-  { id: 'shiba', name: '시바견', statLabel: '친화력', accent: '#FB7185', desc: '첫인사 한 마디로 마음을 여는 코랄빛 친화력 담당', sheetUrl: `${base('shiba')}/sheet.webp`, headUrl: `${base('shiba')}/head.webp`, frontUrl: `${base('shiba')}/front.webp` },
+  { id: 'fox', name: '여우', statLabel: '돌파력', accent: '#22D3EE', desc: '기회를 보면 누구보다 빠르게 달려드는 시안빛 돌격수', sheetUrl: `${base('fox')}/sheet.webp`, headUrl: `${base('fox')}/head.webp`, frontUrl: `${base('fox')}/front.webp` , unlockLevel: 10 },
+  { id: 'lion', name: '사자', statLabel: '화력', accent: '#F5C044', desc: '한 번 물면 놓치지 않는 골드빛 해결사', sheetUrl: `${base('lion')}/sheet.webp`, headUrl: `${base('lion')}/head.webp`, frontUrl: `${base('lion')}/front.webp` , unlockLevel: 100 },
+  { id: 'eagle', name: '독수리', statLabel: '마무리', accent: '#3B82F6', desc: '높은 곳에서 내려앉아 마지막 한 끗을 닫는 블루 피니셔', sheetUrl: `${base('eagle')}/sheet.webp`, headUrl: `${base('eagle')}/head.webp`, frontUrl: `${base('eagle')}/front.webp` , unlockLevel: 75 },
+  { id: 'wolf', name: '늑대', statLabel: '지구력', accent: '#7DD3FC', desc: '긴 하루도 흔들림 없이 달리는 아이스블루 러너', sheetUrl: `${base('wolf')}/sheet.webp`, headUrl: `${base('wolf')}/head.webp`, frontUrl: `${base('wolf')}/front.webp` , unlockLevel: 20 },
+  { id: 'bear', name: '곰', statLabel: '안정감', accent: '#F59E0B', desc: '언제나 묵직하게 제로를 막아내는 앰버 수호자', sheetUrl: `${base('bear')}/sheet.webp`, headUrl: `${base('bear')}/head.webp`, frontUrl: `${base('bear')}/front.webp` , unlockLevel: 30 },
+  { id: 'owl', name: '부엉이', statLabel: '효율성', accent: '#8B5CF6', desc: '밤에도 눈을 뜨고 가장 짧은 길을 찾는 바이올렛 전략가', sheetUrl: `${base('owl')}/sheet.webp`, headUrl: `${base('owl')}/head.webp`, frontUrl: `${base('owl')}/front.webp` , unlockLevel: 60 },
+  { id: 'tiger', name: '호랑이', statLabel: '승부사', accent: '#FB923C', desc: '이기는 판을 직감하는 오렌지 승부사', sheetUrl: `${base('tiger')}/sheet.webp`, headUrl: `${base('tiger')}/head.webp`, frontUrl: `${base('tiger')}/front.webp` , unlockLevel: 88 },
+  { id: 'panda', name: '판다', statLabel: '밸런스', accent: '#34D399', desc: '어떤 날에도 흔들리지 않는 민트빛 균형 잡힌 플레이어', sheetUrl: `${base('panda')}/sheet.webp`, headUrl: `${base('panda')}/head.webp`, frontUrl: `${base('panda')}/front.webp` , unlockLevel: 1 },
+  { id: 'cheetah', name: '치타', statLabel: '오픈런', accent: '#FDE047', desc: '문 열리는 순간 이미 현장에 도착한 네온옐로 스프린터', sheetUrl: `${base('cheetah')}/sheet.webp`, headUrl: `${base('cheetah')}/head.webp`, frontUrl: `${base('cheetah')}/front.webp` , unlockLevel: 45 },
+  { id: 'shiba', name: '시바견', statLabel: '친화력', accent: '#FB7185', desc: '첫인사 한 마디로 마음을 여는 코랄빛 친화력 담당', sheetUrl: `${base('shiba')}/sheet.webp`, headUrl: `${base('shiba')}/head.webp`, frontUrl: `${base('shiba')}/front.webp` , unlockLevel: 1 },
 ];
 
 const AVATAR_MAP: Record<string, AvatarDef> = Object.fromEntries(AVATARS.map(a => [a.id, a]));
@@ -136,3 +142,39 @@ export function resolveAvatarId(memberId: string | null | undefined, assignments
   const id = (overrides && overrides[memberId]) || (assignments && assignments[memberId]);
   return id && AVATAR_MAP[id] ? id : AVATARS[hashString(String(memberId)) % AVATARS.length].id;
 }
+
+/** 기본 무료 캐릭터 (Lv.1) */
+export const FREE_AVATAR_IDS = ['shiba', 'panda'] as const;
+
+/** 해금 배지 문구: 기본 / Lv.10 / Lv.100 */
+export function avatarUnlockBadge(avatarOrId: string | AvatarDef): string {
+  const a = typeof avatarOrId === 'string' ? getAvatar(avatarOrId) : avatarOrId;
+  return a.unlockLevel <= 1 ? '기본' : 'Lv.' + a.unlockLevel;
+}
+
+/** 해금 여부 — 관리자는 테스트·미리보기용으로 10종 모두 선택 가능 */
+export function isAvatarSelectable(avatarOrId: string | AvatarDef, maxLevelEver: number, isAdmin: boolean = false): boolean {
+  if (isAdmin) return true;
+  const a = typeof avatarOrId === 'string' ? getAvatar(avatarOrId) : avatarOrId;
+  const lv = Number.isFinite(Number(maxLevelEver)) ? Math.max(1, Math.floor(Number(maxLevelEver))) : 1;
+  return lv >= a.unlockLevel;
+}
+
+/** 잠긴 캐릭터 자리 표시용 기본 무료 캐릭터 (멤버별 결정적 배정) */
+export function fallbackFreeAvatarId(userId?: string | null): string {
+  const i = hashString(String(userId || '')) % FREE_AVATAR_IDS.length;
+  return FREE_AVATAR_IDS[i];
+}
+
+/**
+ * 실제 표시·장착에 쓸 캐릭터 id.
+ * - 관리자: 현재 선택한 캐릭터 그대로 유지
+ * - 일반 팀원: maxLevelEver로 해금됐으면 그대로, 잠겨 있으면 기본 무료 캐릭터(시바견/판다)로 안전 표시
+ */
+export function resolveEquippedAvatarId(userId: string | null | undefined, candidateId: string | null | undefined, maxLevelEver: number, isAdmin: boolean = false, fallbackId?: string): string {
+  const candidate = candidateId && AVATAR_MAP[candidateId] ? candidateId : AVATARS[0].id;
+  if (isAdmin || isAvatarSelectable(candidate, maxLevelEver, false)) return candidate;
+  if (fallbackId && AVATAR_MAP[fallbackId] && getAvatar(fallbackId).unlockLevel <= 1) return fallbackId;
+  return fallbackFreeAvatarId(userId);
+}
+

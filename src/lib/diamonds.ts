@@ -14,6 +14,15 @@ export interface DiamondItem {
 }
 
 export const DIAMOND_STORAGE_KEY = 'champions-diamond-store-v1';
+/** 다이아 적립 기준일 (KST) — 2027-01-01 이전 기록·기존 칭호 소급 0💎 */
+export const DIAMOND_EPOCH = '2027-01-01';
+/** 시즌 레벨 다이아 보상 규칙 */
+export const SEASON_DIAMOND_RULES = {
+  levelStep: 5, // 5레벨 달성마다
+  perStep: 100, // +100💎
+  maxLevel: 100, // Lv.100 MAX
+  maxBonus: 1500, // +1,500💎
+} as const;
 
 export const DIAMOND_SLOT_LABEL: Record<DiamondSlot, string> = {
   bg: '배경',
@@ -72,7 +81,9 @@ export interface DiamondEarningsInput {
   reportDays?: number;
   contacts?: number;
   closes?: number;
-  titles?: Array<{ rarity?: string | null; unlocked?: boolean }>;
+  titles?: Array<{ rarity?: string | null; unlocked?: boolean; unlockedDate?: string | null; month?: string | null }>;
+  /** 시즌 최고 레벨(영구 소장 기준) — 5레벨마다 +100💎 · Lv.100 +1,500💎 */
+  seasonLevel?: number;
 }
 
 export interface DiamondEarnings {
@@ -84,10 +95,23 @@ export interface DiamondEarnings {
   closeDiamonds: number;
   titleCount: number;
   titleDiamonds: number;
+  seasonLevel: number;
+  seasonDiamonds: number;
+  seasonMilestoneDiamonds: number;
+  seasonMaxBonus: number;
   total: number;
 }
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
+
+/** 시즌 레벨 다이아 보상: 5레벨 달성마다 +100💎 (Lv.5~95 = 19회) · Lv.100 MAX +1,500💎 (최대 3,400💎) */
+export function calcSeasonDiamondReward(level: unknown): { level: number; milestones: number; milestoneDiamonds: number; maxBonus: number; total: number } {
+  const lv = Math.max(0, Math.min(SEASON_DIAMOND_RULES.maxLevel, Math.floor(num(level))));
+  const milestones = Math.floor(Math.min(lv, SEASON_DIAMOND_RULES.maxLevel - 1) / SEASON_DIAMOND_RULES.levelStep);
+  const milestoneDiamonds = milestones * SEASON_DIAMOND_RULES.perStep;
+  const maxBonus = lv >= SEASON_DIAMOND_RULES.maxLevel ? SEASON_DIAMOND_RULES.maxBonus : 0;
+  return { level: lv, milestones, milestoneDiamonds, maxBonus, total: milestoneDiamonds + maxBonus };
+}
 
 export function calcDiamondEarnings(input: DiamondEarningsInput = {}): DiamondEarnings {
   const reportDays = Math.floor(num(input.reportDays));
@@ -98,6 +122,7 @@ export function calcDiamondEarnings(input: DiamondEarningsInput = {}): DiamondEa
   const closeDiamonds = closes * DIAMOND_RULES.perClose;
   const unlockedTitles = (input.titles || []).filter(t => t && t.unlocked !== false);
   const titleDiamonds = unlockedTitles.reduce((sum, t) => sum + (DIAMOND_RULES.titleRarity[String(t.rarity || '').toUpperCase()] || 0), 0);
+  const seasonReward = calcSeasonDiamondReward(input.seasonLevel);
   return {
     reportDays,
     dayDiamonds,
@@ -107,8 +132,43 @@ export function calcDiamondEarnings(input: DiamondEarningsInput = {}): DiamondEa
     closeDiamonds,
     titleCount: unlockedTitles.length,
     titleDiamonds,
-    total: dayDiamonds + contactDiamonds + closeDiamonds + titleDiamonds,
+    seasonLevel: seasonReward.level,
+    seasonDiamonds: seasonReward.total,
+    seasonMilestoneDiamonds: seasonReward.milestoneDiamonds,
+    seasonMaxBonus: seasonReward.maxBonus,
+    total: dayDiamonds + contactDiamonds + closeDiamonds + titleDiamonds + seasonReward.total,
   };
+}
+
+export interface PersonalDiamondEarningsInput {
+  userId?: string | null;
+  reports?: any[];
+  titles?: Array<{ rarity?: string | null; unlocked?: boolean; unlockedDate?: string | null; month?: string | null }>;
+  seasonLevel?: number;
+  epoch?: string;
+}
+
+const reportDateOf = (row: any): string => String(row?.report_date ?? '').slice(0, 10);
+
+/**
+ * 일반 팀원용 다이아 적립 — 2027-01-01(KST) 이후 '본인(userId)' 업무일지/칭호만 집계 (0💎 공평 출발).
+ * - 타인 실적·2026-12-31 이전 기록·기존 칭호(소급)는 완전히 제외한다.
+ * - 제목의 unlockedDate(또는 month)가 기준일 이전이면 칭호 보상 0💎.
+ */
+export function calcPersonalDiamondEarnings(input: PersonalDiamondEarningsInput = {}): DiamondEarnings {
+  const epoch = input.epoch || DIAMOND_EPOCH;
+  const uid = input.userId || '';
+  const allRows = Array.isArray(input.reports) ? input.reports : [];
+  const rows = uid ? allRows.filter(r => r && r.author_id === uid && reportDateOf(r) >= epoch) : [];
+  const days = new Set(rows.map(reportDateOf).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d))).size;
+  const contacts = rows.reduce((sum, r) => sum + num(r.contacts), 0);
+  const closes = rows.reduce((sum, r) => sum + num(r.closes), 0);
+  const titles = (input.titles || []).filter(t => {
+    if (!t || t.unlocked === false) return false;
+    const d = t.unlockedDate ? String(t.unlockedDate).slice(0, 10) : (t.month ? `${String(t.month).slice(0, 7)}-01` : '');
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= epoch;
+  });
+  return calcDiamondEarnings({ reportDays: days, contacts, closes, titles, seasonLevel: input.seasonLevel });
 }
 
 export function formatDiamonds(value: unknown): string {
@@ -138,14 +198,60 @@ export function emptyDiamondStore(): DiamondStoreState {
   return { version: 1, users: {} };
 }
 
-function normalizeUserStore(raw: any): UserDiamondStore {
-  const owned = Array.isArray(raw?.owned) ? raw.owned.filter((id: unknown) => typeof id === 'string' && DIAMOND_ITEM_MAP[id]) : [];
-  const equipped: Partial<Record<DiamondSlot, string>> = {};
+/**
+ * 확정 슬롯 별칭 — 예전/오염된 키(theme·background·effect)도 같은 슬롯으로 합쳐
+ * '슬롯당 정확히 1개 id'만 남긴다.
+ */
+const SLOT_ALIASES: Record<string, DiamondSlot> = {
+  bg: 'bg', background: 'bg', theme: 'bg', stage: 'bg',
+  aura: 'aura', glow: 'aura',
+  frame: 'frame', border: 'frame',
+  particle: 'particle', effect: 'particle', sparkle: 'particle',
+  badge: 'badge', crown: 'badge',
+};
+
+/**
+ * 장착 상태 정규화 — 슬롯마다 항상 정확히 1개 id만 유지한다.
+ * - 배열이면 마지막 유효 id 1개만 사용
+ * - 다른 슬롯 아이템이 잘못 들어 있으면 버림
+ * - 별칭 키(theme 등)는 본키(bg 등)로 합침 (본키 우선)
+ */
+export function normalizeEquipped(raw: any): Partial<Record<DiamondSlot, string>> {
+  const out: Partial<Record<DiamondSlot, string>> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const slot of DIAMOND_SLOT_ORDER) {
-    const id = raw?.equipped?.[slot];
-    if (typeof id === 'string' && DIAMOND_ITEM_MAP[id] && DIAMOND_ITEM_MAP[id].slot === slot) equipped[slot] = id;
+    const aliasKeys = Object.keys(SLOT_ALIASES).filter(k => k !== slot && SLOT_ALIASES[k] === slot);
+    const keys = [slot, ...aliasKeys];
+    let picked = '';
+    for (const key of keys) {
+      const candidates = Array.isArray(raw[key]) ? raw[key] : [raw[key]];
+      for (const c of candidates) {
+        if (typeof c === 'string' && DIAMOND_ITEM_MAP[c] && DIAMOND_ITEM_MAP[c].slot === slot) picked = c;
+      }
+      if (picked) break;
+    }
+    if (picked) out[slot] = picked;
   }
-  return { owned: [...new Set(owned)], equipped };
+  return out;
+}
+
+export function normalizeUserStore(raw: any): UserDiamondStore {
+  const owned = Array.isArray(raw?.owned) ? raw.owned.filter((id: unknown) => typeof id === 'string' && DIAMOND_ITEM_MAP[id]) : [];
+  const equipped = normalizeEquipped(raw?.equipped);
+  // 장착 중인 아이템은 보유 목록에도 반드시 포함 (장착·보유 상태 불일치 방지)
+  const ownedSet = new Set<string>([...owned, ...Object.values(equipped).filter(Boolean) as string[]]);
+  return { owned: [...ownedSet], equipped };
+}
+
+/** 전체 스토어 상태 정규화 (localStorage 오염·구버전 상태 복구용) */
+export function normalizeDiamondStore(state: any): DiamondStoreState {
+  const users: Record<string, UserDiamondStore> = {};
+  if (state && typeof state === 'object' && state.users && typeof state.users === 'object') {
+    for (const [uid, st] of Object.entries(state.users)) {
+      if (typeof uid === 'string' && uid) users[uid] = normalizeUserStore(st);
+    }
+  }
+  return { version: 1, users };
 }
 
 export function loadDiamondStore(): DiamondStoreState {
@@ -154,13 +260,7 @@ export function loadDiamondStore(): DiamondStoreState {
     const raw = localStorage.getItem(DIAMOND_STORAGE_KEY);
     if (!raw) return emptyDiamondStore();
     const parsed = JSON.parse(raw);
-    const users: Record<string, UserDiamondStore> = {};
-    if (parsed && typeof parsed === 'object' && parsed.users && typeof parsed.users === 'object') {
-      for (const [uid, st] of Object.entries(parsed.users)) {
-        if (typeof uid === 'string' && uid) users[uid] = normalizeUserStore(st);
-      }
-    }
-    return { version: 1, users };
+    return normalizeDiamondStore(parsed);
   } catch {
     return emptyDiamondStore();
   }
@@ -207,9 +307,15 @@ export function diamondBalanceOf(state: DiamondStoreState, uid: string | null | 
 }
 
 function withUser(state: DiamondStoreState, uid: string, updater: (st: UserDiamondStore) => UserDiamondStore): DiamondStoreState {
-  const prev = userDiamondStore(state, uid);
-  const next = updater({ owned: [...prev.owned], equipped: { ...prev.equipped } });
+  const prev = normalizeUserStore(userDiamondStore(state, uid));
+  const next = updater({ owned: [...prev.owned], equipped: normalizeEquipped(prev.equipped) });
   return { ...state, version: 1, users: { ...state.users, [uid]: normalizeUserStore(next) } };
+}
+
+/** 해당 사용자의 특정 슬롯에 장착된 id (항상 최대 1개) */
+function equippedIdInSlot(equipped: Partial<Record<DiamondSlot, string>>, slot: DiamondSlot): string {
+  const id = equipped[slot];
+  return id && DIAMOND_ITEM_MAP[id] && DIAMOND_ITEM_MAP[id].slot === slot ? id : '';
 }
 
 export interface DiamondActionResult {
@@ -232,11 +338,30 @@ export function purchaseDiamondItem(state: DiamondStoreState, uid: string | null
   const balance = diamondBalanceOf(state, uid, earnedTotal);
   if (item.price > balance) return { ok: false, message: '다이아가 부족해요. 보유 ' + formatDiamonds(balance) + '💎 · 필요 ' + formatDiamonds(item.price) + '💎', state, item };
   const next = withUser(state, uid, st => {
-    st.owned.push(itemId);
-    st.equipped[item.slot] = itemId;
+    if (!st.owned.includes(itemId)) st.owned.push(itemId);
+    // 같은 슬롯의 다른 아이템은 덮어써서 슬롯당 정확히 1개만 유지
+    st.equipped = normalizeEquipped({ ...st.equipped, [item.slot]: itemId });
     return st;
   });
   return { ok: true, state: next, item, balance: balance - item.price, equipped: true, changed: true };
+}
+
+/** 구매 = 보유 추가 + 해당 슬롯에 즉시 장착 (purchaseDiamondItem 별칭) */
+export const buyDiamondItem = purchaseDiamondItem;
+
+/** 같은 슬롯의 다른 아이템을 교체 장착 — 항상 슬롯당 1개 id만 남는다 */
+export function equipDiamondItem(state: DiamondStoreState, uid: string | null | undefined, itemId: string): DiamondActionResult {
+  const item = DIAMOND_ITEM_MAP[itemId];
+  if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
+  if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
+  if (!isDiamondOwned(state, uid, itemId)) return { ok: false, message: '먼저 구매해 주세요.', state, item };
+  const current = equippedDiamondsOf(state, uid)[item.slot].id;
+  if (current === itemId) return { ok: true, state, item, equipped: true, changed: false };
+  const next = withUser(state, uid, st => {
+    st.equipped = normalizeEquipped({ ...st.equipped, [item.slot]: itemId });
+    return st;
+  });
+  return { ok: true, state: next, item, equipped: true, changed: true };
 }
 
 /** 장착 토글: 미장착 → 장착 / 장착 중(유료) → 기본으로 되돌리기 */
@@ -250,9 +375,9 @@ export function toggleDiamondItem(state: DiamondStoreState, uid: string | null |
   if (current === itemId) {
     const def = DIAMOND_DEFAULTS[item.slot];
     if (itemId === def) return { ok: true, state, item, equipped: true, changed: false };
-    const next = withUser(state, uid, s => { s.equipped[item.slot] = def; return s; });
+    const next = withUser(state, uid, s => { s.equipped = normalizeEquipped({ ...s.equipped, [item.slot]: def }); return s; });
     return { ok: true, state: next, item, equipped: false, changed: true, reverted: true };
   }
-  const next = withUser(state, uid, s => { s.equipped[item.slot] = itemId; return s; });
+  const next = withUser(state, uid, s => { s.equipped = normalizeEquipped({ ...s.equipped, [item.slot]: itemId }); return s; });
   return { ok: true, state: next, item, equipped: true, changed: true };
 }

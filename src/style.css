@@ -3344,7 +3344,7 @@ main:has(.content.page-weekly){padding-top:0!important;padding-bottom:0!importan
 
 .character-tab{position:relative;display:block;flex:1 1 auto;height:100%;min-height:0;width:100%;max-width:none;margin:0;padding:0;gap:0;overflow:hidden;background:#0f172a}
 
-.char-stage{position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;padding:56px 0 calc(166px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate}
+.char-stage{position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;padding:56px 0 calc(186px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate}
 .char-stage::before{border-radius:0}
 
 .char-avatar-wrap{height:100%;max-height:100%;aspect-ratio:240/427;max-width:100%;padding:0;display:flex;align-items:center;justify-content:center}
@@ -3366,7 +3366,7 @@ main:has(.content.page-weekly){padding-top:0!important;padding-bottom:0!importan
 /* 데스크톱(≥641px)은 하단 내비게이션이 없으므로 기존 풀스크린 배치 유지 */
 @media(min-width:641px){
  .content.page-weekly{height:100dvh}
- .char-stage{padding:56px 0 100px}
+ .char-stage{padding:56px 0 120px}
  .char-bottombar{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 }
 /* 스프라이트 사각 경계가 스테이지 배경과 이어지도록 상·하단도 페이드 (좌우 12% 유지) */
@@ -3389,3 +3389,108 @@ main:has(.content.page-weekly){padding-top:0!important;padding-bottom:0!importan
  .app:has(.content.page-weekly) .sidebar nav button.active{background:rgba(34,211,238,.18)!important;border:1px solid rgba(34,211,238,.35)!important;color:#67E8F9!important;box-shadow:none!important}
  .app:has(.content.page-weekly) .sidebar nav button.active svg{color:#67E8F9!important}
 }
+
+/* ==========================================================================
+   2026-12-31 — 2027 Q1 시즌 레벨(Lv.1~100) · 캐릭터 영구소장 해금 로드
+   ========================================================================== */
+.char-lv-pill{display:inline-flex;align-items:center;gap:3px;height:25px;min-height:0;min-width:0;padding:0 8px;border-radius:999px;border:1px solid rgba(103,232,249,.55);background:rgba(8,145,178,.34);color:#e0f2fe;font-size:10.5px;font-weight:900;white-space:nowrap;flex:0 0 auto;letter-spacing:.01em;font-variant-numeric:tabular-nums;line-height:1}
+.char-lv-pill>span{display:inline-flex;align-items:baseline;gap:0}
+.char-lv-pill em{font-style:normal;font-size:9px;font-weight:900;color:#67e8f9;letter-spacing:.04em}
+.char-lv-pill strong{font-size:12.5px;color:#fff;line-height:1}
+.char-lv-pill.is-max{border-color:#fbbf24;background:linear-gradient(135deg,#78350f,#b45309);color:#fef3c7}
+.char-lv-pill:active{transform:scale(.96)}
+.char-xp-row{display:flex;align-items:center;gap:7px;width:100%;height:12px;min-height:0;min-width:0;padding:0;border:0;background:none;color:#67e8f9;text-align:left;appearance:none;-webkit-appearance:none;line-height:1}
+.char-xp-track{flex:1 1 auto;height:3px;border-radius:999px;background:rgba(148,163,184,.28);overflow:hidden;display:block}
+.char-xp-track i{display:block;height:100%;min-width:2px;border-radius:999px;background:linear-gradient(90deg,#22d3ee,#38bdf8);box-shadow:0 0 8px rgba(34,211,238,.6);transition:width .25s ease}
+.char-xp-row small{flex:0 0 auto;font-size:9px;font-weight:800;color:#7dd3fc;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.char-sheet-lv{flex:0 0 auto;padding:2px 7px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:9.5px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.season-roadmap-bg{z-index:70;padding:12px}
+.season-roadmap-modal{width:min(100%,440px);max-height:calc(100dvh - 24px);padding:0;overflow:hidden;display:flex;flex-direction:column;border-radius:18px}
+.season-roadmap-head{position:relative;height:auto;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:15px 18px 12px;border-bottom:1px solid #e8ebf1;flex:0 0 auto;background:#fff}
+.season-roadmap-head h3{margin:3px 0 0;font-size:16.5px;letter-spacing:-.3px;color:#0f172a}
+.season-roadmap-owner{display:block;margin-top:3px;font-size:11px;font-weight:700;color:#64748b}
+.season-roadmap-close{display:grid;place-items:center;width:34px;height:34px;min-height:0;min-width:0;border:0;border-radius:10px;background:#f1f5f9;color:#475569;flex:0 0 auto}
+.season-roadmap-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:13px 15px 18px;display:grid;gap:9px;align-content:start}
+.season-hero{display:grid;gap:8px;padding:13px 14px;border-radius:16px;background:radial-gradient(ellipse at 100% 0%,rgba(34,211,238,.3),transparent 55%),linear-gradient(135deg,#0f1e36 0%,#1e3a5f 100%);color:#e2e8f0;box-shadow:0 10px 24px rgba(15,30,54,.22)}
+.season-hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.season-hero-tag{padding:3px 8px;border-radius:999px;background:rgba(34,211,238,.2);border:1px solid rgba(103,232,249,.45);font-size:9.5px;font-weight:900;color:#a5f3fc;letter-spacing:.04em;white-space:nowrap;flex:0 0 auto}
+.season-hero-max{font-size:9.5px;font-weight:800;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.season-hero-lv{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.season-hero-lv strong{font-size:24px;line-height:1.1;letter-spacing:-.5px;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.season-hero-lv span{font-size:11.5px;font-weight:900;color:#67e8f9;font-variant-numeric:tabular-nums;white-space:nowrap}
+.season-hero-track{height:6px;border-radius:999px;background:rgba(148,163,184,.26);overflow:hidden}
+.season-hero-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#22d3ee,#38bdf8);box-shadow:0 0 10px rgba(34,211,238,.55)}
+.season-hero-track.is-max i{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+.season-hero-note{margin:0;font-size:10px;line-height:1.5;color:#bfdbfe}
+.season-card{display:grid;gap:7px;padding:10px 11px;border:1px solid #e5eaf2;border-radius:14px;background:#f8fafc}
+.season-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.season-card-head b{font-size:12.5px;color:#0f172a;white-space:nowrap}
+.season-card-head small{font-size:10px;font-weight:800;color:#0284c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.season-xp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.season-reward-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.season-xp-grid>div,.season-reward-grid>div{display:grid;gap:2px;padding:7px 8px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;min-width:0}
+.season-xp-grid span,.season-reward-grid span{font-size:8.5px;font-weight:800;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.season-xp-grid b{font-size:12.5px!important;color:#0369a1!important}
+.season-xp-grid b,.season-reward-grid b{font-size:10.5px;font-weight:900;color:#0f1e36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.season-reward-grid b{color:#0369a1}
+.season-card-note{margin:0;font-size:9.5px;line-height:1.5;color:#64748b}
+.season-admin-note{margin:0;padding:6px 9px;border-radius:9px;background:#fef3c7;color:#92400e;font-size:10px;font-weight:800}
+.season-roadmap-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.season-roadmap-row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:11px;border:1px solid #e2e8f0;background:#fff;min-width:0}
+.season-roadmap-row.is-unlocked{border-color:#7dd3fc;background:#f0f9ff}
+.srr-thumb{width:30px;height:30px;border-radius:50%;overflow:hidden;background:#0f172a;flex:0 0 30px}
+.srr-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.srr-main{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}
+.srr-main b{font-size:12px;color:#0f172a;white-space:nowrap}
+.srr-main b small{font-size:9.5px;font-weight:700;color:#94a3b8;margin-left:2px}
+.srr-badge{padding:2px 6px;border-radius:999px;background:#0f1e36;color:#e0f2fe;font-size:9px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.season-roadmap-row.is-unlocked .srr-badge{background:#0284c7}
+.season-roadmap-row.is-locked .srr-badge{background:#e2e8f0;color:#475569}
+.srr-state{flex:0 0 auto;font-size:9.5px;font-weight:900;color:#0369a1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.season-roadmap-row.is-locked .srr-state{color:#94a3b8}
+
+.avatar-picker-season{display:grid;gap:5px;margin:0 0 10px;padding:9px 11px;border-radius:12px;background:#0f1e36;color:#e2e8f0;border:1px solid rgba(103,232,249,.35)}
+.aps-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.aps-head b{font-size:12.5px;color:#fff;white-space:nowrap}
+.aps-head small{font-size:10px;font-weight:900;color:#67e8f9;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aps-track{height:4px;border-radius:999px;background:rgba(148,163,184,.28);overflow:hidden}
+.aps-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#22d3ee,#38bdf8)}
+.aps-track.is-max i{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+.aps-note{font-size:9.5px;font-weight:700;color:#93c5fd;line-height:1.4}
+.avatar-picker-toast{padding:7px 10px;margin:0 0 9px;border-radius:10px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:11px;font-weight:800;line-height:1.4}
+.avatar-pick-lv{position:absolute;left:3px;top:3px;padding:2px 5px;border-radius:999px;background:#0f1e36;color:#e0f2fe;font-style:normal;font-size:8.5px;font-weight:900;letter-spacing:.02em;box-shadow:0 2px 6px rgba(2,6,23,.35);font-variant-numeric:tabular-nums;z-index:2}
+.avatar-pick-lv.is-free{background:#059669;color:#ecfdf5}
+.avatar-pick-card.is-active .avatar-pick-lv{background:#38bdf8;color:#0f172a}
+.avatar-pick-card.is-locked .avatar-pick-thumb img{filter:grayscale(.75) brightness(.5)}
+.avatar-pick-lock{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1px;background:rgba(8,15,30,.45);color:#f8fafc;text-align:center;z-index:1}
+.avatar-pick-lock b{font-size:15px;line-height:1}
+.avatar-pick-lock small{font-size:9px;font-weight:900;color:#fde68a;white-space:nowrap}
+
+/* 다이아 스토어: 슬롯 색상 배지 + 구매/장착 FX */
+.diamond-card{position:relative}
+.diamond-card-slotrow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.diamond-slot-badge{display:inline-flex;align-items:center;padding:2px 6px;border-radius:999px;font-size:8.5px;font-weight:900;letter-spacing:.02em;white-space:nowrap;color:#fff;line-height:1.25}
+.diamond-slot-badge.slot-bg{background:#2563eb}
+.diamond-slot-badge.slot-aura{background:#d97706}
+.diamond-slot-badge.slot-frame{background:#0d9488}
+.diamond-slot-badge.slot-particle{background:#7c3aed}
+.diamond-slot-badge.slot-badge{background:#e11d48}
+.diamond-free-tag{font-style:normal;font-size:8.5px;font-weight:800;color:#64748b;background:#e2e8f0;border-radius:999px;padding:2px 5px;white-space:nowrap;line-height:1.25}
+.diamond-equipped-tag{font-style:normal;font-size:8.5px;font-weight:900;color:#0369a1;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:999px;padding:1px 5px;white-space:nowrap;line-height:1.25}
+.diamond-card.fx-buy{animation:dpCardBuyPop .62s cubic-bezier(.34,1.56,.64,1);z-index:2}
+.diamond-card.fx-buy::after{content:'';position:absolute;inset:-3px;border-radius:16px;border:2px solid #22d3ee;box-shadow:0 0 0 4px rgba(34,211,238,.28),0 0 26px rgba(34,211,238,.65),0 0 30px rgba(251,191,36,.45);pointer-events:none;animation:dpBorderFlash .68s ease-out forwards;z-index:3}
+.diamond-card.fx-equip{animation:dpCardEquipPop .3s ease-out;z-index:2}
+.diamond-card.fx-equip::after{content:'';position:absolute;inset:-2px;border-radius:15px;border:2px solid #22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.22),0 0 18px rgba(34,211,238,.55);pointer-events:none;animation:dpEquipGlow .3s ease-out forwards;z-index:3}
+.diamond-card.fx-off{animation:dpCardEquipPop .3s ease-out}
+@keyframes dpCardBuyPop{0%{transform:scale(1)}28%{transform:scale(1.06)}55%{transform:scale(.985)}78%{transform:scale(1.02)}100%{transform:scale(1)}}
+@keyframes dpBorderFlash{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@keyframes dpCardEquipPop{0%{transform:scale(1)}40%{transform:scale(1.025)}100%{transform:scale(1)}}
+@keyframes dpEquipGlow{0%{opacity:1}100%{opacity:0}}
+.dp-fx-burst{position:absolute;left:50%;top:42%;width:0;height:0;pointer-events:none;z-index:4}
+.dp-fx-burst i{position:absolute;left:0;top:0;font-style:normal;font-size:14px;line-height:1;transform:translate(-50%,-50%);animation:dpGemBurst .66s ease-out forwards;will-change:transform,opacity}
+@keyframes dpGemBurst{0%{transform:translate(-50%,-50%) scale(.35);opacity:0}18%{opacity:1}100%{transform:translate(calc(-50% + var(--fx-dx,0px)),calc(-50% + var(--fx-dy,-40px))) scale(1.05);opacity:0}}
+.diamond-pill.is-diamond-pop{animation:coinPopBounce .55s cubic-bezier(.34,1.56,.64,1),diamondPillFlash .7s ease-out}
+@keyframes diamondPillFlash{0%{box-shadow:0 0 0 0 rgba(34,211,238,.65),0 0 18px rgba(34,211,238,.75);filter:brightness(1.15)}100%{box-shadow:0 0 0 10px rgba(34,211,238,0),0 0 0 rgba(34,211,238,0);filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){.diamond-pill.is-diamond-pop,.diamond-card.fx-buy,.diamond-card.fx-equip,.diamond-card.fx-off,.diamond-card.fx-buy::after,.diamond-card.fx-equip::after,.dp-fx-burst i{animation:none!important}}
+
