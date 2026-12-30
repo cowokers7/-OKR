@@ -37,7 +37,7 @@ export default function HomeTab({
   admin, profile, dashMember, dashUserId, viewingOther, adminPreviewMembers, teamNameOf,
   viewUserId, onViewUser, myRepresentative, lockedNext, titleRemainingText, myTitles, openTitleBook,
   teamSummary, pointsLoading, pointsReady, pointsReason, missions, claimMission, claimBusy,
-  epochOk, daysToEpoch, myBalance, onGoOkr, onOpenPoints,
+  epochOk, daysToEpoch, myBalance, onGoOkr, onOpenPoints, onOpenNextTitle,
 }) {
   const [showAll, setShowAll] = useState(false);
   const list = missions || [];
@@ -90,14 +90,15 @@ export default function HomeTab({
         </div>
         <div className="home-mini-next">
           {lockedNext ? (
-            <>
+            <button type="button" className="home-mini-next-btn" onClick={() => onOpenNextTitle && onOpenNextTitle(lockedNext)} aria-haspopup="dialog" aria-label={lockedNext.name + ' 칭호 자세히 보기'}>
               <div className="home-mini-next-line">
                 <span>다음 칭호</span>
                 <b>{lockedNext.emoji} {lockedNext.name}</b>
                 <em>{titleRemainingText(lockedNext)}</em>
+                <ChevronRight className="home-mini-next-chev" size={15} aria-hidden="true"/>
               </div>
               <div className="home-mini-next-bar" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, lockedNext.progress || 0)) + '%' }}/></div>
-            </>
+            </button>
           ) : (
             <div className="home-mini-next-line"><b>🏆 모든 칭호 해금!</b></div>
           )}

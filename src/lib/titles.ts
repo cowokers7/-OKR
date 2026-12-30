@@ -1,4 +1,4 @@
-import {getEffectiveMonthlyProgress} from './monthly';
+import {getEffectiveMonthlyProgress, MONTHLY_CUTOFF_DAY} from './monthly';
 export type TitleScope = "monthly" | "lifetime";
 export type TitleRarity = "NORMAL" | "RARE" | "EPIC" | "LEGEND";
 export type TitleTier = "normal" | "rare" | "epic" | "legend";
@@ -113,6 +113,21 @@ function ovrFor(rows:any[]){
   const vals=[hours>0?score(contacts/hours,8):null,contacts>0?score(closes/contacts,.5):null,sales>0?score(dev/sales,2.5):null,days?Math.min(99,Math.round(40+Math.min(80,hours)/80*35+Math.min(20,days)/20*24)):null,days?score(new Set(rows.filter(r=>r.sales>0).map(r=>r.report_date)).size/days,1):null].filter(v=>v!==null) as number[];
   return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null;
 }
+/** 25일 마감 기준인 월간 목표 칭호 (monthly_actual 기반) */
+export const MONTHLY_CUTOFF_TITLE_IDS = ["monthly_finisher", "overachiever"];
+export function isMonthlyCutoffTitle(t:{id?:string}|null|undefined){ return !!t && MONTHLY_CUTOFF_TITLE_IDS.includes(String(t.id||"")); }
+/** KST 기준 selectedMonth가 과거 월이거나, 이번 달이면서 오늘 날짜 > 25일이면 25일 마감 종료 */
+export function isMonthlyCutoffClosed(selectedMonth:string|undefined|null,now:Date=new Date()){
+  const m=String(selectedMonth||"").slice(0,7); if(!/^\d{4}-\d{2}$/.test(m)) return false;
+  const kstToday=new Date(now.getTime()+9*3600*1000).toISOString().slice(0,10);
+  const todayMonth=kstToday.slice(0,7), todayDay=Number(kstToday.slice(8,10));
+  return m<todayMonth || (m===todayMonth && todayDay>MONTHLY_CUTOFF_DAY);
+}
+/** 홈 '다음 칭호' 후보 — 미해금 중 진행률 최고. 25일 마감이 끝난 월의 마감 기준 칭호는 제외 */
+export function pickNextTitle(titles:FieldTitle[],selectedMonth:string|undefined|null,now:Date=new Date()):FieldTitle|null{
+  const closed=isMonthlyCutoffClosed(selectedMonth,now);
+  return [...(titles||[])].filter(t=>!t.unlocked&&!(closed&&isMonthlyCutoffTitle(t))).sort((a,b)=>b.progress-a.progress)[0]||null;
+}
 export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports:any[],allMembers:TitleMember[],allKeyResults:any[],allReports:any[],checkins:any[]=[],now=new Date(),selectedMonth?:string,leaderboard?:TitleLeaderboardRow[]|null):FieldTitle[]{
   const id=member.id, month=selectedMonth||`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
   const ownAll=aggregate(reports.filter(r=>r.author_id===id)), monthly=ownAll.filter(r=>r.report_date.startsWith(month));
@@ -135,6 +150,13 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const oneShotDev=Math.max(0,...oneShotRows.map(r=>r.development_amount));
   const monthlyProgress=getEffectiveMonthlyProgress(monthly as any,month);
   const monthlyRate=monthlyProgress.target!==null&&monthlyProgress.target>0?monthlyProgress.ratio:0;
+  const monthlyCutoffClosed=isMonthlyCutoffClosed(month,now);
+  // 25일 마감 이후(새 주기 26일~말일)의 monthly_actual 최신 진행 — 도감에서는 이 새 주기 진행률을 계속 올려 보여준다
+  const postCutoffMonthly=monthly.filter(r=>{const d=Number(String(r.report_date||'').slice(8,10));return d>MONTHLY_CUTOFF_DAY;});
+  const latestPostCutoff=[...postCutoffMonthly].sort((a,b)=>String(a.report_date).localeCompare(String(b.report_date))).filter(r=>r.monthly_actual!==null&&r.monthly_actual!==undefined).at(-1)||null;
+  const newCycleTarget=(latestPostCutoff&&toNum(latestPostCutoff.monthly_target)>0)?toNum(latestPostCutoff.monthly_target):monthlyProgress.target;
+  const newCycleRate=(latestPostCutoff&&newCycleTarget!==null&&newCycleTarget>0)?toNum(latestPostCutoff.monthly_actual)/newCycleTarget:0;
+  const newCycleHint=(need:number)=>latestPostCutoff?`새 주기 진행 ${Math.floor(newCycleRate*100)}% · ${need}% 필요`:`새 주기 0% · ${need}% 필요`;
   const priorRows=ownAll.filter(r=>r.report_date.startsWith(getPrevYearMonth(month)));
   const monthDevOutlier=monthly.some(r=>r.hasOutlierDevAmount);
   const fieldRank=boardRows.length?boardActive.filter(x=>x.hours>hours).length+1:allMembers.map(m=>({id:m.id,h:aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month))).reduce((s,r)=>s+r.field_hours,0)})).sort((a,b)=>b.h-a.h).findIndex(x=>x.id===id)+1;
@@ -179,8 +201,8 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     one_shot:{ok:oneShotRows.some(r=>r.development_amount>=3),progress:clamp(oneShotDev/3*100),hint:`1건 최고 ${floor2(oneShotDev)}만원 · 3만원 필요`},
     hat_trick:{ok:maxDaySales>=3,progress:clamp(maxDaySales/3*100),hint:`일 최고 ${maxDaySales}/3건`},
     focus_king:{ok:maxDaySales>=5,progress:clamp(maxDaySales/5*100),hint:`일 최고 ${maxDaySales}/5건`},
-    monthly_finisher:{ok:monthlyRate>=1,progress:clamp(monthlyRate*100),hint:`월간 목표 ${Math.floor(monthlyRate*100)}% (25일 마감) · 100% 필요`},
-    overachiever:{ok:monthlyRate>=1.2,progress:clamp(monthlyRate/1.2*100),hint:`월간 목표 ${Math.floor(monthlyRate*100)}% (25일 마감) · 120% 필요`},
+    monthly_finisher:{ok:monthlyRate>=1,progress:clamp(monthlyCutoffClosed?newCycleRate*100:monthlyRate*100),hint:monthlyCutoffClosed?newCycleHint(100):`월간 목표 ${Math.floor(monthlyRate*100)}% (25일 마감) · 100% 필요`},
+    overachiever:{ok:monthlyRate>=1.2,progress:clamp(monthlyCutoffClosed?newCycleRate/1.2*100:monthlyRate/1.2*100),hint:monthlyCutoffClosed?newCycleHint(120):`월간 목표 ${Math.floor(monthlyRate*100)}% (25일 마감) · 120% 필요`},
     first_step:{ok:ownAll.length>=1,progress:ownAll.length?100:0,hint:`누적 출근일 ${ownAll.length}/1일`},
     veteran:{ok:ownAll.length>=30,progress:clamp(ownAll.length/30*100),hint:`누적 출근일 ${ownAll.length}/30일`},
     hundred_battles:{ok:ownAll.length>=100,progress:clamp(ownAll.length/100*100),hint:`누적 출근일 ${ownAll.length}/100일`},

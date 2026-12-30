@@ -2944,3 +2944,18 @@ button.reward-claim-btn:disabled::after{animation:none}
  .coin-pill.is-coin-pop,.reward-bounce{animation:none}
  button.reward-claim-btn,button.reward-claim-btn::after{animation:none}
 }
+
+/* 홈 '다음 칭호' 클릭 행 + 🧪 보상 미리보기 배너 (2026-12-30) */
+.home-mini-next-btn{display:grid;gap:7px;width:100%;min-width:0;padding:5px 7px;margin:-5px -7px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;transition:background .15s ease,transform .12s ease}
+.home-mini-next-btn:hover{background:#f8fafc}
+.home-mini-next-btn:hover .home-mini-next-line b{color:#b45309}
+.home-mini-next-btn:active{transform:scale(.99);background:#f1f5f9}
+.home-mini-next-btn:focus-visible{outline:2px solid #3157b7;outline-offset:2px}
+.home-mini-next-line .home-mini-next-chev{flex:0 0 auto;align-self:center;margin-left:-3px;color:#cbd5e1;transition:transform .15s ease,color .15s ease}
+.home-mini-next-btn:hover .home-mini-next-chev{color:#94a3b8;transform:translateX(1px)}
+.preview-rewards-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:8px 12px;border-radius:10px;border:1px dashed #c4b5fd;background:#f5f3ff;color:#5b21b6;font-size:12px;font-weight:700;line-height:1.4}
+.preview-rewards-banner b{font-weight:900}
+.preview-rewards-banner button{flex:0 0 auto;min-height:28px!important;height:28px;border:1px solid #ddd6fe;background:#fff;color:#6d28d9;border-radius:8px;padding:0 10px;font-size:11.5px;font-weight:800;cursor:pointer}
+.preview-rewards-banner button:hover{background:#ede9fe}
+/* 모바일 하단 탭 바(z-60) 위로 칭호 상세 팝업 · 닫기 버튼이 가려지지 않게 */
+.title-detail-bg,.title-inline-detail-bg{z-index:70}

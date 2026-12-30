@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { X, Coins, Check } from 'lucide-react';
-import { formatPoints, getTitleRewardPoints, titleRewardState } from '../lib/points';
+import { getTitleRewardPoints, titleRewardState } from '../lib/points';
+import TitleDetailModal, { RewardBadge, TitleClaimAction, PREVIEW_TITLE_KEY } from './TitleDetailModal';
 
 const RARITY_RANK = { LEGEND: 4, EPIC: 3, RARE: 2, NORMAL: 1 };
 const FILTERS = ['전체', '월간', '평생', '획득', '미획득'];
@@ -9,15 +9,19 @@ export default function TitleBookPanel({
   members, canBrowse, memberId, onSelectMember, memberName, titles, selectedMonth, todayMonth,
   isSelf, equippedId, onEquip, pointsReady, pointsReason, settings, titleRewards, claimedKeys, baselineIds,
   onClaimTitle, claimBusy,
+  previewMode = false, previewIds = [], previewClaimed = [],
 }) {
   const [filter, setFilter] = useState('전체');
   const [detailId, setDetailId] = useState('');
   const list = titles || [];
   const detail = list.find(t => t.id === detailId) || null;
 
+  const previewableOf = t => previewMode && isSelf && previewIds.includes(t.id);
+  const previewActive = t => previewableOf(t) && !previewClaimed.includes(PREVIEW_TITLE_KEY(t.id));
+
   const visible = useMemo(() => ([...list]
     .filter(t => filter === '전체' || (filter === '월간' && t.scope === 'monthly') || (filter === '평생' && t.scope === 'lifetime') || (filter === '획득' && t.unlocked) || (filter === '미획득' && !t.unlocked))
-    .sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || (!a.unlocked ? b.progress - a.progress : 0) || a.name.localeCompare(b.name, 'ko'))), [list, filter]);
+    .sort((a, b) => Number(previewActive(b)) - Number(previewActive(a)) || Number(b.unlocked) - Number(a.unlocked) || RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || (!a.unlocked ? b.progress - a.progress : 0) || a.name.localeCompare(b.name, 'ko'))), [list, filter, previewMode, isSelf, previewIds, previewClaimed]);
 
   const unlocked = list.filter(t => t.unlocked).length;
   const monthlyAll = list.filter(t => t.scope === 'monthly');
@@ -73,13 +77,11 @@ export default function TitleBookPanel({
               </button>
               <div className="title-card-foot">
                 <RewardBadge title={t} settings={settings} titleRewards={titleRewards}/>
-                {t.unlocked && isSelf && (() => {
-                  const pts = getTitleRewardPoints(t.id, t.rarity, settings, titleRewards);
-                  if (st.claimed) return <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>;
-                  if (st.excluded) return <span className="title-claim-state muted">2026-12-31 기보유</span>;
-                  if (st.canClaim) return <button type="button" className="title-claim-btn reward-claim-btn" disabled={claimBusy === st.eventKey} onClick={e => onClaimTitle(t, e)}>{claimBusy === st.eventKey ? '처리 중…' : <>보상 받기 <b>+{formatPoints(pts)}P</b></>}</button>;
-                  return <span className="title-claim-state muted">{st.reason || '대기'}</span>;
-                })()}
+                <TitleClaimAction title={t} isSelf={isSelf} unlocked={t.unlocked} st={st}
+                  pts={getTitleRewardPoints(t.id, t.rarity, settings, titleRewards)}
+                  claimBusy={claimBusy} onClaimTitle={onClaimTitle}
+                  previewable={previewableOf(t)} previewClaimed={previewClaimed.includes(PREVIEW_TITLE_KEY(t.id))}
+                  excludedText="2026-12-31 기보유"/>
               </div>
             </div>
           );
@@ -88,52 +90,21 @@ export default function TitleBookPanel({
       {!visible.length && <p className="weekly-empty">조건에 맞는 칭호가 없습니다.</p>}
 
       {detail && (
-        <div className="title-inline-detail-bg" onClick={() => setDetailId('')}>
-          <div className={'title-detail-sheet title-inline-detail' + (detail.rarity === 'LEGEND' ? ' legend' : '')} role="dialog" aria-modal="true" aria-label={detail.name + ' 칭호 상세'} onClick={e => e.stopPropagation()}>
-            <div className="title-detail-head">
-              <span className={'title-detail-emoji ' + (detail.unlocked ? detail.tier : '')}>{detail.icon}</span>
-              <div className="title-detail-title">
-                <b>{detail.name}</b>
-                <div className="title-book-tags">
-                  <small className={'rarity-' + detail.rarity.toLowerCase()}>{detail.rarity}</small>
-                  <small className={detail.scope === 'lifetime' ? 'scope-life' : 'scope-month'}>{detail.scope === 'monthly' ? '월간' : '평생'}</small>
-                  <small className={detail.unlocked ? 'title-state-unlocked' : 'title-state-locked'}>{detail.unlocked ? '획득 완료' : '도전 중'}</small>
-                </div>
-              </div>
-              <button type="button" className="title-detail-x" onClick={() => setDetailId('')} aria-label="상세 닫기"><X size={18}/></button>
-            </div>
-            <p className="title-detail-flavor">{detail.flavor}</p>
-            <div className="title-detail-condition"><small>달성 조건</small><b>{detail.condition}</b></div>
-            <div className="title-detail-progress">
-              <div className="title-progress"><i><em style={{ width: detail.progress + '%' }}/></i><b>{detail.progress}%</b></div>
-              <small className="title-hint">{detail.hint}</small>
-            </div>
-            <div className="title-detail-reward">
-              <RewardBadge title={detail} settings={settings} titleRewards={titleRewards}/>
-              {detail.unlocked && isSelf && (() => {
-                const st = stateOf(detail);
-                if (st.claimed) return <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>;
-                if (st.excluded) return <span className="title-claim-state muted">2026-12-31 기준 이미 보유</span>;
-                if (st.canClaim) { const pts = getTitleRewardPoints(detail.id, detail.rarity, settings, titleRewards); return <button type="button" className="title-claim-btn reward-claim-btn" disabled={claimBusy === st.eventKey} onClick={e => onClaimTitle(detail, e)}>{claimBusy === st.eventKey ? '처리 중…' : <>보상 받기 <b>+{formatPoints(pts)}P</b></>}</button>; }
-                return <span className="title-claim-state muted">{st.reason || '대기'}</span>;
-              })()}
-            </div>
-            {detail.unlocked && isSelf && (
-              <button type="button" className="title-equip-btn title-detail-equip" onClick={() => onEquip(detail.id)}>{representative && representative.id === detail.id ? '대표 칭호 장착됨' : '대표 칭호로 장착'}</button>
-            )}
-            <button type="button" className="title-detail-close-btn" onClick={() => setDetailId('')}>닫기</button>
-          </div>
-        </div>
+        <TitleDetailModal
+          title={detail}
+          isSelf={isSelf}
+          representative={representative}
+          onEquip={onEquip}
+          onClose={() => setDetailId('')}
+          pointsReady={pointsReady} settings={settings} titleRewards={titleRewards}
+          claimedKeys={claimedKeys} baselineIds={baselineIds}
+          selectedMonth={selectedMonth} todayMonth={todayMonth}
+          onClaimTitle={onClaimTitle} claimBusy={claimBusy}
+          previewClaimable={previewableOf(detail)}
+          previewClaimed={previewClaimed.includes(PREVIEW_TITLE_KEY(detail.id))}
+          variant="inline"
+        />
       )}
     </div>
-  );
-}
-
-function RewardBadge({ title, settings, titleRewards }) {
-  const pts = getTitleRewardPoints(title?.id, title?.rarity, settings, titleRewards);
-  return (
-    <span className={'title-reward-badge r-' + String(title?.rarity || 'NORMAL').toLowerCase()} title={'해금 보상 ' + formatPoints(pts) + 'P'}>
-      <Coins size={11}/> +{formatPoints(pts)}P
-    </span>
   );
 }
