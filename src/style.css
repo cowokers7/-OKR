@@ -2705,8 +2705,8 @@ button.initiative-check:disabled{cursor:not-allowed;opacity:.55}
  .shop-add-btn{height:40px;font-size:12.5px}
  .shop-filter-bar{gap:7px;min-width:0}
  .shop-cat-chips,.shop-sort-chips{flex-wrap:wrap;overflow-x:visible;flex:0 0 auto;gap:6px;width:100%;min-width:0;scrollbar-width:none}
- .shop-cat-chip{flex:0 0 auto;max-width:100%;font-size:12px;padding:8px 11px}
- .shop-sort-chip{flex:0 0 auto;max-width:100%;font-size:11px;padding:7px 9px}
+ .shop-cat-chip{flex:0 0 auto;max-width:100%}
+ .shop-sort-chip{flex:0 0 auto;max-width:100%}
  .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
  .shop-card{width:100%;min-width:0}
  .shop-card-body{padding:9px;gap:6px}
