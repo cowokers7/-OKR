@@ -2217,3 +2217,106 @@ html,body,#root,.app{background:#EEF2F7}
  .sidebar{z-index:60!important}
  .detail .detail-actions .edit-action,.detail .detail-actions .delete-action,.detail .detail-actions .history-move-btn{min-height:40px!important}
 }
+
+/* =====================================================================
+   2026-12-30 — 목표 상세 정돈 (상단 ⋯ 메뉴 · 헤더 슬림 · KR 3줄 카드)
+   - 기능·계산·권한 로직 무변경, 표시 스타일만 정리
+   ===================================================================== */
+
+/* ---- 1. 상단 툴바: ← 전체 목표 | ⋯ 메뉴 1개 ---- */
+.detail{padding:18px 20px 20px!important}
+.detail .detail-toolbar{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;margin:0 0 8px!important}
+.detail .detail-toolbar .back{display:inline-flex;align-items:center;min-height:40px;margin:0!important;padding:0 2px!important;font-size:12.5px!important;font-weight:800!important;color:#4F60C8!important;white-space:nowrap}
+.detail-more-menu{position:relative;flex:0 0 auto;margin:0 0 0 auto}
+.detail-more-menu>summary{display:grid;place-items:center;width:40px;height:40px;min-width:40px;min-height:40px;border:1px solid #D8E0EA;border-radius:10px;background:#fff;color:#475569;font-size:20px;line-height:1;font-weight:800;cursor:pointer;list-style:none;user-select:none}
+.detail-more-menu>summary::-webkit-details-marker{display:none}
+.detail-more-menu>summary:hover,.detail-more-menu[open]>summary{background:#F1F5F9;border-color:#CBD5E1;color:#0F1E36}
+.detail-more-menu>div{position:absolute;right:0;top:44px;z-index:40;display:grid;gap:4px;min-width:208px;padding:6px;border:1px solid #D8E0EA;border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(15,23,42,.16)}
+.detail-more-menu>div>button{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;border:0;border-radius:8px;background:#F8FAFC;color:#334155;font-size:12.5px;font-weight:700;text-align:left;white-space:nowrap}
+.detail-more-menu>div>button:hover{background:#EEF2F7}
+.detail-more-menu>div>button svg{width:15px;height:15px;flex:0 0 15px}
+.detail-more-menu .history-move-item{color:#116B3B;background:#ECFDF3}
+.detail-more-menu .history-move-item:hover{background:#D1FADF}
+.detail-more-menu .danger-text{color:#B42318;background:#FEF3F2}
+.detail-more-menu .danger-text:hover{background:#FEE4E2}
+
+/* ---- 2. 목표 헤더 슬림 ---- */
+.detail .detail-head{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;max-height:none!important;overflow:visible!important;margin:0!important}
+.detail .detail-head>div{flex:1 1 auto;min-width:0}
+.detail .detail-badges{display:flex!important;align-items:center;gap:5px!important;flex-wrap:wrap;min-width:0}
+.detail .detail-badges .obj-code-lg{min-width:42px;padding:4px 10px;font-size:12.5px}
+.detail .detail-badges .pill{padding:3px 9px;font-size:10.5px}
+.detail .objective-headcount{display:inline-flex;align-items:center;min-height:22px;padding:1px 8px;border-radius:999px;background:#F1F5F9;border:1px solid #E2E8F0;color:#475569;font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}
+.detail .detail-head h2{font-size:20px!important;line-height:1.3!important;letter-spacing:-.5px!important;margin:6px 0 3px!important}
+.detail .detail-head p{font-size:12px!important;line-height:1.5!important;color:#5B6678!important;margin:0!important}
+.detail .detail-head .big-progress{flex:0 0 auto;align-self:flex-start;font-size:26px!important;line-height:1;letter-spacing:-.5px!important;margin:-1px 0 0!important}
+.detail>.progress{height:6px!important;margin:8px 0 4px!important;border-radius:999px!important}
+.detail>.progress i{border-radius:999px!important}
+
+/* ---- 3. 핵심 결과 헤더 + 짧은 토글 ---- */
+.detail .section-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:8px 0 2px!important;flex-wrap:nowrap!important}
+.detail .section-head>div{min-width:0}
+.detail .section-head h3{gap:5px!important;font-size:15px!important;line-height:1.3}
+.detail .section-head h3::before{width:4px!important;height:15px!important}
+.detail .section-head .kr-count{color:#64748B;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0}
+.detail .section-head .kr-missing-toggle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px!important;min-width:0!important;padding:0 11px!important;border:1px solid #CBD5E1!important;border-radius:999px!important;background:#fff!important;color:#475569!important;font-size:11.5px!important;font-weight:700!important;line-height:1;white-space:nowrap;box-shadow:none!important}
+.detail .section-head .kr-missing-toggle:hover{border-color:#94A3B8!important}
+.detail .section-head .kr-missing-toggle.active{background:#0F1E36!important;border-color:#0F1E36!important;color:#fff!important}
+
+/* ---- 4. KR 필터 칩: 스크롤바 숨김 + 슬림 (활성 네이비 유지) ---- */
+.detail .kr-filter-chips{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:5px!important;margin:2px 0 10px!important;padding:0!important;overflow-x:auto!important;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
+.detail .kr-filter-chips::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.detail .kr-filter-chips button{flex:0 0 auto;min-height:40px!important;min-width:0!important;padding:0 11px!important;border-radius:999px!important;font-size:11.5px!important;line-height:1;font-weight:700;letter-spacing:-.1px;white-space:nowrap}
+.detail .kr-filter-chips select{flex:0 0 auto;min-height:40px!important;min-width:0!important;padding:0 8px!important;border-radius:10px!important;font-size:11.5px!important;line-height:1.2}
+.detail .kr-filter-chips>select:last-child{margin-left:auto}
+
+/* ---- 5. KR 카드: 3줄 고정 레이아웃 ---- */
+.detail .kr-list{gap:8px!important}
+.detail .kr-main{display:grid!important;gap:5px!important;padding:10px 12px 9px!important}
+.detail .kr-title-row{display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:7px!important;margin:0!important;padding:0!important;min-width:0}
+.detail .kr-title-row .kr-mode-badge{flex:0 0 auto;margin-top:2px;min-height:18px;padding:1px 6px;border-radius:5px;font-size:9.5px!important}
+.detail .kr-title-row .kr-title-text{flex:1 1 auto;min-width:0;font-size:14px!important;font-weight:800!important;line-height:1.4!important;color:#0F172A!important;text-align:left;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.detail .kr-more-menu{position:relative!important;top:auto!important;right:auto!important;flex:0 0 auto;order:0!important;align-self:flex-start!important;margin:-3px -4px -3px 0!important}
+.detail .kr-more-menu>summary{position:relative;display:grid!important;place-items:center;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#64748B!important;font-size:20px!important;line-height:1!important;font-weight:800!important}
+.detail .kr-more-menu>summary::after{content:'';position:absolute;inset:-4px}
+.detail .kr-more-menu>summary:hover,.detail .kr-more-menu[open]>summary{background:#F1F5F9!important;color:#0F1E36!important}
+.detail .kr-more-menu>div{top:36px!important;right:0!important;left:auto!important;z-index:40!important}
+.detail .kr-meta-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-width:0;margin:0!important}
+.detail .kr-meta-line{display:flex!important;align-items:center!important;gap:4px!important;flex:1 1 auto;min-width:0;margin:0!important;font-size:10.5px!important;line-height:1.35!important;font-weight:600!important;color:#64748B!important;white-space:nowrap;overflow:hidden}
+.detail .kr-meta-owner{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail .kr-meta-status{flex:0 0 auto;color:#475569;font-weight:700;white-space:nowrap}
+.detail .kr-meta-status::before{content:'·';margin-right:4px;color:#94A3B8;font-weight:700}
+.detail .kr-meta-status.is-pending{color:#64748B}
+.detail .kr-meta-row .kr-result{flex:0 0 auto!important;order:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;margin:0!important;padding:0!important;align-self:center!important;white-space:nowrap}
+.detail .kr-meta-row .kr-result strong{font-size:14.5px!important;font-weight:900!important;line-height:1.2;color:#0F1E36!important;font-variant-numeric:tabular-nums}
+.detail .kr-meta-row .kr-result span{font-size:11px!important;line-height:1.2;color:#5B6678!important}
+.detail .kr-meta-row .kr-pct-badge{min-width:40px;min-height:22px;padding:1px 7px;font-size:11.5px!important;border-radius:999px}
+.detail .kr-main>.kr-progress{height:5px!important;margin:2px 0 0!important;border-radius:999px!important;background:#E2E8F0!important}
+.detail .kr-main>.kr-progress i{border-radius:999px!important}
+.detail .kr-details>summary{min-height:40px!important;padding:5px 12px!important}
+.detail .kr-details>summary span{font-size:11px!important;font-weight:700!important;color:#475569!important}
+
+/* ---- Mobile (≤640) ---- */
+@media(max-width:640px){
+  .detail{padding:13px 12px 14px!important}
+  .detail .detail-toolbar{margin-bottom:6px!important}
+  .detail .detail-head h2{font-size:19px!important;margin:5px 0 3px!important}
+  .detail .detail-head p{font-size:11.5px!important;line-height:1.5!important}
+  .detail .detail-head .big-progress{font-size:22px!important}
+  .detail .detail-badges .obj-code-lg{min-width:38px;padding:3px 9px;font-size:11.5px}
+  .detail .detail-badges .pill{padding:3px 8px;font-size:10px}
+  .detail .objective-headcount{min-height:20px;padding:1px 7px;font-size:10.5px}
+  .detail .kr-filter-chips{flex-wrap:wrap!important;overflow-x:visible!important;gap:5px!important;margin:2px 0 8px!important}
+  .detail .kr-filter-chips button{padding:0 10px!important}
+  .detail .kr-filter-chips select{min-height:40px!important}
+  .detail .kr-main{padding:9px 10px 8px!important;gap:5px!important}
+  .detail .kr-title-row{gap:6px!important}
+  .detail .kr-title-row .kr-title-text{font-size:13.5px!important}
+  .detail .kr-more-menu{margin:-2px -3px -2px 0!important}
+  .detail .kr-meta-row{gap:6px!important}
+  .detail .kr-meta-line{font-size:10px!important}
+  .detail .kr-meta-row .kr-result strong{font-size:14px!important}
+  .detail .kr-meta-row .kr-result span{font-size:10.5px!important}
+  .detail .kr-meta-row .kr-pct-badge{min-width:38px;min-height:21px;padding:1px 6px;font-size:11px!important}
+  .detail .kr-details>summary{min-height:40px!important;padding:5px 10px!important}
+}
