@@ -12,8 +12,9 @@ const wrapFrame = (f) => ((Math.round(f) % FRAMES) + FRAMES) % FRAMES;
  * 6×4 스프라이트 시트(24프레임) 기반 0ms 실시간 좌우 스와이프 360° 턴테이블.
  * - touch-action: pan-y → 안드로이드 세로 스크롤을 전혀 방해하지 않는다.
  * - front.webp를 즉시 표시하고 sheet.webp 프리로드가 끝나면 매끈하게 교체.
+ * - v20: sheetSrc/frontSrc 를 넘기면 스킨 360° 시트(skins/{species}/{nn}_sheet.webp)도 같은 턴테이블로 회전.
  */
-export default function AvatarTurntable({ avatarId, interactive = true, showHint = true, className = '', label, onFrameChange, onTap }) {
+export default function AvatarTurntable({ avatarId, interactive = true, showHint = true, className = '', label, onFrameChange, onTap, sheetSrc = '', frontSrc = '', hintKey = '' }) {
   // #64 360° 장식 연동: 현재 프레임(0~23 → 15° 간격)을 부모(CharacterTab)로 올려보낸다.
   const onFrameChangeRef = useRef(onFrameChange);
   useEffect(() => { onFrameChangeRef.current = onFrameChange; }, [onFrameChange]);
@@ -21,8 +22,11 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
   const onTapRef = useRef(onTap);
   useEffect(() => { onTapRef.current = onTap; }, [onTap]);
   const avatar = getAvatar(avatarId);
-  const sheetUrl = avatarSheetUrl(avatar.id);
-  const frontUrl = avatarFrontUrl(avatar.id);
+  const isSkinSheet = !!sheetSrc;
+  const sheetUrl = sheetSrc || avatarSheetUrl(avatar.id);
+  const frontUrl = frontSrc || avatarFrontUrl(avatar.id);
+  // 스킨 360° 시트는 별도 힌트 키 → 아바타 힌트를 이미 닫았어도 스킨에서는 한 번 다시 보여준다
+  const hintStorageKey = hintKey || (isSkinSheet ? HINT_KEY + '-skin' : HINT_KEY);
   const [frame, setFrame] = useState(0);
   const [sheetReady, setSheetReady] = useState(false);
   const [motionPaused, setMotionPaused] = useState(false); // 드래그·관성 회전 중 아이들 모션 정지
@@ -30,8 +34,11 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
   const pausedRef = useRef(false);
   const bounceTimerRef = useRef(0);
   const [hintVisible, setHintVisible] = useState(() => {
-    try { return localStorage.getItem(HINT_KEY) !== '1'; } catch { return true; }
+    try { return localStorage.getItem(hintStorageKey) !== '1'; } catch { return true; }
   });
+  useEffect(() => {
+    try { setHintVisible(localStorage.getItem(hintStorageKey) !== '1'); } catch { setHintVisible(true); }
+  }, [hintStorageKey]);
   const frameRef = useRef(0);
   const dragRef = useRef(null);
 
@@ -78,7 +85,7 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
     return () => { alive = false; img.onload = null; };
   }, [sheetUrl]);
 
-  // 캐릭터가 바뀌면 정면(0프레임)으로 리셋
+  // 캐릭터(또는 스킨 360° 시트)가 바뀌면 정면(0프레임)으로 리셋
   useEffect(() => {
     cancelAnim();
     dragRef.current = null;
@@ -87,14 +94,14 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
     if (onFrameChangeRef.current) onFrameChangeRef.current(0);
     setPaused(false);
     setTapBounce(false);
-  }, [avatar.id, cancelAnim, setPaused]);
+  }, [avatar.id, sheetUrl, cancelAnim, setPaused]);
 
   useEffect(() => () => { cancelAnim(); if (bounceTimerRef.current) clearTimeout(bounceTimerRef.current); }, [cancelAnim]);
 
   const hideHint = useCallback(() => {
     setHintVisible(false);
-    try { localStorage.setItem(HINT_KEY, '1'); } catch { /* noop */ }
-  }, []);
+    try { localStorage.setItem(hintStorageKey, '1'); } catch { /* noop */ }
+  }, [hintStorageKey]);
 
   const startInertia = useCallback((velocity) => {
     cancelAnim();
@@ -196,6 +203,8 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
         className={'avatar-turn' + (sheetReady ? ' is-ready' : '') + (interactive ? ' is-interactive' : '') + (motionPaused ? ' is-motion-paused' : '')}
         tabIndex={interactive ? 0 : -1}
         role="img"
+        data-frame={frame}
+        data-sheet-kind={isSkinSheet ? 'skin360' : 'avatar360'}
         aria-label={`${label || avatar.name + ' 캐릭터'} · 좌우로 드래그해 360도로 돌려보기`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

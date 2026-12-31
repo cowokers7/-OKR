@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
 import { getAvatar } from '../lib/avatars';
 import FrameCorners from './FrameCorners';
+import AvatarTurntable from './AvatarTurntable';
 
 const STAT6_NAMES = ['돌파력', '마무리', '화력', '지구력', '안정감', '효율성'];
 const suffix = (id, prefix) => String(id || '').replace(new RegExp('^' + prefix + '_'), '');
@@ -27,6 +28,8 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
   const bgItem = equipped?.bg || null;
   const bgImage = bgItem && bgItem.image ? bgItem.image : '';
   const skin = equipped?.skin || null;
+  // v20: 360° 시트가 있는 스킨이면 진짜 360° 턴테이블로 렌더링 (다른 팀원 스킨도 그대로 회전)
+  const skinSheet360 = skin && skin.hasSheet360 && skin.sheetUrl ? skin.sheetUrl : '';
   const focus = {
     bg: suffix(bgItem?.id || 'bg_navy', 'bg'),
     aura: suffix(equipped?.aura?.id || 'aura_default', 'aura'),
@@ -50,8 +53,17 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
         <div className={'mpm-stage theme-' + focus.bg + ' aura-' + focus.aura + ' frame-' + frameId + ' particle-' + focus.particle + (bgImage ? ' has-bg-image' : '') + (skin ? ' has-skin' : '')}
           style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}>
           <div className="mpm-aura" aria-hidden="true"/>
-          <div className={'mpm-char-wrap avatar-' + avatar.id + (skin ? ' has-skin' : '')}>
-            {skin ? (
+          <div className={'mpm-char-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}>
+            {skin && skinSheet360 ? (
+              <AvatarTurntable
+                key={skin.id}
+                avatarId={avatar.id}
+                sheetSrc={skinSheet360}
+                frontSrc={skin.image}
+                label={member.name + ' ' + skin.name + ' 스킨'}
+                showHint={false}
+              />
+            ) : skin ? (
               <img className="mpm-char mpm-skin" src={skin.image} alt="" draggable="false" decoding="async" loading="lazy"/>
             ) : (
               <img className="mpm-char" src={avatar.frontUrl} alt="" draggable="false" decoding="async"/>

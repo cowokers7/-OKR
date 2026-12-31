@@ -807,6 +807,11 @@ button.lobby-quote:active{transform:translateX(-50%) translateY(1px) scale(.985)
 .skin-card.is-unlock-locked .skin-thumb-img{filter:grayscale(.92) brightness(.82);opacity:.72}
 .skin-lock-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;background:rgba(15,23,42,.44);color:#FFFFFF;font-size:11.5px;font-weight:900;line-height:1.25;letter-spacing:-.02em;text-shadow:0 1px 2px rgba(2,8,23,.75)}
 .skin-eq-ribbon{position:absolute;top:6px;left:6px;padding:2px 7px;border-radius:999px;background:linear-gradient(180deg,#60A5FA,#1D4ED8);color:#FFFFFF;font-size:9.5px;font-weight:900;border:1.5px solid #1E3A8A;box-shadow:0 2px 0 rgba(15,23,42,.25)}
+/* v20: 360° 회전 스킨 배지 (스토어 카드·확인창) */
+.skin-360-badge{position:absolute;top:6px;right:6px;display:inline-flex;align-items:center;justify-content:center;padding:2px 7px;border-radius:999px;border:1.5px solid #1E3A8A;background:linear-gradient(180deg,#3B82F6,#1D4ED8);color:#FFFFFF;font-size:9.5px;font-weight:900;line-height:1.25;letter-spacing:.01em;box-shadow:0 2px 0 rgba(15,23,42,.22);pointer-events:none;white-space:nowrap}
+.diamond-card.skin-card.is-unlock-locked .skin-360-badge{filter:grayscale(.9);opacity:.6}
+.dc-preview{position:relative}
+.dc-preview .skin-360-badge{top:8px;right:8px;font-size:10.5px;padding:3px 9px}
 .diamond-card.skin-card.is-unlock-locked,.content.is-v3sheet .diamond-card.skin-card.is-unlock-locked{background:#E8EEF8!important;border-color:#94A3B8!important;box-shadow:0 3px 0 #CBD5E1!important;animation:none!important}
 .diamond-card.skin-card.is-unlock-locked .diamond-card-info b{color:#475569!important}
 .diamond-card.skin-card.is-unlock-locked .diamond-card-info em{color:#64748B!important}
@@ -846,6 +851,11 @@ button.lobby-quote:active{transform:translateX(-50%) translateY(1px) scale(.985)
 .character-tab.lobby .char-avatar-wrap.has-skin .char-contact-shadow{bottom:2.4%;width:46%;height:5.8%}
 .mpm-char-wrap.has-skin{aspect-ratio:3/4;height:94%}
 .mpm-char-wrap.has-skin .mpm-char{object-fit:contain}
+/* v20: 미니프로필 360° 스킨 턴테이블 (진짜 360° 회전 · 접지 그림자) */
+.mpm-char-wrap .avatar-bounce-layer{position:relative;z-index:1;width:100%;height:100%}
+.mpm-char-wrap .avatar-turn{width:100%;height:100%;aspect-ratio:auto;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0;overflow:visible;filter:drop-shadow(0 0 1.2px rgba(255,255,255,.7)) drop-shadow(0 6px 8px rgba(2,10,30,.4))}
+.mpm-char-wrap .avatar-turn-front,.mpm-char-wrap .avatar-turn-sprite{-webkit-mask-image:none!important;mask-image:none!important;object-fit:contain}
+.mpm-char-wrap .avatar-turn-floor,.mpm-char-wrap .avatar-turn-angle{display:none!important}
 
 /* ---------- 6) v17: 정면 스킨 인터랙티브 3D 드래그 틸트 + 광택·림라이트 ---------- */
 .character-tab.lobby .char-avatar-wrap .char-skin-turn{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none}

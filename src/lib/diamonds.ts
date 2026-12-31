@@ -32,6 +32,10 @@ export interface DiamondItem {
   number?: number;
   /** 해금 필요 레벨 (스킨 = 해당 동물 unlockLevel) */
   unlockLevel?: number;
+  /** v20: 360° 24프레임 스프라이트 시트 보유 여부 — 스토어 카드·확인창 360° 배지 */
+  hasSheet360?: boolean;
+  /** v20: 360° 스프라이트 시트 경로 (미변환 스킨은 null) */
+  sheetUrl?: string | null;
 }
 
 export const DIAMOND_RARITY_ORDER: DiamondRarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGEND'];
@@ -110,6 +114,8 @@ export const SKIN_STORE_ITEMS: DiamondItem[] = SKINS.map((s) => ({
   speciesName: s.speciesName,
   number: s.number,
   unlockLevel: s.unlockLevel,
+  hasSheet360: s.hasSheet360,
+  sheetUrl: s.sheetUrl,
 }));
 
 /** 스토어 전체(스킨 100 + 꾸미기 19 = 119종) — 스킨이 앞 (해금 순) */

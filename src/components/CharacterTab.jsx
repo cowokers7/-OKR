@@ -212,6 +212,8 @@ export default function CharacterTab({
   const bgItem = equipped?.bg || null;
   const bgImage = bgItem && bgItem.image ? bgItem.image : '';
   const skin = equipped?.skin || null;
+  // v20: 360° 시트가 준비된 스킨(shiba·panda·fox 30벌)은 진짜 360° 턴테이블로 렌더링
+  const skinSheet360 = skin && skin.hasSheet360 && skin.sheetUrl ? skin.sheetUrl : '';
   const [skinBounce, setSkinBounce] = useState(false);
   const skinBounceTimerRef = useRef(0);
   useEffect(() => () => { if (skinBounceTimerRef.current) window.clearTimeout(skinBounceTimerRef.current); }, []);
@@ -561,10 +563,22 @@ export default function CharacterTab({
         aria-label={displayName + ' 캐릭터 스테이지'}
       >
         <div className="char-particles" aria-hidden="true">{[...Array(12)].map((_, i) => <i key={i}/>)}</div>
-        <div className={'char-avatar-wrap avatar-' + avatar.id + (skin ? ' has-skin' : '')}>
+        <div className={'char-avatar-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}>
           {/* 오라: 캐릭터 래퍼 내부(발밑)에 고정 — 회전/드래그/탭 바운스 중에도 사라지지 않음 */}
           <div className="char-aura" aria-hidden="true"/>
-          {skin ? (
+          {skin && skinSheet360 ? (
+            <>
+              <AvatarTurntable
+                key={skin.id}
+                avatarId={avatar.id}
+                sheetSrc={skinSheet360}
+                frontSrc={skin.image}
+                label={displayName + ' ' + skin.name + ' 스킨'}
+                onTap={handleAvatarTap}
+              />
+              <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
+            </>
+          ) : skin ? (
             <>
               <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
               <span className={'avatar-bounce-layer char-skin-bounce' + (skinBounce ? ' is-tap-bounce' : '')}>

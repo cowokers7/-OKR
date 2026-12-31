@@ -220,6 +220,7 @@ export default function DiamondStorePanel({
               data-rarity={item.rarity}
               data-locked={skinLocked ? 'true' : undefined}
               data-equip-state={isEquipped ? 'equipped' : owned ? 'owned' : 'unowned'}
+              data-sheet360={item.hasSheet360 ? 'true' : undefined}
             >
               {fxKind === 'buy' && (
                 <span key={fx.key} className="dp-fx-burst" aria-hidden="true">
@@ -237,6 +238,7 @@ export default function DiamondStorePanel({
                   <img className="skin-thumb-img" src={item.thumb} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
                   {skinLocked && <span className="skin-lock-overlay">🔒 Lv.{item.unlockLevel} 해금 필요</span>}
                   {isEquipped && <span className="skin-eq-ribbon">장착 중</span>}
+                  {item.hasSheet360 && <span className="skin-360-badge" title="360° 회전 스킨" aria-label="360° 회전 스킨">360°</span>}
                 </div>
               ) : (
                 <ItemPreview item={item} avatar={avatar}/>

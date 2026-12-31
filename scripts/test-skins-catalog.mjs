@@ -106,6 +106,48 @@ for (const s of S.SKINS) {
 }
 assert.ok(totalBytes > 5 * 1024 * 1024 && totalBytes < 9 * 1024 * 1024, '총 용량 6MB대: ' + totalBytes);
 
+// 2-b) v20: 360° 24프레임 스프라이트 시트 — 시바견·판다·여우 30벌만 hasSheet360=true
+const SHEET360 = ['shiba', 'panda', 'fox'];
+assert.deepEqual(S.SHEET360_SPECIES, SHEET360, '360° 시트 변환 완료 종 3종');
+const sheetItems = S.SKINS.filter((s) => s.hasSheet360);
+assert.equal(sheetItems.length, 30, '360° 시트 스킨 30벌');
+assert.deepEqual([...new Set(sheetItems.map((s) => s.species))].sort(), [...SHEET360].sort(), '360° 시트 종 = shiba·panda·fox');
+let sheetTotalBytes = 0;
+for (const s of S.SKINS) {
+  const wanted = SHEET360.includes(s.species);
+  assert.equal(s.hasSheet360, wanted, s.id + ' hasSheet360');
+  if (wanted) {
+    assert.equal(s.sheetUrl, '/skins/' + s.species + '/' + s.code + '_sheet.webp', s.id + ' sheetUrl');
+    assert.equal(S.skinSheetUrl(s), s.sheetUrl, s.id + ' skinSheetUrl(skin)');
+    assert.equal(S.skinSheetUrl(s.id), s.sheetUrl, s.id + ' skinSheetUrl(id)');
+    const p = path.join(PUBLIC, s.sheetUrl.replace(/^\//, ''));
+    assert.ok(fs.existsSync(p), '360° 시트 파일 없음: ' + s.sheetUrl);
+    const buf = fs.readFileSync(p);
+    sheetTotalBytes += buf.length;
+    const d = parseWebp(buf);
+    assert.equal(d.width, 2880, s.sheetUrl + ' width');
+    assert.equal(d.height, 3416, s.sheetUrl + ' height');
+    assert.equal(d.hasAlpha, true, s.sheetUrl + ' alpha');
+  } else {
+    assert.equal(s.sheetUrl, null, s.id + ' sheetUrl null (미변환)');
+    assert.equal(S.skinSheetUrl(s), null, s.id + ' skinSheetUrl null');
+    assert.equal(fs.existsSync(path.join(PUBLIC, 'skins', s.species, s.code + '_sheet.webp')), false, s.id + ' 미변환 시트 파일 없어야 함');
+  }
+}
+assert.ok(sheetTotalBytes > 20 * 1024 * 1024 && sheetTotalBytes < 24 * 1024 * 1024, '360° 시트 30장 총 용량 ~21MB: ' + sheetTotalBytes);
+assert.equal(S.skinSheetUrl(null), null);
+assert.equal(S.skinSheetUrl('skin_wolf_01'), null);
+assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
+
+// 2-c) v20: sw.js — 캐시 v20 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
+const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v20'"), 'sw.js CACHE_NAME team-okr-v20');
+const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
+assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
+assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
+assert.equal(/addAll\([^)]*_sheet/.test(swTxt), false, 'install 단계에서 _sheet 사전 캐시 없음');
+assert.ok(/cache\.put\(event\.request/.test(swTxt), '런타임 lazy 캐시(fetch → cache.put) 유지');
+
 // 3) 다이아 스토어 연동 — 스킨 100 + 꾸미기 19 = 119 · 4탭(스킨·배경·프레임·오라)
 assert.equal(D.SKIN_STORE_ITEMS.length, 100);
 assert.equal(D.ALL_STORE_ITEMS.length, 119);
@@ -220,4 +262,4 @@ for (const f of srcFiles) {
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어: ' + w + ' in ' + f);
 }
 
-console.log('skins catalog tests passed: 100 skins · 200 webp · unlock/equip · 2D badge 0 · forbidden 0');
+console.log('skins catalog tests passed: 100 skins · 200 webp · 30 sheet360 · sw v20 · unlock/equip · 2D badge 0 · forbidden 0');

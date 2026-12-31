@@ -39,6 +39,7 @@ export default function DiamondConfirmModal({ open, kind = 'buy', item, balance 
         <h3 className="dc-title">{title}</h3>
         <div className={'dc-preview rarity-' + rarity}>
           {preview || (item.thumb || item.image ? <img src={item.thumb || item.image} alt="" loading="lazy" decoding="async" draggable="false"/> : null)}
+          {item.hasSheet360 && <span className="skin-360-badge dc-skin-360" title="360° 회전 스킨" aria-label="360° 회전 스킨">360°</span>}
         </div>
         <div className="dc-item">
           <span className={'diamond-rarity-tag rarity-' + rarity}>{DIAMOND_RARITY_LABEL[item.rarity] || item.rarity}</span>

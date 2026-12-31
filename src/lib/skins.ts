@@ -1,6 +1,9 @@
 // 🎨 100벌 트렌디 3D 스킨 카탈로그 (10종 동물 × 10벌) — DB 무변경 · 정적 에셋(public/skins)
 // - 각 스킨: public/skins/{species}/{01..10}.webp (600×800 RGBA 정면 컷아웃)
 // - 썸네일: public/skins/{species}/{01..10}_thumb.webp (360×480 RGBA · lazy 로딩)
+// - v20 360° 시트: public/skins/{species}/{01..10}_sheet.webp (2880×3416 RGBA · 6×4=24프레임)
+//   → shiba·panda·fox 30벌만 hasSheet360=true (로비에서 진짜 360° 회전 · 장착한 1장만 lazily 다운로드)
+//   → 나머지 7종(wolf~lion)은 변환 전까지 hasSheet360=false (정면 컷아웃 + 3D 드래그 틸트 유지)
 // - 해금 규칙: 해당 동물 캐릭터 해금 레벨(avatars.ts unlockLevel) 이상일 때 구매·장착 가능
 // - 관리자 포함 모두 동일한 unlockLevel 기준 적용
 import { AVATAR_UNLOCK_ORDER, getAvatar } from './avatars';
@@ -44,7 +47,15 @@ export interface SkinItem {
   desc: string;
   /** 해금 필요 레벨 (동물 unlockLevel) */
   unlockLevel: number;
+  /** v20: 360° 24프레임 스프라이트 시트 보유 여부 — true면 로비에서 진짜 360° 회전 렌더링 */
+  hasSheet360: boolean;
+  /** v20: 360° 스프라이트 시트 경로 (hasSheet360=true 일 때만) — 런타임 lazy 로드 */
+  sheetUrl: string | null;
 }
+
+/** v20: 360° 스프라이트 시트 변환 완료 종 (1차 시바견·판다 · 2차 여우) — 나머지 7종은 변환 중 */
+export const SHEET360_SPECIES: string[] = ['shiba', 'panda', 'fox'];
+const SHEET360_SPECIES_SET: ReadonlySet<string> = new Set(SHEET360_SPECIES);
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -55,6 +66,7 @@ function makeSkins(): SkinItem[] {
     rows.forEach(([name, rarity, price], i) => {
       const number = i + 1;
       const code = pad2(number);
+      const hasSheet360 = SHEET360_SPECIES_SET.has(sp.id);
       out.push({
         id: 'skin_' + sp.id + '_' + code,
         species: sp.id,
@@ -69,6 +81,8 @@ function makeSkins(): SkinItem[] {
         thumb: '/skins/' + sp.id + '/' + code + '_thumb.webp',
         desc: sp.name + ' 전용 트렌디 3D 스킨',
         unlockLevel: sp.unlockLevel,
+        hasSheet360,
+        sheetUrl: hasSheet360 ? '/skins/' + sp.id + '/' + code + '_sheet.webp' : null,
       });
     });
   }
@@ -207,6 +221,12 @@ export function skinById(id?: string | null): SkinItem | null {
 
 export function skinsOfSpecies(species: string): SkinItem[] {
   return SKINS.filter((s) => s.species === species);
+}
+
+/** 스킨(또는 스킨 id)의 360° 스프라이트 시트 URL — 미변환 스킨이면 null */
+export function skinSheetUrl(skinOrId?: string | SkinItem | null): string | null {
+  const s = typeof skinOrId === 'string' ? SKIN_ITEM_MAP[skinOrId] : skinOrId;
+  return (s && s.hasSheet360 && s.sheetUrl) || null;
 }
 
 /** 스킨(또는 스킨 id)의 해금 레벨 — 동물 unlockLevel */
