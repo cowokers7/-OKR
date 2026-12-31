@@ -37,6 +37,12 @@ export const AVATARS: AvatarDef[] = [
 
 const AVATAR_MAP: Record<string, AvatarDef> = Object.fromEntries(AVATARS.map(a => [a.id, a]));
 
+/** 보상함·해금 연출 문구용 캐릭터 대표 이모지 */
+export const AVATAR_EMOJI: Record<string, string> = {
+  fox: '🦊', lion: '🦁', eagle: '🦅', wolf: '🐺', bear: '🐻',
+  owl: '🦉', tiger: '🐯', panda: '🐼', cheetah: '🐆', shiba: '🐕',
+};
+
 /** 캐릭터 선택·해금 로드 정렬 순서 — 왼쪽 위부터 기본(무료) → Lv.10 → Lv.20 → … → Lv.100 */
 export const AVATAR_UNLOCK_ORDER = ['shiba', 'panda', 'fox', 'wolf', 'bear', 'cheetah', 'owl', 'eagle', 'tiger', 'lion'];
 export const AVATARS_BY_UNLOCK: AvatarDef[] = [...AVATARS].sort(

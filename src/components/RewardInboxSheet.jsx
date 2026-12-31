@@ -6,6 +6,7 @@ import { formatPoints } from '../lib/points';
 import { formatDiamonds } from '../lib/diamonds';
 import {
   pendingRewardItems, claimedRewardItems, pendingRewardTotals, claimSummaryText,
+  extractUnlockRewards, claimBurstText,
 } from '../lib/rewardInbox';
 
 function ItemIcon({ item }) {
@@ -32,7 +33,7 @@ function RewardChips({ item }) {
 /** 🎁 보상함 v26 — 화면 정중앙 초단순 미니멀 모달 (단일 리스트 · 개별 받기 · 모두 받기) */
 export default function RewardInboxSheet({
   open, items = [], loading = false, ready = true, reason = '', busy = false,
-  onClose, onClaim,
+  onClose, onClaim, onUnlock, unlockLayerOpen = false,
 }) {
   const [localBusy, setLocalBusy] = useState('');
   const [burst, setBurst] = useState(null);
@@ -48,10 +49,14 @@ export default function RewardInboxSheet({
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape' && onClose) onClose(); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (unlockLayerOpen) return; // 🦊 v27 해금 연출이 위에 떠 있으면 그쪽이 Escape 를 처리
+      if (onClose) onClose();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, unlockLayerOpen]);
 
   const pending = useMemo(() => pendingRewardItems(items), [items]);
   const claimed = useMemo(() => claimedRewardItems(items, 4), [items]);
@@ -64,7 +69,14 @@ export default function RewardInboxSheet({
     try {
       const res = await onClaim(ids);
       if (res && Number(res.claimed || 0) > 0) {
-        setBurst({ key: Date.now(), points: Number(res.points || 0), diamonds: Number(res.diamonds || 0), count: Number(res.claimed || 0) });
+        // 🦊 v27: 수령 완료 항목 중 캐릭터 해금(reward_type==='unlock' + 유효 avatarId)이 있으면 풀스크린 연출
+        //   items 는 수령 전 렌더의 목록(클로저) — RPC 응답 items(id)와 id 로 매칭한다.
+        const unlocks = extractUnlockRewards(items, res);
+        if (unlocks.length && onUnlock) onUnlock(unlocks);
+        setBurst({
+          key: Date.now(), points: Number(res.points || 0), diamonds: Number(res.diamonds || 0), count: Number(res.claimed || 0),
+          unlocks, unlockOnly: unlocks.length > 0 && Number(res.claimed || 0) <= unlocks.length,
+        });
         if (burstTimer.current) clearTimeout(burstTimer.current);
         burstTimer.current = setTimeout(() => setBurst(null), 2000);
       } else if (res && Array.isArray(res.skipped) && res.skipped.length) {
@@ -165,9 +177,9 @@ export default function RewardInboxSheet({
         {burst && (
           <div className="rib-burst" role="status" aria-live="polite" key={burst.key}>
             <div className="rib-burst-card">
-              <span className="rib-burst-ico" aria-hidden="true">🎉</span>
-              <b className="rib-burst-amt">{claimSummaryText(burst)}</b>
-              <small>보상을 받았어요!</small>
+              <span className="rib-burst-ico" aria-hidden="true">{burst.unlocks && burst.unlocks.length ? (burst.unlocks[0].emoji || '🔓') : '🎉'}</span>
+              <b className="rib-burst-amt">{claimBurstText(burst, burst.unlocks || [])}</b>
+              <small>{burst.unlockOnly ? '새 캐릭터가 해금됐어요!' : '보상을 받았어요!'}</small>
             </div>
             <span className="rib-confetti" aria-hidden="true">
               {Array.from({ length: 16 }).map((_, i) => (

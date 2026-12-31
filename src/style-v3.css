@@ -938,3 +938,74 @@ button.lobby-quote:active{transform:translateX(-50%) translateY(1px) scale(.985)
 @keyframes ribConfetti{0%{transform:translate(0,0) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
 @media(prefers-reduced-motion:reduce){.rib,.rib-bg,.rib-burst-card,.rib-confetti i,.rib-all-btn.is-hot{animation:none!important}.rib-confetti{display:none}}
 @media(max-width:359px){.rib-item{grid-template-columns:36px minmax(0,1fr) auto;gap:8px}.rib-item-ico{width:36px;height:36px;font-size:18px}.rib-all-btn{font-size:14.5px}}
+
+/* ==========================================================================
+   🦊 v27 캐릭터 해금 풀스크린 등장 연출 — 게임 뽑기/브롤스타즈 등장 느낌 (순수 CSS 60fps · 0KB 추가 에셋)
+   흰 플래시 → 스프링 팝(0.15→1.08→1.0) → 떠있는 글로우 · 회전 빛줄기 · 골드/화이트 파티클
+   ========================================================================== */
+.cu-bg{position:fixed;inset:0;z-index:130;overflow:hidden;width:100vw;height:100dvh;background:radial-gradient(ellipse 82% 56% at 50% 40%,#2F66EC 0%,#1B3FA8 30%,#0F236B 58%,#070E2E 86%,#03071A 100%);animation:cuFadeIn .22s ease-out both;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+@keyframes cuFadeIn{from{opacity:0}to{opacity:1}}
+.cu-rays{position:absolute;left:50%;top:42%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;pointer-events:none;will-change:transform}
+.cu-rays.is-1{background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,214,102,0) 0deg 6deg,rgba(255,214,102,.20) 6deg 8deg,rgba(255,214,102,0) 8deg 15deg,rgba(125,211,252,.10) 15deg 16.5deg,rgba(255,214,102,0) 16.5deg 22deg);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0%,rgba(0,0,0,.7) 26%,transparent 60%);mask-image:radial-gradient(circle at 50% 50%,#000 0%,rgba(0,0,0,.7) 26%,transparent 60%);animation:cuSpin 30s linear infinite}
+.cu-rays.is-2{background:repeating-conic-gradient(from 8deg at 50% 50%,rgba(255,255,255,0) 0deg 12deg,rgba(255,255,255,.11) 12deg 13.5deg,rgba(255,255,255,0) 13.5deg 30deg);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0%,transparent 46%);mask-image:radial-gradient(circle at 50% 50%,#000 0%,transparent 46%);animation:cuSpin 46s linear infinite reverse}
+@keyframes cuSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.cu-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 64% 40% at 50% 44%,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 62%),linear-gradient(180deg,rgba(2,6,23,.55) 0%,rgba(2,6,23,0) 20%,rgba(2,6,23,0) 68%,rgba(2,6,23,.66) 100%)}
+.cu-stars{position:absolute;inset:0;pointer-events:none}
+.cu-stars i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#FFFFFF 0%,#FDE68A 46%,rgba(253,224,71,0) 72%);opacity:0;animation:cuTwinkle var(--d) ease-in-out var(--dl) infinite}
+@keyframes cuTwinkle{0%,100%{opacity:0;transform:scale(.5)}45%{opacity:.95;transform:scale(1.15)}70%{opacity:.35;transform:scale(.8)}}
+.cu-confetti{position:absolute;inset:0;pointer-events:none}
+.cu-confetti i{position:absolute;top:-26px;display:block;animation:cuConfettiFall var(--d) cubic-bezier(.22,.58,.32,1) var(--dl) both}
+@keyframes cuConfettiFall{0%{transform:translate3d(0,-10px,0) rotate(0deg);opacity:0}8%{opacity:1}100%{transform:translate3d(var(--cx),112dvh,0) rotate(var(--cr));opacity:.92}}
+.cu-flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 42%,#FFFFFF 0%,rgba(255,255,255,.94) 16%,rgba(191,219,254,.62) 32%,rgba(147,197,253,0) 60%);animation:cuFlash .52s ease-out both}
+@keyframes cuFlash{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+
+.cu-stage{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:calc(16px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.cu-top{position:relative;flex:0 0 auto;width:100%;display:flex;align-items:center;justify-content:center}
+.cu-badge{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px 0 6px;border-radius:999px;border:2px solid #FDE047;background:linear-gradient(180deg,rgba(17,36,104,.94) 0%,rgba(7,14,46,.94) 100%);box-shadow:0 0 0 3px rgba(253,224,71,.16),0 10px 24px rgba(2,6,23,.55),inset 0 1px 0 rgba(255,255,255,.28);animation:cuBadgeIn .58s cubic-bezier(.18,1.4,.36,1) .12s both}
+@keyframes cuBadgeIn{0%{opacity:0;transform:translateY(-16px) scale(.7)}60%{opacity:1;transform:translateY(2px) scale(1.06)}100%{opacity:1;transform:none}}
+.cu-badge-new{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:999px;background:linear-gradient(180deg,#FFF7CC 0%,#FDE047 44%,#F59E0B 100%);border:1.5px solid #B45309;color:#3B1A03;font-size:15px;font-weight:900;letter-spacing:.02em;line-height:1;box-shadow:0 2px 0 #92400E,inset 0 1px 0 rgba(255,255,255,.75);text-shadow:0 1px 0 rgba(255,255,255,.55);animation:cuNewWiggle 1.5s ease-in-out .8s 2}
+@keyframes cuNewWiggle{0%,100%{transform:rotate(0deg) scale(1)}25%{transform:rotate(-4deg) scale(1.06)}60%{transform:rotate(3deg) scale(1.04)}}
+.cu-badge-txt{font-size:17px;font-weight:900;color:#FFFFFF;letter-spacing:-.02em;line-height:1;text-shadow:0 1px 2px rgba(2,8,23,.65)}
+.cu-step{position:absolute;right:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;border:1.5px solid rgba(253,224,71,.65);background:rgba(7,14,46,.62);color:#FEF08A;font-size:12px;font-weight:900;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+
+.cu-hero{position:relative;flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:6px 0 2px}
+.cu-halo{position:absolute;left:50%;top:50%;width:min(96vw,380px);height:min(96vw,380px);margin:calc(min(96vw,380px) / -2) 0 0 calc(min(96vw,380px) / -2);border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,238,170,.58) 0%,rgba(253,224,71,.30) 26%,rgba(125,211,252,.26) 46%,rgba(37,99,235,0) 72%);filter:blur(2px);animation:cuHaloIn .9s ease-out both,cuHaloPulse 3.4s ease-in-out .9s infinite}
+@keyframes cuHaloIn{0%{opacity:0;transform:scale(.35)}100%{opacity:1;transform:scale(1)}}
+@keyframes cuHaloPulse{0%,100%{opacity:.88;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+.cu-ring{position:absolute;left:50%;top:52%;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:4px solid rgba(255,255,255,.9);box-shadow:0 0 24px rgba(253,224,71,.8),inset 0 0 18px rgba(255,255,255,.6);pointer-events:none;opacity:0;animation:cuRing .72s cubic-bezier(.15,.7,.3,1) .04s both}
+@keyframes cuRing{0%{opacity:.95;transform:scale(.18)}70%{opacity:.55}100%{opacity:0;transform:scale(3.5)}}
+.cu-shadow{position:absolute;left:50%;bottom:3%;width:48%;height:26px;margin-left:-24%;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(2,8,23,.68) 0%,rgba(2,8,23,.36) 46%,rgba(2,8,23,0) 76%);filter:blur(3px);animation:cuShadowIn .8s ease-out both,cuShadowPulse 3.4s ease-in-out .9s infinite}
+@keyframes cuShadowIn{0%{opacity:0;transform:scaleX(.3)}70%{opacity:.9;transform:scaleX(1.04)}100%{opacity:1;transform:scaleX(1)}}
+@keyframes cuShadowPulse{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.94)}}
+.cu-char{position:relative;z-index:2;display:block;height:min(45dvh,410px);width:auto;max-width:86vw;object-fit:contain;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 16px 18px rgba(2,8,23,.5)) drop-shadow(0 0 20px rgba(253,224,71,.4));animation:cuCharPop .84s cubic-bezier(.2,1.4,.36,1) both,cuCharFloat 3.2s ease-in-out .95s infinite}
+@keyframes cuCharPop{0%{opacity:0;transform:scale(.15) rotate(-7deg)}52%{opacity:1;transform:scale(1.08) rotate(2.5deg)}74%{transform:scale(.97) rotate(-1.2deg)}100%{opacity:1;transform:scale(1) rotate(0deg)}}
+@keyframes cuCharFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.012)}}
+
+.cu-info{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:2px;animation:cuInfoIn .5s cubic-bezier(.2,1.25,.36,1) .28s both}
+@keyframes cuInfoIn{0%{opacity:0;transform:translateY(16px) scale(.9)}100%{opacity:1;transform:none}}
+.cu-name{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:46px;line-height:1.04;font-weight:900;letter-spacing:-.03em;color:#FFFFFF;text-shadow:0 2px 0 #1D4ED8,0 5px 12px rgba(2,6,23,.68),0 0 24px rgba(253,224,71,.42)}
+.cu-name-emoji{font-size:38px;line-height:1;filter:drop-shadow(0 3px 4px rgba(2,6,23,.5))}
+.cu-meta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+.cu-level{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;border:1.5px solid #FDE047;background:linear-gradient(180deg,#3F3408 0%,#221B04 100%);color:#FEF08A;font-size:13.5px;font-weight:900;letter-spacing:.01em;line-height:1;white-space:nowrap}
+.cu-chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:900;line-height:1;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.cu-chip.bonus{border:1.5px solid #7DD3FC;background:linear-gradient(180deg,#0C4C74 0%,#072B45 100%);color:#E0F2FE}
+.cu-chip.pts{border:1.5px solid #FBBF24;background:linear-gradient(180deg,#6B3F05 0%,#3B2203 100%);color:#FEF3C7}
+
+.cu-actions{flex:0 0 auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:auto;padding-top:12px;animation:cuActionsIn .5s cubic-bezier(.2,1.2,.36,1) .42s both}
+.cu-actions .cu-btn,.cu-actions .cu-viewlink{pointer-events:auto}
+@keyframes cuActionsIn{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:none}}
+.cu-viewlink{align-self:center;height:34px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(191,219,254,.6);background:linear-gradient(180deg,rgba(17,32,78,.92) 0%,rgba(7,14,40,.94) 100%);color:#DBEAFE;font-size:12.5px;font-weight:900;font-family:inherit;letter-spacing:-.01em;cursor:pointer}
+.cu-btns{display:grid;grid-template-columns:1fr 1.55fr;gap:10px;width:100%;max-width:340px}
+.cu-btn{display:inline-flex;align-items:center;justify-content:center;gap:2px;height:52px;min-height:52px;padding:0 12px;border-radius:16px;font-size:16px;font-weight:900;font-family:inherit;letter-spacing:-.02em;cursor:pointer;white-space:nowrap}
+.cu-btn.ghost{border:2px solid rgba(191,219,254,.65);background:linear-gradient(180deg,#1B2C63 0%,#0C1538 100%);color:#E2E8F0;box-shadow:0 4px 0 #060B22,inset 0 1px 0 rgba(255,255,255,.24)}
+.cu-btn.ghost:active{transform:translateY(2px);box-shadow:0 2px 0 #060B22,inset 0 1px 0 rgba(255,255,255,.2)}
+.cu-btn.primary{border:2px solid #B45309;background:linear-gradient(180deg,#FFF3A6 0%,#FDE047 36%,#F59E0B 100%);color:#431407;text-shadow:0 1px 0 rgba(255,255,255,.45);box-shadow:0 4px 0 #92400E,inset 0 1px 0 rgba(255,255,255,.75),0 10px 22px rgba(2,6,23,.45);animation:cuPrimaryGlow 1.8s ease-in-out .7s infinite}
+@keyframes cuPrimaryGlow{0%,100%{box-shadow:0 4px 0 #92400E,inset 0 1px 0 rgba(255,255,255,.75),0 10px 22px rgba(2,6,23,.45),0 0 0 0 rgba(253,224,71,.5)}50%{box-shadow:0 4px 0 #92400E,inset 0 1px 0 rgba(255,255,255,.75),0 10px 22px rgba(2,6,23,.45),0 0 0 7px rgba(253,224,71,0)}}
+.cu-btn.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #92400E,inset 0 1px 0 rgba(255,255,255,.7)}
+.cu-btn-ico{font-size:14px;line-height:1}
+@media(max-width:359px){.cu-name{font-size:40px}.cu-badge{height:42px}.cu-badge-txt{font-size:15.5px}.cu-badge-new{height:31px;font-size:13.5px}.cu-char{height:min(42dvh,380px)}.cu-btn{font-size:15px;height:48px;min-height:48px}}
+@media(prefers-reduced-motion:reduce){
+  .cu-bg,.cu-rays,.cu-badge,.cu-badge-new,.cu-info,.cu-actions,.cu-char,.cu-halo,.cu-shadow,.cu-ring,.cu-flash,.cu-confetti,.cu-stars,.cu-btn.primary{animation:none!important}
+  .cu-flash,.cu-ring,.cu-confetti,.cu-stars{display:none!important}
+  .cu-char{opacity:1;transform:none}
+}

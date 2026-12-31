@@ -9,6 +9,7 @@
 
 import { DIAMOND_ITEM_MAP, formatDiamonds } from './diamonds';
 import { formatPoints } from './points';
+import { AVATAR_EMOJI, AVATARS, getAvatar } from './avatars';
 
 export type RewardCategory = 'title' | 'kr' | 'levelup' | 'special';
 
@@ -224,4 +225,96 @@ export function isMissingRewardInboxError(err: any): boolean {
 export function filterInboxByTab(items: RewardInboxItem[], tab: string): RewardInboxItem[] {
   if (!tab || tab === 'all') return items;
   return items.filter(it => it.category === tab);
+}
+
+// ===== 🦊 v27 캐릭터 해금 풀스크린 연출 =====
+
+const AVATAR_IDS = new Set(AVATARS.map(a => a.id));
+
+/** 보상함 행이 '캐릭터 해금'인지 — reward_type==='unlock' 이고 유효한 avatarId */
+export function unlockAvatarIdOf(item: any): string | null {
+  if (!item || item.reward_type !== 'unlock') return null;
+  const raw = String((item.meta && item.meta.avatar_id) || item.item_id || '');
+  return AVATAR_IDS.has(raw) ? raw : null;
+}
+
+export interface UnlockRewardEntry {
+  id: string;
+  avatarId: string;
+  name: string;
+  emoji: string;
+  level: number;
+  points: number;
+  diamonds: number;
+  itemName: string;
+  title: string;
+  icon: string;
+}
+
+/**
+ * 수령 결과(claim_reward_inbox 응답)에서 캐릭터 해금 항목만 뽑아 연출 큐로 만든다.
+ * - 응답 items 순서(수령 순 = created_at asc) 그대로 — 여러 마리면 순차 재생.
+ * - 응답 items 에 reward_type·meta 가 없으므로 수령 전 목록(beforeItems)의 id 로 매칭한다.
+ */
+export function extractUnlockRewards(beforeItems: RewardInboxItem[], claimResult: any): UnlockRewardEntry[] {
+  const resItems = Array.isArray(claimResult?.items) ? claimResult.items : [];
+  if (!resItems.length) return [];
+  const byId = new Map<string, RewardInboxItem>();
+  for (const it of beforeItems || []) if (it && it.id) byId.set(String(it.id), it);
+  const out: UnlockRewardEntry[] = [];
+  const seen = new Set<string>();
+  for (const r of resItems) {
+    const id = String(r?.id || '');
+    if (!id || seen.has(id)) continue;
+    const src = byId.get(id);
+    if (!src) continue;
+    const avatarId = unlockAvatarIdOf(src);
+    if (!avatarId) continue;
+    seen.add(id);
+    const av = getAvatar(avatarId);
+    const rawLv = Number(src.meta?.unlock_level ?? src.meta?.level ?? av.unlockLevel);
+    const lv = Number.isFinite(rawLv) && rawLv > 0 ? Math.round(rawLv) : av.unlockLevel;
+    out.push({
+      id,
+      avatarId,
+      name: String(src.item_name || av.name),
+      emoji: AVATAR_EMOJI[avatarId] || '🔓',
+      level: lv,
+      points: Math.max(0, Math.round(Number(r?.points ?? src.points) || 0)),
+      diamonds: Math.max(0, Math.round(Number(r?.diamonds ?? src.diamonds) || 0)),
+      itemName: String(src.item_name || av.name),
+      title: String(src.title || av.name + ' 캐릭터 해금'),
+      icon: String(src.icon || '🔓'),
+    });
+  }
+  return out;
+}
+
+/** 캐릭터 해금 토스트 문구 — 해금이 주인공, 다이아는 '보너스'로 분리 표기 */
+export function unlockClaimHeadline(unlocks: UnlockRewardEntry[]): string {
+  return (unlocks || []).map(u => `${u.emoji || '🔓'} ${u.name} 해금!`).join(' · ');
+}
+
+/**
+ * 수령 결과 토스트 문구.
+ * - 캐릭터 해금 단독 수령: `🦊 여우 해금! (보너스 +100💎)`
+ * - 해금 + 다른 보상 혼합: `🦊 여우 해금! · +3,000 P · +100 💎`
+ * - 해금 없음: 기존 `+3,000 P · +100 💎`
+ */
+export function claimBurstText(result: any, unlocks: UnlockRewardEntry[] = []): string {
+  const list = unlocks || [];
+  if (!list.length) return claimSummaryText(result);
+  const pts = Math.max(0, Math.round(Number(result?.points) || 0));
+  const dia = Math.max(0, Math.round(Number(result?.diamonds) || 0));
+  const claimed = Math.max(0, Math.round(Number(result?.claimed) || 0));
+  const head = unlockClaimHeadline(list);
+  if (claimed <= list.length) {
+    const bonus = dia > 0 ? ` (보너스 +${formatDiamonds(dia)}💎)` : '';
+    const extraPts = pts > 0 ? ` · +${formatPoints(pts)} P` : '';
+    return head + bonus + extraPts;
+  }
+  const parts: string[] = [];
+  if (pts > 0) parts.push('+' + formatPoints(pts) + ' P');
+  if (dia > 0) parts.push('+' + formatDiamonds(dia) + ' 💎');
+  return head + (parts.length ? ' · ' + parts.join(' · ') : '');
 }

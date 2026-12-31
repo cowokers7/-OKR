@@ -86,4 +86,26 @@ assert.equal(R.isMissingRewardInboxError({ code: 'PGRST205' }), true);
 assert.equal(R.isMissingRewardInboxError({ code: '42883', message: 'function reward_inbox_sync does not exist' }), true);
 assert.equal(R.isMissingRewardInboxError({ code: '42501', message: 'permission denied' }), false);
 
+// 10) 🦊 v27 캐릭터 해금 연출 — unlock 항목 추출 · 큐 순서 · 토스트 문구
+const unlockFox = R.normalizeInboxRow({ id: 'u-fox', user_id: 'u1', category: 'levelup', reward_type: 'unlock', event_key: 'unlock:fox', title: '🔓 여우 캐릭터 해금!', icon: '🔓', points: 0, diamonds: 100, item_id: 'fox', item_name: '여우', meta: { avatar_id: 'fox', unlock_level: 10 }, status: 'pending', created_at: '2026-12-31T12:04:00Z' });
+const unlockWolf = R.normalizeInboxRow({ id: 'u-wolf', user_id: 'u1', category: 'levelup', reward_type: 'unlock', event_key: 'unlock:wolf', title: '🔓 늑대 캐릭터 해금!', icon: '🔓', points: 0, diamonds: 0, item_id: 'wolf', item_name: '늑대', meta: { avatar_id: 'wolf', unlock_level: 20 }, status: 'pending', created_at: '2026-12-31T12:05:00Z' });
+const fakeUnlock = R.normalizeInboxRow({ id: 'u-bad', user_id: 'u1', category: 'levelup', reward_type: 'unlock', event_key: 'unlock:zzz', title: '알 수 없는 해금', icon: '🔓', item_id: 'zzz', status: 'pending' });
+const plainPts = R.normalizeInboxRow({ id: 'p1', user_id: 'u1', category: 'special', reward_type: 'points', event_key: 'special:x', title: '보상', points: 3000, status: 'pending' });
+const before = [plainPts, unlockFox, unlockWolf, fakeUnlock];
+// RPC 응답 items 에는 reward_type·meta 가 없다 — id 매칭 + 응답 순서 유지, 유효 avatarId 만
+const uq = R.extractUnlockRewards(before, { ok: true, claimed: 4, points: 3000, diamonds: 100, items: [{ id: 'p1', points: 3000, diamonds: 0 }, { id: 'u-fox', points: 0, diamonds: 100 }, { id: 'u-bad' }, { id: 'u-wolf', points: 0, diamonds: 0 }] });
+assert.deepEqual(uq.map(u => [u.avatarId, u.name, u.level, u.diamonds, u.emoji]), [['fox', '여우', 10, 100, '🦊'], ['wolf', '늑대', 20, 0, '🐺']]);
+assert.equal(R.extractUnlockRewards(before, { claimed: 1, items: [{ id: 'p1' }] }).length, 0);
+assert.equal(R.extractUnlockRewards(before, { claimed: 0, items: [] }).length, 0);
+assert.equal(R.unlockAvatarIdOf(unlockFox), 'fox');
+assert.equal(R.unlockAvatarIdOf(fakeUnlock), null);
+assert.equal(R.unlockAvatarIdOf(plainPts), null);
+// 해금 단독 수령 토스트: 다이아는 '보너스'로 분리
+assert.equal(R.claimBurstText({ claimed: 1, points: 0, diamonds: 100, items: [{ id: 'u-fox' }] }, [uq[0]]), '🦊 여우 해금! (보너스 +100💎)');
+assert.equal(R.claimBurstText({ claimed: 1, points: 0, diamonds: 0, items: [{ id: 'u-wolf' }] }, [uq[1]]), '🐺 늑대 해금!');
+// 해금 + 다른 보상 혼합
+assert.equal(R.claimBurstText({ claimed: 3, points: 3000, diamonds: 100, items: [{ id: 'p1' }, { id: 'u-fox' }] }, [uq[0]]), '🦊 여우 해금! · +3,000 P · +100 💎');
+// 해금 없음 → 기존 요약 문구
+assert.equal(R.claimBurstText({ claimed: 1, points: 500, diamonds: 0 }, []), '+500 P');
+
 console.log('reward inbox tests passed ✓');
