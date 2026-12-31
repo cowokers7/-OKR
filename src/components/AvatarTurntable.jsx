@@ -171,34 +171,39 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
   const posY = ROWS > 1 ? (row / (ROWS - 1)) * 100 : 0;
 
   return (
+    // 2겹 레이어: 바깥(.avatar-bounce-layer)=탭 바운스 전담 · 안쪽(.avatar-turn)=숨쉬기 전담(탭 시 리셋 없음)
     <div
       ref={rootRef}
-      className={'avatar-turn' + (sheetReady ? ' is-ready' : '') + (interactive ? ' is-interactive' : '') + (motionPaused ? ' is-motion-paused' : '') + (tapBounce ? ' is-tap-bounce' : '') + (className ? ' ' + className : '')}
+      className={'avatar-bounce-layer' + (tapBounce ? ' is-tap-bounce' : '') + (className ? ' ' + className : '')}
       style={{ '--avatar-accent': avatar.accent }}
-      tabIndex={interactive ? 0 : -1}
-      role="img"
-      aria-label={`${label || avatar.name + ' 캐릭터'} · 좌우로 드래그해 360도로 돌려보기`}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={(e) => endDrag(e, true)}
-      onPointerCancel={(e) => endDrag(e, false)}
-      onKeyDown={onKeyDown}
     >
-      <img className={'avatar-turn-front' + (sheetReady ? ' is-hidden' : '')} src={frontUrl} alt="" draggable="false" decoding="async" />
-      {sheetReady && (
-        <div
-          className="avatar-turn-sprite"
-          style={{ backgroundImage: `url(${sheetUrl})`, backgroundPosition: `${posX}% ${posY}%` }}
-          aria-hidden="true"
-        />
-      )}
-      <span className="avatar-turn-floor" aria-hidden="true" />
-      {sheetReady && showHint && hintVisible && interactive && (
-        <span className="avatar-turn-hint" aria-hidden="true">↔ 좌우로 돌려보기</span>
-      )}
-      {sheetReady && interactive && (
-        <span className="avatar-turn-angle" aria-hidden="true">{Math.round((frame / FRAMES) * 360)}°</span>
-      )}
+      <div
+        className={'avatar-turn' + (sheetReady ? ' is-ready' : '') + (interactive ? ' is-interactive' : '') + (motionPaused ? ' is-motion-paused' : '')}
+        tabIndex={interactive ? 0 : -1}
+        role="img"
+        aria-label={`${label || avatar.name + ' 캐릭터'} · 좌우로 드래그해 360도로 돌려보기`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(e) => endDrag(e, true)}
+        onPointerCancel={(e) => endDrag(e, false)}
+        onKeyDown={onKeyDown}
+      >
+        <img className={'avatar-turn-front' + (sheetReady ? ' is-hidden' : '')} src={frontUrl} alt="" draggable="false" decoding="async" />
+        {sheetReady && (
+          <div
+            className="avatar-turn-sprite"
+            style={{ backgroundImage: `url(${sheetUrl})`, backgroundPosition: `${posX}% ${posY}%` }}
+            aria-hidden="true"
+          />
+        )}
+        <span className="avatar-turn-floor" aria-hidden="true" />
+        {sheetReady && showHint && hintVisible && interactive && (
+          <span className="avatar-turn-hint" aria-hidden="true">↔ 좌우로 돌려보기</span>
+        )}
+        {sheetReady && interactive && (
+          <span className="avatar-turn-angle" aria-hidden="true">{Math.round((frame / FRAMES) * 360)}°</span>
+        )}
+      </div>
     </div>
   );
 }

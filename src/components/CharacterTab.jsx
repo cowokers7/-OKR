@@ -301,7 +301,7 @@ export default function CharacterTab({
         <div className={'char-avatar-wrap avatar-' + avatar.id} style={badgeVars}>
           {badgeImage && badgeKey === 'badge_wings' && <img className="char-badge-3d char-badge-wings" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>}
           <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} />
-          <span className="char-contact-shadow" aria-hidden="true"/>
+          <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
           {badgeImage && badgeKey === 'badge_crown' && <img className="char-badge-3d char-badge-crown" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>}
           {badgeImage && badgeKey === 'badge_bolt' && <img className="char-badge-3d char-badge-bolt" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>}
         </div>
