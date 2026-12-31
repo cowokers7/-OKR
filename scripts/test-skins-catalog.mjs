@@ -1,0 +1,223 @@
+// 100벌 트렌디 3D 스킨 카탈로그 · 에셋 · 해금/장착 · 금지어 · 2D 스티커 배지 0건 검증
+// Run: node scripts/test-skins-catalog.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC = path.join(ROOT, 'public');
+
+const outDir = mkdtempSync(join(tmpdir(), 'okr-skins-test-'));
+const skinsOut = join(outDir, 'skins.mjs');
+const diamondsOut = join(outDir, 'diamonds.mjs');
+await build({ entryPoints: ['src/lib/skins.ts'], bundle: true, format: 'esm', platform: 'node', outfile: skinsOut });
+await build({ entryPoints: ['src/lib/diamonds.ts'], bundle: true, format: 'esm', platform: 'node', outfile: diamondsOut });
+const S = await import(pathToFileURL(skinsOut).href);
+const D = await import(pathToFileURL(diamondsOut).href);
+rmSync(outDir, { recursive: true, force: true });
+
+/** WebP(RIFF) 헤더에서 width/height/alpha 파싱 */
+function parseWebp(buf) {
+  assert.equal(buf.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP');
+  let off = 12;
+  let dims = null;
+  let alphaChunk = false;
+  let vp8xAlpha = false;
+  while (off + 8 <= buf.length) {
+    const fourcc = buf.toString('ascii', off, off + 4);
+    const size = buf.readUInt32LE(off + 4);
+    const data = off + 8;
+    if (data + size > buf.length) break;
+    if (fourcc === 'VP8X') {
+      vp8xAlpha = (buf[data] & 0x10) !== 0;
+      dims = { width: 1 + buf.readUIntLE(data + 4, 3), height: 1 + buf.readUIntLE(data + 7, 3) };
+    } else if (fourcc === 'VP8L') {
+      const bits = buf.readUInt32LE(data + 1);
+      dims = { width: 1 + (bits & 0x3fff), height: 1 + ((bits >>> 14) & 0x3fff), alpha: ((bits >>> 28) & 1) === 1 };
+    } else if (fourcc === 'VP8 ') {
+      dims = { width: buf.readUInt16LE(data + 6) & 0x3fff, height: buf.readUInt16LE(data + 8) & 0x3fff };
+    } else if (fourcc === 'ALPH') {
+      alphaChunk = true;
+    }
+    off = data + size + (size & 1);
+  }
+  assert.ok(dims, 'VP8 청크 없음');
+  return { ...dims, hasAlpha: Boolean(dims.alpha || vp8xAlpha || alphaChunk) };
+}
+
+// 1) 종 10종 × 10벌 = 100개 · ID 고유 · 해금 레벨 = 캐릭터 unlockLevel
+const SPECIES = ['shiba', 'panda', 'fox', 'wolf', 'bear', 'cheetah', 'owl', 'eagle', 'tiger', 'lion'];
+const EXPECT_UNLOCK = { shiba: 1, panda: 1, fox: 10, wolf: 20, bear: 30, cheetah: 45, owl: 60, eagle: 75, tiger: 88, lion: 100 };
+assert.equal(S.SKIN_SPECIES.length, 10);
+assert.deepEqual(S.SKIN_SPECIES.map((s) => s.id), SPECIES);
+for (const sp of S.SKIN_SPECIES) assert.equal(sp.unlockLevel, EXPECT_UNLOCK[sp.id], sp.id + ' unlockLevel');
+
+assert.equal(S.SKINS.length, 100, '스킨 100벌');
+assert.equal(new Set(S.SKINS.map((s) => s.id)).size, 100, 'ID 100개 고유');
+const bySpecies = S.SKINS.reduce((m, s) => { m[s.species] = (m[s.species] || 0) + 1; return m; }, {});
+assert.deepEqual(bySpecies, Object.fromEntries(SPECIES.map((id) => [id, 10])), '종당 정확히 10벌');
+assert.equal(Object.keys(S.SKIN_ITEM_MAP).length, 100);
+
+for (const s of S.SKINS) {
+  assert.match(s.id, /^skin_(shiba|panda|fox|wolf|bear|cheetah|owl|eagle|tiger|lion)_(0[1-9]|10)$/, s.id);
+  assert.equal(s.id, 'skin_' + s.species + '_' + String(s.number).padStart(2, '0'));
+  assert.ok(s.name && s.name.length >= 2, s.id + ' 이름');
+  assert.equal(s.label, s.speciesName + ' · ' + s.name);
+  assert.ok(['COMMON', 'RARE', 'EPIC', 'LEGEND'].includes(s.rarity), s.id + ' rarity');
+  assert.equal(s.image, '/skins/' + s.species + '/' + s.code + '.webp');
+  assert.equal(s.thumb, '/skins/' + s.species + '/' + s.code + '_thumb.webp');
+  assert.equal(s.unlockLevel, EXPECT_UNLOCK[s.species]);
+  if (s.rarity === 'COMMON') assert.ok(s.price >= 400 && s.price <= 500, s.id + ' COMMON 가격');
+  if (s.rarity === 'RARE') assert.ok(s.price >= 700 && s.price <= 900, s.id + ' RARE 가격');
+  if (s.rarity === 'EPIC') assert.ok(s.price >= 1100 && s.price <= 1400, s.id + ' EPIC 가격');
+  if (s.rarity === 'LEGEND') assert.ok(s.price >= 1800 && s.price <= 2200, s.id + ' LEGEND 가격');
+}
+// 등급 분포 — 4등급 모두 존재
+const raritySet = new Set(S.SKINS.map((s) => s.rarity));
+for (const r of ['COMMON', 'RARE', 'EPIC', 'LEGEND']) assert.ok(raritySet.has(r), r + ' 등급 존재');
+
+// 대표 이름 (계획 목록과 일치)
+assert.equal(S.SKIN_ITEM_MAP['skin_shiba_01'].name, '성수 스트릿');
+assert.equal(S.SKIN_ITEM_MAP['skin_panda_03'].name, '캠퍼스 바시티');
+assert.equal(S.SKIN_ITEM_MAP['skin_fox_02'].name, '블랙 롱 트렌치');
+assert.equal(S.SKIN_ITEM_MAP['skin_lion_03'].name, '올블랙 모던 턱시도');
+assert.equal(S.SKIN_ITEM_MAP['skin_owl_09'].name, '버건디 벨벳 스모킹');
+
+// 2) 모든 파일 존재 + 규격 (정면 600×800 RGBA · 썸네일 360×480 RGBA)
+let totalBytes = 0;
+for (const s of S.SKINS) {
+  for (const [rel, w, h] of [[s.image, 600, 800], [s.thumb, 360, 480]]) {
+    const p = path.join(PUBLIC, rel.replace(/^\//, ''));
+    assert.ok(fs.existsSync(p), '파일 없음: ' + rel);
+    const buf = fs.readFileSync(p);
+    totalBytes += buf.length;
+    const d = parseWebp(buf);
+    assert.equal(d.width, w, rel + ' width');
+    assert.equal(d.height, h, rel + ' height');
+    assert.equal(d.hasAlpha, true, rel + ' alpha');
+  }
+}
+assert.ok(totalBytes > 5 * 1024 * 1024 && totalBytes < 9 * 1024 * 1024, '총 용량 6MB대: ' + totalBytes);
+
+// 3) 다이아 스토어 연동 — 스킨 100 + 꾸미기 19 = 119 · 4탭(스킨·배경·프레임·오라)
+assert.equal(D.SKIN_STORE_ITEMS.length, 100);
+assert.equal(D.ALL_STORE_ITEMS.length, 119);
+assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].slot, 'skin');
+assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].thumb, '/skins/panda/03_thumb.webp');
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '프레임', '오라']);
+
+// 4) 해금 규칙 — 관리자 포함 모두 maxLevelEver >= unlockLevel (Lv.1: 시바견·판다만 해금)
+assert.equal(S.isSkinUnlocked('skin_shiba_01', 1), true);
+assert.equal(S.isSkinUnlocked('skin_panda_10', 1), true);
+assert.equal(S.isSkinUnlocked('skin_fox_01', 1), false);
+assert.equal(S.isSkinUnlocked('skin_fox_01', 10), true);
+assert.equal(S.isSkinUnlocked('skin_lion_01', 99), false);
+assert.equal(S.isSkinUnlocked('skin_lion_01', 100), true);
+assert.equal(S.isSpeciesUnlocked('panda', 1), true);
+assert.equal(S.isSpeciesUnlocked('eagle', 74), false);
+assert.equal(S.isSpeciesUnlocked('eagle', 75), true);
+
+// 5) 스킨 구매·장착·해제 · 종별 코디 기억(equippedSkinsBySpecies)
+let st = D.emptyDiamondStore();
+// 잠긴 종(여우 Lv.10)은 Lv.1에서 구매 불가
+let r = D.purchaseDiamondItem(st, 'u1', 'skin_fox_01', 100000, { maxLevelEver: 1 });
+assert.equal(r.ok, false);
+assert.match(r.message, /Lv\.10 해금 필요/);
+// 해금된 판다 스킨 구매 → 보유 + 판다에 바로 장착
+r = D.purchaseDiamondItem(st, 'u1', 'skin_panda_03', 100000, { maxLevelEver: 1 });
+assert.equal(r.ok, true);
+st = r.state;
+assert.equal(D.isDiamondOwned(st, 'u1', 'skin_panda_03'), true);
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'panda').skin.id, 'skin_panda_03');
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').skin, null);
+assert.equal(D.equippedSkinIdFor(st, 'u1', 'panda'), 'skin_panda_03');
+assert.equal(D.diamondSpentOf(st, 'u1'), 750);
+// 시바견 스킨도 구매·장착 → 판다 코디는 그대로 기억
+r = D.purchaseDiamondItem(st, 'u1', 'skin_shiba_02', 100000, { maxLevelEver: 1 });
+assert.equal(r.ok, true);
+st = r.state;
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'panda').skin.id, 'skin_panda_03');
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').skin.id, 'skin_shiba_02');
+assert.equal(st.users.u1.equippedSkinsBySpecies.panda, 'skin_panda_03');
+assert.equal(st.users.u1.equippedSkinsBySpecies.shiba, 'skin_shiba_02');
+// 판다 스킨 다른 벌로 교체(equip) → 판다만 교체, 시바견 유지
+r = D.purchaseDiamondItem(st, 'u1', 'skin_panda_05', 100000, { maxLevelEver: 1 });
+st = r.state;
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'panda').skin.id, 'skin_panda_05');
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').skin.id, 'skin_shiba_02');
+r = D.equipDiamondItem(st, 'u1', 'skin_panda_03');
+assert.equal(r.ok, true);
+st = r.state;
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'panda').skin.id, 'skin_panda_03');
+// 토글 해제 → 해당 동물만 기본(스킨 없음)으로, 다른 동물 스킨은 유지
+r = D.toggleDiamondItem(st, 'u1', 'skin_panda_03');
+assert.equal(r.ok, true);
+assert.equal(r.reverted, true);
+st = r.state;
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'panda').skin, null);
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').skin.id, 'skin_shiba_02');
+// 잠긴 스킨은 보유해도 Lv.1에서 장착(토글) 불가
+const rich = D.purchaseDiamondItem(D.emptyDiamondStore(), 'u2', 'skin_fox_01', 100000, { maxLevelEver: 10 });
+assert.equal(rich.ok, true);
+assert.equal(D.toggleDiamondItem(rich.state, 'u2', 'skin_fox_01', { maxLevelEver: 1 }).ok, false);
+assert.equal(D.equipDiamondItem(rich.state, 'u2', 'skin_fox_01', { maxLevelEver: 10 }).changed, false);
+// 스킨 + 일반 슬롯(프레임·배경·오라) 동시 장착 — 슬롯 독립
+r = D.purchaseDiamondItem(st, 'u1', 'frame_gold', 100000);
+st = r.state;
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').frame.id, 'frame_gold');
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').skin.id, 'skin_shiba_02');
+// 정규화: 종별 기억과 equipped.skin 불일치 시 안전 정리 · 구 배지 값 무시
+const dirty = {
+  version: 1,
+  users: {
+    u3: {
+      owned: ['skin_panda_03', 'skin_fox_01', ['badge', 'crown'].join('_'), 'bg_cyan'],
+      equipped: { skin: 'skin_panda_03', badge: ['badge', 'crown'].join('_'), bg: 'bg_cyan' },
+      equippedSkinsBySpecies: { panda: 'skin_panda_03', fox: 'skin_panda_03', bear: 'whatever' }, // fox 에 판다 스킨 → 버림
+    },
+  },
+};
+const clean = D.normalizeDiamondStore(dirty);
+assert.equal(clean.users.u3.equipped.badge, undefined);
+assert.equal(clean.users.u3.equipped.bg, undefined);
+assert.deepEqual(clean.users.u3.equippedSkinsBySpecies, { panda: 'skin_panda_03' });
+assert.equal(D.equippedDiamondsOf(clean, 'u3', 'fox').skin, null);
+assert.equal(D.equippedDiamondsOf(clean, 'u3', 'panda').skin.id, 'skin_panda_03');
+assert.equal(clean.users.u3.owned.some((id) => id.startsWith('badge_')), false);
+
+// 6) 2D 겹침 스티커 배지 0건 — 소스·에셋·카탈로그
+function walk(dir, acc = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, acc);
+    else acc.push(p);
+  }
+  return acc;
+}
+const legacyBadgeTokens = ['badge' + '_crown', 'badge' + '_wings', 'badge' + '_bolt', 'badge' + '_3d'];
+const srcFiles = [...walk(path.join(ROOT, 'src')), path.join(ROOT, 'index.html'), path.join(ROOT, 'public', 'sw.js')];
+for (const f of srcFiles) {
+  const txt = fs.readFileSync(f, 'utf8');
+  for (const tok of legacyBadgeTokens) assert.equal(txt.includes(tok), false, '2D 배지 잔존: ' + f + ' · ' + tok);
+}
+const cosmeticFiles = walk(path.join(PUBLIC, 'cosmetics')).map((p) => path.basename(p));
+for (const name of cosmeticFiles) assert.equal(/^badge/.test(name), false, '배지 에셋 잔존: ' + name);
+assert.equal(D.DIAMOND_ITEMS.some((it) => it.slot === 'badge'), false);
+assert.equal(D.ALL_STORE_ITEMS.some((it) => it.slot === 'badge'), false);
+
+// 7) 금지어 0건 (v16에서 새로 쓴 파일 포함 전 소스)
+const FORBIDDEN = ['대구', '지사', '배율', '가중', '인게임', '회사 비용', '원가'];
+for (const f of srcFiles) {
+  if (f.endsWith('characterQuotes.ts')) continue; // 금지어 목록 상수 정의 파일
+  const txt = fs.readFileSync(f, 'utf8');
+  for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어: ' + w + ' in ' + f);
+}
+
+console.log('skins catalog tests passed: 100 skins · 200 webp · unlock/equip · 2D badge 0 · forbidden 0');

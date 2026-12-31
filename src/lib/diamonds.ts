@@ -1,8 +1,15 @@
 // 💎 다이아 2재화 (캐릭터 꾸미기 전용 재화) — DB 무변경 · localStorage 영속 어댑터
 // 업무일지·칭호 실데이터에서 자동 산출하고, 꾸미기 아이템 구매/장착만 로컬에 저장한다.
 // 나중에 DB 동기화가 필요하면 load/save 어댑터만 교체하면 되도록 상태를 한 곳에 모은다.
+//
+// v16 (2026-12-31):
+// - 2D 겹침 스티커 배지 슬롯 완전 삭제 — 기존 localStorage 값은 알 수 없는 슬롯으로 안전하게 무시
+// - 100벌 트렌디 3D 스킨(slot 'skin') 추가 — 동물별 장착 스킨 기억(equippedSkinsBySpecies)
+// - 스킨 해금: 동물 캐릭터 unlockLevel 기준(관리자 포함 동일) — 구매·장착 시 maxLevelEver로 검증
 
-export type DiamondSlot = 'bg' | 'aura' | 'frame' | 'particle' | 'badge';
+import { SKINS, SKIN_SPECIES_MAP, isSkinUnlocked, skinById } from './skins';
+
+export type DiamondSlot = 'skin' | 'bg' | 'frame' | 'aura' | 'particle';
 export type DiamondRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGEND';
 
 export interface DiamondItem {
@@ -11,12 +18,20 @@ export interface DiamondItem {
   name: string;
   price: number;
   desc: string;
-  /** 등급 — 스킨샵 네온 카드 · 배지 색상 구분 (COMMON/RARE/EPIC/LEGEND) */
+  /** 등급 — 스킨샵 카드 · 배지 색상 구분 (COMMON/RARE/EPIC/LEGEND) */
   rarity: DiamondRarity;
-  /** 3D 메탈릭 배지 이미지 경로 (배지 슬롯) */
+  /** 아이템 이미지 경로 (배경 아트 · 스킨 컷아웃) */
   image?: string;
+  /** 썸네일 경로 (스킨 360×480) */
+  thumb?: string;
   /** 구 버전 평면 이모지 (참고용) */
   icon?: string;
+  /** 스킨 전용 메타 */
+  species?: string;
+  speciesName?: string;
+  number?: number;
+  /** 해금 필요 레벨 (스킨 = 해당 동물 unlockLevel) */
+  unlockLevel?: number;
 }
 
 export const DIAMOND_RARITY_ORDER: DiamondRarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGEND'];
@@ -36,16 +51,25 @@ export const SEASON_DIAMOND_RULES = {
 } as const;
 
 export const DIAMOND_SLOT_LABEL: Record<DiamondSlot, string> = {
+  skin: '스킨',
   bg: '배경',
   aura: '오라',
   frame: '프레임',
   particle: '이펙트',
-  badge: '배지',
 };
 
-export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'aura', 'frame', 'particle', 'badge'];
+/** 꾸미기 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) */
+export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'aura', 'frame', 'particle'];
 
-/** 카탈로그 23종 — 3D 아레나 배경 10종(기본 1 + 9) · 오라 3 · 프레임 3 · 이펙트 3 · 3D 메탈릭 배지 4종 */
+/** 스토어 다이아 탭 — 스킨 · 배경 · 프레임 · 오라 (4탭) */
+export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'frame' | 'aura'; label: string }> = [
+  { slot: 'skin', label: '스킨' },
+  { slot: 'bg', label: '배경' },
+  { slot: 'frame', label: '프레임' },
+  { slot: 'aura', label: '오라' },
+];
+
+/** 카탈로그 19종 — 3D 아레나 배경 10종(기본 1 + 9) · 오라 3 · 프레임 3 · 파티클 이펙트 3 (2D 배지 3종 삭제) */
 export const DIAMOND_ITEMS: DiamondItem[] = [
   // 배경 아레나 10종 (기본 네이비 무료 + 3D 아레나 9종)
   { id: 'bg_navy', slot: 'bg', name: '기본 네이비', price: 0, rarity: 'COMMON', desc: '챔피언 아카데미 기본 네이비 아레나' },
@@ -63,31 +87,48 @@ export const DIAMOND_ITEMS: DiamondItem[] = [
   { id: 'aura_gold', slot: 'aura', name: '플라즈마 골드', price: 500, rarity: 'RARE', desc: '황금빛이 일렁이는 발밑 오라' },
   { id: 'aura_emerald', slot: 'aura', name: '에메랄드 펄스', price: 800, rarity: 'EPIC', desc: '에메랄드빛 맥동 오라' },
   // 프레임 테두리 3종
-  { id: 'frame_default', slot: 'frame', name: '기본', price: 0, rarity: 'COMMON', desc: '기본 테두리' },
-  { id: 'frame_neon', slot: 'frame', name: '네온 시안', price: 400, rarity: 'RARE', desc: '시안 네온 프레임' },
-  { id: 'frame_gold', slot: 'frame', name: '챔피언 골드', price: 1200, rarity: 'LEGEND', desc: '챔피언의 골드 프레임' },
+  { id: 'frame_default', slot: 'frame', name: '기본', price: 0, rarity: 'COMMON', desc: '무장식 기본 화면' },
+  { id: 'frame_neon', slot: 'frame', name: '네온 시안', price: 400, rarity: 'RARE', desc: '네 뿔 테크 코너가 맥동하는 사이버 네온 프레임' },
+  { id: 'frame_gold', slot: 'frame', name: '챔피언 골드', price: 1200, rarity: 'LEGEND', desc: '네 모서리 입체 골드 브래킷의 레전드 프레임' },
   // 파티클 이펙트 3종
   { id: 'particle_none', slot: 'particle', name: '없음', price: 0, rarity: 'COMMON', desc: '파티클 없음' },
   { id: 'particle_gold', slot: 'particle', name: '골드 스파크', price: 450, rarity: 'RARE', desc: '골드 스파크가 흩날림' },
   { id: 'particle_ember', slot: 'particle', name: '불꽃 엠버', price: 900, rarity: 'EPIC', desc: '불꽃 엠버가 타오름' },
-  // 3D 메탈릭 배지 3종 + 없음
-  { id: 'badge_none', slot: 'badge', name: '없음', price: 0, rarity: 'COMMON', desc: '배지 없음' },
-  { id: 'badge_bolt', slot: 'badge', name: '챔피언 번개 엠블럼', price: 500, rarity: 'RARE', desc: '네온 시안 번개가 번쩍이는 3D 엠블럼', image: '/cosmetics/badge_3d_bolt.webp' },
-  { id: 'badge_wings', slot: 'badge', name: '사이버 골드 날개', price: 1100, rarity: 'EPIC', desc: '등 뒤에서 펼쳐지는 홀로그램 골드 날개', image: '/cosmetics/badge_3d_wings.webp' },
-  { id: 'badge_crown', slot: 'badge', name: '순금 로열 크라운', price: 1800, rarity: 'LEGEND', desc: '머리 위에 떠오르는 순금 로열 크라운', image: '/cosmetics/badge_3d_crown.webp' },
 ];
+
+/** 100벌 트렌디 3D 스킨 — 스토어(스킨 탭)용 아이템 목록 (slot: 'skin') */
+export const SKIN_STORE_ITEMS: DiamondItem[] = SKINS.map((s) => ({
+  id: s.id,
+  slot: 'skin',
+  name: s.label,
+  price: s.price,
+  rarity: s.rarity,
+  desc: s.desc,
+  image: s.image,
+  thumb: s.thumb,
+  species: s.species,
+  speciesName: s.speciesName,
+  number: s.number,
+  unlockLevel: s.unlockLevel,
+}));
+
+/** 스토어 전체(스킨 100 + 꾸미기 19 = 119종) — 스킨이 앞 (해금 순) */
+export const ALL_STORE_ITEMS: DiamondItem[] = [...SKIN_STORE_ITEMS, ...DIAMOND_ITEMS];
 
 /** 구 버전 배경 ID — localStorage에 남아 있으면 알 수 없는 아이템으로 안전 무시(기본 배경으로 대체) */
 export const LEGACY_DIAMOND_IDS = ['bg_cyan', 'bg_gold', 'bg_purple'] as const;
 
 export const DIAMOND_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries(DIAMOND_ITEMS.map(it => [it.id, it]));
+export const SKIN_STORE_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries(SKIN_STORE_ITEMS.map(it => [it.id, it]));
+/** 스킨 + 꾸미기 전체 조회 */
+export const STORE_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries(ALL_STORE_ITEMS.map(it => [it.id, it]));
 
 export const DIAMOND_DEFAULTS: Record<DiamondSlot, string> = {
+  skin: '',
   bg: 'bg_navy',
   aura: 'aura_default',
   frame: 'frame_default',
   particle: 'particle_none',
-  badge: 'badge_none',
 };
 
 /** 다이아 지급 규칙 (전부 실데이터 산출) */
@@ -208,6 +249,8 @@ export function compactNumber(value: unknown): string {
 export interface UserDiamondStore {
   owned: string[];
   equipped: Partial<Record<DiamondSlot, string>>;
+  /** 동물(종)별 장착 스킨 기억 — 시바견에도 판다에도 각자 코디 보존 */
+  equippedSkinsBySpecies: Record<string, string>;
 }
 
 export interface DiamondStoreState {
@@ -219,35 +262,42 @@ export function emptyDiamondStore(): DiamondStoreState {
   return { version: 1, users: {} };
 }
 
+export function emptyUserDiamondStore(): UserDiamondStore {
+  return { owned: [], equipped: {}, equippedSkinsBySpecies: {} };
+}
+
 /**
  * 확정 슬롯 별칭 — 예전/오염된 키(theme·background·effect)도 같은 슬롯으로 합쳐
- * '슬롯당 정확히 1개 id'만 남긴다.
+ * '슬롯당 정확히 1개 id'만 남긴다. (구 badge·crown 키는 슬롯이 사라져 자동 무시)
  */
 const SLOT_ALIASES: Record<string, DiamondSlot> = {
   bg: 'bg', background: 'bg', theme: 'bg', stage: 'bg',
   aura: 'aura', glow: 'aura',
   frame: 'frame', border: 'frame',
   particle: 'particle', effect: 'particle', sparkle: 'particle',
-  badge: 'badge', crown: 'badge',
+  skin: 'skin', outfit: 'skin', costume: 'skin',
 };
+
+const NORMALIZE_SLOTS: DiamondSlot[] = ['skin', ...DIAMOND_SLOT_ORDER];
 
 /**
  * 장착 상태 정규화 — 슬롯마다 항상 정확히 1개 id만 유지한다.
  * - 배열이면 마지막 유효 id 1개만 사용
  * - 다른 슬롯 아이템이 잘못 들어 있으면 버림
  * - 별칭 키(theme 등)는 본키(bg 등)로 합침 (본키 우선)
+ * - 삭제된 배지 슬롯 키는 알 수 없는 아이템이 되어 안전하게 무시
  */
 export function normalizeEquipped(raw: any): Partial<Record<DiamondSlot, string>> {
   const out: Partial<Record<DiamondSlot, string>> = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-  for (const slot of DIAMOND_SLOT_ORDER) {
+  for (const slot of NORMALIZE_SLOTS) {
     const aliasKeys = Object.keys(SLOT_ALIASES).filter(k => k !== slot && SLOT_ALIASES[k] === slot);
     const keys = [slot, ...aliasKeys];
     let picked = '';
     for (const key of keys) {
       const candidates = Array.isArray(raw[key]) ? raw[key] : [raw[key]];
       for (const c of candidates) {
-        if (typeof c === 'string' && DIAMOND_ITEM_MAP[c] && DIAMOND_ITEM_MAP[c].slot === slot) picked = c;
+        if (typeof c === 'string' && STORE_ITEM_MAP[c] && STORE_ITEM_MAP[c].slot === slot) picked = c;
       }
       if (picked) break;
     }
@@ -256,12 +306,38 @@ export function normalizeEquipped(raw: any): Partial<Record<DiamondSlot, string>
   return out;
 }
 
+function normalizeSkinsBySpecies(raw: any, equipped: Partial<Record<DiamondSlot, string>>): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [species, skinId] of Object.entries(raw)) {
+      if (typeof skinId !== 'string') continue;
+      const s = skinById(skinId);
+      if (s && s.species === species && SKIN_SPECIES_MAP[species]) out[species] = skinId;
+    }
+  }
+  // equipped.skin 이 있으면 해당 종 기억에 반영 (기억이 우선)
+  const eqSkin = equipped.skin ? skinById(equipped.skin) : null;
+  if (eqSkin && !out[eqSkin.species]) out[eqSkin.species] = eqSkin.id;
+  return out;
+}
+
 export function normalizeUserStore(raw: any): UserDiamondStore {
-  const owned = Array.isArray(raw?.owned) ? raw.owned.filter((id: unknown) => typeof id === 'string' && DIAMOND_ITEM_MAP[id]) : [];
+  const owned = Array.isArray(raw?.owned) ? raw.owned.filter((id: unknown) => typeof id === 'string' && STORE_ITEM_MAP[id]) : [];
   const equipped = normalizeEquipped(raw?.equipped);
+  const equippedSkinsBySpecies = normalizeSkinsBySpecies(raw?.equippedSkinsBySpecies, equipped);
+  // equipped.skin 은 종별 기억과 항상 일치시킨다 (없으면 비움)
+  if (equipped.skin) {
+    const s = skinById(equipped.skin);
+    equipped.skin = s && equippedSkinsBySpecies[s.species] === s.id ? s.id : '';
+    if (!equipped.skin) delete equipped.skin;
+  }
   // 장착 중인 아이템은 보유 목록에도 반드시 포함 (장착·보유 상태 불일치 방지)
-  const ownedSet = new Set<string>([...owned, ...Object.values(equipped).filter(Boolean) as string[]]);
-  return { owned: [...ownedSet], equipped };
+  const ownedSet = new Set<string>([
+    ...owned,
+    ...Object.values(equipped).filter(Boolean) as string[],
+    ...Object.values(equippedSkinsBySpecies),
+  ]);
+  return { owned: [...ownedSet], equipped, equippedSkinsBySpecies };
 }
 
 /** 전체 스토어 상태 정규화 (localStorage 오염·구버전 상태 복구용) */
@@ -295,32 +371,47 @@ export function saveDiamondStore(state: DiamondStoreState): void {
 }
 
 export function userDiamondStore(state: DiamondStoreState, uid?: string | null): UserDiamondStore {
-  if (!state || !uid || !state.users[uid]) return { owned: [], equipped: {} };
+  if (!state || !uid || !state.users[uid]) return emptyUserDiamondStore();
   return state.users[uid];
 }
 
 export function isDiamondOwned(state: DiamondStoreState, uid: string | null | undefined, itemId: string): boolean {
-  const item = DIAMOND_ITEM_MAP[itemId];
+  const item = STORE_ITEM_MAP[itemId];
   if (!item) return false;
   if (item.price === 0) return true;
   return !!uid && userDiamondStore(state, uid).owned.includes(itemId);
 }
 
-/** 슬롯별 장착 상태 (비어 있으면 무료 기본 아이템) */
-export function equippedDiamondsOf(state: DiamondStoreState, uid?: string | null): Record<DiamondSlot, DiamondItem> {
+/** 동물(종)별 현재 장착 스킨 id (없으면 '') */
+export function equippedSkinIdFor(state: DiamondStoreState, uid: string | null | undefined, species?: string | null): string {
+  if (!species) return '';
   const st = userDiamondStore(state, uid);
-  const out = {} as Record<DiamondSlot, DiamondItem>;
+  const id = st.equippedSkinsBySpecies?.[species] || '';
+  const s = id ? skinById(id) : null;
+  return s && s.species === species ? s.id : '';
+}
+
+/** 슬롯별 장착 상태 (비어 있으면 무료 기본 아이템) + 해당 동물의 장착 스킨(skin) */
+export function equippedDiamondsOf(
+  state: DiamondStoreState,
+  uid?: string | null,
+  species?: string | null,
+): Record<DiamondSlot, DiamondItem | null> & { skin: DiamondItem | null } {
+  const st = userDiamondStore(state, uid);
+  const out = { skin: null } as Record<DiamondSlot, DiamondItem | null> & { skin: DiamondItem | null };
   for (const slot of DIAMOND_SLOT_ORDER) {
     const id = st.equipped[slot] || DIAMOND_DEFAULTS[slot];
-    const item = DIAMOND_ITEM_MAP[id];
-    out[slot] = item && item.slot === slot ? item : DIAMOND_ITEM_MAP[DIAMOND_DEFAULTS[slot]];
+    const item = STORE_ITEM_MAP[id];
+    out[slot] = item && item.slot === slot ? item : STORE_ITEM_MAP[DIAMOND_DEFAULTS[slot]];
   }
+  const skinId = equippedSkinIdFor(state, uid, species);
+  out.skin = skinId ? SKIN_STORE_ITEM_MAP[skinId] || null : null;
   return out;
 }
 
 export function diamondSpentOf(state: DiamondStoreState, uid?: string | null): number {
   const st = userDiamondStore(state, uid);
-  return st.owned.reduce((sum, id) => sum + (DIAMOND_ITEM_MAP[id]?.price || 0), 0);
+  return st.owned.reduce((sum, id) => sum + (STORE_ITEM_MAP[id]?.price || 0), 0);
 }
 
 export function diamondBalanceOf(state: DiamondStoreState, uid: string | null | undefined, earnedTotal: number): number {
@@ -329,14 +420,56 @@ export function diamondBalanceOf(state: DiamondStoreState, uid: string | null | 
 
 function withUser(state: DiamondStoreState, uid: string, updater: (st: UserDiamondStore) => UserDiamondStore): DiamondStoreState {
   const prev = normalizeUserStore(userDiamondStore(state, uid));
-  const next = updater({ owned: [...prev.owned], equipped: normalizeEquipped(prev.equipped) });
+  const next = updater({
+    owned: [...prev.owned],
+    equipped: normalizeEquipped(prev.equipped),
+    equippedSkinsBySpecies: { ...(prev.equippedSkinsBySpecies || {}) },
+  });
   return { ...state, version: 1, users: { ...state.users, [uid]: normalizeUserStore(next) } };
 }
 
-/** 해당 사용자의 특정 슬롯에 장착된 id (항상 최대 1개) */
-function equippedIdInSlot(equipped: Partial<Record<DiamondSlot, string>>, slot: DiamondSlot): string {
-  const id = equipped[slot];
-  return id && DIAMOND_ITEM_MAP[id] && DIAMOND_ITEM_MAP[id].slot === slot ? id : '';
+export interface DiamondActionOptions {
+  /** 현재 사용자의 시즌 최고 레벨 — 스킨 해금 검증(unlockLevel)에 사용 (관리자 포함 동일 기준) */
+  maxLevelEver?: number;
+}
+
+/** 스킨 해금 검증 — 잠긴 스킨이면 실패 결과, 아니면 null */
+function skinLockFailure(state: DiamondStoreState, item: DiamondItem, opts?: DiamondActionOptions): DiamondActionResult | null {
+  if (item.slot !== 'skin') return null;
+  if (opts && opts.maxLevelEver != null && !isSkinUnlocked(item.id, opts.maxLevelEver)) {
+    return { ok: false, message: '🔒 Lv.' + (item.unlockLevel || 1) + ' 해금 필요 — ' + item.speciesName + ' 캐릭터를 먼저 해금해 주세요.', state, item };
+  }
+  return null;
+}
+
+function equipInStore(st: UserDiamondStore, item: DiamondItem): void {
+  if (item.slot === 'skin' && item.species) {
+    st.equippedSkinsBySpecies = { ...(st.equippedSkinsBySpecies || {}), [item.species]: item.id };
+    st.equipped = normalizeEquipped({ ...st.equipped, skin: item.id });
+  } else {
+    st.equipped = normalizeEquipped({ ...st.equipped, [item.slot]: item.id });
+  }
+  if (!st.owned.includes(item.id)) st.owned.push(item.id);
+}
+
+function isEquippedInStore(st: UserDiamondStore, item: DiamondItem): boolean {
+  if (item.slot === 'skin' && item.species) {
+    return (st.equippedSkinsBySpecies?.[item.species] || '') === item.id;
+  }
+  const id = st.equipped[item.slot] || DIAMOND_DEFAULTS[item.slot];
+  return id === item.id;
+}
+
+function revertInStore(st: UserDiamondStore, item: DiamondItem): void {
+  if (item.slot === 'skin' && item.species) {
+    const nextMap = { ...(st.equippedSkinsBySpecies || {}) };
+    delete nextMap[item.species];
+    st.equippedSkinsBySpecies = nextMap;
+    const remaining = Object.values(nextMap)[0] || '';
+    st.equipped = normalizeEquipped({ ...st.equipped, skin: remaining });
+  } else {
+    st.equipped = normalizeEquipped({ ...st.equipped, [item.slot]: DIAMOND_DEFAULTS[item.slot] });
+  }
 }
 
 export interface DiamondActionResult {
@@ -351,17 +484,23 @@ export interface DiamondActionResult {
 }
 
 /** 구매 → 보유 추가 + 바로 장착 (구매 즉시 캐릭터 탭에 실시간 반영) */
-export function purchaseDiamondItem(state: DiamondStoreState, uid: string | null | undefined, itemId: string, earnedTotal: number): DiamondActionResult {
-  const item = DIAMOND_ITEM_MAP[itemId];
+export function purchaseDiamondItem(
+  state: DiamondStoreState,
+  uid: string | null | undefined,
+  itemId: string,
+  earnedTotal: number,
+  opts?: DiamondActionOptions,
+): DiamondActionResult {
+  const item = STORE_ITEM_MAP[itemId];
   if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
   if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
+  const locked = skinLockFailure(state, item, opts);
+  if (locked) return locked;
   if (isDiamondOwned(state, uid, itemId)) return { ok: false, message: '이미 보유한 아이템이에요.', state, item };
   const balance = diamondBalanceOf(state, uid, earnedTotal);
   if (item.price > balance) return { ok: false, message: '다이아가 부족해요. 보유 ' + formatDiamonds(balance) + '💎 · 필요 ' + formatDiamonds(item.price) + '💎', state, item };
   const next = withUser(state, uid, st => {
-    if (!st.owned.includes(itemId)) st.owned.push(itemId);
-    // 같은 슬롯의 다른 아이템은 덮어써서 슬롯당 정확히 1개만 유지
-    st.equipped = normalizeEquipped({ ...st.equipped, [item.slot]: itemId });
+    equipInStore(st, item);
     return st;
   });
   return { ok: true, state: next, item, balance: balance - item.price, equipped: true, changed: true };
@@ -370,35 +509,48 @@ export function purchaseDiamondItem(state: DiamondStoreState, uid: string | null
 /** 구매 = 보유 추가 + 해당 슬롯에 즉시 장착 (purchaseDiamondItem 별칭) */
 export const buyDiamondItem = purchaseDiamondItem;
 
-/** 같은 슬롯의 다른 아이템을 교체 장착 — 항상 슬롯당 1개 id만 남는다 */
-export function equipDiamondItem(state: DiamondStoreState, uid: string | null | undefined, itemId: string): DiamondActionResult {
-  const item = DIAMOND_ITEM_MAP[itemId];
+/** 같은 슬롯의 다른 아이템을 교체 장착 — 항상 슬롯당 1개 id만 남는다 (스킨은 종별 1벌) */
+export function equipDiamondItem(
+  state: DiamondStoreState,
+  uid: string | null | undefined,
+  itemId: string,
+  opts?: DiamondActionOptions,
+): DiamondActionResult {
+  const item = STORE_ITEM_MAP[itemId];
   if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
   if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
+  const locked = skinLockFailure(state, item, opts);
+  if (locked) return locked;
   if (!isDiamondOwned(state, uid, itemId)) return { ok: false, message: '먼저 구매해 주세요.', state, item };
-  const current = equippedDiamondsOf(state, uid)[item.slot].id;
-  if (current === itemId) return { ok: true, state, item, equipped: true, changed: false };
-  const next = withUser(state, uid, st => {
-    st.equipped = normalizeEquipped({ ...st.equipped, [item.slot]: itemId });
-    return st;
+  const st = userDiamondStore(state, uid);
+  if (isEquippedInStore(st, item)) return { ok: true, state, item, equipped: true, changed: false };
+  const next = withUser(state, uid, s => {
+    equipInStore(s, item);
+    return s;
   });
   return { ok: true, state: next, item, equipped: true, changed: true };
 }
 
-/** 장착 토글: 미장착 → 장착 / 장착 중(유료) → 기본으로 되돌리기 */
-export function toggleDiamondItem(state: DiamondStoreState, uid: string | null | undefined, itemId: string): DiamondActionResult {
-  const item = DIAMOND_ITEM_MAP[itemId];
+/** 장착 토글: 미장착 → 장착 / 장착 중(유료) → 기본으로 되돌리기 (스킨은 해당 동물만 해제) */
+export function toggleDiamondItem(
+  state: DiamondStoreState,
+  uid: string | null | undefined,
+  itemId: string,
+  opts?: DiamondActionOptions,
+): DiamondActionResult {
+  const item = STORE_ITEM_MAP[itemId];
   if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
   if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
+  const locked = skinLockFailure(state, item, opts);
+  if (locked) return locked;
   if (!isDiamondOwned(state, uid, itemId)) return { ok: false, message: '먼저 구매해 주세요.', state, item };
   const st = userDiamondStore(state, uid);
-  const current = st.equipped[item.slot] || DIAMOND_DEFAULTS[item.slot];
-  if (current === itemId) {
-    const def = DIAMOND_DEFAULTS[item.slot];
-    if (itemId === def) return { ok: true, state, item, equipped: true, changed: false };
-    const next = withUser(state, uid, s => { s.equipped = normalizeEquipped({ ...s.equipped, [item.slot]: def }); return s; });
+  if (isEquippedInStore(st, item)) {
+    // 무료 기본 아이템은 해제 대상 없음
+    if (item.price === 0) return { ok: true, state, item, equipped: true, changed: false };
+    const next = withUser(state, uid, s => { revertInStore(s, item); return s; });
     return { ok: true, state: next, item, equipped: false, changed: true, reverted: true };
   }
-  const next = withUser(state, uid, s => { s.equipped = normalizeEquipped({ ...s.equipped, [item.slot]: itemId }); return s; });
+  const next = withUser(state, uid, s => { equipInStore(s, item); return s; });
   return { ok: true, state: next, item, equipped: true, changed: true };
 }

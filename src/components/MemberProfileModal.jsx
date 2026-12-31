@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
-import { getAvatar, badgeCssVars } from '../lib/avatars';
+import { getAvatar } from '../lib/avatars';
+import FrameCorners from './FrameCorners';
 
 const STAT6_NAMES = ['돌파력', '마무리', '화력', '지구력', '안정감', '효율성'];
 const suffix = (id, prefix) => String(id || '').replace(new RegExp('^' + prefix + '_'), '');
@@ -10,6 +11,7 @@ const tierOf = (v) => (v == null ? '' : v >= 90 ? 'ace' : v >= 80 ? 'platinum' :
 /**
  * 홈 '최근 소식'에서 팀원을 탭하면 열리는 미니 프로필 모달.
  * 공개 정보만 표시(3D 캐릭터 · 이름 · 팀 · OVR · Q1 Lv.N · 대표 칭호 · 보유 칭호 수) — 매출·개발 금액·목표 금액·수정 버튼은 절대 넣지 않는다.
+ * v16: 장착한 100벌 스킨이 있으면 정면 스킨 컷아웃으로 표시, 프레임은 4모서리 코너 브래킷으로 표시.
  */
 export default function MemberProfileModal({ open, member, equipped, onClose, onViewCharacter }) {
   useEffect(() => {
@@ -24,9 +26,7 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
   const ss = member.seasonStats || { shortLabel: 'Q1', level: 1, maxed: false };
   const bgItem = equipped?.bg || null;
   const bgImage = bgItem && bgItem.image ? bgItem.image : '';
-  const badgeItem = equipped?.badge || null;
-  const badgeKey = badgeItem ? badgeItem.id : 'badge_none';
-  const badgeImage = badgeItem && badgeItem.image ? badgeItem.image : '';
+  const skin = equipped?.skin || null;
   const focus = {
     bg: suffix(bgItem?.id || 'bg_navy', 'bg'),
     aura: suffix(equipped?.aura?.id || 'aura_default', 'aura'),
@@ -47,17 +47,20 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
           <button type="button" className="mpm-close" onClick={onClose} aria-label="닫기"><X size={18}/></button>
         </div>
 
-        <div className={'mpm-stage theme-' + focus.bg + ' aura-' + focus.aura + ' frame-' + frameId + ' particle-' + focus.particle + ' badge-' + suffix(badgeKey, 'badge') + (bgImage ? ' has-bg-image' : '')}
+        <div className={'mpm-stage theme-' + focus.bg + ' aura-' + focus.aura + ' frame-' + frameId + ' particle-' + focus.particle + (bgImage ? ' has-bg-image' : '') + (skin ? ' has-skin' : '')}
           style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}>
           <div className="mpm-aura" aria-hidden="true"/>
-          <div className={'mpm-char-wrap avatar-' + avatar.id} style={badgeCssVars(avatar.id)}>
-            {badgeImage && badgeKey === 'badge_wings' && <img className="mpm-badge-3d badge-wings" src={badgeImage} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false"/>}
-            <img className="mpm-char" src={avatar.frontUrl} alt="" draggable="false" decoding="async"/>
+          <div className={'mpm-char-wrap avatar-' + avatar.id + (skin ? ' has-skin' : '')}>
+            {skin ? (
+              <img className="mpm-char mpm-skin" src={skin.image} alt="" draggable="false" decoding="async" loading="lazy"/>
+            ) : (
+              <img className="mpm-char" src={avatar.frontUrl} alt="" draggable="false" decoding="async"/>
+            )}
             <span className="mp-contact-shadow" aria-hidden="true"/>
-            {badgeImage && badgeKey === 'badge_crown' && <img className="mpm-badge-3d badge-crown" src={badgeImage} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false"/>}
-            {badgeImage && badgeKey === 'badge_bolt' && <img className="mpm-badge-3d badge-bolt" src={badgeImage} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false"/>}
           </div>
-          <div className="mpm-frame" aria-hidden="true"/>
+          <div className={'mpm-frame' + (frameId !== 'default' ? ' frame-' + frameId : '')} aria-hidden="true">
+            {frameId !== 'default' && <FrameCorners/>}
+          </div>
         </div>
 
         <div className="mpm-stats">

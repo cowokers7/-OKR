@@ -1,45 +1,53 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { DIAMOND_ITEMS, DIAMOND_SLOT_LABEL, DIAMOND_SLOT_ORDER, DIAMOND_RARITY_LABEL, formatDiamonds, equippedDiamondsOf, isDiamondOwned, diamondSpentOf } from '../lib/diamonds';
-import { getAvatar, badgeCssVars } from '../lib/avatars';
+import {
+  DIAMOND_ITEMS, DIAMOND_SLOT_LABEL, DIAMOND_SLOT_ORDER, DIAMOND_RARITY_LABEL, DIAMOND_STORE_TABS,
+  SKIN_STORE_ITEMS, STORE_ITEM_MAP, formatDiamonds, equippedDiamondsOf, isDiamondOwned, diamondSpentOf,
+  userDiamondStore, equippedSkinIdFor,
+} from '../lib/diamonds';
+import { SKIN_SPECIES, isSpeciesUnlocked } from '../lib/skins';
+import { getAvatar } from '../lib/avatars';
+import FrameCorners from './FrameCorners';
+import DiamondConfirmModal from './DiamondConfirmModal';
 
-const CHIPS = [
-  { label: '전체', slot: 'all' },
-  { label: '배경', slot: 'bg' },
-  { label: '오라', slot: 'aura' },
-  { label: '프레임', slot: 'frame' },
-  { label: '이펙트', slot: 'particle' },
-  { label: '배지', slot: 'badge' },
-];
+const visualIdOf = (item) => item.slot + '-' + String(item.id).replace(/^(bg|aura|frame|particle)_/, '');
 
-const visualIdOf = (item) => item.slot + '-' + String(item.id).replace(/^(bg|aura|frame|particle|badge)_/, '');
-
-function ItemPreview({ item, avatar }) {
+/** 스토어 카드·확인팝업 공용 아이템 미리보기 */
+export function ItemPreview({ item, avatar }) {
+  if (item.slot === 'skin') {
+    return (
+      <div className={'dp dp-skin dp-skin-' + item.species} aria-hidden="true">
+        <img className="dp-skin-art" src={item.thumb} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
+      </div>
+    );
+  }
   const visual = visualIdOf(item);
   const hasArt = !!item.image;
-  const showChar = ['bg', 'frame', 'aura', 'particle'].includes(item.slot) || (item.slot === 'badge' && hasArt);
-  const badgeClass = item.slot === 'badge' && hasArt ? ' dp-badge-art badge-' + String(item.id).replace(/^badge_/, '') : '';
+  const showChar = ['bg', 'frame', 'aura', 'particle'].includes(item.slot);
   return (
-    <div className={'dp dp-' + visual + (hasArt ? ' has-art' : '') + badgeClass + ' avatar-' + avatar.id} style={badgeCssVars(avatar.id)} aria-hidden="true">
+    <div className={'dp dp-' + visual + (hasArt ? ' has-art' : '') + ' avatar-' + avatar.id} aria-hidden="true">
       {item.slot === 'bg' && hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
       {showChar && <img className={'dp-char' + (item.slot === 'bg' && hasArt ? ' is-on-art' : '')} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
       {item.slot === 'aura' && <i className="dp-aura"/>}
       {item.slot === 'particle' && <i className="dp-particles"><b/><b/><b/><b/><b/><b/></i>}
-      {item.slot === 'frame' && <i className="dp-frame"/>}
-      {item.slot === 'badge' && hasArt && <img className={'dp-badge-3d badge-' + String(item.id).replace(/^badge_/, '')} src={item.image} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
-      {item.slot === 'badge' && !hasArt && <span className="dp-badge-glyph is-none">—</span>}
+      {item.slot === 'frame' && <i className={'dp-frame dp-frame-' + String(item.id).replace(/^frame_/, '')}><FrameCorners/></i>}
       {item.slot === 'bg' && !hasArt && <i className="dp-bg-glow"/>}
     </div>
   );
 }
 
 /**
- * 💎 다이아 (꾸미기) 스킨샵 — 다크 네이비 글래스 네온 샵
- * 23종 카탈로그(3D 아레나 배경 10 · 오라 3 · 프레임 3 · 이펙트 3 · 3D 메탈릭 배지 4) · 등급별 네온/골드 홀로그램 카드
- * 구매(N💎) → 장착 → 장착 중 원클릭 토글. 구매 즉시 캐릭터 탭에 실시간 반영.
- * 슬롯(배경·오라·프레임·이펙트·배지)마다 정확히 1개만 장착되며, 슬롯별 색상 배지로 구분한다.
+ * 💎 다이아 (꾸미기) 스킨샵 — 밝은 로열 블루/화이트
+ * - 탭: 스킨(100벌) · 배경 · 프레임 · 오라
+ * - 스킨 탭: 동물 필터 칩(전체 + 해금 동물 / 미해금 동물은 🔒 Lv.X 회색 잠금 칩)
+ * - 미해금 동물 스킨 카드: 🔒 Lv.XX 해금 필요 오버레이 + 구매 버튼 잠금 (관리자 포함 unlockLevel 기준)
+ * - 구매·장착 버튼 클릭 시 확인 팝업(DiamondConfirmModal)을 거쳐 처리
  */
-export default function DiamondStorePanel({ state, uid, avatarId, earnings, balance, onBuy, onToggle, isAdmin = false, seasonLevel = 1 }) {
-  const [cat, setCat] = useState('all');
+export default function DiamondStorePanel({
+  state, uid, avatarId, earnings, balance, onBuy, onToggle, isAdmin = false, seasonLevel = 1, maxLevelEver = 1,
+}) {
+  const [cat, setCat] = useState('skin');
+  const [speciesFilter, setSpeciesFilter] = useState('all');
+  const [confirm, setConfirm] = useState(null); // { kind: 'buy' | 'equip', itemId }
   const [fx, setFx] = useState(null); // { id, kind: 'buy' | 'equip' | 'off', key }
   const fxKeyRef = useRef(0);
   const fxTimerRef = useRef(null);
@@ -48,7 +56,16 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
   const avatar = getAvatar(avatarId);
   const equipped = useMemo(() => equippedDiamondsOf(state, uid), [state, uid]);
   const spent = useMemo(() => diamondSpentOf(state, uid), [state, uid]);
-  const items = useMemo(() => (cat === 'all' ? DIAMOND_ITEMS : DIAMOND_ITEMS.filter((it) => it.slot === cat)), [cat]);
+  const store = useMemo(() => userDiamondStore(state, uid), [state, uid]);
+
+  const skins = useMemo(() => (
+    speciesFilter === 'all' ? SKIN_STORE_ITEMS : SKIN_STORE_ITEMS.filter((it) => it.species === speciesFilter)
+  ), [speciesFilter]);
+  const items = useMemo(() => {
+    if (cat === 'skin') return skins;
+    if (cat === 'aura') return DIAMOND_ITEMS.filter((it) => it.slot === 'aura' || it.slot === 'particle');
+    return DIAMOND_ITEMS.filter((it) => it.slot === cat);
+  }, [cat, skins]);
 
   function playFx(id, kind) {
     fxKeyRef.current += 1;
@@ -57,15 +74,46 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
     fxTimerRef.current = setTimeout(() => setFx(null), kind === 'buy' ? 680 : 320);
   }
 
-  // 슬롯별 장착된 id (항상 슬롯당 1개) — 중복 장착 감지용
   const equippedIdsBySlot = DIAMOND_SLOT_ORDER.reduce((acc, slot) => {
     acc[slot] = equipped[slot] ? equipped[slot].id : '';
     return acc;
   }, {});
-  const equippedCount = DIAMOND_SLOT_ORDER.filter((slot) => equippedIdsBySlot[slot] && equipped[slot].price > 0).length;
+  const equippedCount = DIAMOND_SLOT_ORDER.filter((slot) => equippedIdsBySlot[slot] && equipped[slot].price > 0).length
+    + Object.keys(store.equippedSkinsBySpecies || {}).length;
+
+  function requestAction(item, mode) {
+    if (mode === 'buy') { setConfirm({ kind: 'buy', itemId: item.id }); return; }
+    if (mode === 'equip') { setConfirm({ kind: 'equip', itemId: item.id }); return; }
+    if (mode === 'equipped') {
+      // 장착 중인 유료 아이템을 다시 누르면 기본으로 되돌리기 (확인 없이 즉시)
+      const res = onToggle(item.id);
+      if (res && res.ok && res.changed) playFx(item.id, res.reverted ? 'off' : 'equip');
+    }
+  }
+
+  function confirmAction() {
+    if (!confirm) return;
+    const itemId = confirm.itemId;
+    const kind = confirm.kind;
+    setConfirm(null);
+    if (kind === 'buy') {
+      const res = onBuy(itemId);
+      if (res && res.ok) playFx(itemId, 'buy');
+    } else {
+      const res = onToggle(itemId);
+      if (res && res.ok && res.changed) playFx(itemId, res.reverted ? 'off' : 'equip');
+    }
+  }
+
+  const confirmItem = confirm ? STORE_ITEM_MAP[confirm.itemId] || null : null;
+  const confirmPreview = confirmItem
+    ? (confirmItem.slot === 'skin'
+      ? <img src={confirmItem.thumb || confirmItem.image} alt="" loading="lazy" decoding="async" draggable="false"/>
+      : <ItemPreview item={confirmItem} avatar={avatar}/>)
+    : null;
 
   return (
-    <div className="diamond-store" data-equipped-count={equippedCount}>
+    <div className="diamond-store" data-equipped-count={equippedCount} data-store-tab={cat}>
       <section className="diamond-balance-card" aria-label="보유 다이아와 적립 내역">
         <span className="diamond-shop-kicker">CHAMPIONS · SKIN SHOP</span>
         <div className="diamond-balance-top">
@@ -92,33 +140,85 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
         </p>
       </section>
 
-      <div className="diamond-chips" role="tablist" aria-label="꾸미기 카테고리">
-        {CHIPS.map((c) => (
+      <div className="diamond-chips diamond-store-tabs" role="tablist" aria-label="꾸미기 카테고리">
+        {DIAMOND_STORE_TABS.map((c) => (
           <button type="button" key={c.slot} role="tab" aria-selected={cat === c.slot} className={cat === c.slot ? 'active' : ''} onClick={() => setCat(c.slot)}>{c.label}</button>
         ))}
       </div>
 
-      <div className="diamond-grid">
+      {cat === 'skin' && (
+        <div className="skin-species-chips" role="tablist" aria-label="동물 필터">
+          <button type="button" role="tab" aria-selected={speciesFilter === 'all'} className={speciesFilter === 'all' ? 'active' : ''} onClick={() => setSpeciesFilter('all')}>전체</button>
+          {SKIN_SPECIES.map((sp) => {
+            const unlocked = isSpeciesUnlocked(sp.id, maxLevelEver);
+            if (!unlocked) {
+              return (
+                <button
+                  type="button"
+                  key={sp.id}
+                  className="is-locked"
+                  disabled
+                  aria-disabled="true"
+                  data-species={sp.id}
+                  data-unlocked="false"
+                  title={sp.name + ' 캐릭터 Lv.' + sp.unlockLevel + ' 해금 필요'}
+                >{sp.name} <em>🔒 Lv.{sp.unlockLevel}</em></button>
+              );
+            }
+            return (
+              <button
+                type="button"
+                key={sp.id}
+                role="tab"
+                aria-selected={speciesFilter === sp.id}
+                className={speciesFilter === sp.id ? 'active' : ''}
+                data-species={sp.id}
+                data-unlocked="true"
+                onClick={() => setSpeciesFilter(sp.id)}
+              >{sp.name}</button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className={'diamond-grid' + (cat === 'skin' ? ' is-skin-grid' : '')} data-list="store-items">
         {items.map((item) => {
           const owned = isDiamondOwned(state, uid, item.id);
-          // 정규화된 equipped[slot] 1개와 비교 — 같은 슬롯에 다른 아이템이 동시에 '장착 중'이 될 수 없다
-          const isEquipped = equippedIdsBySlot[item.slot] === item.id;
+          const isSkin = item.slot === 'skin';
+          const skinLocked = isSkin && !isSpeciesUnlocked(item.species || '', maxLevelEver);
+          const isEquipped = isSkin
+            ? equippedSkinIdFor(state, uid, item.species) === item.id
+            : equippedIdsBySlot[item.slot] === item.id;
           const isDefault = item.price === 0;
           const affordable = balance >= item.price;
           const rarity = String(item.rarity || 'COMMON').toLowerCase();
           let label;
           let mode;
-          if (isEquipped) { label = '장착 중'; mode = 'equipped'; }
+          if (skinLocked) { label = '🔒 Lv.' + item.unlockLevel + ' 해금 필요'; mode = 'unlock-locked'; }
+          else if (isEquipped) { label = '장착 중'; mode = 'equipped'; }
           else if (owned) { label = '장착'; mode = 'equip'; }
           else { label = '구매 (' + formatDiamonds(item.price) + '💎)'; mode = affordable ? 'buy' : 'locked'; }
-          const disabled = mode === 'locked' || (mode === 'equipped' && isDefault);
+          const disabled = mode === 'unlock-locked' || mode === 'locked' || (mode === 'equipped' && isDefault);
           const fxKind = fx && fx.id === item.id ? fx.kind : '';
+          const skinName = isSkin && item.speciesName && item.name.startsWith(item.speciesName + ' · ')
+            ? item.name.slice(item.speciesName.length + 3) : item.name;
           return (
             <article
               key={item.id}
-              className={'diamond-card rarity-' + rarity + ' dp-card-' + visualIdOf(item) + (isEquipped ? ' is-equipped' : '') + (owned ? ' is-owned' : '') + (mode === 'locked' ? ' is-locked' : '') + (fxKind ? ' fx-' + fxKind : '')}
+              className={
+                'diamond-card rarity-' + rarity
+                + (isSkin ? ' skin-card' : ' dp-card-' + visualIdOf(item))
+                + (isEquipped ? ' is-equipped' : '')
+                + (owned ? ' is-owned' : '')
+                + (skinLocked ? ' is-unlock-locked' : '')
+                + (mode === 'locked' ? ' is-locked' : '')
+                + (fxKind ? ' fx-' + fxKind : '')
+              }
+              data-item-id={item.id}
               data-slot={item.slot}
+              data-species={item.species || undefined}
               data-rarity={item.rarity}
+              data-locked={skinLocked ? 'true' : undefined}
               data-equip-state={isEquipped ? 'equipped' : owned ? 'owned' : 'unowned'}
             >
               {fxKind === 'buy' && (
@@ -132,31 +232,31 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
                 </span>
               )}
               {fxKind === 'equip' && <span key={fx.key} className="dp-fx-glow" aria-hidden="true" />}
-              <ItemPreview item={item} avatar={avatar}/>
+              {isSkin ? (
+                <div className="skin-thumb">
+                  <img className="skin-thumb-img" src={item.thumb} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
+                  {skinLocked && <span className="skin-lock-overlay">🔒 Lv.{item.unlockLevel} 해금 필요</span>}
+                  {isEquipped && <span className="skin-eq-ribbon">장착 중</span>}
+                </div>
+              ) : (
+                <ItemPreview item={item} avatar={avatar}/>
+              )}
               <div className="diamond-card-info">
                 <div className="diamond-card-slotrow">
-                  <span className={'diamond-slot-badge slot-' + item.slot}>{DIAMOND_SLOT_LABEL[item.slot]}</span>
+                  <span className={'diamond-slot-badge slot-' + item.slot}>{isSkin ? item.speciesName : DIAMOND_SLOT_LABEL[item.slot]}</span>
                   <em className={'diamond-rarity-tag rarity-' + rarity}>{DIAMOND_RARITY_LABEL[item.rarity]}</em>
                   {isDefault ? <em className="diamond-free-tag">무료</em> : null}
                   {isEquipped ? <em className="diamond-equipped-tag">장착 중</em> : null}
                 </div>
-                <b>{item.name}</b>
+                <b>{skinName}</b>
                 <em>{item.desc}</em>
               </div>
               <button
                 type="button"
                 className={'diamond-card-btn is-' + mode}
                 disabled={disabled}
-                title={mode === 'locked' ? '다이아 ' + formatDiamonds(item.price - balance) + '💎 부족' : undefined}
-                onClick={() => {
-                  if (mode === 'buy') {
-                    const res = onBuy(item.id);
-                    if (res && res.ok) playFx(item.id, 'buy');
-                  } else if (mode === 'equip' || mode === 'equipped') {
-                    const res = onToggle(item.id);
-                    if (res && res.ok && res.changed) playFx(item.id, res.reverted ? 'off' : 'equip');
-                  }
-                }}
+                title={mode === 'locked' ? '다이아 ' + formatDiamonds(item.price - balance) + '💎 부족' : mode === 'unlock-locked' ? item.speciesName + ' 캐릭터 Lv.' + item.unlockLevel + ' 해금 필요' : undefined}
+                onClick={() => requestAction(item, mode)}
               >
                 {label}
               </button>
@@ -164,7 +264,17 @@ export default function DiamondStorePanel({ state, uid, avatarId, earnings, bala
           );
         })}
       </div>
-      <p className="diamond-store-foot">슬롯(배경·오라·프레임·이펙트·배지)마다 정확히 1개씩만 장착돼요 · 장착 중인 유료 아이템을 다시 누르면 기본으로 돌아갑니다.</p>
+      <p className="diamond-store-foot">스킨은 동물마다 1벌씩 따로 기억돼요 · 배경·프레임·오라·이펙트는 슬롯마다 정확히 1개씩만 장착돼요 · 장착 중인 유료 아이템을 다시 누르면 기본으로 돌아갑니다.</p>
+
+      <DiamondConfirmModal
+        open={!!confirm}
+        kind={confirm ? confirm.kind : 'buy'}
+        item={confirmItem}
+        balance={balance}
+        preview={confirmPreview}
+        onCancel={() => setConfirm(null)}
+        onConfirm={confirmAction}
+      />
     </div>
   );
 }

@@ -5,8 +5,9 @@ import AvatarTurntable from './AvatarTurntable';
 import AvatarPickerModal from './AvatarPickerModal';
 import SeasonRoadmapModal from './SeasonRoadmapModal';
 import TitleDetailModal from './TitleDetailModal';
-import { getAvatar, avatarHeadUrl, badgeCssVars } from '../lib/avatars';
+import { getAvatar, avatarHeadUrl } from '../lib/avatars';
 import { formatDiamonds, compactNumber } from '../lib/diamonds';
+import FrameCorners from './FrameCorners';
 import { pickCharacterQuote, kstDateOf } from '../lib/characterQuotes';
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -183,51 +184,6 @@ export default function CharacterTab({
   hasTodayReport = true, yesterdaySales = 0, todayKst = '', noticeVisible = false,
 }) {
   const avatar = getAvatar(avatarId);
-  // #64 360° 회전 연동: AvatarTurntable 의 현재 frameIndex(0~23) → angle(frameIndex×15°)를 받아
-  // 3D 장식(왕관·날개·번개)의 CSS 변수를 캐릭터 몸에 붙어 도는 것처럼 직접 갱신한다.
-  // (프레임마다 부모 state 를 다시 그리지 않고 CSS 변수만 갱신해 스와이프 중 버벅임 0)
-  const avatarWrapRef = useRef(null);
-  const applyTurnFrame = useCallback((frameIndex) => {
-    const wrap = avatarWrapRef.current;
-    if (!wrap) return;
-    const f = ((Math.round(Number(frameIndex) || 0) % 24) + 24) % 24;
-    const deg = f * 15;
-    const rad = (deg * Math.PI) / 180;
-    const absCos = Math.abs(Math.cos(rad));
-    const sinR = Math.sin(rad);
-    const back = (1 - Math.cos(rad)) / 2; // 0=정면, 1=뒷면
-    // 날개: 정면 1.0 → 측면 0.22 로 접히며 rotateY 원근, 측·후면에선 살짝 뒤로(깊이감)
-    const wingsScaleX = Math.max(0.22, absCos);
-    const wingsRotY = sinR * 24;
-    const wingsZ = -(sinR * sinR) * 14;
-    const wingsOp = 1 - 0.08 * back;
-    // 왕관: 정면/후면 1.0 → 측면 0.9 미세 원근 + 아주 얕은 기울임 (정면 0° 무변형)
-    const crownScaleX = 0.9 + 0.1 * absCos;
-    const crownRotY = sinR * 20;
-    const crownRotZ = sinR * 2;
-    // 번개: 전면 배지 — 뒷면(105°~255°) 구간에서 부드럽게 페이드아웃
-    const frontDist = Math.min(deg, 360 - deg);
-    const fadeT = Math.max(0, Math.min(1, (frontDist - 105) / 60));
-    const boltOp = 1 - fadeT * fadeT * (3 - 2 * fadeT);
-    const boltRotY = sinR * 22;
-    const boltScaleX = 0.84 + 0.16 * absCos;
-    // 뒷면(105°~255°, frame 7~17) 구간에서만 날개를 캐릭터 앞(z-index 상승)으로 전환
-    wrap.classList.toggle('is-wings-front', f >= 7 && f <= 17);
-    wrap.dataset.turnFrame = String(f);
-    wrap.dataset.turnAngle = String(deg);
-    const st = wrap.style;
-    st.setProperty('--turn-angle', deg + 'deg');
-    st.setProperty('--turn-wings-scale-x', wingsScaleX.toFixed(3));
-    st.setProperty('--turn-wings-rot-y', wingsRotY.toFixed(1) + 'deg');
-    st.setProperty('--turn-wings-z', wingsZ.toFixed(1) + 'px');
-    st.setProperty('--turn-wings-op', wingsOp.toFixed(2));
-    st.setProperty('--turn-crown-scale-x', crownScaleX.toFixed(3));
-    st.setProperty('--turn-crown-rot-y', crownRotY.toFixed(1) + 'deg');
-    st.setProperty('--turn-crown-rot-z', crownRotZ.toFixed(1) + 'deg');
-    st.setProperty('--turn-bolt-op', boltOp.toFixed(2));
-    st.setProperty('--turn-bolt-rot-y', boltRotY.toFixed(1) + 'deg');
-    st.setProperty('--turn-bolt-scale-x', boltScaleX.toFixed(3));
-  }, []);
   const [memberSheet, setMemberSheet] = useState(false);
   const [statSheet, setStatSheet] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -255,17 +211,16 @@ export default function CharacterTab({
   const wp = weeklyGoalProgress;
   const bgItem = equipped?.bg || null;
   const bgImage = bgItem && bgItem.image ? bgItem.image : '';
-  const badgeItem = equipped?.badge || null;
-  const badgeKey = badgeItem ? badgeItem.id : 'badge_none';
-  const badgeImage = badgeItem && badgeItem.image ? badgeItem.image : '';
+  const skin = equipped?.skin || null;
+  const [skinBounce, setSkinBounce] = useState(false);
+  const skinBounceTimerRef = useRef(0);
+  useEffect(() => () => { if (skinBounceTimerRef.current) window.clearTimeout(skinBounceTimerRef.current); }, []);
   const focusEquipped = {
     bg: suffix(bgItem?.id || 'bg_navy', 'bg'),
     aura: suffix(equipped?.aura?.id || 'aura_default', 'aura'),
     frame: suffix(equipped?.frame?.id || 'frame_default', 'frame'),
     particle: suffix(equipped?.particle?.id || 'particle_none', 'particle'),
-    badge: suffix(badgeKey, 'badge'),
   };
-  const badgeVars = badgeCssVars(avatar.id);
   const arenaTone = ARENA_TONES[suffix(bgItem?.id || 'bg_navy', 'bg')] || 'blue';
 
   const rookieTitle = {
@@ -350,6 +305,12 @@ export default function CharacterTab({
     if (noticeVisibleRef.current) return;
     showQuoteRef.current({});
   }, []);
+  const handleSkinTap = useCallback(() => {
+    setSkinBounce(true);
+    if (skinBounceTimerRef.current) window.clearTimeout(skinBounceTimerRef.current);
+    skinBounceTimerRef.current = window.setTimeout(() => setSkinBounce(false), 430);
+    handleAvatarTap();
+  }, [handleAvatarTap]);
   const handleQuoteAction = useCallback(() => {
     const action = quote && quote.action;
     hideQuoteNow();
@@ -452,34 +413,34 @@ export default function CharacterTab({
       )}
 
       <section
-        className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + ' aura-' + focusEquipped.aura + ' frame-' + focusEquipped.frame + ' particle-' + focusEquipped.particle + ' badge-' + focusEquipped.badge + (bgImage ? ' has-bg-image' : '')}
-        style={{ ...(bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : {}), ...badgeVars }}
+        className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + ' aura-' + focusEquipped.aura + ' frame-' + focusEquipped.frame + ' particle-' + focusEquipped.particle + (bgImage ? ' has-bg-image' : '')}
+        style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}
         aria-label={displayName + ' 캐릭터 스테이지'}
       >
         <div className="char-particles" aria-hidden="true">{[...Array(12)].map((_, i) => <i key={i}/>)}</div>
-        <div ref={avatarWrapRef} className={'char-avatar-wrap avatar-' + avatar.id} style={badgeVars}>
+        <div className={'char-avatar-wrap avatar-' + avatar.id + (skin ? ' has-skin' : '')}>
           {/* 오라: 캐릭터 래퍼 내부(발밑)에 고정 — 회전/드래그/탭 바운스 중에도 사라지지 않음 */}
           <div className="char-aura" aria-hidden="true"/>
-          {badgeImage && badgeKey === 'badge_wings' && (
-            <span className="char-badge-turn char-badge-turn-wings" aria-hidden="true">
-              <img className="char-badge-3d char-badge-wings" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>
-            </span>
-          )}
-          <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} onFrameChange={applyTurnFrame} onTap={handleAvatarTap} />
-          <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
-          {badgeImage && badgeKey === 'badge_crown' && (
-            <span className="char-badge-turn char-badge-turn-crown" aria-hidden="true">
-              <img className="char-badge-3d char-badge-crown" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>
-            </span>
-          )}
-          {badgeImage && badgeKey === 'badge_bolt' && (
-            <span className="char-badge-turn char-badge-turn-bolt" aria-hidden="true">
-              <img className="char-badge-3d char-badge-bolt" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>
-            </span>
+          {skin ? (
+            <>
+              <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
+              <span className={'avatar-bounce-layer char-skin-bounce' + (skinBounce ? ' is-tap-bounce' : '')}>
+                <span className="avatar-turn char-skin-turn" role="img" aria-label={displayName + ' ' + skin.name + ' 스킨'} onClick={handleSkinTap}>
+                  <img className="char-skin-img" src={skin.image} alt="" draggable="false" decoding="async"/>
+                </span>
+              </span>
+            </>
+          ) : (
+            <>
+              <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} onTap={handleAvatarTap} />
+              <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
+            </>
           )}
         </div>
-        <div className="char-frame" aria-hidden="true"/>
       </section>
+      <div className={'char-frame char-frame-' + focusEquipped.frame} aria-hidden="true">
+        {focusEquipped.frame !== 'default' && <FrameCorners/>}
+      </div>
 
       <nav className="lobby-rail lobby-rail-left" aria-label="내 정보 메뉴">
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenTitleBook && onOpenTitleBook()} aria-label="칭호 도감 열기"><span className="lobby-rail-ico" aria-hidden="true">🏆</span><span className="lobby-rail-lbl">도감</span></button>

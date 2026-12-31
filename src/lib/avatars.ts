@@ -35,46 +35,6 @@ export const AVATARS: AvatarDef[] = [
 ];
 
 
-/**
- * 3D 장식(crown/bolt/wings) 캐릭터별 좌표 — front_cut.webp 알파 실측(2026-12-31).
- * - headTopPct : 머리 실루엣 최상단 Y (% of wrap height) — u2netp 컷아웃 알파 > 0.5 첫 행
- * - shoulderPct: 어깨선 Y (neck 최소폭 → 어깨 확장 지점) — 날개 중심 높이
- * - headWidthPct: 머리 최상단 +6% 행의 머리 너비 (% of wrap width)
- * 2026-12-31: `scripts/measure-avatar-badges.py` 자동 실측으로 headTopPct/shoulderPct 검증(오차 0.5%p 이내).
- *            shoulderPct 4종(panda·eagle·tiger·lion)을 실측값으로 보정, headTopPct(왕관 정위치)는 무변경.
- */
-export interface AvatarBadgeGeometry { headTopPct: number; shoulderPct: number; headWidthPct: number }
-export const AVATAR_BADGE_GEOMETRY: Record<string, AvatarBadgeGeometry> = {
-  shiba:   { headTopPct: 13.05, shoulderPct: 45, headWidthPct: 43.9 },
-  panda:   { headTopPct: 11.24, shoulderPct: 42.3, headWidthPct: 52.9 },
-  fox:     { headTopPct: 11.24, shoulderPct: 45, headWidthPct: 47.9 },
-  wolf:    { headTopPct: 11.45, shoulderPct: 45, headWidthPct: 45.0 },
-  bear:    { headTopPct: 14.06, shoulderPct: 43, headWidthPct: 51.1 },
-  cheetah: { headTopPct: 13.45, shoulderPct: 43, headWidthPct: 49.6 },
-  owl:     { headTopPct: 12.25, shoulderPct: 43, headWidthPct: 49.6 },
-  eagle:   { headTopPct: 11.24, shoulderPct: 40.8, headWidthPct: 36.4 },
-  tiger:   { headTopPct: 12.65, shoulderPct: 42.0, headWidthPct: 48.2 },
-  lion:    { headTopPct: 8.43,  shoulderPct: 38.7, headWidthPct: 40.7 },
-};
-/** crown = 현재 40%의 52.5% 크기(21%), 머리 위 1.2% 갭 플로팅. 이미지 요소 높이 = 21% * (240/427) = 11.8% of wrapH, 내용 하단 = 요소의 90.6% (232/256) */
-export const CROWN_WIDTH_PCT = 21;
-export const CROWN_GAP_PCT = 1.2;
-export const WINGS_WIDTH_PCT = 126;
-export function badgeCssVars(avatarId?: string | null): Record<string, string> {
-  const g = AVATAR_BADGE_GEOMETRY[getAvatar(avatarId).id];
-  const crownHeightPct = CROWN_WIDTH_PCT * (240 / 427); // 11.80
-  const crownTop = g.headTopPct - CROWN_GAP_PCT - crownHeightPct * (232 / 256);
-  const wingsHeightPct = WINGS_WIDTH_PCT * (240 / 427); // 70.8
-  const wingsTop = g.shoulderPct - wingsHeightPct * 0.5; // 내용 중심 = 요소 중심(62..194 대칭)
-  return {
-    '--crown-top': crownTop.toFixed(2) + '%',
-    '--crown-w': CROWN_WIDTH_PCT + '%',
-    '--wings-top': wingsTop.toFixed(2) + '%',
-    '--wings-w': WINGS_WIDTH_PCT + '%',
-    '--head-top': g.headTopPct + '%',
-  };
-}
-
 const AVATAR_MAP: Record<string, AvatarDef> = Object.fromEntries(AVATARS.map(a => [a.id, a]));
 
 /** 캐릭터 선택·해금 로드 정렬 순서 — 왼쪽 위부터 기본(무료) → Lv.10 → Lv.20 → … → Lv.100 */
