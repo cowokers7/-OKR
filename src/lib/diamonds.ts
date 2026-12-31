@@ -88,8 +88,8 @@ export const DIAMOND_ITEMS: DiamondItem[] = [
   { id: 'aura_emerald', slot: 'aura', name: '에메랄드 펄스', price: 800, rarity: 'EPIC', desc: '에메랄드빛 맥동 오라' },
   // 프레임 테두리 3종
   { id: 'frame_default', slot: 'frame', name: '기본', price: 0, rarity: 'COMMON', desc: '무장식 기본 화면' },
-  { id: 'frame_neon', slot: 'frame', name: '네온 시안', price: 400, rarity: 'RARE', desc: '네 뿔 테크 코너가 맥동하는 사이버 네온 프레임' },
-  { id: 'frame_gold', slot: 'frame', name: '챔피언 골드', price: 1200, rarity: 'LEGEND', desc: '네 모서리 입체 골드 브래킷의 레전드 프레임' },
+  { id: 'frame_neon', slot: 'frame', name: '네온 시안', price: 400, rarity: 'RARE', desc: '시안빛 둥근 테두리가 은은하게 빛나는 사이버 네온 프레임' },
+  { id: 'frame_gold', slot: 'frame', name: '챔피언 골드', price: 1200, rarity: 'LEGEND', desc: '따뜻한 골드빛 둥근 테두리의 레전드 프레임' },
   // 파티클 이펙트 3종
   { id: 'particle_none', slot: 'particle', name: '없음', price: 0, rarity: 'COMMON', desc: '파티클 없음' },
   { id: 'particle_gold', slot: 'particle', name: '골드 스파크', price: 450, rarity: 'RARE', desc: '골드 스파크가 흩날림' },

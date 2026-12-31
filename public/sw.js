@@ -1,4 +1,4 @@
-const CACHE_NAME = 'team-okr-v18';
+const CACHE_NAME = 'team-okr-v19';
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
