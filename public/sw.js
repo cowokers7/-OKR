@@ -1,6 +1,6 @@
-const CACHE_NAME = 'team-okr-v24';
+const CACHE_NAME = 'team-okr-v25';
 const CORE_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
-// v20: /skins/*_sheet.webp(360° 스킨 시트, v24 기준 70장 ~51.0MB)는 install 단계 사전 캐시(precache)에 절대 넣지 않는다.
+// v20: /skins/*_sheet.webp(360° 스킨 시트, v25 기준 80장 ~57.8MB)는 install 단계 사전 캐시(precache)에 절대 넣지 않는다.
 //      장착한 스킨 1장(~0.7MB)만 화면에서 요청될 때 아래 fetch 핸들러가 런타임 lazy 캐시에 담는다.
 
 self.addEventListener('install', (event) => {
