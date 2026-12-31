@@ -16,8 +16,8 @@ export interface AvatarDef {
   unlockNote?: string;
 }
 
-/** 6×4 그리드 24프레임 스프라이트 시트 규격 (셀 240×427 · 1440×1708 WebP) */
-export const AVATAR_SHEET = { cols: 6, rows: 4, frames: 24, cellW: 240, cellH: 427, aspect: 240 / 427 } as const;
+/** 6×4 그리드 24프레임 스프라이트 시트 규격 (HD: 셀 480×854 · 2880×3416 WebP, 정면 720×1280 WebP) */
+export const AVATAR_SHEET = { cols: 6, rows: 4, frames: 24, cellW: 480, cellH: 854, aspect: 240 / 427 } as const;
 
 const base = (id: string) => `/avatars/${id}`;
 
