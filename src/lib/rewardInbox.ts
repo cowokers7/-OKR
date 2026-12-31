@@ -1,4 +1,4 @@
-// 🎁 보상함(Reward Inbox) 공용 규칙 — 2026-12-31
+// 보상함(Reward Inbox) 공용 규칙 — 2026-12-31 (v31: 아이콘은 의미 키 → 커스텀 글로시 SVG)
 // - DB public.reward_inbox 에 적립된 보상을 '받기' / '모두 받기' 로 수령한다.
 // - 업무일지 일일 +100P·시즌 XP 는 기존처럼 즉시 반영(보상함에 넣지 않음).
 // - 보상함 적립 대상: ① 칭호 달성 ② KR·실행 과제 완료 ③ 시즌 레벨업·캐릭터 해금·다이아/프레임 ④ 특수·이벤트(관리자 지급)
@@ -10,6 +10,7 @@
 import { DIAMOND_ITEM_MAP, formatDiamonds } from './diamonds';
 import { formatPoints } from './points';
 import { AVATAR_EMOJI, AVATARS, getAvatar } from './avatars';
+import { rewardIconKey, stripRewardEmoji } from './rewardIcons';
 
 const AVATAR_IDS = new Set(AVATARS.map(a => a.id));
 
@@ -55,14 +56,14 @@ export interface RewardCategoryDef {
 export const REWARD_CATEGORY_ORDER: RewardCategory[] = ['title', 'kr', 'levelup', 'special'];
 
 export const REWARD_CATEGORY_META: Record<RewardCategory, { label: string; icon: string; empty: string }> = {
-  title: { label: '칭호 보상', icon: '🏆', empty: '아직 받을 칭호 보상이 없어요.' },
-  kr: { label: 'KR · 과제 보상', icon: '🎯', empty: '아직 받을 KR · 실행 과제 보상이 없어요.' },
-  levelup: { label: '레벨업 보상', icon: '⚡', empty: '시즌 레벨을 올리면 다이아 · 해금 보상이 여기에 쌓여요.' },
-  special: { label: '특수 보상', icon: '🎉', empty: '특수 · 이벤트 보상이 오면 여기에 보여요.' },
+  title: { label: '칭호 보상', icon: 'trophy', empty: '아직 받을 칭호 보상이 없어요.' },
+  kr: { label: 'KR · 과제 보상', icon: 'target', empty: '아직 받을 KR · 실행 과제 보상이 없어요.' },
+  levelup: { label: '레벨업 보상', icon: 'bolt', empty: '시즌 레벨을 올리면 다이아 · 해금 보상이 여기에 쌓여요.' },
+  special: { label: '특수 보상', icon: 'sparkle', empty: '특수 · 이벤트 보상이 오면 여기에 보여요.' },
 };
 
 export const REWARD_CATEGORY_TABS: RewardCategoryDef[] = [
-  { key: 'all', label: '전체', icon: '🎁', empty: '지금은 받을 보상이 없어요.' },
+  { key: 'all', label: '전체', icon: 'gift', empty: '지금은 받을 보상이 없어요.' },
   ...REWARD_CATEGORY_ORDER.map(k => ({ key: k, label: REWARD_CATEGORY_META[k].label, icon: REWARD_CATEGORY_META[k].icon, empty: REWARD_CATEGORY_META[k].empty })),
 ];
 
@@ -103,20 +104,20 @@ export function buildRewardCandidates(missions: any[]): RewardCandidate[] {
     if (!m || !m.claimable || !m.eventKey || m.preview) continue;
     const key = String(m.eventKey);
     if (seen.has(key)) continue;
-    const title = String(m.title || '보상').slice(0, 120);
+    const title = stripRewardEmoji(String(m.title || '보상')).slice(0, 120) || '보상';
     const description = String(m.condition || '').slice(0, 240);
     const points = Math.max(0, Math.round(Number(m.reward) || 0));
     if (m.kind === 'title') {
       if (!m.titleId) continue;
       const scope = m.scope === 'lifetime' ? 'lifetime' : 'monthly';
       out.push({
-        category: 'title', event_key: key, title, description, icon: '🏆', points,
+        category: 'title', event_key: key, title, description, icon: 'trophy', points,
         meta: { title_id: m.titleId, scope, month: scope === 'monthly' ? (m.month || null) : null },
       });
       seen.add(key);
     } else if (m.kind === 'kr' && m.krId) {
       out.push({
-        category: 'kr', event_key: key, title, description, icon: '🎯', points,
+        category: 'kr', event_key: key, title, description, icon: 'target', points,
         meta: {
           source: 'kr', kr_id: m.krId, period: m.period || '2027-Q1',
           kr_current: Number.isFinite(Number(m.krCurrent)) ? Number(m.krCurrent) : null,
@@ -125,7 +126,7 @@ export function buildRewardCandidates(missions: any[]): RewardCandidate[] {
       seen.add(key);
     } else if (m.kind === 'task' && m.initiativeId) {
       out.push({
-        category: 'kr', event_key: key, title, description, icon: '✅', points,
+        category: 'kr', event_key: key, title, description, icon: 'check', points,
         meta: { source: 'task', initiative_id: m.initiativeId },
       });
       seen.add(key);
@@ -143,9 +144,9 @@ export function normalizeInboxRow(row: any): RewardInboxItem {
     category: (REWARD_CATEGORY_ORDER.includes(cat as RewardCategory) ? cat : 'special') as RewardCategory,
     reward_type: String(row?.reward_type || 'points'),
     event_key: String(row?.event_key || ''),
-    title: String(row?.title || '보상'),
-    description: String(row?.description || ''),
-    icon: String(row?.icon || '🎁'),
+    title: stripRewardEmoji(String(row?.title || '보상')) || '보상',
+    description: stripRewardEmoji(String(row?.description || '')),
+    icon: rewardIconKey(row?.icon, 'gift'),
     points: Math.max(0, Math.round(Number(row?.points) || 0)),
     diamonds: Math.max(0, Math.round(Number(row?.diamonds) || 0)),
     item_id: row?.item_id ? String(row.item_id) : null,
@@ -163,7 +164,7 @@ export function normalizeInboxRow(row: any): RewardInboxItem {
       const av = getAvatar(raw);
       out.item_id = raw;
       out.item_name = av.name;
-      out.title = `🔓 ${av.name} 캐릭터 해금!`;
+      out.title = `${av.name} 캐릭터 해금!`;
     }
   }
   return out;
@@ -212,7 +213,7 @@ export function claimedInboxCosmeticIds(rows: RewardInboxItem[], userId?: string
   return [...set];
 }
 
-/** 수령 결과 요약 문구 — 예: "+3,000 P · +100 💎" */
+/** 수령 결과 요약 문구 — 예: "+3,000 P · +100 다이아" */
 export function claimSummaryText(result: any): string {
   const pts = Math.max(0, Number(result?.points) || 0);
   const dia = Math.max(0, Number(result?.diamonds) || 0);
@@ -240,7 +241,7 @@ export function filterInboxByTab(items: RewardInboxItem[], tab: string): RewardI
   return items.filter(it => it.category === tab);
 }
 
-// ===== 🦊 v27 캐릭터 해금 풀스크린 연출 =====
+// ===== v27 캐릭터 해금 풀스크린 연출 =====
 
 /** 보상함 행이 '캐릭터 해금'인지 — reward_type==='unlock' 이고 유효한 avatarId */
 export function unlockAvatarIdOf(item: any): string | null {
@@ -294,14 +295,14 @@ export function extractUnlockRewards(beforeItems: RewardInboxItem[], claimResult
       points: Math.max(0, Math.round(Number(r?.points ?? src.points) || 0)),
       diamonds: Math.max(0, Math.round(Number(r?.diamonds ?? src.diamonds) || 0)),
       itemName: av.name,
-      title: `🔓 ${av.name} 캐릭터 해금!`,
-      icon: String(src.icon || '🔓'),
+      title: `${av.name} 캐릭터 해금!`,
+      icon: rewardIconKey(src.icon, 'unlock'),
     });
   }
   return out;
 }
 
-// ===== ✨ v30 전 보상 수령 풀스크린 연출 큐 =====
+// ===== v30 전 보상 수령 풀스크린 연출 큐 =====
 
 export type RevealKind = 'unlock' | 'points' | 'diamonds' | 'frame' | 'bundle';
 
@@ -325,7 +326,7 @@ export interface RevealEntry {
 }
 
 /**
- * ✨ v30 수령 결과(claim_reward_inbox 응답) → 풀스크린 연출 큐(모든 보상 유형).
+ * v30 수령 결과(claim_reward_inbox 응답) → 풀스크린 연출 큐(모든 보상 유형).
  * - 캐릭터 해금: v27 해금 연출(큐 순서 유지)
  * - 단독 수령 1건: 포인트(points) · 다이아(diamonds) · 아이템/프레임(frame) · 혼합(bundle)
  * - 2건 이상(모두 받기): 해금 연출들 뒤에 총합 리워드 카드(bundle · N건 수령!)를 마지막에 한 장
@@ -352,7 +353,7 @@ export function buildClaimRevealEntries(beforeItems: RewardInboxItem[], claimRes
   if (totalCount >= 2) {
     out.push({
       id: '__total__', kind: 'bundle', points: totalPoints, diamonds: totalDiamonds,
-      count: totalCount, title: '모두 받기', icon: '🎁',
+      count: totalCount, title: '모두 받기', icon: 'gift',
     });
     return out;
   }
@@ -368,7 +369,7 @@ export function buildClaimRevealEntries(beforeItems: RewardInboxItem[], claimRes
   const itemName = src?.item_name || res.item_name || null;
   const itemId = src?.item_id || res.item_id || null;
   const hasItem = !!(itemName || itemId);
-  const icon = String(src?.icon || res.icon || '🎁');
+  const icon = rewardIconKey(src?.icon || res.icon, 'gift');
   const title = String(src?.title || res.title || '보상');
 
   if (hasItem) {
@@ -383,11 +384,11 @@ export function buildClaimRevealEntries(beforeItems: RewardInboxItem[], claimRes
     return out;
   }
   if (pts > 0) {
-    out.push({ id: String(res.id || src?.id || 'reveal'), kind: 'points', points: pts, diamonds: 0, count: 1, title, icon: src?.icon || '🪙' });
+    out.push({ id: String(res.id || src?.id || 'reveal'), kind: 'points', points: pts, diamonds: 0, count: 1, title, icon: rewardIconKey(src?.icon, 'coin') });
     return out;
   }
   if (dia > 0) {
-    out.push({ id: String(res.id || src?.id || 'reveal'), kind: 'diamonds', points: 0, diamonds: dia, count: 1, title, icon: src?.icon || '💎' });
+    out.push({ id: String(res.id || src?.id || 'reveal'), kind: 'diamonds', points: 0, diamonds: dia, count: 1, title, icon: rewardIconKey(src?.icon, 'diamond') });
     return out;
   }
   out.push({ id: String(res.id || src?.id || 'reveal'), kind: 'frame', points: 0, diamonds: 0, count: 1, itemId, itemName, title, icon });
@@ -401,9 +402,9 @@ export function unlockClaimHeadline(unlocks: UnlockRewardEntry[]): string {
 
 /**
  * 수령 결과 토스트 문구.
- * - 캐릭터 해금 단독 수령: `🦊 루비 해금! (보너스 +100💎)`
- * - 해금 + 다른 보상 혼합(모두 받기 등): 기존 `+3,000 P · +100 💎` 요약 그대로
- * - 해금 없음: 기존 `+3,000 P · +100 💎`
+ * - 캐릭터 해금 단독 수령: 해금 이름 + 보너스 다이아 분리 표기
+ * - 해금 + 다른 보상 혼합(모두 받기 등): 기존 요약 문구 그대로
+ * - 해금 없음: 기존 `+3,000 P · +100 다이아` 요약
  */
 export function claimBurstText(result: any, unlocks: UnlockRewardEntry[] = []): string {
   const list = unlocks || [];

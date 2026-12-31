@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Zap, Gem, Coins, Lock } from 'lucide-react';
+import { X, Zap, Lock } from 'lucide-react';
 import { avatarHeadUrl } from '../lib/avatars';
+import RewardIcon from './RewardIcon';
 
 const fmt = (v) => Math.max(0, Math.round(Number(v) || 0)).toLocaleString('ko-KR');
 
@@ -60,7 +61,7 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
         <div className="drw-head">
           <div>
             <span className="drw-kicker">DAILY REWARD · WORK LOG</span>
-            <h3>🌙 퇴근 보상</h3>
+            <h3><RewardIcon name="moon" size={21}/>퇴근 보상</h3>
             <small>{data.memberName || '플레이어'} · {data.reportDate}</small>
           </div>
           <button type="button" className="drw-close" onClick={onClose} aria-label="닫기"><X size={18}/></button>
@@ -68,7 +69,7 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
 
         {data.levelUp && (
           <div className="drw-levelup" role="status">
-            <b>🎉 LEVEL UP!</b>
+            <b><RewardIcon name="bolt" size={20}/>LEVEL UP!</b>
             <span>{sea.shortLabel || 'Q1'} Lv.{sea.beforeLevel} → Lv.{sea.afterLevel}</span>
           </div>
         )}
@@ -98,7 +99,7 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
               {unlocked.map((a) => (
                 <div className="drw-unlock-card" key={a.id}>
                   <span className="drw-unlock-thumb"><img src={a.headUrl || avatarHeadUrl(a.id)} alt="" loading="lazy" decoding="async" draggable="false"/></span>
-                  <span className="drw-unlock-main"><b>🔓 {a.name} 해금!</b><small>Lv.{a.unlockLevel} 달성 · 영구 소장</small></span>
+                  <span className="drw-unlock-main"><b><RewardIcon name="unlock" size={15}/> {a.name} 해금!</b><small>Lv.{a.unlockLevel} 달성 · 영구 소장</small></span>
                 </div>
               ))}
             </div>
@@ -110,9 +111,9 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
 
         <div className="drw-rewards">
           <div className="drw-reward drw-reward-dia">
-            <span className="drw-reward-icon"><Gem size={16} aria-hidden="true"/></span>
+            <span className="drw-reward-icon"><RewardIcon name="diamond" size={19}/></span>
             <div>
-              <b>💎 +{fmt(dia.total)} 다이아</b>
+              <b>+{fmt(dia.total)} 다이아</b>
               <small>
                 {dia.applied === false
                   ? '2027-01-01부터 적립'
@@ -121,9 +122,9 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
             </div>
           </div>
           <div className={'drw-reward drw-reward-pts' + (pts.eligible ? '' : ' is-locked')}>
-            <span className="drw-reward-icon">{pts.eligible ? <Coins size={16} aria-hidden="true"/> : <Lock size={15} aria-hidden="true"/>}</span>
+            <span className="drw-reward-icon">{pts.eligible ? <RewardIcon name="coin" size={19}/> : <Lock size={15} aria-hidden="true"/>}</span>
             <div>
-              <b>🪙 +{fmt(pts.amount)}P</b>
+              <b>+{fmt(pts.amount)}P</b>
               <small>{pts.eligible ? '업무일지 등록 포인트 · 홈에서 받기' : '2027-01-01부터 적립되는 신규 포인트'}</small>
             </div>
           </div>

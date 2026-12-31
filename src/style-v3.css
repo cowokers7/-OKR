@@ -1103,3 +1103,30 @@ button.lobby-quote:active{transform:translateX(-50%) translateY(1px) scale(.985)
   .rv-emblem,.rv-art,.rv-preview{opacity:1;transform:none}
   .rv-info{opacity:1;transform:none}
 }
+
+/* ===== v31 — 커스텀 글로시 SVG 보상 아이콘 (RewardIcon · 이모지 0건) ===== */
+.rw-ico{display:block;flex:0 0 auto}
+.rib-head-gift i{display:inline-flex;align-items:center;justify-content:center}
+.rib-head-gift .rw-ico{width:23px;height:23px}
+.rib-all-label .rw-ico{width:18px;height:18px}
+.rib-empty-ico{display:inline-flex;align-items:center;justify-content:center;font-size:0;margin-bottom:2px}
+.rib-empty-ico .rw-ico{width:58px;height:58px}
+.rib-item-ico .rw-ico{width:27px;height:27px}
+.rib-claimed-item .rib-item-ico .rw-ico{width:20px;height:20px}
+.rib-chip{gap:2px}
+.rib-chip .rw-ico{width:13px;height:13px}
+.cu-chip{gap:4px}
+.cu-chip .rw-ico{width:14px;height:14px}
+.cu-name-head{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;border:2.5px solid #FDE047;background:linear-gradient(180deg,#EFF6FF 0%,#BFDBFE 100%);box-shadow:0 3px 8px rgba(2,6,23,.45),inset 0 1px 0 rgba(255,255,255,.8)}
+.cu-name-head img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
+.rv-gem{display:inline-flex;align-items:center;justify-content:center}
+.rv-gem .rw-ico{width:min(40vw,170px);height:min(40vw,170px)}
+.rv-item-tile .rw-ico{width:62%;height:62%}
+.rv-amt-dia .rw-ico{display:inline-block;vertical-align:-.06em;width:.78em;height:.78em;margin-left:5px}
+.rv-amt-gift{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.rv-amt-gift .rw-ico{width:min(11vw,44px);height:min(11vw,44px)}
+.drw-head h3 .rw-ico{display:inline-block;vertical-align:-.22em;margin-right:5px}
+.drw-levelup b .rw-ico{display:inline-block;vertical-align:-.2em;margin-right:5px}
+.drw-unlock-main b .rw-ico{display:inline-block;vertical-align:-.16em;margin-right:3px}
+.drw-reward-icon .rw-ico{width:20px;height:20px}
+@media(max-width:359px){.rv-item-tile .rw-ico{width:60%;height:60%}.rv-gem .rw-ico{width:min(37vw,150px);height:min(37vw,150px)}}

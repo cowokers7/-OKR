@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { avatarHeadUrl } from '../lib/avatars';
 import { formatPoints } from '../lib/points';
 import { formatDiamonds } from '../lib/diamonds';
+import RewardIcon from './RewardIcon';
 import {
   pendingRewardItems, claimedRewardItems, pendingRewardTotals,
   buildClaimRevealEntries,
@@ -14,7 +15,7 @@ function ItemIcon({ item }) {
   if (avatarId && /^[a-z]+$/.test(String(avatarId))) {
     return <span className="rib-item-ico rib-item-ico-avatar"><img src={avatarHeadUrl(avatarId)} alt="" draggable="false" decoding="async"/></span>;
   }
-  return <span className="rib-item-ico" aria-hidden="true">{item.icon || '🎁'}</span>;
+  return <span className="rib-item-ico" aria-hidden="true"><RewardIcon value={item.icon} size={27}/></span>;
 }
 
 function RewardChips({ item }) {
@@ -23,15 +24,15 @@ function RewardChips({ item }) {
   const isUnlock = item.reward_type === 'unlock';
   return (
     <span className="rib-chips">
-      {pts > 0 && <em className="rib-chip pts">🪙 +{formatPoints(pts)} P</em>}
-      {dia > 0 && <em className="rib-chip dia">{isUnlock ? '보너스 ' : ''}💎 +{formatDiamonds(dia)}</em>}
-      {item.item_name && <em className="rib-chip item">{isUnlock ? '🔓' : '🎨'} {item.item_name}</em>}
-      {pts === 0 && dia === 0 && !item.item_name && <em className="rib-chip">🎁 보상</em>}
+      {pts > 0 && <em className="rib-chip pts"><RewardIcon name="coin" size={13}/> +{formatPoints(pts)} P</em>}
+      {dia > 0 && <em className="rib-chip dia">{isUnlock ? '보너스 ' : ''}<RewardIcon name="diamond" size={13}/> +{formatDiamonds(dia)}</em>}
+      {item.item_name && <em className="rib-chip item"><RewardIcon name={isUnlock ? 'unlock' : 'frame'} size={13}/> {item.item_name}</em>}
+      {pts === 0 && dia === 0 && !item.item_name && <em className="rib-chip"><RewardIcon name="gift" size={13}/> 보상</em>}
     </span>
   );
 }
 
-/** 🎁 보상함 v30 — v26 정중앙 미니멀 구조 유지 + 게임급 비주얼 (단일 리스트 · 개별 받기 · 풀폭 모두 받기) */
+/** 보상함 v31 — v26 정중앙 미니멀 구조 유지 + 게임급 비주얼 (단일 리스트 · 개별 받기 · 풀폭 모두 받기 · 커스텀 SVG 아이콘) */
 export default function RewardInboxSheet({
   open, items = [], loading = false, ready = true, reason = '', busy = false,
   onClose, onClaim, onReveal, onUnlock, unlockLayerOpen = false,
@@ -50,7 +51,7 @@ export default function RewardInboxSheet({
     if (!open) return undefined;
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
-      if (unlockLayerOpen) return; // ✨ v30 수령 연출이 위에 떠 있으면 그쪽이 Escape 를 처리
+      if (unlockLayerOpen) return; // v30 수령 연출이 위에 떠 있으면 그쪽이 Escape 를 처리
       if (onClose) onClose();
     };
     window.addEventListener('keydown', onKey);
@@ -68,7 +69,7 @@ export default function RewardInboxSheet({
     try {
       const res = await onClaim(ids);
       if (res && Number(res.claimed || 0) > 0) {
-        // ✨ v30: 어떤 보상이든 수령 즉시 풀스크린 연출 큐로 (해금·포인트·다이아·아이템·총합)
+        // v30: 어떤 보상이든 수령 즉시 풀스크린 연출 큐로 (해금·포인트·다이아·아이템·총합)
         const reveals = buildClaimRevealEntries(items, res);
         if (reveals.length) {
           if (onReveal) onReveal(reveals);
@@ -89,11 +90,12 @@ export default function RewardInboxSheet({
 
   if (!open) return null;
 
+  const allBusy = localBusy === '__all__' || (busy && localBusy === '__all__');
   const sheet = (
     <div className="rib-bg" role="presentation" onClick={onClose}>
       <section className="rib" role="dialog" aria-modal="true" aria-label="보상함" onClick={(e) => e.stopPropagation()}>
         <header className="rib-head">
-          <h2><span className="rib-head-gift" aria-hidden="true"><i>🎁</i></span><span className="rib-head-title">보상함</span></h2>
+          <h2><span className="rib-head-gift" aria-hidden="true"><i><RewardIcon name="gift" size={22}/></i></span><span className="rib-head-title">보상함</span></h2>
           <button type="button" className="rib-close" onClick={onClose} aria-label="닫기"><X size={22}/></button>
         </header>
 
@@ -128,7 +130,7 @@ export default function RewardInboxSheet({
           {!loading && ready && pending.length === 0 && (
             <div className="rib-empty">
               <span className="rib-empty-stars" aria-hidden="true"><i/><i/><i/><i/><i/><i/></span>
-              <span className="rib-empty-ico" aria-hidden="true">🎉</span>
+              <span className="rib-empty-ico" aria-hidden="true"><RewardIcon name="gift" size={58}/></span>
               <b>{claimed.length > 0 ? '받을 보상을 모두 받았어요!' : '지금은 받을 보상이 없어요.'}</b>
               <small>새 보상이 생기면 여기에 쌓여요.</small>
             </div>
@@ -170,7 +172,9 @@ export default function RewardInboxSheet({
             onClick={() => runClaim(null, '__all__')}
           >
             <span className="rib-all-shine" aria-hidden="true"/>
-            <span className="rib-all-label">{localBusy === '__all__' || (busy && localBusy === '__all__') ? '받는 중…' : '🎁 모두 받기'}</span>
+            <span className="rib-all-label">
+              {allBusy ? '받는 중…' : (<><RewardIcon name="gift" size={18}/><span>모두 받기</span></>)}
+            </span>
           </button>
         </footer>
       </section>

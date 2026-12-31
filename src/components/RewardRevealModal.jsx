@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { avatarFrontUrl, getAvatar } from '../lib/avatars';
+import { avatarFrontUrl, avatarHeadUrl, getAvatar } from '../lib/avatars';
+import RewardIcon from './RewardIcon';
 import { formatPoints } from '../lib/points';
 import { formatDiamonds } from '../lib/diamonds';
 
-// ✨ v30 전 보상 수령 풀스크린 연출 — v27 CharacterUnlockModal 확장/재사용
-// - unlock   : v27 그대로 (딥 로열 블루 스포트라이트 · 회전 빛줄기 · HD front_cut · 공식 이름 · 보너스 💎 분리)
+// v30~v31 전 보상 수령 풀스크린 연출 — v27 CharacterUnlockModal 확장/재사용 (v31: 커스텀 글로시 SVG 아이콘)
+// - unlock   : v27 그대로 (딥 로열 블루 스포트라이트 · 회전 빛줄기 · HD front_cut · 공식 이름 · 보너스 다이아 분리)
 // - points   : 골드 스포트라이트 · 회전 빛줄기 · 코인 반짝임 · 큰 +N P 카운트업(~0.6s)
-// - diamonds : 시안/아이스 스포트라이트 · 크리스탈 반짝임 · 큰 +N 💎 카운트업
+// - diamonds : 시안/아이스 스포트라이트 · 크리스탈 반짝임 · 큰 +N 다이아 카운트업
 // - frame    : 퍼플/로열블루 스포트라이트 · 아이템 아이콘/배지 · 획득!
-// - bundle   : 총합 리워드 카드(+N P · +N 💎 · N건 수령!) — 모두 받기 마지막 한 방
+// - bundle   : 총합 리워드 카드(+N P · +N 다이아 · N건 수령!) — 모두 받기 마지막 한 방
 // - purchase : 스토어 구매 완료!(스킨 HD 정면 이미지 / 꾸미기 프리뷰 + 바로 장착)
 // - order    : 포인트 스토어 실물 상품 신청 완료!(상품 이미지 + 확인)
 // 순수 CSS 60fps · 추가 에셋 0KB · Escape/배경 클릭(1.2초 후) · reduced-motion 존중
@@ -70,7 +71,6 @@ function UnlockStage({ entry, total, safeIdx, isLast, animKey, onClose, onViewCh
   const avatar = getAvatar(entry.avatarId);
   // v29: 화면 큰 이름은 항상 캐릭터 공식 이름(avatars.ts)을 쓴다.
   const name = avatar.name || entry.name;
-  const emoji = entry.emoji || '🔓';
   const level = Number(entry.level) > 0 ? Math.round(Number(entry.level)) : avatar.unlockLevel;
   const points = Math.max(0, Math.round(Number(entry.points) || 0));
   const diamonds = Math.max(0, Math.round(Number(entry.diamonds) || 0));
@@ -117,11 +117,11 @@ function UnlockStage({ entry, total, safeIdx, isLast, animKey, onClose, onViewCh
       </div>
 
       <div className="cu-info" key={'in' + animKey} aria-live="polite">
-        <h2 className="cu-name"><span className="cu-name-emoji" aria-hidden="true">{emoji}</span>{name}</h2>
+        <h2 className="cu-name"><span className="cu-name-head" aria-hidden="true">{entry.avatarId ? <img src={avatarHeadUrl(entry.avatarId)} alt="" draggable="false" decoding="async"/> : <RewardIcon name="unlock" size={30}/>}</span>{name}</h2>
         <div className="cu-meta">
           <span className="cu-level">Lv.{level} 해금</span>
-          {diamonds > 0 && <span className="cu-chip bonus">보너스 💎 +{formatDiamonds(diamonds)}</span>}
-          {points > 0 && <span className="cu-chip pts">🪙 +{formatPoints(points)} P</span>}
+          {diamonds > 0 && <span className="cu-chip bonus">보너스 <RewardIcon name="diamond" size={14}/> +{formatDiamonds(diamonds)}</span>}
+          {points > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> +{formatPoints(points)} P</span>}
         </div>
       </div>
 
@@ -210,7 +210,7 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
         )}
         {isPurchase && !entry.imageUrl && !entry.preview && (
           <div className="rv-emblem rv-emblem-purchase" key={'em' + animKey} aria-hidden="true">
-            <span className="rv-item-tile">{entry.icon || '🎁'}</span>
+            <span className="rv-item-tile"><RewardIcon value={entry.icon || 'gift'} size={96}/></span>
           </div>
         )}
         {isOrder && entry.imageUrl && (
@@ -218,7 +218,7 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
         )}
         {isOrder && !entry.imageUrl && (
           <div className="rv-emblem rv-emblem-order" key={'em' + animKey} aria-hidden="true">
-            <span className="rv-item-tile rv-order-tile">{entry.emoji || '🎁'}</span>
+            <span className="rv-item-tile rv-order-tile"><RewardIcon value={entry.emoji || 'gift'} size={96}/></span>
           </div>
         )}
         {kind === 'points' && (
@@ -229,19 +229,19 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
         )}
         {kind === 'diamonds' && (
           <div className="rv-emblem rv-emblem-diamonds" key={'em' + animKey} aria-hidden="true">
-            <span className="rv-gem">💎</span>
+            <span className="rv-gem"><RewardIcon name="diamond" size={150}/></span>
             <span className="rv-sparkles"><i/><i/><i/><i/><i/><i/></span>
           </div>
         )}
         {kind === 'frame' && (
           <div className="rv-emblem rv-emblem-frame" key={'em' + animKey} aria-hidden="true">
-            <span className="rv-item-tile">{entry.icon || '🎁'}</span>
+            <span className="rv-item-tile"><RewardIcon value={entry.icon || 'frame'} size={96}/></span>
             <span className="rv-sparkles"><i/><i/><i/><i/><i/><i/></span>
           </div>
         )}
         {kind === 'bundle' && (
           <div className="rv-emblem rv-emblem-bundle" key={'em' + animKey} aria-hidden="true">
-            <span className="rv-item-tile rv-gift-tile">🎁</span>
+            <span className="rv-item-tile rv-gift-tile"><RewardIcon name="gift" size={96}/></span>
             <span className="rv-sparkles"><i/><i/><i/><i/><i/><i/></span>
           </div>
         )}
@@ -256,7 +256,7 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
         )}
         {kind === 'diamonds' && (
           <>
-            <b className="rv-amount rv-amount-dia">+{formatDiamonds(diaShown)} 💎</b>
+            <b className="rv-amount rv-amount-dia">+{formatDiamonds(diaShown)}<RewardIcon name="diamond" size={34}/></b>
             {entry.title && <span className="rv-name">{entry.title}</span>}
           </>
         )}
@@ -266,8 +266,8 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
             {(entry.itemName || entry.title) && <span className="rv-name">{entry.itemName || entry.title}</span>}
             {(targetPts > 0 || targetDia > 0) && (
               <div className="rv-meta">
-                {targetPts > 0 && <span className="cu-chip pts">🪙 +{formatPoints(ptsShown)} P</span>}
-                {targetDia > 0 && <span className="cu-chip bonus">💎 +{formatDiamonds(diaShown)}</span>}
+                {targetPts > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> +{formatPoints(ptsShown)} P</span>}
+                {targetDia > 0 && <span className="cu-chip bonus"><RewardIcon name="diamond" size={14}/> +{formatDiamonds(diaShown)}</span>}
               </div>
             )}
           </>
@@ -277,8 +277,8 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
             <div className="rv-amount rv-amount-bundle">
               {targetPts > 0 && <b className="rv-amt-pts">+{formatPoints(ptsShown)} P</b>}
               {targetPts > 0 && targetDia > 0 && <em className="rv-dot" aria-hidden="true">·</em>}
-              {targetDia > 0 && <b className="rv-amt-dia">+{formatDiamonds(diaShown)} 💎</b>}
-              {targetPts === 0 && targetDia === 0 && <b className="rv-amt-gift">🎁</b>}
+              {targetDia > 0 && <b className="rv-amt-dia">+{formatDiamonds(diaShown)}<RewardIcon name="diamond" size={34}/></b>}
+              {targetPts === 0 && targetDia === 0 && <b className="rv-amt-gift"><RewardIcon name="gift" size={44}/></b>}
             </div>
             <span className="rv-count">{count}건 수령!</span>
           </>
@@ -289,7 +289,7 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
             {entry.itemName && <span className="rv-name">{entry.itemName}</span>}
             <div className="rv-meta">
               {entry.rarityLabel && <span className={'rv-rarity rarity-' + String(entry.rarity || 'common').toLowerCase()}>{entry.rarityLabel}</span>}
-              {Number(entry.price) > 0 && <span className="cu-chip bonus">💎 -{formatDiamonds(entry.price)}</span>}
+              {Number(entry.price) > 0 && <span className="cu-chip bonus"><RewardIcon name="diamond" size={14}/> -{formatDiamonds(entry.price)}</span>}
             </div>
           </>
         )}
@@ -298,7 +298,7 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
             <b className="rv-pop rv-pop-order">신청 완료!</b>
             {entry.itemName && <span className="rv-name">{entry.itemName}</span>}
             <div className="rv-meta">
-              {Number(entry.price) > 0 && <span className="cu-chip pts">🪙 -{formatPoints(entry.price)} P</span>}
+              {Number(entry.price) > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> -{formatPoints(entry.price)} P</span>}
               {Number.isFinite(Number(entry.balanceAfter)) && <span className="cu-chip bonus">잔액 {formatPoints(entry.balanceAfter)} P</span>}
             </div>
           </>

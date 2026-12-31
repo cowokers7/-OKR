@@ -16,7 +16,12 @@ rmSync(outDir, { recursive: true, force: true });
 // 1) 카테고리 4종 + 탭 5개(전체 포함)
 assert.deepEqual(R.REWARD_CATEGORY_ORDER, ['title', 'kr', 'levelup', 'special']);
 assert.deepEqual(R.REWARD_CATEGORY_TABS.map(t => t.key), ['all', 'title', 'kr', 'levelup', 'special']);
-assert.equal(R.REWARD_CATEGORY_META.special.icon, '🎉');
+// v31: 카테고리 아이콘은 이모지가 아니라 커스텀 SVG 의미 키
+assert.deepEqual(R.REWARD_CATEGORY_META.title.icon, 'trophy');
+assert.deepEqual(R.REWARD_CATEGORY_META.kr.icon, 'target');
+assert.deepEqual(R.REWARD_CATEGORY_META.levelup.icon, 'bolt');
+assert.equal(R.REWARD_CATEGORY_META.special.icon, 'sparkle');
+assert.equal(R.REWARD_CATEGORY_TABS[0].icon, 'gift');
 
 // 2) 레벨업 마일스톤·캐릭터 해금 표 (SQL reward_inbox_sync 규칙과 일치)
 assert.equal(R.LEVEL_MILESTONES.length, 13);
@@ -50,7 +55,7 @@ assert.equal(norm.category, 'special');
 assert.equal(norm.points, 300);
 assert.equal(norm.diamonds, 0);
 assert.deepEqual(norm.meta, {});
-assert.equal(norm.icon, '🎁');
+assert.equal(norm.icon, 'gift'); // v31: 기본 아이콘은 의미 키
 
 // 5) 대기 정렬·합계·탭 필터
 const rows = [
@@ -90,7 +95,7 @@ assert.equal(R.isMissingRewardInboxError({ code: '42501', message: 'permission d
 // 10) 🦊 v27 캐릭터 해금 연출 — unlock 항목 추출 · 큐 순서 · 토스트 문구 (v29 공식 이름)
 //     DB 행의 item_name·title 이 구 명칭이어도 normalizeInboxRow 가 공식 이름으로 바로잡는다.
 const unlockFoxRaw = R.normalizeInboxRow({ id: 'u-fox', user_id: 'u1', category: 'levelup', reward_type: 'unlock', event_key: 'unlock:fox', title: '🔓 옛이름 캐릭터 해금!', icon: '🔓', points: 0, diamonds: 100, item_id: 'fox', item_name: '옛이름', meta: { avatar_id: 'fox', unlock_level: 10 }, status: 'pending', created_at: '2026-12-31T12:04:00Z' });
-assert.equal(unlockFoxRaw.title, '🔓 루비 캐릭터 해금!');
+assert.equal(unlockFoxRaw.title, '루비 캐릭터 해금!'); // v31: 화면 제목에 이모지 0
 assert.equal(unlockFoxRaw.item_name, '루비');
 const unlockFox = R.normalizeInboxRow({ id: 'u-fox', user_id: 'u1', category: 'levelup', reward_type: 'unlock', event_key: 'unlock:fox', title: '🔓 루비 캐릭터 해금!', icon: '🔓', points: 0, diamonds: 100, item_id: 'fox', item_name: '루비', meta: { avatar_id: 'fox', unlock_level: 10 }, status: 'pending', created_at: '2026-12-31T12:04:00Z' });
 const unlockWolf = R.normalizeInboxRow({ id: 'u-wolf', user_id: 'u1', category: 'levelup', reward_type: 'unlock', event_key: 'unlock:wolf', title: '🔓 카이 캐릭터 해금!', icon: '🔓', points: 0, diamonds: 0, item_id: 'wolf', item_name: '카이', meta: { avatar_id: 'wolf', unlock_level: 20 }, status: 'pending', created_at: '2026-12-31T12:05:00Z' });
@@ -100,7 +105,7 @@ const before = [plainPts, unlockFox, unlockWolf, fakeUnlock];
 // RPC 응답 items 에는 reward_type·meta 가 없다 — id 매칭 + 응답 순서 유지, 유효 avatarId 만
 const uq = R.extractUnlockRewards(before, { ok: true, claimed: 4, points: 3000, diamonds: 100, items: [{ id: 'p1', points: 3000, diamonds: 0 }, { id: 'u-fox', points: 0, diamonds: 100 }, { id: 'u-bad' }, { id: 'u-wolf', points: 0, diamonds: 0 }] });
 assert.deepEqual(uq.map(u => [u.avatarId, u.name, u.level, u.diamonds, u.emoji]), [['fox', '루비', 10, 100, '🦊'], ['wolf', '카이', 20, 0, '🐺']]);
-assert.deepEqual(uq.map(u => u.title), ['🔓 루비 캐릭터 해금!', '🔓 카이 캐릭터 해금!']);
+assert.deepEqual(uq.map(u => u.title), ['루비 캐릭터 해금!', '카이 캐릭터 해금!']);
 assert.equal(R.extractUnlockRewards(before, { claimed: 1, items: [{ id: 'p1' }] }).length, 0);
 assert.equal(R.extractUnlockRewards(before, { claimed: 0, items: [] }).length, 0);
 assert.equal(R.unlockAvatarIdOf(unlockFox), 'fox');
@@ -143,8 +148,31 @@ const rAll2 = R.buildClaimRevealEntries([plainPts, itemDia], { claimed: 2, point
 assert.deepEqual([rAll2.length, rAll2[0].kind, rAll2[0].count, rAll2[0].points, rAll2[0].diamonds], [1, 'bundle', 2, 3000, 100]);
 // 단독 포인트+다이아 혼합 → bundle(count 1)
 const mixed = R.normalizeInboxRow({ id: 'm1', user_id: 'u1', category: 'special', reward_type: 'bundle', event_key: 'special:mix', title: '혼합 보상', icon: '🎉', points: 500, diamonds: 50, status: 'pending' });
+// v31: DB 기존 행의 폭죽 이모지 icon 도 화면 렌더용 의미 키(sparkle)로 치환된다
+assert.equal(mixed.icon, 'sparkle');
+assert.equal(itemFrame.icon, 'frame');
+assert.equal(itemDia.icon, 'diamond');
 const rMix = R.buildClaimRevealEntries([mixed], { claimed: 1, points: 500, diamonds: 50, items: [{ id: 'm1', points: 500, diamonds: 50 }] });
 assert.deepEqual([rMix[0].kind, rMix[0].points, rMix[0].diamonds, rMix[0].count], ['bundle', 500, 50, 1]);
 // 수령 0건 → 빈 큐
 assert.deepEqual(R.buildClaimRevealEntries([plainPts], { claimed: 0, points: 0, diamonds: 0, items: [] }), []);
-console.log('v30 reveal queue tests passed ✓');
+// 12) v31: 보상 3개 컴포넌트에 유니코드 이모지 0건 · src 전체에 폭죽 이모지 0건
+import { readFileSync as readText, readdirSync as listDir, statSync as statOf } from 'node:fs';
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/u;
+for (const f of ['src/components/RewardInboxSheet.jsx', 'src/components/RewardRevealModal.jsx', 'src/components/DailyRewardModal.jsx', 'src/components/RewardIcon.jsx']) {
+  const txt = readText(f, 'utf8');
+  assert.equal(EMOJI_RE.test(txt), false, 'v31: 이모지 0건 — ' + f);
+}
+function walkSrc(dir, acc = []) {
+  for (const name of listDir(dir)) {
+    const p = join(dir, name);
+    if (statOf(p).isDirectory()) walkSrc(p, acc); else acc.push(p);
+  }
+  return acc;
+}
+const partyEmoji = String.fromCodePoint(0x1F389);
+for (const f of walkSrc('src')) {
+  if (!/\.(jsx?|tsx?|css|html)$/.test(f)) continue;
+  assert.equal(readText(f, 'utf8').includes(partyEmoji), false, 'v31: 폭죽 이모지 0건 — ' + f);
+}
+console.log('v31 reveal queue + custom SVG icon tests passed');
