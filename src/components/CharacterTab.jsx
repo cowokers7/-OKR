@@ -178,6 +178,7 @@ export default function CharacterTab({
   todayMonth = '', onClaimTitle, claimBusy, onEquipTitle,
   // v3 메인 로비 크롬
   pointBalance = 0, pointsLoading = false, missionBadge = 0,
+  rewardInboxBadge = 0, onOpenRewardInbox,
   onOpenPoints, onOpenDiamonds, onOpenStore, onOpenMissions, onOpenNews, onOpenOkr, onOpenAdmin, onOpenUpload,
   onSignOut,
   // 💬 실데이터 말풍선용 (본인 화면에서만 사용)
@@ -617,8 +618,12 @@ export default function CharacterTab({
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenOkr && onOpenOkr()} aria-label="목표 열기"><span className="lobby-rail-ico" aria-hidden="true">🎯</span><span className="lobby-rail-lbl">목표</span></button>
       </nav>
       <nav className="lobby-rail lobby-rail-right" aria-label="게임 메뉴">
+        <button type="button" className="lobby-rail-btn lobby-rewardbox-btn" onClick={() => onOpenRewardInbox && onOpenRewardInbox()} aria-label={rewardInboxBadge > 0 ? '보상함 열기 · 받을 보상 ' + rewardInboxBadge + '개' : '보상함 열기'}>
+          <span className="lobby-rail-ico" aria-hidden="true">🎁</span><span className="lobby-rail-lbl">보상함</span>
+          {rewardInboxBadge > 0 && <i className="lobby-rail-badge" aria-hidden="true">{rewardInboxBadge > 99 ? '99+' : rewardInboxBadge}</i>}
+        </button>
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenMissions && onOpenMissions()} aria-label={missionBadge > 0 ? '미션 열기 · 받을 보상 ' + missionBadge + '개' : '미션 열기'}>
-          <span className="lobby-rail-ico" aria-hidden="true">🎁</span><span className="lobby-rail-lbl">미션</span>
+          <span className="lobby-rail-ico" aria-hidden="true">📋</span><span className="lobby-rail-lbl">미션</span>
           {missionBadge > 0 && <i className="lobby-rail-badge" aria-hidden="true">{missionBadge > 99 ? '99+' : missionBadge}</i>}
         </button>
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenNews && onOpenNews()} aria-label="소식 열기"><span className="lobby-rail-ico" aria-hidden="true">📰</span><span className="lobby-rail-lbl">소식</span></button>

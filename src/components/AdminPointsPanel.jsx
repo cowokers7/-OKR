@@ -19,8 +19,14 @@ const SETTING_FIELDS = [
   ['title_legend_points', '칭호 LEGEND', '회'],
 ];
 
-export default function AdminPointsPanel({ db, admin, loading, ready, reason, settings, members, ledger, balances, objectives, onRefresh, onReloadAll, notify }) {
+export default function AdminPointsPanel({ db, admin, loading, ready, reason, settings, members, ledger, balances, objectives, onRefresh, onReloadAll, notify, onRewardsRefresh }) {
   const [form, setForm] = useState(() => normalizePointSettings(settings || DEFAULT_POINT_SETTINGS));
+  const [giftTarget, setGiftTarget] = useState('');
+  const [giftTitle, setGiftTitle] = useState('');
+  const [giftDesc, setGiftDesc] = useState('');
+  const [giftPoints, setGiftPoints] = useState('');
+  const [giftDiamonds, setGiftDiamonds] = useState('');
+  const [giftIcon, setGiftIcon] = useState('🎁');
   const [busy, setBusy] = useState('');
   const [targetId, setTargetId] = useState('');
   const [mode, setMode] = useState('grant');
@@ -87,6 +93,31 @@ export default function AdminPointsPanel({ db, admin, loading, ready, reason, se
       await onRefresh();
     } catch (err) {
       notify('포인트 조정 실패: ' + pointErrorMessage(err));
+    } finally { setBusy(''); }
+  }
+
+  async function submitGift(e) {
+    e.preventDefault();
+    if (!admin || busy) return;
+    const pts = giftPoints.trim() === '' ? 0 : Number(giftPoints);
+    const dia = giftDiamonds.trim() === '' ? 0 : Number(giftDiamonds);
+    if (!giftTarget) { notify('대상 팀원을 선택해 주세요.'); return; }
+    if (!giftTitle.trim()) { notify('보상 이름을 입력해 주세요.'); return; }
+    if (!Number.isFinite(pts) || pts < 0 || Math.floor(pts) !== pts || pts > 1000000) { notify('포인트 보상은 0 ~ 1,000,000 사이의 정수로 입력해 주세요.'); return; }
+    if (!Number.isFinite(dia) || dia < 0 || Math.floor(dia) !== dia || dia > 100000) { notify('다이아 보상은 0 ~ 100,000 사이의 정수로 입력해 주세요.'); return; }
+    if (pts === 0 && dia === 0) { notify('포인트 또는 다이아를 1 이상 입력해 주세요.'); return; }
+    setBusy('gift');
+    try {
+      const { error } = await db.rpc('admin_grant_reward', {
+        p_user_id: giftTarget, p_title: giftTitle.trim(), p_description: giftDesc.trim(),
+        p_points: pts, p_diamonds: dia, p_icon: giftIcon.trim() || '🎁',
+      });
+      if (error) throw error;
+      notify('🎁 ' + memberName(giftTarget) + '님 보상함에 보냈습니다 · ' + giftTitle.trim());
+      setGiftTitle(''); setGiftDesc(''); setGiftPoints(''); setGiftDiamonds('');
+      if (onRewardsRefresh) await onRewardsRefresh();
+    } catch (err) {
+      notify('보상함 선물 실패: ' + (err?.message || '다시 시도해 주세요.'));
     } finally { setBusy(''); }
   }
 
@@ -206,6 +237,40 @@ export default function AdminPointsPanel({ db, admin, loading, ready, reason, se
           </label>
           <button type="submit" className={'primary manual-submit ' + mode} disabled={!ready || busy === 'manual'}>
             {busy === 'manual' ? '처리 중…' : mode === 'grant' ? '포인트 지급' : '포인트 회수'}
+          </button>
+        </form>
+      </section>
+
+      <section className="panel admin-panel">
+        <h3>🎁 보상함 선물 <small>특수 · 이벤트 보상 — 팀원 보상함에 담기며, 받기 전까지 대기 상태로 남습니다</small></h3>
+        <form onSubmit={submitGift} className="admin-manual-form">
+          <div className="admin-manual-row">
+            <label>대상 팀원
+              <select value={giftTarget} onChange={e => setGiftTarget(e.target.value)} disabled={!ready}>
+                <option value="">팀원 선택</option>
+                {approved.map(m => <option key={m.id} value={m.id}>{m.full_name || m.email || '이름 없음'}</option>)}
+              </select>
+            </label>
+            <label>보상 이름
+              <input value={giftTitle} maxLength={120} disabled={!ready} onChange={e => setGiftTitle(e.target.value)} placeholder="예: 보상함 오픈 기념"/>
+            </label>
+          </div>
+          <div className="admin-manual-row">
+            <label>포인트(P)
+              <input type="number" min="0" step="1" inputMode="numeric" value={giftPoints} disabled={!ready} onChange={e => setGiftPoints(e.target.value)} placeholder="0"/>
+            </label>
+            <label>다이아(💎)
+              <input type="number" min="0" step="1" inputMode="numeric" value={giftDiamonds} disabled={!ready} onChange={e => setGiftDiamonds(e.target.value)} placeholder="0"/>
+            </label>
+            <label>아이콘
+              <input value={giftIcon} maxLength={4} disabled={!ready} onChange={e => setGiftIcon(e.target.value)} placeholder="🎁"/>
+            </label>
+          </div>
+          <label>설명 (선택)
+            <input value={giftDesc} maxLength={240} disabled={!ready} onChange={e => setGiftDesc(e.target.value)} placeholder="예: 이벤트 참여 감사 보상"/>
+          </label>
+          <button type="submit" className="primary manual-submit grant" disabled={!ready || busy === 'gift'}>
+            {busy === 'gift' ? '보내는 중…' : '🎁 보상함에 보내기'}
           </button>
         </form>
       </section>

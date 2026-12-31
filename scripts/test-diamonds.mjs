@@ -78,6 +78,14 @@ assert.equal(D.isDiamondOwned(st, 'u1', 'frame_neon'), true);
 assert.equal(D.equippedDiamondsOf(st, 'u1').frame.id, 'frame_neon');
 assert.equal(D.diamondSpentOf(st, 'u1'), 400);
 assert.equal(D.diamondBalanceOf(st, 'u1', 1000), 600);
+// v23 보상함: 무료 획득 아이템(freeItemIds)은 사용 차감에서 제외 · grantOwnedItem 으로 보유 추가
+let gr = D.grantOwnedItem(D.emptyDiamondStore(), 'u1', 'frame_gold');
+assert.equal(gr.ok, true); assert.equal(gr.changed, true);
+assert.equal(D.isDiamondOwned(gr.state, 'u1', 'frame_gold'), true);
+assert.equal(D.diamondSpentOf(gr.state, 'u1'), 1200);
+assert.equal(D.diamondSpentOf(gr.state, 'u1', ['frame_gold']), 0);
+assert.equal(D.diamondBalanceOf(gr.state, 'u1', 2000), 800);
+assert.equal(D.grantOwnedItem(gr.state, 'u1', 'frame_gold').changed, false);
 
 // already owned
 assert.equal(D.purchaseDiamondItem(st, 'u1', 'frame_neon', 1000).ok, false);

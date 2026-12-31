@@ -1,0 +1,227 @@
+// 🎁 보상함(Reward Inbox) 공용 규칙 — 2026-12-31
+// - DB public.reward_inbox 에 적립된 보상을 '받기' / '모두 받기' 로 수령한다.
+// - 업무일지 일일 +100P·시즌 XP 는 기존처럼 즉시 반영(보상함에 넣지 않음).
+// - 보상함 적립 대상: ① 칭호 달성 ② KR·실행 과제 완료 ③ 시즌 레벨업·캐릭터 해금·다이아/프레임 ④ 특수·이벤트(관리자 지급)
+// - 초기 백필 없음: 이미 point_ledger 로 지급된 이벤트(기존 칭호·KR·수동 지급 등)는
+//   후보에서 제외되고, DB sync 단계에서도 claimed 로 정리된다.
+// - 시즌 레벨업 보상은 서버(reward_inbox_sync)가 daily_performance_reports 로 직접 계산한다.
+//   아래 LEVEL_MILESTONES 는 그 서버 규칙과 1:1 로 맞춘 문서·표시용 상수다.
+
+import { DIAMOND_ITEM_MAP, formatDiamonds } from './diamonds';
+import { formatPoints } from './points';
+
+export type RewardCategory = 'title' | 'kr' | 'levelup' | 'special';
+
+export interface RewardInboxItem {
+  id: string;
+  user_id: string;
+  category: RewardCategory;
+  reward_type: string;
+  event_key: string;
+  title: string;
+  description: string;
+  icon: string;
+  points: number;
+  diamonds: number;
+  item_id: string | null;
+  item_name: string | null;
+  meta: Record<string, any>;
+  status: 'pending' | 'claimed' | 'expired';
+  created_at: string;
+  claimed_at: string | null;
+  created_by?: string | null;
+}
+
+export interface RewardCandidate {
+  category: 'title' | 'kr';
+  event_key: string;
+  title: string;
+  description: string;
+  icon: string;
+  points: number;
+  meta: Record<string, any>;
+}
+
+export interface RewardCategoryDef {
+  key: RewardCategory | 'all';
+  label: string;
+  icon: string;
+  empty: string;
+}
+
+export const REWARD_CATEGORY_ORDER: RewardCategory[] = ['title', 'kr', 'levelup', 'special'];
+
+export const REWARD_CATEGORY_META: Record<RewardCategory, { label: string; icon: string; empty: string }> = {
+  title: { label: '칭호 보상', icon: '🏆', empty: '아직 받을 칭호 보상이 없어요.' },
+  kr: { label: 'KR · 과제 보상', icon: '🎯', empty: '아직 받을 KR · 실행 과제 보상이 없어요.' },
+  levelup: { label: '레벨업 보상', icon: '⚡', empty: '시즌 레벨을 올리면 다이아 · 해금 보상이 여기에 쌓여요.' },
+  special: { label: '특수 보상', icon: '🎉', empty: '특수 · 이벤트 보상이 오면 여기에 보여요.' },
+};
+
+export const REWARD_CATEGORY_TABS: RewardCategoryDef[] = [
+  { key: 'all', label: '전체', icon: '🎁', empty: '지금은 받을 보상이 없어요.' },
+  ...REWARD_CATEGORY_ORDER.map(k => ({ key: k, label: REWARD_CATEGORY_META[k].label, icon: REWARD_CATEGORY_META[k].icon, empty: REWARD_CATEGORY_META[k].empty })),
+];
+
+/** 시즌 레벨 마일스톤 보상 (SQL reward_inbox_sync 와 동일 규칙) */
+export const LEVEL_MILESTONES: Array<{ level: number; diamonds: number; itemId: string | null; itemName: string | null }> = [
+  { level: 10, diamonds: 100, itemId: null, itemName: null },
+  { level: 20, diamonds: 100, itemId: null, itemName: null },
+  { level: 30, diamonds: 100, itemId: null, itemName: null },
+  { level: 40, diamonds: 100, itemId: null, itemName: null },
+  { level: 45, diamonds: 100, itemId: null, itemName: null },
+  { level: 50, diamonds: 100, itemId: 'frame_neon', itemName: '네온 시안 프레임' },
+  { level: 60, diamonds: 100, itemId: null, itemName: null },
+  { level: 70, diamonds: 100, itemId: null, itemName: null },
+  { level: 75, diamonds: 100, itemId: null, itemName: null },
+  { level: 80, diamonds: 100, itemId: null, itemName: null },
+  { level: 88, diamonds: 100, itemId: null, itemName: null },
+  { level: 90, diamonds: 100, itemId: null, itemName: null },
+  { level: 100, diamonds: 500, itemId: 'frame_gold', itemName: '챔피언 골드 프레임' },
+];
+
+/** 캐릭터 해금 알림 (2027-01-01 이후 시즌 최고 레벨 기준 · 평생 1회 · SQL reward_inbox_sync 와 동일) */
+export const CHARACTER_UNLOCKS: Array<{ id: string; name: string; level: number }> = [
+  { id: 'fox', name: '여우', level: 10 },
+  { id: 'wolf', name: '늑대', level: 20 },
+  { id: 'bear', name: '곰', level: 30 },
+  { id: 'cheetah', name: '치타', level: 45 },
+  { id: 'owl', name: '부엉이', level: 60 },
+  { id: 'eagle', name: '독수리', level: 75 },
+  { id: 'tiger', name: '호랑이', level: 88 },
+  { id: 'lion', name: '사자', level: 100 },
+];
+
+/** 미션(claimable) → 보상함 후보. 일일 업무일지(+100P)는 보상함에 넣지 않는다. */
+export function buildRewardCandidates(missions: any[]): RewardCandidate[] {
+  const out: RewardCandidate[] = [];
+  const seen = new Set<string>();
+  for (const m of missions || []) {
+    if (!m || !m.claimable || !m.eventKey || m.preview) continue;
+    const key = String(m.eventKey);
+    if (seen.has(key)) continue;
+    const title = String(m.title || '보상').slice(0, 120);
+    const description = String(m.condition || '').slice(0, 240);
+    const points = Math.max(0, Math.round(Number(m.reward) || 0));
+    if (m.kind === 'title') {
+      if (!m.titleId) continue;
+      const scope = m.scope === 'lifetime' ? 'lifetime' : 'monthly';
+      out.push({
+        category: 'title', event_key: key, title, description, icon: '🏆', points,
+        meta: { title_id: m.titleId, scope, month: scope === 'monthly' ? (m.month || null) : null },
+      });
+      seen.add(key);
+    } else if (m.kind === 'kr' && m.krId) {
+      out.push({
+        category: 'kr', event_key: key, title, description, icon: '🎯', points,
+        meta: {
+          source: 'kr', kr_id: m.krId, period: m.period || '2027-Q1',
+          kr_current: Number.isFinite(Number(m.krCurrent)) ? Number(m.krCurrent) : null,
+        },
+      });
+      seen.add(key);
+    } else if (m.kind === 'task' && m.initiativeId) {
+      out.push({
+        category: 'kr', event_key: key, title, description, icon: '✅', points,
+        meta: { source: 'task', initiative_id: m.initiativeId },
+      });
+      seen.add(key);
+    }
+  }
+  return out;
+}
+
+/** DB 행 정규화 (숫자·문자열 안전 변환) */
+export function normalizeInboxRow(row: any): RewardInboxItem {
+  const cat = String(row?.category || 'special');
+  return {
+    id: String(row?.id || ''),
+    user_id: String(row?.user_id || ''),
+    category: (REWARD_CATEGORY_ORDER.includes(cat as RewardCategory) ? cat : 'special') as RewardCategory,
+    reward_type: String(row?.reward_type || 'points'),
+    event_key: String(row?.event_key || ''),
+    title: String(row?.title || '보상'),
+    description: String(row?.description || ''),
+    icon: String(row?.icon || '🎁'),
+    points: Math.max(0, Math.round(Number(row?.points) || 0)),
+    diamonds: Math.max(0, Math.round(Number(row?.diamonds) || 0)),
+    item_id: row?.item_id ? String(row.item_id) : null,
+    item_name: row?.item_name ? String(row.item_name) : null,
+    meta: row?.meta && typeof row.meta === 'object' ? row.meta : {},
+    status: row?.status === 'claimed' ? 'claimed' : row?.status === 'expired' ? 'expired' : 'pending',
+    created_at: String(row?.created_at || ''),
+    claimed_at: row?.claimed_at ? String(row.claimed_at) : null,
+    created_by: row?.created_by || null,
+  };
+}
+
+/** 대기(pending) 보상만 — 카테고리 순 → 최신순 정렬 */
+export function pendingRewardItems(rows: RewardInboxItem[]): RewardInboxItem[] {
+  const rank = (c: RewardCategory) => REWARD_CATEGORY_ORDER.indexOf(c);
+  return (rows || [])
+    .filter(r => r && r.status === 'pending')
+    .sort((a, b) => (rank(a.category) - rank(b.category)) || String(b.created_at).localeCompare(String(a.created_at)) || String(a.id).localeCompare(String(b.id)));
+}
+
+/** 최근 수령한 보상 (최신순) */
+export function claimedRewardItems(rows: RewardInboxItem[], limit = 5): RewardInboxItem[] {
+  return (rows || [])
+    .filter(r => r && r.status === 'claimed')
+    .sort((a, b) => String(b.claimed_at || '').localeCompare(String(a.claimed_at || '')) || String(b.created_at || '').localeCompare(String(a.created_at || '')))
+    .slice(0, Math.max(0, limit));
+}
+
+/** 대기 보상 합계 */
+export function pendingRewardTotals(items: RewardInboxItem[]): { count: number; points: number; diamonds: number } {
+  return (items || []).reduce((acc, it) => ({
+    count: acc.count + 1,
+    points: acc.points + Math.max(0, Number(it.points) || 0),
+    diamonds: acc.diamonds + Math.max(0, Number(it.diamonds) || 0),
+  }), { count: 0, points: 0, diamonds: 0 });
+}
+
+/** 수령 완료(claimed) 보상 중 다이아 합계 — 보유 다이아 잔액에 더해진다(DB 영속) */
+export function claimedInboxDiamonds(rows: RewardInboxItem[], userId?: string | null): number {
+  if (!userId) return 0;
+  return (rows || []).reduce((sum, r) => (r && r.user_id === userId && r.status === 'claimed' ? sum + Math.max(0, Number(r.diamonds) || 0) : sum), 0);
+}
+
+/** 수령 완료 보상 중 꾸미기 아이템(프레임 등) id — 로컬 보유 목록과 합쳐 휴대폰 변경에도 복원한다 */
+export function claimedInboxCosmeticIds(rows: RewardInboxItem[], userId?: string | null): string[] {
+  if (!userId) return [];
+  const set = new Set<string>();
+  for (const r of rows || []) {
+    if (!r || r.user_id !== userId || r.status !== 'claimed' || !r.item_id) continue;
+    const item = DIAMOND_ITEM_MAP[r.item_id];
+    if (item && item.price > 0 && item.slot !== 'skin') set.add(r.item_id);
+  }
+  return [...set];
+}
+
+/** 수령 결과 요약 문구 — 예: "+3,000 P · +100 💎" */
+export function claimSummaryText(result: any): string {
+  const pts = Math.max(0, Number(result?.points) || 0);
+  const dia = Math.max(0, Number(result?.diamonds) || 0);
+  const parts: string[] = [];
+  if (pts > 0) parts.push('+' + formatPoints(pts) + ' P');
+  if (dia > 0) parts.push('+' + formatDiamonds(dia) + ' 💎');
+  if (!parts.length) {
+    const n = Math.max(0, Number(result?.claimed) || 0);
+    return n > 0 ? n + '개 보상을 받았어요!' : '받을 보상이 없어요';
+  }
+  return parts.join(' · ');
+}
+
+/** 보상함 테이블/RPC 미적용 오류인지 (마이그레이션 전 안전 폴백) */
+export function isMissingRewardInboxError(err: any): boolean {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || err || '');
+  return ['PGRST202', 'PGRST205', '42883', '42P01', '42703', 'PGRST204'].includes(code)
+    || /reward_inbox|reward_inbox_sync|claim_reward_inbox|Could not find the function/i.test(msg);
+}
+
+/** 보상함 탭 필터 */
+export function filterInboxByTab(items: RewardInboxItem[], tab: string): RewardInboxItem[] {
+  if (!tab || tab === 'all') return items;
+  return items.filter(it => it.category === tab);
+}

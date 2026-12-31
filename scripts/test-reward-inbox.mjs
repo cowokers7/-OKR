@@ -1,0 +1,89 @@
+// Unit tests for src/lib/rewardInbox.ts (🎁 보상함 후보·집계·표시 규칙)
+// Run: node scripts/test-reward-inbox.mjs
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'esbuild';
+
+const outDir = mkdtempSync(join(tmpdir(), 'okr-reward-inbox-test-'));
+const outFile = join(outDir, 'rewardInbox.mjs');
+await build({ entryPoints: ['src/lib/rewardInbox.ts'], bundle: true, format: 'esm', platform: 'node', outfile: outFile });
+const R = await import(pathToFileURL(outFile).href);
+rmSync(outDir, { recursive: true, force: true });
+
+// 1) 카테고리 4종 + 탭 5개(전체 포함)
+assert.deepEqual(R.REWARD_CATEGORY_ORDER, ['title', 'kr', 'levelup', 'special']);
+assert.deepEqual(R.REWARD_CATEGORY_TABS.map(t => t.key), ['all', 'title', 'kr', 'levelup', 'special']);
+assert.equal(R.REWARD_CATEGORY_META.special.icon, '🎉');
+
+// 2) 레벨업 마일스톤·캐릭터 해금 표 (SQL reward_inbox_sync 규칙과 일치)
+assert.equal(R.LEVEL_MILESTONES.length, 13);
+assert.deepEqual(R.LEVEL_MILESTONES.filter(m => m.itemId).map(m => [m.level, m.itemId]), [[50, 'frame_neon'], [100, 'frame_gold']]);
+assert.equal(R.LEVEL_MILESTONES.reduce((s, m) => s + m.diamonds, 0), 1700);
+assert.deepEqual(R.CHARACTER_UNLOCKS.map(c => [c.id, c.level]), [['fox', 10], ['wolf', 20], ['bear', 30], ['cheetah', 45], ['owl', 60], ['eagle', 75], ['tiger', 88], ['lion', 100]]);
+
+// 3) 후보 생성: 일일 업무일지(+100P)·미달성·미리보기 제외, 칭호/KR/과제만
+const missions = [
+  { key: 'daily:2027-01-02', kind: 'daily', eventKey: 'daily:2027-01-02', title: '업무일지 등록', condition: '일일', reward: 100, claimable: true, date: '2027-01-02' },
+  { key: 'title:2027-01:ace', kind: 'title', eventKey: 'title:2027-01:ace', title: '🏆 이달의 에이스', condition: '2027-01 월간 칭호 해금', reward: 5000, claimable: true, titleId: 'ace', scope: 'monthly', month: '2027-01' },
+  { key: 'title:life:first_step', kind: 'title', eventKey: 'title:life:first_step', title: '🌱 첫 발걸음', condition: '평생 칭호 신규 해금', reward: 1000, claimable: true, titleId: 'first_step', scope: 'lifetime', month: null },
+  { key: 'title:2027-01:locked', kind: 'title', eventKey: 'title:2027-01:locked', title: '미달성', condition: '', reward: 500, claimable: false, titleId: 'sniper', scope: 'monthly', month: '2027-01' },
+  { key: 'kr:2027-Q1:k1', kind: 'kr', eventKey: 'kr:2027-Q1:k1', title: 'KR 달성', condition: 'KR 100%', reward: 3000, claimable: true, krId: 'k1', period: '2027-Q1', krCurrent: 10 },
+  { key: 'task:i1', kind: 'task', eventKey: 'task:i1', title: '실행 과제', condition: '완료', reward: 500, claimable: true, initiativeId: 'i1' },
+  { key: 'title:preview', kind: 'title', eventKey: 'title:preview', title: '미리보기', condition: '', reward: 999, claimable: true, preview: true, titleId: 'ace', scope: 'monthly', month: '2027-01' },
+];
+const cands = R.buildRewardCandidates(missions);
+assert.deepEqual(cands.map(c => c.event_key), ['title:2027-01:ace', 'title:life:first_step', 'kr:2027-Q1:k1', 'task:i1']);
+assert.equal(cands.some(c => c.category === 'title' && c.points === 100 || c.event_key.startsWith('daily:')), false);
+assert.deepEqual(cands[0].meta, { title_id: 'ace', scope: 'monthly', month: '2027-01' });
+assert.deepEqual(cands[1].meta, { title_id: 'first_step', scope: 'lifetime', month: null });
+assert.deepEqual(cands[2].meta, { source: 'kr', kr_id: 'k1', period: '2027-Q1', kr_current: 10 });
+assert.deepEqual(cands[3].meta, { source: 'task', initiative_id: 'i1' });
+assert.equal(cands[3].category, 'kr');
+
+// 4) normalizeInboxRow — 안전 기본값
+const norm = R.normalizeInboxRow({ id: 'r1', user_id: 'u1', category: 'weird', status: 'pending', points: '300', diamonds: null, meta: null });
+assert.equal(norm.category, 'special');
+assert.equal(norm.points, 300);
+assert.equal(norm.diamonds, 0);
+assert.deepEqual(norm.meta, {});
+assert.equal(norm.icon, '🎁');
+
+// 5) 대기 정렬·합계·탭 필터
+const rows = [
+  R.normalizeInboxRow({ id: 'a', user_id: 'u1', category: 'special', status: 'pending', points: 1000, diamonds: 50, title: '특수', created_at: '2026-12-31T10:00:00Z' }),
+  R.normalizeInboxRow({ id: 'b', user_id: 'u1', category: 'title', status: 'pending', points: 5000, diamonds: 0, title: '칭호', created_at: '2026-12-31T09:00:00Z' }),
+  R.normalizeInboxRow({ id: 'c', user_id: 'u1', category: 'levelup', status: 'claimed', points: 0, diamonds: 100, item_id: 'frame_neon', title: 'Lv.50', claimed_at: '2026-12-31T11:00:00Z' }),
+  R.normalizeInboxRow({ id: 'd', user_id: 'other', category: 'levelup', status: 'claimed', points: 0, diamonds: 500, title: '남의 것' }),
+];
+const pending = R.pendingRewardItems(rows);
+assert.deepEqual(pending.map(r => r.id), ['b', 'a']);
+assert.deepEqual(R.pendingRewardTotals(pending), { count: 2, points: 6000, diamonds: 50 });
+assert.equal(R.filterInboxByTab(pending, 'all').length, 2);
+assert.deepEqual(R.filterInboxByTab(pending, 'title').map(r => r.id), ['b']);
+assert.equal(R.filterInboxByTab(pending, 'levelup').length, 0);
+
+// 6) 수령 완료 다이아 합계(본인만) · 꾸미기 아이템 복원 목록(claimed만)
+assert.equal(R.claimedInboxDiamonds(rows, 'u1'), 100);
+assert.equal(R.claimedInboxDiamonds(rows, 'nobody'), 0);
+assert.deepEqual(R.claimedInboxCosmeticIds(rows, 'u1'), ['frame_neon']);
+assert.equal(R.claimedInboxCosmeticIds(rows, 'u1').includes('frame_gold'), false);
+
+// 7) 최근 수령 순서
+assert.deepEqual(R.claimedRewardItems(rows, 5).map(r => r.id), ['c', 'd']);
+
+// 8) 수령 요약 문구
+assert.equal(R.claimSummaryText({ claimed: 2, points: 3000, diamonds: 100 }), '+3,000 P · +100 💎');
+assert.equal(R.claimSummaryText({ claimed: 1, points: 500, diamonds: 0 }), '+500 P');
+assert.equal(R.claimSummaryText({ claimed: 1, points: 0, diamonds: 250 }), '+250 💎');
+assert.equal(R.claimSummaryText({ claimed: 1, points: 0, diamonds: 0 }), '1개 보상을 받았어요!');
+assert.equal(R.claimSummaryText({ claimed: 0, points: 0, diamonds: 0 }), '받을 보상이 없어요');
+
+// 9) 마이그레이션 전 안전 폴백 판별
+assert.equal(R.isMissingRewardInboxError({ code: 'PGRST205' }), true);
+assert.equal(R.isMissingRewardInboxError({ code: '42883', message: 'function reward_inbox_sync does not exist' }), true);
+assert.equal(R.isMissingRewardInboxError({ code: '42501', message: 'permission denied' }), false);
+
+console.log('reward inbox tests passed ✓');

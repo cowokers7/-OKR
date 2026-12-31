@@ -415,9 +415,10 @@ export function equippedDiamondsOf(
   return out;
 }
 
-export function diamondSpentOf(state: DiamondStoreState, uid?: string | null): number {
+export function diamondSpentOf(state: DiamondStoreState, uid?: string | null, freeItemIds?: string[] | null): number {
   const st = userDiamondStore(state, uid);
-  return st.owned.reduce((sum, id) => sum + (STORE_ITEM_MAP[id]?.price || 0), 0);
+  const free = new Set(Array.isArray(freeItemIds) ? freeItemIds : []);
+  return st.owned.reduce((sum, id) => sum + (free.has(id) ? 0 : (STORE_ITEM_MAP[id]?.price || 0)), 0);
 }
 
 export function diamondBalanceOf(state: DiamondStoreState, uid: string | null | undefined, earnedTotal: number): number {
@@ -559,4 +560,23 @@ export function toggleDiamondItem(
   }
   const next = withUser(state, uid, s => { equipInStore(s, item); return s; });
   return { ok: true, state: next, item, equipped: true, changed: true };
+}
+
+/**
+ * 🎁 v23 보상함 전용: DB(reward_inbox 수령 완료)에서 받은 꾸미기 아이템을 보유 목록에 합친다.
+ * - 장착은 사용자가 스토어에서 직접 한다(자동 장착 없음).
+ * - 이미 보유 중이면 changed:false 로 그대로 둔다.
+ */
+export function grantOwnedItem(
+  state: DiamondStoreState,
+  uid: string | null | undefined,
+  itemId: string,
+): DiamondActionResult {
+  if (!uid) return { ok: false, state };
+  const item = STORE_ITEM_MAP[itemId];
+  if (!item || item.price === 0) return { ok: true, state, item, changed: false };
+  const st = userDiamondStore(state, uid);
+  if (st.owned.includes(itemId)) return { ok: true, state, item, changed: false };
+  const next = withUser(state, uid, s => { s.owned = [...new Set([...s.owned, itemId])]; return s; });
+  return { ok: true, state: next, item, changed: true };
 }

@@ -44,6 +44,7 @@ export function ItemPreview({ item, avatar }) {
  */
 export default function DiamondStorePanel({
   state, uid, avatarId, earnings, balance, onBuy, onToggle, isAdmin = false, seasonLevel = 1, maxLevelEver = 1,
+  freeItemIds = [],
 }) {
   const [cat, setCat] = useState('skin');
   const [speciesFilter, setSpeciesFilter] = useState('all');
@@ -55,7 +56,7 @@ export default function DiamondStorePanel({
 
   const avatar = getAvatar(avatarId);
   const equipped = useMemo(() => equippedDiamondsOf(state, uid), [state, uid]);
-  const spent = useMemo(() => diamondSpentOf(state, uid), [state, uid]);
+  const spent = useMemo(() => diamondSpentOf(state, uid, freeItemIds), [state, uid, freeItemIds]);
   const store = useMemo(() => userDiamondStore(state, uid), [state, uid]);
 
   const skins = useMemo(() => (
