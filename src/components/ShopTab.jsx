@@ -4,6 +4,7 @@ import {
   formatPoints, pointErrorMessage, shopItemState, shopCategoryOf, normalizeDeliveryType,
   SHOP_DELIVERY_LABEL, fetchShopItemsPage, SHOP_PAGE_SIZE, SHOP_CATEGORY_LIST, kstDateString,
 } from '../lib/points';
+import RewardRevealModal from './RewardRevealModal';
 
 export const SHOP_CATEGORIES = SHOP_CATEGORY_LIST;
 
@@ -244,6 +245,7 @@ function csvEscape(v) {
 
 export default function ShopTab({ db, session, admin, loading, ready, reason, orders, balance, members, onRefresh, notify }) {
   const [confirmItem, setConfirmItem] = useState(null);
+  const [orderReveal, setOrderReveal] = useState(null); // ✨ v30 실물 상품 구매 완료 연출
   const [ship, setShip] = useState(EMPTY_SHIP);
   const [busy, setBusy] = useState('');
   const [ordersOpen, setOrdersOpen] = useState(false);
@@ -576,6 +578,18 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
       });
       notify(`🛒 ${item.name} 구매 완료! -${formatPoints(paid)}P · 잔액 ${formatPoints(after)}P${deliverySaved ? '' : ' (배송지 저장은 DB 업데이트 후 적용)'}`);
       setConfirmItem(null);
+      // ✨ v30: 구매 확정 직후 같은 풀스크린 연출로 신청 완료!
+      setOrderReveal({
+        id: 'order:' + item.id + ':' + Date.now(),
+        kind: 'order',
+        itemName: item.name,
+        imageUrl: item.image_url || '',
+        emoji: shopItemEmoji(item),
+        price: paid,
+        balanceAfter: after,
+        title: '신청 완료!',
+        points: 0, diamonds: 0,
+      });
       setReloadKey(k => k + 1);
       await onRefresh();
     } catch (err) {
@@ -992,6 +1006,12 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
             </form>
           </div>
         </div>
+      )}
+      {orderReveal && (
+        <RewardRevealModal
+          entries={[orderReveal]}
+          onClose={() => setOrderReveal(null)}
+        />
       )}
     </div>
   );

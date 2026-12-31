@@ -8,6 +8,7 @@ import { SKIN_SPECIES, isSpeciesUnlocked } from '../lib/skins';
 import { getAvatar } from '../lib/avatars';
 import FrameCorners from './FrameCorners';
 import DiamondConfirmModal from './DiamondConfirmModal';
+import RewardRevealModal from './RewardRevealModal';
 
 const visualIdOf = (item) => item.slot + '-' + String(item.id).replace(/^(bg|aura|frame|particle)_/, '');
 
@@ -43,13 +44,14 @@ export function ItemPreview({ item, avatar }) {
  * - 구매·장착 버튼 클릭 시 확인 팝업(DiamondConfirmModal)을 거쳐 처리
  */
 export default function DiamondStorePanel({
-  state, uid, avatarId, earnings, balance, onBuy, onToggle, isAdmin = false, seasonLevel = 1, maxLevelEver = 1,
+  state, uid, avatarId, earnings, balance, onBuy, onToggle, onEquip, isAdmin = false, seasonLevel = 1, maxLevelEver = 1,
   freeItemIds = [],
 }) {
   const [cat, setCat] = useState('skin');
   const [speciesFilter, setSpeciesFilter] = useState('all');
   const [confirm, setConfirm] = useState(null); // { kind: 'buy' | 'equip', itemId }
   const [fx, setFx] = useState(null); // { id, kind: 'buy' | 'equip' | 'off', key }
+  const [revealEntry, setRevealEntry] = useState(null); // ✨ v30 구매 완료 풀스크린 연출
   const fxKeyRef = useRef(0);
   const fxTimerRef = useRef(null);
   useEffect(() => () => { if (fxTimerRef.current) clearTimeout(fxTimerRef.current); }, []);
@@ -92,6 +94,24 @@ export default function DiamondStorePanel({
     }
   }
 
+  function buildPurchaseReveal(item) {
+    const isSkin = item.slot === 'skin';
+    return {
+      id: 'buy:' + item.id + ':' + Date.now(),
+      kind: 'purchase',
+      itemId: item.id,
+      itemName: item.name,
+      slotLabel: isSkin ? (item.speciesName || '스킨') : (DIAMOND_SLOT_LABEL[item.slot] || '아이템'),
+      rarity: item.rarity,
+      rarityLabel: DIAMOND_RARITY_LABEL[item.rarity] || item.rarity,
+      price: item.price,
+      imageUrl: isSkin ? (item.image || item.thumb || '') : '',
+      preview: isSkin ? null : <ItemPreview item={item} avatar={avatar}/>,
+      title: '구매 완료!',
+      points: 0, diamonds: 0,
+    };
+  }
+
   function confirmAction() {
     if (!confirm) return;
     const itemId = confirm.itemId;
@@ -99,7 +119,11 @@ export default function DiamondStorePanel({
     setConfirm(null);
     if (kind === 'buy') {
       const res = onBuy(itemId);
-      if (res && res.ok) playFx(itemId, 'buy');
+      if (res && res.ok) {
+        playFx(itemId, 'buy');
+        // ✨ v30: 구매 확정 직후 같은 풀스크린 연출로 구매 완료! (+ 바로 장착)
+        setRevealEntry(buildPurchaseReveal(STORE_ITEM_MAP[itemId] || res.item));
+      }
     } else {
       const res = onToggle(itemId);
       if (res && res.ok && res.changed) playFx(itemId, res.reverted ? 'off' : 'equip');
@@ -278,6 +302,14 @@ export default function DiamondStorePanel({
         onCancel={() => setConfirm(null)}
         onConfirm={confirmAction}
       />
+
+      {revealEntry && (
+        <RewardRevealModal
+          entries={[revealEntry]}
+          onClose={() => setRevealEntry(null)}
+          onEquip={onEquip ? (entry) => { const id = entry && entry.itemId; setRevealEntry(null); if (id) onEquip(id); } : undefined}
+        />
+      )}
     </div>
   );
 }

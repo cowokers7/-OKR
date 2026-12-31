@@ -301,6 +301,99 @@ export function extractUnlockRewards(beforeItems: RewardInboxItem[], claimResult
   return out;
 }
 
+// ===== ✨ v30 전 보상 수령 풀스크린 연출 큐 =====
+
+export type RevealKind = 'unlock' | 'points' | 'diamonds' | 'frame' | 'bundle';
+
+export interface RevealEntry {
+  id: string;
+  kind: RevealKind;
+  /** unlock 전용 */
+  avatarId?: string;
+  name?: string;
+  emoji?: string;
+  level?: number;
+  /** 표시 금액 — points / diamonds / bundle 합계 */
+  points: number;
+  diamonds: number;
+  /** 수령 건수 (bundle 총합 카드에서 사용) */
+  count: number;
+  itemId?: string | null;
+  itemName?: string | null;
+  title: string;
+  icon?: string;
+}
+
+/**
+ * ✨ v30 수령 결과(claim_reward_inbox 응답) → 풀스크린 연출 큐(모든 보상 유형).
+ * - 캐릭터 해금: v27 해금 연출(큐 순서 유지)
+ * - 단독 수령 1건: 포인트(points) · 다이아(diamonds) · 아이템/프레임(frame) · 혼합(bundle)
+ * - 2건 이상(모두 받기): 해금 연출들 뒤에 총합 리워드 카드(bundle · N건 수령!)를 마지막에 한 장
+ */
+export function buildClaimRevealEntries(beforeItems: RewardInboxItem[], claimResult: any): RevealEntry[] {
+  const claimed = Math.max(0, Math.round(Number(claimResult?.claimed) || 0));
+  const resItems = Array.isArray(claimResult?.items) ? claimResult.items : [];
+  if (claimed <= 0 && !resItems.length) return [];
+  const byId = new Map<string, RewardInboxItem>();
+  for (const it of beforeItems || []) if (it && it.id) byId.set(String(it.id), it);
+
+  const unlocks = extractUnlockRewards(beforeItems, claimResult);
+  const out: RevealEntry[] = unlocks.map(u => ({
+    id: u.id, kind: 'unlock', avatarId: u.avatarId, name: u.name, emoji: u.emoji, level: u.level,
+    points: u.points, diamonds: u.diamonds, count: 1, itemId: u.avatarId, itemName: u.itemName,
+    title: u.title, icon: u.icon,
+  }));
+
+  const totalPoints = Math.max(0, Math.round(Number(claimResult?.points) || 0));
+  const totalDiamonds = Math.max(0, Math.round(Number(claimResult?.diamonds) || 0));
+  const totalCount = Math.max(claimed, resItems.length, unlocks.length);
+
+  // 여러 건(모두 받기) → 해금 연출 뒤 마지막에 총합 리워드 카드
+  if (totalCount >= 2) {
+    out.push({
+      id: '__total__', kind: 'bundle', points: totalPoints, diamonds: totalDiamonds,
+      count: totalCount, title: '모두 받기', icon: '🎁',
+    });
+    return out;
+  }
+
+  // 단독 캐릭터 해금
+  if (unlocks.length) return out;
+
+  // 단독 1건 — 응답 items에서 원본 행을 매칭
+  const res = resItems[0] || {};
+  const src = byId.get(String(res.id || ''));
+  const pts = Math.max(0, Math.round(Number(res.points ?? src?.points ?? totalPoints) || 0));
+  const dia = Math.max(0, Math.round(Number(res.diamonds ?? src?.diamonds ?? totalDiamonds) || 0));
+  const itemName = src?.item_name || res.item_name || null;
+  const itemId = src?.item_id || res.item_id || null;
+  const hasItem = !!(itemName || itemId);
+  const icon = String(src?.icon || res.icon || '🎁');
+  const title = String(src?.title || res.title || '보상');
+
+  if (hasItem) {
+    out.push({
+      id: String(res.id || src?.id || 'reveal'), kind: 'frame',
+      points: pts, diamonds: dia, count: 1, itemId, itemName, title, icon,
+    });
+    return out;
+  }
+  if (pts > 0 && dia > 0) {
+    out.push({ id: String(res.id || src?.id || 'reveal'), kind: 'bundle', points: pts, diamonds: dia, count: 1, title, icon });
+    return out;
+  }
+  if (pts > 0) {
+    out.push({ id: String(res.id || src?.id || 'reveal'), kind: 'points', points: pts, diamonds: 0, count: 1, title, icon: src?.icon || '🪙' });
+    return out;
+  }
+  if (dia > 0) {
+    out.push({ id: String(res.id || src?.id || 'reveal'), kind: 'diamonds', points: 0, diamonds: dia, count: 1, title, icon: src?.icon || '💎' });
+    return out;
+  }
+  out.push({ id: String(res.id || src?.id || 'reveal'), kind: 'frame', points: 0, diamonds: 0, count: 1, itemId, itemName, title, icon });
+  return out;
+}
+
 /** 캐릭터 해금 토스트 문구 — 해금이 주인공, 다이아는 '보너스'로 분리 표기 */
 export function unlockClaimHeadline(unlocks: UnlockRewardEntry[]): string {
   return (unlocks || []).map(u => `${u.emoji || '🔓'} ${u.name} 해금!`).join(' · ');

@@ -115,3 +115,36 @@ assert.equal(R.claimBurstText({ claimed: 3, points: 3000, diamonds: 100, items: 
 assert.equal(R.claimBurstText({ claimed: 1, points: 500, diamonds: 0 }, []), '+500 P');
 
 console.log('reward inbox tests passed ✓');
+
+// 11) ✨ v30 전 보상 수령 풀스크린 연출 큐 — 모든 보상 유형
+const itemFrame = R.normalizeInboxRow({ id: 'f1', user_id: 'u1', category: 'levelup', reward_type: 'frame', event_key: 'level:50', title: 'Lv.50 달성 보상', icon: '🖼', points: 0, diamonds: 100, item_id: 'frame_neon', item_name: '네온 시안 프레임', status: 'pending', created_at: '2026-12-31T12:06:00Z' });
+const itemDia = R.normalizeInboxRow({ id: 'd1', user_id: 'u1', category: 'levelup', reward_type: 'diamonds', event_key: 'level:10', title: 'Lv.10 달성 보상', icon: '💎', points: 0, diamonds: 100, status: 'pending', created_at: '2026-12-31T12:07:00Z' });
+// 단독 포인트(P) 수령 → points
+const rPtsSingle = R.buildClaimRevealEntries([plainPts, unlockFox], { claimed: 1, points: 3000, diamonds: 0, items: [{ id: 'p1', points: 3000, diamonds: 0 }] });
+assert.equal(rPtsSingle.length, 1);
+assert.equal(rPtsSingle[0].kind, 'points');
+assert.equal(rPtsSingle[0].points, 3000);
+// 단독 다이아 수령 → diamonds
+const rDiaSingle = R.buildClaimRevealEntries([itemDia], { claimed: 1, points: 0, diamonds: 100, items: [{ id: 'd1', diamonds: 100 }] });
+assert.deepEqual([rDiaSingle.length, rDiaSingle[0].kind, rDiaSingle[0].diamonds], [1, 'diamonds', 100]);
+// 단독 프레임/아이템 수령 → frame (보너스 다이아 함께)
+const rFrameSingle = R.buildClaimRevealEntries([itemFrame], { claimed: 1, points: 0, diamonds: 100, items: [{ id: 'f1', diamonds: 100 }] });
+assert.deepEqual([rFrameSingle[0].kind, rFrameSingle[0].itemName, rFrameSingle[0].diamonds], ['frame', '네온 시안 프레임', 100]);
+// 단독 캐릭터 해금 → unlock 그대로 (총합 카드 없음)
+const rUnlockSingle = R.buildClaimRevealEntries([plainPts, unlockFox], { claimed: 1, points: 0, diamonds: 100, items: [{ id: 'u-fox', diamonds: 100 }] });
+assert.deepEqual(rUnlockSingle.map(e => e.kind), ['unlock']);
+assert.equal(rUnlockSingle[0].avatarId, 'fox');
+// 모두 받기(해금 + 포인트 + 다이아/프레임 3건) → [unlock..., bundle 총합] — 마지막에 총합 카드
+const rAll = R.buildClaimRevealEntries([plainPts, unlockFox, unlockWolf, itemFrame], { claimed: 4, points: 3000, diamonds: 200, items: [{ id: 'p1', points: 3000 }, { id: 'u-fox', diamonds: 100 }, { id: 'u-wolf' }, { id: 'f1', diamonds: 100 }] });
+assert.deepEqual(rAll.map(e => e.kind), ['unlock', 'unlock', 'bundle']);
+assert.deepEqual([rAll[2].points, rAll[2].diamonds, rAll[2].count], [3000, 200, 4]);
+// 모두 받기(해금 없음, 포인트 2건) → 총합 bundle 한 장
+const rAll2 = R.buildClaimRevealEntries([plainPts, itemDia], { claimed: 2, points: 3000, diamonds: 100, items: [{ id: 'p1', points: 3000 }, { id: 'd1', diamonds: 100 }] });
+assert.deepEqual([rAll2.length, rAll2[0].kind, rAll2[0].count, rAll2[0].points, rAll2[0].diamonds], [1, 'bundle', 2, 3000, 100]);
+// 단독 포인트+다이아 혼합 → bundle(count 1)
+const mixed = R.normalizeInboxRow({ id: 'm1', user_id: 'u1', category: 'special', reward_type: 'bundle', event_key: 'special:mix', title: '혼합 보상', icon: '🎉', points: 500, diamonds: 50, status: 'pending' });
+const rMix = R.buildClaimRevealEntries([mixed], { claimed: 1, points: 500, diamonds: 50, items: [{ id: 'm1', points: 500, diamonds: 50 }] });
+assert.deepEqual([rMix[0].kind, rMix[0].points, rMix[0].diamonds, rMix[0].count], ['bundle', 500, 50, 1]);
+// 수령 0건 → 빈 큐
+assert.deepEqual(R.buildClaimRevealEntries([plainPts], { claimed: 0, points: 0, diamonds: 0, items: [] }), []);
+console.log('v30 reveal queue tests passed ✓');

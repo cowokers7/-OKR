@@ -148,9 +148,9 @@ assert.equal(S.skinSheetUrl('skin_lion_01'), '/skins/lion/01_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_lion_10'), '/skins/lion/10_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
-// 2-c) v29: sw.js — 캐시 v29 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
+// 2-c) v29: sw.js — 캐시 v30 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v29'"), 'sw.js CACHE_NAME team-okr-v29');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v30'"), 'sw.js CACHE_NAME team-okr-v30');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
@@ -271,4 +271,4 @@ for (const f of srcFiles) {
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어: ' + w + ' in ' + f);
 }
 
-console.log('skins catalog tests passed: 100 skins · 200 webp · 100 sheet360 (10종) · sw v29 · unlock/equip · 2D badge 0 · forbidden 0');
+console.log('skins catalog tests passed: 100 skins · 200 webp · 100 sheet360 (10종) · sw v30 · unlock/equip · 2D badge 0 · forbidden 0');
