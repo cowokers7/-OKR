@@ -20,12 +20,12 @@ function ItemPreview({ item, avatar }) {
   const badgeClass = item.slot === 'badge' && hasArt ? ' dp-badge-art badge-' + String(item.id).replace(/^badge_/, '') : '';
   return (
     <div className={'dp dp-' + visual + (hasArt ? ' has-art' : '') + badgeClass + ' avatar-' + avatar.id} style={badgeCssVars(avatar.id)} aria-hidden="true">
-      {item.slot === 'bg' && hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" draggable="false"/>}
-      {showChar && <img className={'dp-char' + (item.slot === 'bg' && hasArt ? ' is-on-art' : '')} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" draggable="false"/>}
+      {item.slot === 'bg' && hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
+      {showChar && <img className={'dp-char' + (item.slot === 'bg' && hasArt ? ' is-on-art' : '')} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
       {item.slot === 'aura' && <i className="dp-aura"/>}
       {item.slot === 'particle' && <i className="dp-particles"><b/><b/><b/><b/><b/><b/></i>}
       {item.slot === 'frame' && <i className="dp-frame"/>}
-      {item.slot === 'badge' && hasArt && <img className={'dp-badge-3d badge-' + String(item.id).replace(/^badge_/, '')} src={item.image} alt="" loading="lazy" decoding="async" draggable="false"/>}
+      {item.slot === 'badge' && hasArt && <img className={'dp-badge-3d badge-' + String(item.id).replace(/^badge_/, '')} src={item.image} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
       {item.slot === 'badge' && !hasArt && <span className="dp-badge-glyph is-none">—</span>}
       {item.slot === 'bg' && !hasArt && <i className="dp-bg-glow"/>}
     </div>

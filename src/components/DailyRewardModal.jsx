@@ -97,7 +97,7 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
             <div className="drw-unlock-list">
               {unlocked.map((a) => (
                 <div className="drw-unlock-card" key={a.id}>
-                  <span className="drw-unlock-thumb"><img src={a.headUrl || avatarHeadUrl(a.id)} alt="" draggable="false"/></span>
+                  <span className="drw-unlock-thumb"><img src={a.headUrl || avatarHeadUrl(a.id)} alt="" loading="lazy" decoding="async" draggable="false"/></span>
                   <span className="drw-unlock-main"><b>🔓 {a.name} 해금!</b><small>Lv.{a.unlockLevel} 달성 · 영구 소장</small></span>
                 </div>
               ))}

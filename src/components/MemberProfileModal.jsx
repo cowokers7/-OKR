@@ -51,11 +51,11 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
           style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}>
           <div className="mpm-aura" aria-hidden="true"/>
           <div className={'mpm-char-wrap avatar-' + avatar.id} style={badgeCssVars(avatar.id)}>
-            {badgeImage && badgeKey === 'badge_wings' && <img className="mpm-badge-3d badge-wings" src={badgeImage} alt="" aria-hidden="true" draggable="false"/>}
+            {badgeImage && badgeKey === 'badge_wings' && <img className="mpm-badge-3d badge-wings" src={badgeImage} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false"/>}
             <img className="mpm-char" src={avatar.frontUrl} alt="" draggable="false" decoding="async"/>
             <span className="mp-contact-shadow" aria-hidden="true"/>
-            {badgeImage && badgeKey === 'badge_crown' && <img className="mpm-badge-3d badge-crown" src={badgeImage} alt="" aria-hidden="true" draggable="false"/>}
-            {badgeImage && badgeKey === 'badge_bolt' && <img className="mpm-badge-3d badge-bolt" src={badgeImage} alt="" aria-hidden="true" draggable="false"/>}
+            {badgeImage && badgeKey === 'badge_crown' && <img className="mpm-badge-3d badge-crown" src={badgeImage} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false"/>}
+            {badgeImage && badgeKey === 'badge_bolt' && <img className="mpm-badge-3d badge-bolt" src={badgeImage} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false"/>}
           </div>
           <div className="mpm-frame" aria-hidden="true"/>
         </div>

@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "prebuild": "node scripts/check-avatar-sheets.mjs",
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node scripts/test-monthly.mjs && node scripts/test-diamonds.mjs && node scripts/test-season.mjs && node scripts/test-titles-feed.mjs && node scripts/test-daily-report.mjs"
+    "test": "node scripts/test-monthly.mjs && node scripts/test-diamonds.mjs && node scripts/test-season.mjs && node scripts/test-titles-feed.mjs && node scripts/test-daily-report.mjs && node scripts/check-avatar-sheets.mjs",
+    "check:avatars": "node scripts/check-avatar-sheets.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",

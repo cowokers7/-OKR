@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Search, Check, Lock, LogOut } from 'lucide-react';
 import AvatarTurntable from './AvatarTurntable';
@@ -180,6 +180,49 @@ export default function CharacterTab({
   onSignOut,
 }) {
   const avatar = getAvatar(avatarId);
+  // #64 360° 회전 연동: AvatarTurntable 의 현재 frameIndex(0~23) → angle(frameIndex×15°)를 받아
+  // 3D 장식(왕관·날개·번개)의 CSS 변수를 캐릭터 몸에 붙어 도는 것처럼 직접 갱신한다.
+  // (프레임마다 부모 state 를 다시 그리지 않고 CSS 변수만 갱신해 스와이프 중 버벅임 0)
+  const avatarWrapRef = useRef(null);
+  const applyTurnFrame = useCallback((frameIndex) => {
+    const wrap = avatarWrapRef.current;
+    if (!wrap) return;
+    const f = ((Math.round(Number(frameIndex) || 0) % 24) + 24) % 24;
+    const deg = f * 15;
+    const rad = (deg * Math.PI) / 180;
+    const absCos = Math.abs(Math.cos(rad));
+    const sinR = Math.sin(rad);
+    const back = (1 - Math.cos(rad)) / 2; // 0=정면, 1=뒷면
+    // 날개: 정면 1.0 → 측면 0.22 로 접히며 rotateY 원근, 측·후면에선 살짝 뒤로(깊이감)
+    const wingsScaleX = Math.max(0.22, absCos);
+    const wingsRotY = sinR * 24;
+    const wingsZ = -(sinR * sinR) * 14;
+    const wingsOp = 1 - 0.08 * back;
+    // 왕관: 정면/후면 1.0 → 측면 0.9 미세 원근 + 아주 얕은 기울임 (정면 0° 무변형)
+    const crownScaleX = 0.9 + 0.1 * absCos;
+    const crownRotY = sinR * 20;
+    const crownRotZ = sinR * 2;
+    // 번개: 전면 배지 — 뒷면(105°~255°) 구간에서 부드럽게 페이드아웃
+    const frontDist = Math.min(deg, 360 - deg);
+    const fadeT = Math.max(0, Math.min(1, (frontDist - 105) / 60));
+    const boltOp = 1 - fadeT * fadeT * (3 - 2 * fadeT);
+    const boltRotY = sinR * 22;
+    const boltScaleX = 0.84 + 0.16 * absCos;
+    wrap.dataset.turnFrame = String(f);
+    wrap.dataset.turnAngle = String(deg);
+    const st = wrap.style;
+    st.setProperty('--turn-angle', deg + 'deg');
+    st.setProperty('--turn-wings-scale-x', wingsScaleX.toFixed(3));
+    st.setProperty('--turn-wings-rot-y', wingsRotY.toFixed(1) + 'deg');
+    st.setProperty('--turn-wings-z', wingsZ.toFixed(1) + 'px');
+    st.setProperty('--turn-wings-op', wingsOp.toFixed(2));
+    st.setProperty('--turn-crown-scale-x', crownScaleX.toFixed(3));
+    st.setProperty('--turn-crown-rot-y', crownRotY.toFixed(1) + 'deg');
+    st.setProperty('--turn-crown-rot-z', crownRotZ.toFixed(1) + 'deg');
+    st.setProperty('--turn-bolt-op', boltOp.toFixed(2));
+    st.setProperty('--turn-bolt-rot-y', boltRotY.toFixed(1) + 'deg');
+    st.setProperty('--turn-bolt-scale-x', boltScaleX.toFixed(3));
+  }, []);
   const [memberSheet, setMemberSheet] = useState(false);
   const [statSheet, setStatSheet] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -298,12 +341,24 @@ export default function CharacterTab({
       >
         <div className="char-aura" aria-hidden="true"/>
         <div className="char-particles" aria-hidden="true">{[...Array(12)].map((_, i) => <i key={i}/>)}</div>
-        <div className={'char-avatar-wrap avatar-' + avatar.id} style={badgeVars}>
-          {badgeImage && badgeKey === 'badge_wings' && <img className="char-badge-3d char-badge-wings" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>}
-          <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} />
+        <div ref={avatarWrapRef} className={'char-avatar-wrap avatar-' + avatar.id} style={badgeVars}>
+          {badgeImage && badgeKey === 'badge_wings' && (
+            <span className="char-badge-turn char-badge-turn-wings" aria-hidden="true">
+              <img className="char-badge-3d char-badge-wings" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>
+            </span>
+          )}
+          <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} onFrameChange={applyTurnFrame} />
           <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
-          {badgeImage && badgeKey === 'badge_crown' && <img className="char-badge-3d char-badge-crown" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>}
-          {badgeImage && badgeKey === 'badge_bolt' && <img className="char-badge-3d char-badge-bolt" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>}
+          {badgeImage && badgeKey === 'badge_crown' && (
+            <span className="char-badge-turn char-badge-turn-crown" aria-hidden="true">
+              <img className="char-badge-3d char-badge-crown" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>
+            </span>
+          )}
+          {badgeImage && badgeKey === 'badge_bolt' && (
+            <span className="char-badge-turn char-badge-turn-bolt" aria-hidden="true">
+              <img className="char-badge-3d char-badge-bolt" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>
+            </span>
+          )}
         </div>
         <div className="char-frame" aria-hidden="true"/>
       </section>
