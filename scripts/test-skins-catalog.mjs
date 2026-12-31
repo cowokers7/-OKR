@@ -106,12 +106,12 @@ for (const s of S.SKINS) {
 }
 assert.ok(totalBytes > 5 * 1024 * 1024 && totalBytes < 9 * 1024 * 1024, '총 용량 6MB대: ' + totalBytes);
 
-// 2-b) v25: 360° 24프레임 스프라이트 시트 — 시바견·판다·여우·늑대·곰·부엉이·독수리·호랑이 80벌 hasSheet360=true
-const SHEET360 = ['shiba', 'panda', 'fox', 'wolf', 'bear', 'owl', 'eagle', 'tiger'];
-assert.deepEqual(S.SHEET360_SPECIES, SHEET360, '360° 시트 변환 완료 종 8종');
+// 2-b) v28: 360° 24프레임 스프라이트 시트 — 10종 전체 100벌 hasSheet360=true
+const SHEET360 = ['shiba', 'panda', 'fox', 'wolf', 'bear', 'owl', 'eagle', 'tiger', 'cheetah', 'lion'];
+assert.deepEqual(S.SHEET360_SPECIES, SHEET360, '360° 시트 변환 완료 종 10종');
 const sheetItems = S.SKINS.filter((s) => s.hasSheet360);
-assert.equal(sheetItems.length, 80, '360° 시트 스킨 80벌');
-assert.deepEqual([...new Set(sheetItems.map((s) => s.species))].sort(), [...SHEET360].sort(), '360° 시트 종 = shiba·panda·fox·wolf·bear·owl·eagle·tiger');
+assert.equal(sheetItems.length, 100, '360° 시트 스킨 100벌');
+assert.deepEqual([...new Set(sheetItems.map((s) => s.species))].sort(), [...SHEET360].sort(), '360° 시트 종 = shiba·panda·fox·wolf·bear·owl·eagle·tiger·cheetah·lion');
 let sheetTotalBytes = 0;
 for (const s of S.SKINS) {
   const wanted = SHEET360.includes(s.species);
@@ -128,27 +128,25 @@ for (const s of S.SKINS) {
     assert.equal(d.width, 2880, s.sheetUrl + ' width');
     assert.equal(d.height, 3416, s.sheetUrl + ' height');
     assert.equal(d.hasAlpha, true, s.sheetUrl + ' alpha');
-  } else {
-    assert.equal(s.sheetUrl, null, s.id + ' sheetUrl null (미변환)');
-    assert.equal(S.skinSheetUrl(s), null, s.id + ' skinSheetUrl null');
-    assert.equal(fs.existsSync(path.join(PUBLIC, 'skins', s.species, s.code + '_sheet.webp')), false, s.id + ' 미변환 시트 파일 없어야 함');
   }
 }
-assert.ok(sheetTotalBytes > 56 * 1024 * 1024 && sheetTotalBytes < 60 * 1024 * 1024, '360° 시트 80장 총 용량 ~57.8MB: ' + sheetTotalBytes);
+assert.ok(sheetTotalBytes > 69 * 1024 * 1024 && sheetTotalBytes < 72 * 1024 * 1024, '360° 시트 100장 총 용량 ~70.1MB: ' + sheetTotalBytes);
 assert.equal(S.skinSheetUrl(null), null);
 assert.equal(S.skinSheetUrl('skin_wolf_01'), '/skins/wolf/01_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_bear_10'), '/skins/bear/10_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_owl_01'), '/skins/owl/01_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_eagle_10'), '/skins/eagle/10_sheet.webp');
-assert.equal(S.skinSheetUrl('skin_cheetah_01'), null);
+assert.equal(S.skinSheetUrl('skin_cheetah_01'), '/skins/cheetah/01_sheet.webp');
+assert.equal(S.skinSheetUrl('skin_cheetah_10'), '/skins/cheetah/10_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_tiger_01'), '/skins/tiger/01_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_tiger_10'), '/skins/tiger/10_sheet.webp');
-assert.equal(S.skinSheetUrl('skin_lion_01'), null);
+assert.equal(S.skinSheetUrl('skin_lion_01'), '/skins/lion/01_sheet.webp');
+assert.equal(S.skinSheetUrl('skin_lion_10'), '/skins/lion/10_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
-// 2-c) v25: sw.js — 캐시 v25 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
+// 2-c) v28: sw.js — 캐시 v28 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v27'"), 'sw.js CACHE_NAME team-okr-v27');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v28'"), 'sw.js CACHE_NAME team-okr-v28');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
@@ -269,4 +267,4 @@ for (const f of srcFiles) {
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어: ' + w + ' in ' + f);
 }
 
-console.log('skins catalog tests passed: 100 skins · 200 webp · 80 sheet360 · sw v25 · unlock/equip · 2D badge 0 · forbidden 0');
+console.log('skins catalog tests passed: 100 skins · 200 webp · 100 sheet360 (10종) · sw v28 · unlock/equip · 2D badge 0 · forbidden 0');
