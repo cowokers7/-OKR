@@ -19,6 +19,10 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
   const frontUrl = avatarFrontUrl(avatar.id);
   const [frame, setFrame] = useState(0);
   const [sheetReady, setSheetReady] = useState(false);
+  const [motionPaused, setMotionPaused] = useState(false); // 드래그·관성 회전 중 아이들 모션 정지
+  const [tapBounce, setTapBounce] = useState(false);         // 가벼운 탭 → 통통 바운스
+  const pausedRef = useRef(false);
+  const bounceTimerRef = useRef(0);
   const [hintVisible, setHintVisible] = useState(() => {
     try { return localStorage.getItem(HINT_KEY) !== '1'; } catch { return true; }
   });
@@ -29,6 +33,21 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
 
   const cancelAnim = useCallback(() => {
     if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }
+  }, []);
+
+  const setPaused = useCallback((v) => {
+    if (pausedRef.current === v) return;
+    pausedRef.current = v;
+    setMotionPaused(v);
+  }, []);
+
+  const playTapBounce = useCallback(() => {
+    setTapBounce(false);
+    if (bounceTimerRef.current) { clearTimeout(bounceTimerRef.current); bounceTimerRef.current = 0; }
+    requestAnimationFrame(() => {
+      setTapBounce(true);
+      bounceTimerRef.current = setTimeout(() => { setTapBounce(false); bounceTimerRef.current = 0; }, 440);
+    });
   }, []);
 
   const applyFrame = useCallback((f) => {
@@ -54,9 +73,11 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
     dragRef.current = null;
     frameRef.current = 0;
     setFrame(0);
-  }, [avatar.id, cancelAnim]);
+    setPaused(false);
+    setTapBounce(false);
+  }, [avatar.id, cancelAnim, setPaused]);
 
-  useEffect(() => () => cancelAnim(), [cancelAnim]);
+  useEffect(() => () => { cancelAnim(); if (bounceTimerRef.current) clearTimeout(bounceTimerRef.current); }, [cancelAnim]);
 
   const hideHint = useCallback(() => {
     setHintVisible(false);
@@ -65,6 +86,7 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
 
   const startInertia = useCallback((velocity) => {
     cancelAnim();
+    setPaused(true);
     let v = velocity; // frames / ms
     let f = frameRef.current;
     let last = performance.now();
@@ -75,10 +97,10 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
       v *= Math.pow(0.93, dt / 16.7);
       applyFrame(f);
       if (Math.abs(v) > 0.0016) rafRef.current = requestAnimationFrame(tick);
-      else rafRef.current = 0;
+      else { rafRef.current = 0; setPaused(false); }
     };
     rafRef.current = requestAnimationFrame(tick);
-  }, [applyFrame, cancelAnim]);
+  }, [applyFrame, cancelAnim, setPaused]);
 
   const onPointerDown = (e) => {
     if (!interactive || !sheetReady) return;
@@ -98,6 +120,7 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
       step: Math.max(84, width * 0.9), // 이 px만큼 가로로 끌면 한 바퀴(24프레임)
       moved: false,
       velocity: 0,
+      downTime: performance.now(),
     };
   };
 
@@ -107,6 +130,7 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
     const dx = e.clientX - d.startX;
     if (!d.moved && Math.abs(dx) < 4) return;
     d.moved = true;
+    setPaused(true);
     const now = performance.now();
     const dt = Math.max(1, now - d.lastTime);
     const deltaFrames = -((e.clientX - d.lastX) / d.step) * FRAMES;
@@ -123,11 +147,16 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
     if (e && e.currentTarget && e.currentTarget.releasePointerCapture) {
       try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
     }
-    if (!d.moved) return;
+    if (!d.moved) {
+      // 이동 거리 < 4px(터치 오차) → 가벼운 탭: 통통 바운스 (길게 누른 경우 제외)
+      if (performance.now() - d.downTime < 600) playTapBounce();
+      return;
+    }
     const now = performance.now();
     const idle = now - d.lastTime;
     const v = idle > 90 ? 0 : d.velocity;
     if (allowInertia && Math.abs(v) > 0.004) startInertia(v);
+    else setPaused(false);
   };
 
   const onKeyDown = (e) => {
@@ -144,7 +173,7 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
   return (
     <div
       ref={rootRef}
-      className={'avatar-turn' + (sheetReady ? ' is-ready' : '') + (interactive ? ' is-interactive' : '') + (className ? ' ' + className : '')}
+      className={'avatar-turn' + (sheetReady ? ' is-ready' : '') + (interactive ? ' is-interactive' : '') + (motionPaused ? ' is-motion-paused' : '') + (tapBounce ? ' is-tap-bounce' : '') + (className ? ' ' + className : '')}
       style={{ '--avatar-accent': avatar.accent }}
       tabIndex={interactive ? 0 : -1}
       role="img"

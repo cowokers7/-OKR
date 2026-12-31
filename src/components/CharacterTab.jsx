@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, Check, Lock } from 'lucide-react';
+import { X, Search, Check, Lock, LogOut } from 'lucide-react';
 import AvatarTurntable from './AvatarTurntable';
 import AvatarPickerModal from './AvatarPickerModal';
 import SeasonRoadmapModal from './SeasonRoadmapModal';
@@ -177,6 +177,7 @@ export default function CharacterTab({
   // v3 메인 로비 크롬
   pointBalance = 0, pointsLoading = false, missionBadge = 0,
   onOpenPoints, onOpenDiamonds, onOpenStore, onOpenMissions, onOpenNews, onOpenOkr, onOpenAdmin, onOpenUpload,
+  onSignOut,
 }) {
   const avatar = getAvatar(avatarId);
   const [memberSheet, setMemberSheet] = useState(false);
@@ -449,6 +450,13 @@ export default function CharacterTab({
               })}
               {!filteredMembers.length && <p className="char-sheet-empty">검색 결과가 없어요.</p>}
             </div>
+            {onSignOut && (
+              <div className="char-sheet-foot">
+                <button type="button" className="char-logout-btn" onClick={() => onSignOut()} aria-label="로그아웃">
+                  <LogOut size={16} aria-hidden="true"/><span>로그아웃</span>
+                </button>
+              </div>
+            )}
           </section>
         </div>
       )}
