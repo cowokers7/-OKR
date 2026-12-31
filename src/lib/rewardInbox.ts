@@ -298,23 +298,17 @@ export function unlockClaimHeadline(unlocks: UnlockRewardEntry[]): string {
 /**
  * 수령 결과 토스트 문구.
  * - 캐릭터 해금 단독 수령: `🦊 여우 해금! (보너스 +100💎)`
- * - 해금 + 다른 보상 혼합: `🦊 여우 해금! · +3,000 P · +100 💎`
+ * - 해금 + 다른 보상 혼합(모두 받기 등): 기존 `+3,000 P · +100 💎` 요약 그대로
  * - 해금 없음: 기존 `+3,000 P · +100 💎`
  */
 export function claimBurstText(result: any, unlocks: UnlockRewardEntry[] = []): string {
   const list = unlocks || [];
-  if (!list.length) return claimSummaryText(result);
+  const claimed = Math.max(0, Math.round(Number(result?.claimed ?? result?.count ?? 0) || 0));
+  // 캐릭터 해금 '단독' 수령일 때만 해금 헤드라인 — 다른 보상과 섞인 모두 받기는 기존 요약 문구 그대로
+  if (!list.length || claimed > list.length) return claimSummaryText(result);
   const pts = Math.max(0, Math.round(Number(result?.points) || 0));
   const dia = Math.max(0, Math.round(Number(result?.diamonds) || 0));
-  const claimed = Math.max(0, Math.round(Number(result?.claimed) || 0));
-  const head = unlockClaimHeadline(list);
-  if (claimed <= list.length) {
-    const bonus = dia > 0 ? ` (보너스 +${formatDiamonds(dia)}💎)` : '';
-    const extraPts = pts > 0 ? ` · +${formatPoints(pts)} P` : '';
-    return head + bonus + extraPts;
-  }
-  const parts: string[] = [];
-  if (pts > 0) parts.push('+' + formatPoints(pts) + ' P');
-  if (dia > 0) parts.push('+' + formatDiamonds(dia) + ' 💎');
-  return head + (parts.length ? ' · ' + parts.join(' · ') : '');
+  const bonus = dia > 0 ? ` (보너스 +${formatDiamonds(dia)}💎)` : '';
+  const extraPts = pts > 0 ? ` · +${formatPoints(pts)} P` : '';
+  return unlockClaimHeadline(list) + bonus + extraPts;
 }

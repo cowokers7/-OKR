@@ -103,8 +103,8 @@ assert.equal(R.unlockAvatarIdOf(plainPts), null);
 // 해금 단독 수령 토스트: 다이아는 '보너스'로 분리
 assert.equal(R.claimBurstText({ claimed: 1, points: 0, diamonds: 100, items: [{ id: 'u-fox' }] }, [uq[0]]), '🦊 여우 해금! (보너스 +100💎)');
 assert.equal(R.claimBurstText({ claimed: 1, points: 0, diamonds: 0, items: [{ id: 'u-wolf' }] }, [uq[1]]), '🐺 늑대 해금!');
-// 해금 + 다른 보상 혼합
-assert.equal(R.claimBurstText({ claimed: 3, points: 3000, diamonds: 100, items: [{ id: 'p1' }, { id: 'u-fox' }] }, [uq[0]]), '🦊 여우 해금! · +3,000 P · +100 💎');
+// 해금 + 다른 보상 혼합(모두 받기) → 기존 요약 문구 그대로 (해금 연출 모달이 따로 뜬다)
+assert.equal(R.claimBurstText({ claimed: 3, points: 3000, diamonds: 100, items: [{ id: 'p1' }, { id: 'u-fox' }] }, [uq[0]]), '+3,000 P · +100 💎');
 // 해금 없음 → 기존 요약 문구
 assert.equal(R.claimBurstText({ claimed: 1, points: 500, diamonds: 0 }, []), '+500 P');
 

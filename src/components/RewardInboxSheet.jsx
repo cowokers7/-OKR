@@ -20,11 +20,12 @@ function ItemIcon({ item }) {
 function RewardChips({ item }) {
   const pts = Number(item.points || 0);
   const dia = Number(item.diamonds || 0);
+  const isUnlock = item.reward_type === 'unlock';
   return (
     <span className="rib-chips">
       {pts > 0 && <em className="rib-chip pts">🪙 +{formatPoints(pts)} P</em>}
-      {dia > 0 && <em className="rib-chip dia">💎 +{formatDiamonds(dia)}</em>}
-      {item.item_name && <em className="rib-chip item">{item.reward_type === 'unlock' ? '🔓' : '🎨'} {item.item_name}</em>}
+      {dia > 0 && <em className="rib-chip dia">{isUnlock ? '보너스 ' : ''}💎 +{formatDiamonds(dia)}</em>}
+      {item.item_name && <em className="rib-chip item">{isUnlock ? '🔓' : '🎨'} {item.item_name}</em>}
       {pts === 0 && dia === 0 && !item.item_name && <em className="rib-chip">🎁 보상</em>}
     </span>
   );
@@ -74,7 +75,7 @@ export default function RewardInboxSheet({
         const unlocks = extractUnlockRewards(items, res);
         if (unlocks.length && onUnlock) onUnlock(unlocks);
         setBurst({
-          key: Date.now(), points: Number(res.points || 0), diamonds: Number(res.diamonds || 0), count: Number(res.claimed || 0),
+          key: Date.now(), points: Number(res.points || 0), diamonds: Number(res.diamonds || 0), count: Number(res.claimed || 0), claimed: Number(res.claimed || 0),
           unlocks, unlockOnly: unlocks.length > 0 && Number(res.claimed || 0) <= unlocks.length,
         });
         if (burstTimer.current) clearTimeout(burstTimer.current);
