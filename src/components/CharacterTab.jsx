@@ -301,11 +301,154 @@ export default function CharacterTab({
     return () => clearTimeout(timer);
   }, [isSelf, quoteTodayKst, avatar.id, noticeVisible, hideQuoteNow]);
   useEffect(() => () => clearQuoteTimers(), [clearQuoteTimers]);
+
+  // ===== v17: 로비 4모서리 프레임 코너 브래킷 — 상단 HUD·하단 도크 안쪽 세이프 존에 실측 배치 =====
+  // 화면 귀퉁이(top/bottom 0)에 붙어 HUD 알약·하단 목표 카드와 겹치던 문제 수정.
+  // --lobby-top-safe = 상단 HUD bottom + 여백, --lobby-bottom-safe = 하단 도크 높이 + 여백.
+  // CSS 쪽에서 + env(safe-area-inset-*) 을 더하므로 실측값에서 safe-area 를 빼 둔다.
+  // 말풍선(.lobby-quote)·알림 토스트(.notice-bar)가 코너 가로 영역까지 걸치면 그 아래로 내린다.
+  const lobbyRootRef = useRef(null);
+  const lobbyTopRef = useRef(null);
+  const lobbyBottomRef = useRef(null);
+  useEffect(() => {
+    const root = lobbyRootRef.current;
+    const topEl = lobbyTopRef.current;
+    const bottomEl = lobbyBottomRef.current;
+    if (!root || !topEl || !bottomEl) return undefined;
+    const GAP = 9;
+    const CORNER_INSET = 10;
+    const measure = () => {
+      const rootRect = root.getBoundingClientRect();
+      if (!rootRect.height) return;
+      const frameEl = root.querySelector('.char-frame');
+      const fcs = frameEl ? getComputedStyle(frameEl) : null;
+      const cornerSize = fcs ? (parseFloat(fcs.getPropertyValue('--fc-size')) || 46) : 46;
+      const cornerBand = CORNER_INSET + cornerSize + 5;
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+      root.appendChild(probe);
+      const pcs = getComputedStyle(probe);
+      const sat = parseFloat(pcs.paddingTop) || 0;
+      const sab = parseFloat(pcs.paddingBottom) || 0;
+      probe.remove();
+      const topRect = topEl.getBoundingClientRect();
+      const bottomRect = bottomEl.getBoundingClientRect();
+      let topSafe = topRect.bottom - rootRect.top - sat;
+      const bubbleEl = root.querySelector('.lobby-quote') || (root.parentElement && root.parentElement.querySelector('.notice-bar'));
+      if (bubbleEl) {
+        const br = bubbleEl.getBoundingClientRect();
+        if (br.height > 0 && (br.left < rootRect.left + cornerBand || br.right > rootRect.right - cornerBand)) {
+          topSafe = Math.max(topSafe, br.bottom - rootRect.top - sat);
+        }
+      }
+      const bottomSafe = rootRect.bottom - bottomRect.top - sab;
+      root.style.setProperty('--lobby-top-safe', Math.round(topSafe + GAP) + 'px');
+      root.style.setProperty('--lobby-bottom-safe', Math.round(bottomSafe + GAP) + 'px');
+    };
+    measure();
+    const raf = requestAnimationFrame(measure);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (ro) { ro.observe(root); ro.observe(topEl); ro.observe(bottomEl); }
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [quote, noticeVisible, publicMode, isSelf, selectedMemberId, focusEquipped.frame]);
   const handleAvatarTap = useCallback(() => {
     if (noticeVisibleRef.current) return;
     showQuoteRef.current({});
   }, []);
+  // ===== v17: 정면 스킨 3D 드래그 틸트 (perspective 900px · rotateY ±18° · rotateX ∓6° · scale 1.02) + 스프링 복귀 + 광택/림라이트 =====
+  const skinTiltRef = useRef(null);
+  const skinSpringRef = useRef(null);
+  const skinDragMovedRef = useRef(false);
+  const skinKey = skin ? (skin.id || skin.image || '') : '';
+  useEffect(() => {
+    const el = skinTiltRef.current;
+    if (!el) return undefined;
+    const S = { rx: 0, ry: 0, vx: 0, vy: 0, tx: 0, ty: 0, raf: 0, last: 0, dragging: false, pid: null, sx: 0, sy: 0, start: null };
+    // rx = rotateX(도), ry = rotateY(도) · tx = rotateY 목표, ty = rotateX 목표 · vx/vy = 각 속도
+    skinSpringRef.current = S;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const paint = () => {
+      const m = Math.min(1, Math.max(Math.abs(S.ry) / 18, Math.abs(S.rx) / 6));
+      if (m < 0.0005) {
+        el.style.transform = '';
+        el.style.setProperty('--skin-tilt-x', '0');
+        el.style.setProperty('--skin-tilt-y', '0');
+        el.style.setProperty('--skin-gloss', '0');
+        return;
+      }
+      el.style.transform = 'perspective(900px) rotateY(' + S.ry.toFixed(2) + 'deg) rotateX(' + S.rx.toFixed(2) + 'deg) scale(' + (1 + 0.02 * m).toFixed(4) + ')';
+      el.style.setProperty('--skin-tilt-x', clamp(S.ry / 18, -1, 1).toFixed(3));
+      el.style.setProperty('--skin-tilt-y', clamp(S.rx / 6, -1, 1).toFixed(3));
+      el.style.setProperty('--skin-gloss', m.toFixed(3));
+    };
+    const tick = (now) => {
+      S.raf = 0;
+      const dt = Math.min(0.032, Math.max(0.001, (now - S.last) / 1000 || 0.016));
+      S.last = now;
+      const k = S.dragging ? 320 : 130;
+      const c = S.dragging ? 34 : 13;
+      S.vy += ((S.tx - S.ry) * k - S.vy * c) * dt;
+      S.vx += ((S.ty - S.rx) * k - S.vx * c) * dt;
+      S.ry += S.vy * dt;
+      S.rx += S.vx * dt;
+      paint();
+      const rest = !S.dragging && Math.abs(S.ry) < 0.03 && Math.abs(S.rx) < 0.03 && Math.abs(S.vy) < 0.2 && Math.abs(S.vx) < 0.2;
+      if (rest) {
+        S.rx = 0; S.ry = 0; S.vx = 0; S.vy = 0;
+        paint();
+        return;
+      }
+      S.raf = requestAnimationFrame(tick);
+    };
+    S.start = () => { if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(tick); } };
+    return () => { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; if (skinSpringRef.current === S) skinSpringRef.current = null; };
+  }, [skinKey]);
+  const onSkinPointerDown = useCallback((e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const S = skinSpringRef.current;
+    if (!S) return;
+    skinDragMovedRef.current = false;
+    S.pid = e.pointerId;
+    S.dragging = false;
+    S.sx = e.clientX;
+    S.sy = e.clientY;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
+  }, []);
+  const onSkinPointerMove = useCallback((e) => {
+    const S = skinSpringRef.current;
+    if (!S || S.pid !== e.pointerId) return;
+    const dx = e.clientX - S.sx;
+    const dy = e.clientY - S.sy;
+    if (!S.dragging) {
+      if (Math.hypot(dx, dy) < 5) return;
+      S.dragging = true;
+      skinDragMovedRef.current = true;
+      if (skinTiltRef.current) skinTiltRef.current.classList.add('is-tilting');
+    }
+    const nx = Math.max(-1, Math.min(1, dx / 96));
+    const ny = Math.max(-1, Math.min(1, dy / 96));
+    S.tx = nx * 18;
+    S.ty = -ny * 6;
+    if (S.start) S.start();
+  }, []);
+  const endSkinDrag = useCallback((e) => {
+    const S = skinSpringRef.current;
+    if (!S || S.pid !== e.pointerId) return;
+    S.pid = null;
+    S.dragging = false;
+    S.tx = 0;
+    S.ty = 0;
+    if (skinTiltRef.current) skinTiltRef.current.classList.remove('is-tilting');
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+    if (S.start) S.start();
+  }, []);
   const handleSkinTap = useCallback(() => {
+    if (skinDragMovedRef.current) { skinDragMovedRef.current = false; return; }
     setSkinBounce(true);
     if (skinBounceTimerRef.current) window.clearTimeout(skinBounceTimerRef.current);
     skinBounceTimerRef.current = window.setTimeout(() => setSkinBounce(false), 430);
@@ -353,8 +496,8 @@ export default function CharacterTab({
   const diamondText = compactNumber(Number(diamondBalance) || 0);
 
   return (
-    <div className="character-tab lobby" data-arena-tone={arenaTone}>
-      <header className="lobby-top">
+    <div className="character-tab lobby" data-arena-tone={arenaTone} ref={lobbyRootRef}>
+      <header className="lobby-top" ref={lobbyTopRef}>
         <button
           type="button"
           className="lobby-pill lobby-member-pill"
@@ -425,8 +568,19 @@ export default function CharacterTab({
             <>
               <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
               <span className={'avatar-bounce-layer char-skin-bounce' + (skinBounce ? ' is-tap-bounce' : '')}>
-                <span className="avatar-turn char-skin-turn" role="img" aria-label={displayName + ' ' + skin.name + ' 스킨'} onClick={handleSkinTap}>
-                  <img className="char-skin-img" src={skin.image} alt="" draggable="false" decoding="async"/>
+                <span
+                  className="avatar-turn char-skin-turn"
+                  role="img"
+                  aria-label={displayName + ' ' + skin.name + ' 스킨'}
+                  onClick={handleSkinTap}
+                  onPointerDown={onSkinPointerDown}
+                  onPointerMove={onSkinPointerMove}
+                  onPointerUp={endSkinDrag}
+                  onPointerCancel={endSkinDrag}
+                >
+                  <span className="char-skin-tilt" ref={skinTiltRef}>
+                    <img className="char-skin-img" src={skin.image} alt="" draggable="false" decoding="async"/>
+                  </span>
                 </span>
               </span>
             </>
@@ -457,7 +611,7 @@ export default function CharacterTab({
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenStore && onOpenStore()} aria-label="스토어 열기"><span className="lobby-rail-ico" aria-hidden="true">🛍️</span><span className="lobby-rail-lbl">스토어</span></button>
       </nav>
 
-      <footer className="char-bottombar lobby-bottom">
+      <footer className="char-bottombar lobby-bottom" ref={lobbyBottomRef}>
         <div className="lobby-bottom-row">
           <span className={'char-ovr lobby-hpill tier-' + (ovr == null ? 'none' : (tierOf(ovr) || 'bronze'))} title="최근 업무일지 기준 OVR"><strong>{ovr ?? '—'}</strong><small>OVR</small></span>
           <button type="button" className={'char-lv-pill lobby-hpill' + (ss.maxed ? ' is-max' : '')} onClick={() => { setSeasonOpen(true); pushSheetHistory(); }} title="시즌 레벨 · 캐릭터 해금 로드 보기" aria-label={'시즌 레벨 ' + ss.shortLabel + ' Lv.' + ss.level + ' · 해금 로드 보기'} aria-haspopup="dialog"><em>{ss.shortLabel}</em><span>Lv.<strong>{ss.level}</strong></span></button>
