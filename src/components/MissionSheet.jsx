@@ -2,8 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronRight, Coins, ShieldCheck, Sparkles, ListChecks } from 'lucide-react';
 import { formatPoints, POINTS_EPOCH } from '../lib/points';
 
-function MissionRow({ m, busy, viewingOther, onClaim }) {
-  const canPress = m.claimable && !viewingOther && !busy;
+function MissionRow({ m, viewingOther, onOpenRewardInbox }) {
   return (
     <article className={'mission-row ' + (m.claimable ? 'is-ready' : 'is-progress') + ' kind-' + m.kind}>
       <div className="mission-reward" aria-label={'보상 ' + formatPoints(m.reward) + 'P'}>
@@ -20,8 +19,8 @@ function MissionRow({ m, busy, viewingOther, onClaim }) {
       </div>
       <div className="mission-action">
         {m.claimable ? (
-          <button type="button" className="mission-claim" disabled={!canPress} onClick={e => onClaim(m, e)}>
-            {busy ? '처리 중…' : viewingOther ? '본인만' : '받기'}
+          <button type="button" className="mission-claim" disabled={viewingOther} onClick={() => onOpenRewardInbox && onOpenRewardInbox()}>
+            {viewingOther ? '본인만' : '보상함 ▸'}
           </button>
         ) : (
           <span className="mission-wait">{viewingOther && m.waitLabel === '' ? '본인만' : m.waitLabel}</span>
@@ -33,10 +32,10 @@ function MissionRow({ m, busy, viewingOther, onClaim }) {
 
 const INIT_STATUS = { planned: '예정', in_progress: '진행 중', completed: '완료', on_hold: '보류' };
 
-/** 🎁 미션 전체화면 시트 — 받을 수 있는 보상 + 도전 중 미션 + 내 실행 과제 */
+/** 미션 전체화면 시트 — 진행률·할 일 확인 전용 (모든 보상 수령은 보상함으로 일원화) */
 export default function MissionSheet({
-  viewingOther, missions, claimMission, claimBusy, pointsLoading, pointsReady, pointsReason,
-  epochOk, daysToEpoch, myBalance, onOpenPoints, onGoOkr, myInitiatives = [],
+  viewingOther, missions, pointsLoading, pointsReady, pointsReason,
+  epochOk, daysToEpoch, myBalance, onOpenPoints, onGoOkr, onOpenRewardInbox, myInitiatives = [],
 }) {
   const [showAll, setShowAll] = useState(false);
   const list = missions || [];
@@ -54,14 +53,14 @@ export default function MissionSheet({
     <div className="mission-sheet">
       <div className="mission-summary">
         <div>
-          <span>받을 수 있는 보상</span>
+          <span>보상함 수령 대기</span>
           <b>{ready.length}개 · +{formatPoints(claimableTotal)}P</b>
         </div>
         <div>
           <span>내 포인트</span>
           <b>{formatPoints(myBalance || 0)}P</b>
         </div>
-        <button type="button" className="mission-summary-link" onClick={onOpenPoints}>내역 <ChevronRight size={14}/></button>
+        <button type="button" className="mission-summary-link" onClick={ready.length && onOpenRewardInbox ? onOpenRewardInbox : onOpenPoints}>{ready.length ? '보상함' : '내역'} <ChevronRight size={14}/></button>
       </div>
 
       {pointsLoading && <div className="points-loading">포인트 정보 불러오는 중…</div>}
@@ -81,10 +80,10 @@ export default function MissionSheet({
       {ready.length > 0 && (
         <div className="mission-group mission-group-ready">
           <div className="mission-group-head">
-            <span className="mission-group-title"><Sparkles size={14}/> 받을 수 있어요 <b>{ready.length}</b></span>
-            <em>+{formatPoints(claimableTotal)}P</em>
+            <span className="mission-group-title"><Sparkles size={14}/> 달성 · 보상함에서 수령 <b>{ready.length}</b></span>
+            <button type="button" className="mission-summary-link" onClick={() => onOpenRewardInbox && onOpenRewardInbox()}>모두 받기 <ChevronRight size={14}/></button>
           </div>
-          {ready.map(m => <MissionRow key={m.key} m={m} busy={claimBusy === m.eventKey} viewingOther={viewingOther} onClaim={claimMission}/>)}
+          {ready.map(m => <MissionRow key={m.key} m={m} viewingOther={viewingOther} onOpenRewardInbox={onOpenRewardInbox}/>)}
         </div>
       )}
 
@@ -93,7 +92,7 @@ export default function MissionSheet({
           <div className="mission-group-head">
             <span className="mission-group-title"><ShieldCheck size={14}/> 도전 중 <b>{orderedProgress.length}</b></span>
           </div>
-          {shownProgress.map(m => <MissionRow key={m.key} m={m} busy={claimBusy === m.eventKey} viewingOther={viewingOther} onClaim={claimMission}/>)}
+          {shownProgress.map(m => <MissionRow key={m.key} m={m} viewingOther={viewingOther} onOpenRewardInbox={onOpenRewardInbox}/>)}
           {hiddenCount > 0 && (
             <button type="button" className="mission-more" onClick={() => setShowAll(v => !v)}>
               {showAll ? '접기' : `미션 ${hiddenCount}개 더 보기`}
