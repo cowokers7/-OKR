@@ -106,12 +106,12 @@ for (const s of S.SKINS) {
 }
 assert.ok(totalBytes > 5 * 1024 * 1024 && totalBytes < 9 * 1024 * 1024, '총 용량 6MB대: ' + totalBytes);
 
-// 2-b) v20: 360° 24프레임 스프라이트 시트 — 시바견·판다·여우 30벌만 hasSheet360=true
-const SHEET360 = ['shiba', 'panda', 'fox'];
-assert.deepEqual(S.SHEET360_SPECIES, SHEET360, '360° 시트 변환 완료 종 3종');
+// 2-b) v22: 360° 24프레임 스프라이트 시트 — 시바견·판다·여우·늑대·곰 50벌 hasSheet360=true
+const SHEET360 = ['shiba', 'panda', 'fox', 'wolf', 'bear'];
+assert.deepEqual(S.SHEET360_SPECIES, SHEET360, '360° 시트 변환 완료 종 5종');
 const sheetItems = S.SKINS.filter((s) => s.hasSheet360);
-assert.equal(sheetItems.length, 30, '360° 시트 스킨 30벌');
-assert.deepEqual([...new Set(sheetItems.map((s) => s.species))].sort(), [...SHEET360].sort(), '360° 시트 종 = shiba·panda·fox');
+assert.equal(sheetItems.length, 50, '360° 시트 스킨 50벌');
+assert.deepEqual([...new Set(sheetItems.map((s) => s.species))].sort(), [...SHEET360].sort(), '360° 시트 종 = shiba·panda·fox·wolf·bear');
 let sheetTotalBytes = 0;
 for (const s of S.SKINS) {
   const wanted = SHEET360.includes(s.species);
@@ -134,14 +134,16 @@ for (const s of S.SKINS) {
     assert.equal(fs.existsSync(path.join(PUBLIC, 'skins', s.species, s.code + '_sheet.webp')), false, s.id + ' 미변환 시트 파일 없어야 함');
   }
 }
-assert.ok(sheetTotalBytes > 20 * 1024 * 1024 && sheetTotalBytes < 24 * 1024 * 1024, '360° 시트 30장 총 용량 ~21MB: ' + sheetTotalBytes);
+assert.ok(sheetTotalBytes > 33 * 1024 * 1024 && sheetTotalBytes < 39 * 1024 * 1024, '360° 시트 50장 총 용량 ~35.8MB: ' + sheetTotalBytes);
 assert.equal(S.skinSheetUrl(null), null);
-assert.equal(S.skinSheetUrl('skin_wolf_01'), null);
+assert.equal(S.skinSheetUrl('skin_wolf_01'), '/skins/wolf/01_sheet.webp');
+assert.equal(S.skinSheetUrl('skin_bear_10'), '/skins/bear/10_sheet.webp');
+assert.equal(S.skinSheetUrl('skin_cheetah_01'), null);
 assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
-// 2-c) v20: sw.js — 캐시 v20 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
+// 2-c) v22: sw.js — 캐시 v22 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v21'"), 'sw.js CACHE_NAME team-okr-v21');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v22'"), 'sw.js CACHE_NAME team-okr-v22');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
@@ -262,4 +264,4 @@ for (const f of srcFiles) {
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어: ' + w + ' in ' + f);
 }
 
-console.log('skins catalog tests passed: 100 skins · 200 webp · 30 sheet360 · sw v21 · unlock/equip · 2D badge 0 · forbidden 0');
+console.log('skins catalog tests passed: 100 skins · 200 webp · 50 sheet360 · sw v22 · unlock/equip · 2D badge 0 · forbidden 0');
