@@ -32,6 +32,9 @@ for (const id of IDS) {
   }
 }
 assert.equal(Object.keys(Q.CHARACTER_DEFAULT_QUOTES).length, 10, '정확히 10종');
+// v29: 기본 대사의 캐릭터 지칭도 공식 이름 사용
+assert.ok(Q.CHARACTER_DEFAULT_QUOTES.shiba.some((l) => l.includes('마루가 먼저 뛰어갈게요')));
+assert.ok(Q.CHARACTER_DEFAULT_QUOTES.tiger.some((l) => l.includes('타이 기운')));
 
 // 2) 금지어 0건 — 기본 대사 · 시간대 인사 · 모든 실데이터 대사 변형까지 전수
 const allTexts = [];

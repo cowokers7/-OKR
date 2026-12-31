@@ -255,7 +255,7 @@ export function compactNumber(value: unknown): string {
 export interface UserDiamondStore {
   owned: string[];
   equipped: Partial<Record<DiamondSlot, string>>;
-  /** 동물(종)별 장착 스킨 기억 — 시바견에도 판다에도 각자 코디 보존 */
+  /** 캐릭터(종)별 장착 스킨 기억 — 마루에도 포우에도 각자 코디 보존 */
   equippedSkinsBySpecies: Record<string, string>;
 }
 

@@ -216,6 +216,9 @@ assert.equal(A.AVATARS.length, 10);
 for (const a of A.AVATARS) {
   assert.equal(a.unlockLevel, expected[a.id], a.id + ' unlockLevel');
 }
+// v29: 10종 공식 이름 (id·unlockLevel 은 그대로)
+const expectedNames = { shiba: '마루', panda: '포우', fox: '루비', wolf: '카이', bear: '브루', cheetah: '젯', owl: '노아', eagle: '아크', tiger: '타이', lion: '레오' };
+for (const a of A.AVATARS) assert.equal(a.name, expectedNames[a.id], a.id + ' 공식 이름');
 assert.equal(A.avatarUnlockBadge('shiba'), '기본');
 assert.equal(A.avatarUnlockBadge('panda'), '기본');
 assert.equal(A.avatarUnlockBadge('fox'), 'Lv.10');
@@ -230,7 +233,7 @@ assert.equal(A.isAvatarSelectable('lion', 99, false), false);
 assert.equal(A.isAvatarSelectable('lion', 100, false), true);
 // 관리자: 10종 모두 선택 가능 (배지 기준은 그대로)
 for (const a of A.AVATARS) assert.equal(A.isAvatarSelectable(a, 1, true), true);
-// 잠긴 캐릭터 표시는 기본 무료(시바견/판다)로 안전 대체, 관리자는 현재 캐릭터 유지
+// 잠긴 캐릭터 표시는 기본 무료(마루/포우)로 안전 대체, 관리자는 현재 캐릭터 유지
 const fb = A.resolveEquippedAvatarId('u1', 'fox', 1, false);
 assert.ok(A.FREE_AVATAR_IDS.includes(fb), '잠기면 무료 캐릭터로 대체');
 assert.equal(A.resolveEquippedAvatarId('u1', 'fox', 10, false), 'fox');

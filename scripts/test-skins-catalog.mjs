@@ -58,6 +58,10 @@ const EXPECT_UNLOCK = { shiba: 1, panda: 1, fox: 10, wolf: 20, bear: 30, cheetah
 assert.equal(S.SKIN_SPECIES.length, 10);
 assert.deepEqual(S.SKIN_SPECIES.map((s) => s.id), SPECIES);
 for (const sp of S.SKIN_SPECIES) assert.equal(sp.unlockLevel, EXPECT_UNLOCK[sp.id], sp.id + ' unlockLevel');
+// v29: 10종 공식 이름
+assert.deepEqual(S.SKIN_SPECIES.map((s) => s.name), ['마루', '포우', '루비', '카이', '브루', '젯', '노아', '아크', '타이', '레오'], 'v29 캐릭터 공식 이름');
+assert.equal(S.SKIN_ITEM_MAP['skin_fox_01'].label, '루비 · 도쿄 유틸리티');
+assert.equal(S.SKIN_ITEM_MAP['skin_lion_01'].label.startsWith('레오 · '), true);
 
 assert.equal(S.SKINS.length, 100, '스킨 100벌');
 assert.equal(new Set(S.SKINS.map((s) => s.id)).size, 100, 'ID 100개 고유');
@@ -144,9 +148,9 @@ assert.equal(S.skinSheetUrl('skin_lion_01'), '/skins/lion/01_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_lion_10'), '/skins/lion/10_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
-// 2-c) v28: sw.js — 캐시 v28 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
+// 2-c) v29: sw.js — 캐시 v29 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v28'"), 'sw.js CACHE_NAME team-okr-v28');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v29'"), 'sw.js CACHE_NAME team-okr-v29');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
@@ -160,7 +164,7 @@ assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].slot, 'skin');
 assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].thumb, '/skins/panda/03_thumb.webp');
 assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '프레임', '오라']);
 
-// 4) 해금 규칙 — 관리자 포함 모두 maxLevelEver >= unlockLevel (Lv.1: 시바견·판다만 해금)
+// 4) 해금 규칙 — 관리자 포함 모두 maxLevelEver >= unlockLevel (Lv.1: 마루·포우만 해금)
 assert.equal(S.isSkinUnlocked('skin_shiba_01', 1), true);
 assert.equal(S.isSkinUnlocked('skin_panda_10', 1), true);
 assert.equal(S.isSkinUnlocked('skin_fox_01', 1), false);
@@ -173,11 +177,11 @@ assert.equal(S.isSpeciesUnlocked('eagle', 75), true);
 
 // 5) 스킨 구매·장착·해제 · 종별 코디 기억(equippedSkinsBySpecies)
 let st = D.emptyDiamondStore();
-// 잠긴 종(여우 Lv.10)은 Lv.1에서 구매 불가
+// 잠긴 종(루비 Lv.10)은 Lv.1에서 구매 불가
 let r = D.purchaseDiamondItem(st, 'u1', 'skin_fox_01', 100000, { maxLevelEver: 1 });
 assert.equal(r.ok, false);
 assert.match(r.message, /Lv\.10 해금 필요/);
-// 해금된 판다 스킨 구매 → 보유 + 판다에 바로 장착
+// 해금된 포우 스킨 구매 → 보유 + 포우에 바로 장착
 r = D.purchaseDiamondItem(st, 'u1', 'skin_panda_03', 100000, { maxLevelEver: 1 });
 assert.equal(r.ok, true);
 st = r.state;
@@ -186,7 +190,7 @@ assert.equal(D.equippedDiamondsOf(st, 'u1', 'panda').skin.id, 'skin_panda_03');
 assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').skin, null);
 assert.equal(D.equippedSkinIdFor(st, 'u1', 'panda'), 'skin_panda_03');
 assert.equal(D.diamondSpentOf(st, 'u1'), 750);
-// 시바견 스킨도 구매·장착 → 판다 코디는 그대로 기억
+// 마루 스킨도 구매·장착 → 포우 코디는 그대로 기억
 r = D.purchaseDiamondItem(st, 'u1', 'skin_shiba_02', 100000, { maxLevelEver: 1 });
 assert.equal(r.ok, true);
 st = r.state;
@@ -194,7 +198,7 @@ assert.equal(D.equippedDiamondsOf(st, 'u1', 'panda').skin.id, 'skin_panda_03');
 assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').skin.id, 'skin_shiba_02');
 assert.equal(st.users.u1.equippedSkinsBySpecies.panda, 'skin_panda_03');
 assert.equal(st.users.u1.equippedSkinsBySpecies.shiba, 'skin_shiba_02');
-// 판다 스킨 다른 벌로 교체(equip) → 판다만 교체, 시바견 유지
+// 포우 스킨 다른 벌로 교체(equip) → 포우만 교체, 마루 유지
 r = D.purchaseDiamondItem(st, 'u1', 'skin_panda_05', 100000, { maxLevelEver: 1 });
 st = r.state;
 assert.equal(D.equippedDiamondsOf(st, 'u1', 'panda').skin.id, 'skin_panda_05');
@@ -227,7 +231,7 @@ const dirty = {
     u3: {
       owned: ['skin_panda_03', 'skin_fox_01', ['badge', 'crown'].join('_'), 'bg_cyan'],
       equipped: { skin: 'skin_panda_03', badge: ['badge', 'crown'].join('_'), bg: 'bg_cyan' },
-      equippedSkinsBySpecies: { panda: 'skin_panda_03', fox: 'skin_panda_03', bear: 'whatever' }, // fox 에 판다 스킨 → 버림
+      equippedSkinsBySpecies: { panda: 'skin_panda_03', fox: 'skin_panda_03', bear: 'whatever' }, // fox 에 포우 스킨 → 버림
     },
   },
 };
@@ -267,4 +271,4 @@ for (const f of srcFiles) {
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어: ' + w + ' in ' + f);
 }
 
-console.log('skins catalog tests passed: 100 skins · 200 webp · 100 sheet360 (10종) · sw v28 · unlock/equip · 2D badge 0 · forbidden 0');
+console.log('skins catalog tests passed: 100 skins · 200 webp · 100 sheet360 (10종) · sw v29 · unlock/equip · 2D badge 0 · forbidden 0');

@@ -77,7 +77,8 @@ export default function CharacterUnlockModal({
   if (!entry) return null;
 
   const avatar = getAvatar(entry.avatarId);
-  const name = entry.name || avatar.name;
+  // v29: 화면 큰 이름은 항상 캐릭터 공식 이름(avatars.ts)을 쓴다.
+  const name = avatar.name || entry.name;
   const emoji = entry.emoji || '🔓';
   const level = Number(entry.level) > 0 ? Math.round(Number(entry.level)) : avatar.unlockLevel;
   const points = Math.max(0, Math.round(Number(entry.points) || 0));

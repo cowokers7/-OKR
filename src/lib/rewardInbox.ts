@@ -11,6 +11,8 @@ import { DIAMOND_ITEM_MAP, formatDiamonds } from './diamonds';
 import { formatPoints } from './points';
 import { AVATAR_EMOJI, AVATARS, getAvatar } from './avatars';
 
+const AVATAR_IDS = new Set(AVATARS.map(a => a.id));
+
 export type RewardCategory = 'title' | 'kr' | 'levelup' | 'special';
 
 export interface RewardInboxItem {
@@ -81,16 +83,16 @@ export const LEVEL_MILESTONES: Array<{ level: number; diamonds: number; itemId: 
   { level: 100, diamonds: 500, itemId: 'frame_gold', itemName: '챔피언 골드 프레임' },
 ];
 
-/** 캐릭터 해금 알림 (2027-01-01 이후 시즌 최고 레벨 기준 · 평생 1회 · SQL reward_inbox_sync 와 동일) */
+/** 캐릭터 해금 알림 (2027-01-01 이후 시즌 최고 레벨 기준 · 평생 1회 · SQL reward_inbox_sync 와 동일) — v29 공식 이름 */
 export const CHARACTER_UNLOCKS: Array<{ id: string; name: string; level: number }> = [
-  { id: 'fox', name: '여우', level: 10 },
-  { id: 'wolf', name: '늑대', level: 20 },
-  { id: 'bear', name: '곰', level: 30 },
-  { id: 'cheetah', name: '치타', level: 45 },
-  { id: 'owl', name: '부엉이', level: 60 },
-  { id: 'eagle', name: '독수리', level: 75 },
-  { id: 'tiger', name: '호랑이', level: 88 },
-  { id: 'lion', name: '사자', level: 100 },
+  { id: 'fox', name: '루비', level: 10 },
+  { id: 'wolf', name: '카이', level: 20 },
+  { id: 'bear', name: '브루', level: 30 },
+  { id: 'cheetah', name: '젯', level: 45 },
+  { id: 'owl', name: '노아', level: 60 },
+  { id: 'eagle', name: '아크', level: 75 },
+  { id: 'tiger', name: '타이', level: 88 },
+  { id: 'lion', name: '레오', level: 100 },
 ];
 
 /** 미션(claimable) → 보상함 후보. 일일 업무일지(+100P)는 보상함에 넣지 않는다. */
@@ -135,7 +137,7 @@ export function buildRewardCandidates(missions: any[]): RewardCandidate[] {
 /** DB 행 정규화 (숫자·문자열 안전 변환) */
 export function normalizeInboxRow(row: any): RewardInboxItem {
   const cat = String(row?.category || 'special');
-  return {
+  const out: RewardInboxItem = {
     id: String(row?.id || ''),
     user_id: String(row?.user_id || ''),
     category: (REWARD_CATEGORY_ORDER.includes(cat as RewardCategory) ? cat : 'special') as RewardCategory,
@@ -151,9 +153,20 @@ export function normalizeInboxRow(row: any): RewardInboxItem {
     meta: row?.meta && typeof row.meta === 'object' ? row.meta : {},
     status: row?.status === 'claimed' ? 'claimed' : row?.status === 'expired' ? 'expired' : 'pending',
     created_at: String(row?.created_at || ''),
-    claimed_at: row?.claimed_at ? String(row.claimed_at) : null,
+    claimed_at: row?.claimed_at ? String(row?.claimed_at) : null,
     created_by: row?.created_by || null,
   };
+  // v29: 캐릭터 해금 행은 DB(구 명칭) item_name·title 이어도 화면엔 공식 이름을 즉시 표시한다.
+  if (out.reward_type === 'unlock') {
+    const raw = String((out.meta && out.meta.avatar_id) || out.item_id || '');
+    if (AVATAR_IDS.has(raw)) {
+      const av = getAvatar(raw);
+      out.item_id = raw;
+      out.item_name = av.name;
+      out.title = `🔓 ${av.name} 캐릭터 해금!`;
+    }
+  }
+  return out;
 }
 
 /** 대기(pending) 보상만 — 카테고리 순 → 최신순 정렬 */
@@ -229,8 +242,6 @@ export function filterInboxByTab(items: RewardInboxItem[], tab: string): RewardI
 
 // ===== 🦊 v27 캐릭터 해금 풀스크린 연출 =====
 
-const AVATAR_IDS = new Set(AVATARS.map(a => a.id));
-
 /** 보상함 행이 '캐릭터 해금'인지 — reward_type==='unlock' 이고 유효한 avatarId */
 export function unlockAvatarIdOf(item: any): string | null {
   if (!item || item.reward_type !== 'unlock') return null;
@@ -277,13 +288,13 @@ export function extractUnlockRewards(beforeItems: RewardInboxItem[], claimResult
     out.push({
       id,
       avatarId,
-      name: String(src.item_name || av.name),
+      name: av.name,
       emoji: AVATAR_EMOJI[avatarId] || '🔓',
       level: lv,
       points: Math.max(0, Math.round(Number(r?.points ?? src.points) || 0)),
       diamonds: Math.max(0, Math.round(Number(r?.diamonds ?? src.diamonds) || 0)),
-      itemName: String(src.item_name || av.name),
-      title: String(src.title || av.name + ' 캐릭터 해금'),
+      itemName: av.name,
+      title: `🔓 ${av.name} 캐릭터 해금!`,
       icon: String(src.icon || '🔓'),
     });
   }
@@ -297,7 +308,7 @@ export function unlockClaimHeadline(unlocks: UnlockRewardEntry[]): string {
 
 /**
  * 수령 결과 토스트 문구.
- * - 캐릭터 해금 단독 수령: `🦊 여우 해금! (보너스 +100💎)`
+ * - 캐릭터 해금 단독 수령: `🦊 루비 해금! (보너스 +100💎)`
  * - 해금 + 다른 보상 혼합(모두 받기 등): 기존 `+3,000 P · +100 💎` 요약 그대로
  * - 해금 없음: 기존 `+3,000 P · +100 💎`
  */

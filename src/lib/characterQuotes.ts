@@ -38,7 +38,7 @@ export const CHARACTER_IDS = ['shiba', 'lion', 'panda', 'fox', 'wolf', 'bear', '
 export const CHARACTER_DEFAULT_QUOTES: Record<string, string[]> = {
   shiba: [
     '오늘도 꼬리 흔들며 한 건 가요!',
-    '시바가 먼저 뛰어갈게요, 따라오시개!',
+    '마루가 먼저 뛰어갈게요, 따라오시개!',
     '칭찬 한 번 해 주시면 꼬리 더 세게 흔들게요!',
     '에헤이, 오늘 기운 진짜 좋은데요?',
     '한 번 웃고 시작하면 오늘도 이기죠!',
@@ -97,7 +97,7 @@ export const CHARACTER_DEFAULT_QUOTES: Record<string, string[]> = {
     '기세가 오르면 못 막아요, 달려요!',
     '한 번 불붙으면 끝까지 갑니다!',
     '기운 한 번 크게 내뱉고 시작해요!',
-    '호랑이 기운 받아서 오늘은 다르게 가요!',
+    '타이 기운 받아서 오늘은 다르게 가요!',
   ],
   cheetah: [
     '오픈런 시동 걸었어요!',

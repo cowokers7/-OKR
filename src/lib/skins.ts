@@ -16,7 +16,7 @@ export interface SkinSpeciesDef {
   unlockLevel: number;
 }
 
-/** 동물(종) 순서 = 캐릭터 해금 순(시바견·판다 Lv.1 → 사자 Lv.100) */
+/** 캐릭터(종) 순서 = 캐릭터 해금 순(마루·포우 Lv.1 → 레오 Lv.100) */
 export const SKIN_SPECIES: SkinSpeciesDef[] = AVATAR_UNLOCK_ORDER.map((id) => {
   const a = getAvatar(id);
   return { id, name: a.name, unlockLevel: a.unlockLevel };
@@ -35,7 +35,7 @@ export interface SkinItem {
   code: string;
   /** 스킨 이름 (예: 성수 스트릿) */
   name: string;
-  /** 동물 + 이름 (예: 시바견 · 성수 스트릿) */
+  /** 캐릭터 + 이름 (예: 마루 · 성수 스트릿) */
   label: string;
   rarity: SkinRarity;
   price: number;
@@ -52,7 +52,7 @@ export interface SkinItem {
   sheetUrl: string | null;
 }
 
-/** v28: 360° 스프라이트 시트 변환 완료 종 — 10종 전체 100벌 (시바견·판다·여우·늑대·곰·치타·부엉이·독수리·호랑이·사자) */
+/** v28: 360° 스프라이트 시트 변환 완료 종 — 10종 전체 100벌 (마루·포우·루비·카이·브루·젯·노아·아크·타이·레오) */
 export const SHEET360_SPECIES: string[] = ['shiba', 'panda', 'fox', 'wolf', 'bear', 'owl', 'eagle', 'tiger', 'cheetah', 'lion'];
 const SHEET360_SPECIES_SET: ReadonlySet<string> = new Set(SHEET360_SPECIES);
 
@@ -89,7 +89,7 @@ function makeSkins(): SkinItem[] {
 }
 
 const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
-  shiba: [ // 시바견
+  shiba: [ // 마루
     ['성수 스트릿', 'RARE', 750],
     ['올블랙 고프코어', 'RARE', 850],
     ['데님 트러커', 'COMMON', 450],
@@ -101,7 +101,7 @@ const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
     ['그레이 애슬레저', 'COMMON', 500],
     ['카멜 오버코트', 'LEGEND', 2200],
   ],
-  panda: [ // 판다
+  panda: [ // 포우
     ['고프코어 테크', 'RARE', 850],
     ['크림·브라운 푸퍼', 'EPIC', 1150],
     ['캠퍼스 바시티', 'RARE', 750],
@@ -113,7 +113,7 @@ const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
     ['딥그린 럭비 티', 'COMMON', 400],
     ['블랙 바이커', 'LEGEND', 2000],
   ],
-  fox: [ // 여우
+  fox: [ // 루비
     ['도쿄 유틸리티', 'RARE', 750],
     ['블랙 롱 트렌치', 'LEGEND', 2100],
     ['마린 스트라이프', 'COMMON', 450],
@@ -125,7 +125,7 @@ const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
     ['크림 플리스', 'COMMON', 400],
     ['에메랄드 봄버', 'EPIC', 1100],
   ],
-  wolf: [ // 늑대
+  wolf: [ // 카이
     ['블랙 미니멀', 'COMMON', 450],
     ['요트 윈드브레이커', 'RARE', 750],
     ['버건디 레이서', 'EPIC', 1150],
@@ -137,7 +137,7 @@ const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
     ['네이비 3피스', 'LEGEND', 2200],
     ['샌드 사파리', 'RARE', 850],
   ],
-  bear: [ // 곰
+  bear: [ // 브루
     ['캠퍼스 프레피', 'COMMON', 500],
     ['카키 왁스드 필드', 'RARE', 750],
     ['블랙 다운 푸퍼', 'EPIC', 1150],
@@ -149,7 +149,7 @@ const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
     ['차콜 하프집업', 'COMMON', 450],
     ['올리브 MA-1', 'RARE', 850],
   ],
-  cheetah: [ // 치타
+  cheetah: [ // 젯
     ['F1 레이싱', 'EPIC', 1250],
     ['올블랙 테크웨어', 'RARE', 850],
     ['라임 러닝 트랙', 'RARE', 750],
@@ -161,7 +161,7 @@ const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
     ['버건디 레더 바이커', 'LEGEND', 2000],
     ['샌드 린넨 리조트', 'EPIC', 1100],
   ],
-  owl: [ // 부엉이
+  owl: [ // 노아
     ['아키텍트 룩', 'RARE', 800],
     ['올리브 트위드 헌팅', 'EPIC', 1200],
     ['네이비 골드 더블', 'LEGEND', 1900],
@@ -173,7 +173,7 @@ const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
     ['버건디 벨벳 스모킹', 'LEGEND', 2000],
     ['화이트 린넨 셔츠', 'COMMON', 450],
   ],
-  eagle: [ // 독수리
+  eagle: [ // 아크
     ['클래식 파일럿', 'RARE', 800],
     ['네이비 피코트 마린', 'EPIC', 1200],
     ['블랙 레더 라이더', 'EPIC', 1300],
@@ -185,7 +185,7 @@ const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
     ['그레이 트레이닝', 'COMMON', 400],
     ['카멜 스웨이드', 'EPIC', 1100],
   ],
-  tiger: [ // 호랑이
+  tiger: [ // 타이
     ['레트로 코트', 'EPIC', 1100],
     ['화이트·오렌지 F1', 'EPIC', 1250],
     ['올블랙 레더 바이커', 'LEGEND', 2000],
@@ -197,7 +197,7 @@ const SKIN_ROWS: Record<string, Array<[string, SkinRarity, number]>> = {
     ['딥그린 럭비 스웨트', 'COMMON', 500],
     ['버건디·골드 블레이저', 'LEGEND', 1900],
   ],
-  lion: [ // 사자
+  lion: [ // 레오
     ['라운지 수트', 'RARE', 850],
     ['카멜 캐시미어 롱코트', 'LEGEND', 2200],
     ['올블랙 모던 턱시도', 'LEGEND', 2100],
