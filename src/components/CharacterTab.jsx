@@ -7,6 +7,7 @@ import SeasonRoadmapModal from './SeasonRoadmapModal';
 import TitleDetailModal from './TitleDetailModal';
 import { getAvatar, avatarHeadUrl, badgeCssVars } from '../lib/avatars';
 import { formatDiamonds, compactNumber } from '../lib/diamonds';
+import { pickCharacterQuote, kstDateOf } from '../lib/characterQuotes';
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const sum = (list, key) => list.reduce((a, r) => a + n(r[key]), 0);
@@ -178,6 +179,8 @@ export default function CharacterTab({
   pointBalance = 0, pointsLoading = false, missionBadge = 0,
   onOpenPoints, onOpenDiamonds, onOpenStore, onOpenMissions, onOpenNews, onOpenOkr, onOpenAdmin, onOpenUpload,
   onSignOut,
+  // 💬 실데이터 말풍선용 (본인 화면에서만 사용)
+  hasTodayReport = true, yesterdaySales = 0, todayKst = '', noticeVisible = false,
 }) {
   const avatar = getAvatar(avatarId);
   // #64 360° 회전 연동: AvatarTurntable 의 현재 frameIndex(0~23) → angle(frameIndex×15°)를 받아
@@ -208,6 +211,8 @@ export default function CharacterTab({
     const boltOp = 1 - fadeT * fadeT * (3 - 2 * fadeT);
     const boltRotY = sinR * 22;
     const boltScaleX = 0.84 + 0.16 * absCos;
+    // 뒷면(105°~255°, frame 7~17) 구간에서만 날개를 캐릭터 앞(z-index 상승)으로 전환
+    wrap.classList.toggle('is-wings-front', f >= 7 && f <= 17);
     wrap.dataset.turnFrame = String(f);
     wrap.dataset.turnAngle = String(deg);
     const st = wrap.style;
@@ -270,6 +275,88 @@ export default function CharacterTab({
   };
   const detailTitle = representative || rookieTitle;
   const activeStatObj = stats[activeStat] || stats[0];
+
+  // ===== 💬 10종 캐릭터 성격별 1줄 로비 말풍선 + 실데이터 연동 =====
+  const quoteTodayKst = todayKst || kstDateOf(new Date());
+  const [quote, setQuote] = useState(null);
+  const [quoteLeaving, setQuoteLeaving] = useState(false);
+  const quoteSeqRef = useRef(0);
+  const quoteLastIdRef = useRef('');
+  const quoteHideRef = useRef(0);
+  const quoteLeaveRef = useRef(0);
+  const clearQuoteTimers = useCallback(() => {
+    if (quoteHideRef.current) { clearTimeout(quoteHideRef.current); quoteHideRef.current = 0; }
+    if (quoteLeaveRef.current) { clearTimeout(quoteLeaveRef.current); quoteLeaveRef.current = 0; }
+  }, []);
+  const hideQuoteNow = useCallback(() => {
+    clearQuoteTimers();
+    setQuote(null);
+    setQuoteLeaving(false);
+  }, [clearQuoteTimers]);
+  const makeQuote = useCallback((previousId, seed) => {
+    const monthlyPct = (isSelf && selectedGrowthMonth && String(selectedGrowthMonth) === quoteTodayKst.slice(0, 7))
+      ? Number(mp.ratePercent) : null;
+    return pickCharacterQuote({
+      avatarId: avatar.id,
+      isSelf: !!isSelf,
+      now: new Date(),
+      missionBadge: Number(missionBadge) || 0,
+      hasTodayReport: !!hasTodayReport,
+      yesterdaySales: Number(yesterdaySales) || 0,
+      monthlyRatePercent: Number.isFinite(monthlyPct) ? monthlyPct : null,
+      previousId: previousId || '',
+      seed,
+    });
+  }, [avatar.id, isSelf, selectedGrowthMonth, quoteTodayKst, mp.ratePercent, missionBadge, hasTodayReport, yesterdaySales]);
+  const showQuote = useCallback((opts = {}) => {
+    const prev = opts.fresh ? '' : quoteLastIdRef.current;
+    const seq = ++quoteSeqRef.current;
+    const q = makeQuote(prev, opts.seed != null ? opts.seed : seq);
+    if (!q) return;
+    quoteLastIdRef.current = q.id;
+    setQuote({ ...q, key: seq });
+    setQuoteLeaving(false);
+    clearQuoteTimers();
+    quoteLeaveRef.current = setTimeout(() => setQuoteLeaving(true), 3250);
+    quoteHideRef.current = setTimeout(() => { setQuote(null); setQuoteLeaving(false); quoteHideRef.current = 0; quoteLeaveRef.current = 0; }, 3600);
+  }, [makeQuote, clearQuoteTimers]);
+  const showQuoteRef = useRef(showQuote);
+  useEffect(() => { showQuoteRef.current = showQuote; }, [showQuote]);
+  const noticeVisibleRef = useRef(noticeVisible);
+  useEffect(() => { noticeVisibleRef.current = noticeVisible; }, [noticeVisible]);
+  // 로비 상단 알림(슬림 토스트)이 떠 있는 동안엔 말풍선을 겹치지 않게 숨긴다
+  useEffect(() => {
+    if (!noticeVisible) return;
+    hideQuoteNow();
+  }, [noticeVisible, hideQuoteNow]);
+  // 하루 첫 로비 진입 1회 자동 표시 (본인 isSelf일 때만 · localStorage 날짜 키)
+  useEffect(() => {
+    if (!isSelf || noticeVisible) {
+      hideQuoteNow();
+      return undefined;
+    }
+    const key = 'champions-quote-seen-' + quoteTodayKst;
+    let seen = false;
+    try { seen = localStorage.getItem(key) === '1'; } catch { /* noop */ }
+    if (seen) return undefined;
+    const timer = setTimeout(() => {
+      try { localStorage.setItem(key, '1'); } catch { /* noop */ }
+      showQuoteRef.current({ seed: Math.floor(Date.now() / 86400000), fresh: true });
+    }, 420);
+    return () => clearTimeout(timer);
+  }, [isSelf, quoteTodayKst, avatar.id, noticeVisible, hideQuoteNow]);
+  useEffect(() => () => clearQuoteTimers(), [clearQuoteTimers]);
+  const handleAvatarTap = useCallback(() => {
+    if (noticeVisibleRef.current) return;
+    showQuoteRef.current({});
+  }, []);
+  const handleQuoteAction = useCallback(() => {
+    const action = quote && quote.action;
+    hideQuoteNow();
+    if (action === 'missions') onOpenMissions && onOpenMissions();
+    else if (action === 'upload') onOpenUpload && onOpenUpload();
+    else if (action === 'okr') onOpenOkr && onOpenOkr();
+  }, [quote, hideQuoteNow, onOpenMissions, onOpenUpload, onOpenOkr]);
 
   const sheetPortal = (node) => (typeof document !== 'undefined' ? createPortal(node, document.body) : node);
   const openStatSheet = () => {
@@ -334,20 +421,51 @@ export default function CharacterTab({
         </div>
       </header>
 
+      {quote && !noticeVisible && (
+        quote.action ? (
+          <button
+            type="button"
+            key={quote.key}
+            className={'lobby-quote is-action' + (quoteLeaving ? ' is-leaving' : '')}
+            onClick={handleQuoteAction}
+            aria-label={quote.text + ' · 바로 열기'}
+            data-quote-id={quote.id}
+            data-quote-action={quote.action}
+            data-quote-source={quote.source}
+          >
+            <span className="lobby-quote-text">{quote.text}</span>
+            <span className="lobby-quote-chev" aria-hidden="true">›</span>
+          </button>
+        ) : (
+          <div
+            key={quote.key}
+            className={'lobby-quote' + (quoteLeaving ? ' is-leaving' : '')}
+            role="status"
+            aria-live="polite"
+            data-quote-id={quote.id}
+            data-quote-action=""
+            data-quote-source={quote.source}
+          >
+            <span className="lobby-quote-text">{quote.text}</span>
+          </div>
+        )
+      )}
+
       <section
         className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + ' aura-' + focusEquipped.aura + ' frame-' + focusEquipped.frame + ' particle-' + focusEquipped.particle + ' badge-' + focusEquipped.badge + (bgImage ? ' has-bg-image' : '')}
         style={{ ...(bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : {}), ...badgeVars }}
         aria-label={displayName + ' 캐릭터 스테이지'}
       >
-        <div className="char-aura" aria-hidden="true"/>
         <div className="char-particles" aria-hidden="true">{[...Array(12)].map((_, i) => <i key={i}/>)}</div>
         <div ref={avatarWrapRef} className={'char-avatar-wrap avatar-' + avatar.id} style={badgeVars}>
+          {/* 오라: 캐릭터 래퍼 내부(발밑)에 고정 — 회전/드래그/탭 바운스 중에도 사라지지 않음 */}
+          <div className="char-aura" aria-hidden="true"/>
           {badgeImage && badgeKey === 'badge_wings' && (
             <span className="char-badge-turn char-badge-turn-wings" aria-hidden="true">
               <img className="char-badge-3d char-badge-wings" src={badgeImage} alt="" aria-hidden="true" draggable="false" decoding="async"/>
             </span>
           )}
-          <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} onFrameChange={applyTurnFrame} />
+          <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} onFrameChange={applyTurnFrame} onTap={handleAvatarTap} />
           <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
           {badgeImage && badgeKey === 'badge_crown' && (
             <span className="char-badge-turn char-badge-turn-crown" aria-hidden="true">

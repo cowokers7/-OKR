@@ -13,10 +13,13 @@ const wrapFrame = (f) => ((Math.round(f) % FRAMES) + FRAMES) % FRAMES;
  * - touch-action: pan-y → 안드로이드 세로 스크롤을 전혀 방해하지 않는다.
  * - front.webp를 즉시 표시하고 sheet.webp 프리로드가 끝나면 매끈하게 교체.
  */
-export default function AvatarTurntable({ avatarId, interactive = true, showHint = true, className = '', label, onFrameChange }) {
+export default function AvatarTurntable({ avatarId, interactive = true, showHint = true, className = '', label, onFrameChange, onTap }) {
   // #64 360° 장식 연동: 현재 프레임(0~23 → 15° 간격)을 부모(CharacterTab)로 올려보낸다.
   const onFrameChangeRef = useRef(onFrameChange);
   useEffect(() => { onFrameChangeRef.current = onFrameChange; }, [onFrameChange]);
+  // 💬 가벼운 탭(드래그 아님)일 때만 부모로 알림 → 새 말풍선 1줄
+  const onTapRef = useRef(onTap);
+  useEffect(() => { onTapRef.current = onTap; }, [onTap]);
   const avatar = getAvatar(avatarId);
   const sheetUrl = avatarSheetUrl(avatar.id);
   const frontUrl = avatarFrontUrl(avatar.id);
@@ -158,7 +161,10 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
     }
     if (!d.moved) {
       // 이동 거리 < 4px(터치 오차) → 가벼운 탭: 통통 바운스 (길게 누른 경우 제외)
-      if (performance.now() - d.downTime < 600) playTapBounce();
+      if (performance.now() - d.downTime < 600) {
+        playTapBounce();
+        if (onTapRef.current) onTapRef.current();
+      }
       return;
     }
     const now = performance.now();
