@@ -5,8 +5,7 @@ import { avatarHeadUrl } from '../lib/avatars';
 import { formatPoints } from '../lib/points';
 import { formatDiamonds } from '../lib/diamonds';
 import {
-  REWARD_CATEGORY_META, REWARD_CATEGORY_TABS, pendingRewardItems, claimedRewardItems,
-  pendingRewardTotals, claimSummaryText, filterInboxByTab,
+  pendingRewardItems, claimedRewardItems, pendingRewardTotals, claimSummaryText,
 } from '../lib/rewardInbox';
 
 function ItemIcon({ item }) {
@@ -30,20 +29,20 @@ function RewardChips({ item }) {
   );
 }
 
-/** 🎁 보상함 — 로열 블루 · 아이스블루 글래스 바텀시트 (4분류 · 개별 받기 · 모두 받기) */
+/** 🎁 보상함 v26 — 화면 정중앙 초단순 미니멀 모달 (단일 리스트 · 개별 받기 · 모두 받기) */
 export default function RewardInboxSheet({
   open, items = [], loading = false, ready = true, reason = '', busy = false,
-  onClose, onClaim, pointBalance = 0, diamondBalance = 0,
+  onClose, onClaim,
 }) {
-  const [tab, setTab] = useState('all');
   const [localBusy, setLocalBusy] = useState('');
   const [burst, setBurst] = useState(null);
   const [note, setNote] = useState('');
+  const [showClaimed, setShowClaimed] = useState(false);
   const burstTimer = useRef(0);
   const noteTimer = useRef(0);
 
   useEffect(() => {
-    if (open) { setTab('all'); setBurst(null); setNote(''); setLocalBusy(''); }
+    if (open) { setBurst(null); setNote(''); setLocalBusy(''); setShowClaimed(false); }
     return () => { if (burstTimer.current) clearTimeout(burstTimer.current); if (noteTimer.current) clearTimeout(noteTimer.current); };
   }, [open]);
 
@@ -57,13 +56,6 @@ export default function RewardInboxSheet({
   const pending = useMemo(() => pendingRewardItems(items), [items]);
   const claimed = useMemo(() => claimedRewardItems(items, 4), [items]);
   const totals = useMemo(() => pendingRewardTotals(pending), [pending]);
-  const counts = useMemo(() => {
-    const out = { all: pending.length };
-    for (const it of pending) out[it.category] = (out[it.category] || 0) + 1;
-    return out;
-  }, [pending]);
-  const visible = useMemo(() => filterInboxByTab(pending, tab), [pending, tab]);
-  const tabMeta = REWARD_CATEGORY_TABS.find(t => t.key === tab) || REWARD_CATEGORY_TABS[0];
 
   const runClaim = async (ids, busyKey) => {
     if (busy || localBusy || !onClaim) return;
@@ -87,43 +79,13 @@ export default function RewardInboxSheet({
 
   if (!open) return null;
 
-  const summaryLine = [
-    totals.points > 0 ? '+' + formatPoints(totals.points) + ' P' : '',
-    totals.diamonds > 0 ? '+' + formatDiamonds(totals.diamonds) + ' 💎' : '',
-  ].filter(Boolean).join(' · ');
-
   const sheet = (
     <div className="rib-bg" role="presentation" onClick={onClose}>
       <section className="rib" role="dialog" aria-modal="true" aria-label="보상함" onClick={(e) => e.stopPropagation()}>
         <header className="rib-head">
-          <div className="rib-head-title">
-            <span className="rib-head-ico" aria-hidden="true">🎁</span>
-            <div>
-              <span className="rib-kicker">CHAMPIONS · REWARD BOX</span>
-              <h2>보상함</h2>
-            </div>
-          </div>
-          <button type="button" className="rib-close" onClick={onClose} aria-label="닫기"><X size={24}/></button>
+          <h2><span aria-hidden="true">🎁</span> 보상함</h2>
+          <button type="button" className="rib-close" onClick={onClose} aria-label="닫기"><X size={22}/></button>
         </header>
-
-        <div className="rib-wallet">
-          <span className="rib-wallet-pill pts">🪙 <b>{formatPoints(pointBalance)}</b> P</span>
-          <span className="rib-wallet-pill dia">💎 <b>{formatDiamonds(diamondBalance)}</b></span>
-          <span className={'rib-wallet-count' + (totals.count > 0 ? ' is-ready' : '')}>받을 보상 <b>{totals.count}</b>개</span>
-        </div>
-
-        <div className="rib-tabs" role="tablist" aria-label="보상 분류">
-          {REWARD_CATEGORY_TABS.map(t => (
-            <button
-              type="button" key={t.key} role="tab" aria-selected={tab === t.key}
-              className={'rib-tab' + (tab === t.key ? ' is-active' : '') + (t.key !== 'all' && !counts[t.key] ? ' is-empty' : '')}
-              onClick={() => setTab(t.key)}
-            >
-              <span aria-hidden="true">{t.icon}</span>{t.label}
-              {t.key !== 'all' && counts[t.key] > 0 && <em className="rib-tab-count">{counts[t.key]}</em>}
-            </button>
-          ))}
-        </div>
 
         <div className="rib-body">
           {loading && <div className="rib-note">보상함을 불러오는 중…</div>}
@@ -133,15 +95,13 @@ export default function RewardInboxSheet({
               <span>{reason || 'supabase/migrations/202612310002_reward_inbox.sql 을 적용하면 보상함이 열립니다.'}</span>
             </div>
           )}
-          {!loading && ready && visible.length > 0 && (
+          {!loading && ready && pending.length > 0 && (
             <div className="rib-list">
-              {visible.map(it => (
+              {pending.map(it => (
                 <article className={'rib-item cat-' + it.category} key={it.id} data-category={it.category} data-event-key={it.event_key}>
                   <ItemIcon item={it}/>
                   <div className="rib-item-main">
-                    <span className="rib-item-cat">{REWARD_CATEGORY_META[it.category]?.icon} {REWARD_CATEGORY_META[it.category]?.label}</span>
                     <b>{it.title}</b>
-                    {it.description && <small>{it.description}</small>}
                     <RewardChips item={it}/>
                   </div>
                   <button
@@ -155,39 +115,46 @@ export default function RewardInboxSheet({
               ))}
             </div>
           )}
-          {!loading && ready && visible.length === 0 && (
+          {!loading && ready && pending.length === 0 && (
             <div className="rib-empty">
               <span className="rib-empty-ico" aria-hidden="true">🎉</span>
-              <b>{tab === 'all' && totals.count === 0 && claimed.length > 0 ? '받을 보상을 모두 받았어요!' : tabMeta.empty}</b>
-              <small>칭호 · KR · 레벨업 · 특수 보상이 생기면 여기에 자동으로 쌓여요.</small>
+              <b>{claimed.length > 0 ? '받을 보상을 모두 받았어요!' : '지금은 받을 보상이 없어요.'}</b>
+              <small>새 보상이 생기면 여기에 쌓여요.</small>
             </div>
           )}
-          {!loading && ready && tab === 'all' && claimed.length > 0 && (
-            <section className="rib-claimed" aria-label="최근 받은 보상">
-              <div className="rib-claimed-head"><span>✓ 최근 받은 보상</span></div>
-              {claimed.map(it => (
-                <div className="rib-claimed-item" key={it.id} data-category={it.category}>
-                  <ItemIcon item={it}/>
-                  <div className="rib-item-main">
-                    <b>{it.title}</b>
-                    <RewardChips item={it}/>
-                  </div>
-                  <span className="rib-claimed-chip">수령 완료</span>
-                </div>
-              ))}
-            </section>
+          {!loading && ready && claimed.length > 0 && (
+            <div className="rib-claimed-wrap">
+              <button
+                type="button" className={'rib-claimed-toggle' + (showClaimed ? ' is-open' : '')}
+                aria-expanded={showClaimed}
+                onClick={() => setShowClaimed(v => !v)}
+              >
+                최근 내역 {claimed.length} <span aria-hidden="true">▾</span>
+              </button>
+              {showClaimed && (
+                <section className="rib-claimed" aria-label="최근 받은 보상">
+                  {claimed.map(it => (
+                    <div className="rib-claimed-item" key={it.id} data-category={it.category}>
+                      <ItemIcon item={it}/>
+                      <div className="rib-item-main">
+                        <b>{it.title}</b>
+                        <RewardChips item={it}/>
+                      </div>
+                      <span className="rib-claimed-chip">완료</span>
+                    </div>
+                  ))}
+                </section>
+              )}
+            </div>
           )}
         </div>
 
         {note && <div className="rib-note is-warn" role="status">{note}</div>}
 
         <footer className="rib-foot">
-          <div className="rib-foot-sum">
-            <span>받을 수 있는 보상 <b>{totals.count}개</b></span>
-            {summaryLine && <em>{summaryLine}</em>}
-          </div>
           <button
-            type="button" className="rib-all-btn"
+            type="button"
+            className={'rib-all-btn' + (totals.count >= 2 ? ' is-hot' : '')}
             disabled={busy || !!localBusy || totals.count === 0}
             onClick={() => runClaim(null, '__all__')}
           >
