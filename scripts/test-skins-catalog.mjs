@@ -134,7 +134,7 @@ for (const s of S.SKINS) {
     assert.equal(d.hasAlpha, true, s.sheetUrl + ' alpha');
   }
 }
-assert.ok(sheetTotalBytes > 69 * 1024 * 1024 && sheetTotalBytes < 72 * 1024 * 1024, '360° 시트 100장 총 용량 ~70.1MB: ' + sheetTotalBytes);
+assert.ok(sheetTotalBytes > 64 * 1024 * 1024 && sheetTotalBytes < 70 * 1024 * 1024, '360° 시트 100장 총 용량 ~65MB(v39 알파 복구 후): ' + sheetTotalBytes);
 assert.equal(S.skinSheetUrl(null), null);
 assert.equal(S.skinSheetUrl('skin_wolf_01'), '/skins/wolf/01_sheet.webp');
 assert.equal(S.skinSheetUrl('skin_bear_10'), '/skins/bear/10_sheet.webp');
@@ -150,7 +150,7 @@ assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
 // 2-c) v32: sw.js — 캐시 v32 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v38'"), 'sw.js CACHE_NAME team-okr-v38');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v39'"), 'sw.js CACHE_NAME team-okr-v39');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
