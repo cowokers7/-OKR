@@ -281,3 +281,21 @@ export function computeSeasonStatsByMember(
   for (const id of ids) out[id] = computeMemberSeasonStats(list, id, now);
   return out;
 }
+
+/** 공개 로스터 RPC가 돌려준 시즌 레벨·XP로 화면용 시즌 스탯을 만든다(타인 프로필 표시용) */
+export function seasonStatsFromPublic(level: unknown, xp: unknown, now: Date | number | string = new Date()): MemberSeasonStats {
+  const season = getCurrentSeason(now);
+  const lv = levelFromXp(xp);
+  const safeLevel = Number.isFinite(Number(level)) && Number(level) >= 1 ? Math.min(SEASON_MAX_LEVEL, Math.floor(Number(level))) : lv.level;
+  const maxed = safeLevel >= SEASON_MAX_LEVEL;
+  const safeXp = Number.isFinite(Number(xp)) && Number(xp) > 0 ? Math.floor(Number(xp)) : 0;
+  const currentInLevel = maxed ? SEASON_STEP_XP : safeXp % SEASON_STEP_XP;
+  return {
+    ...defaultSeasonStats(now),
+    seasonKey: season.seasonKey, seasonLabel: season.seasonLabel, shortLabel: season.shortLabel,
+    beforeSeason: season.beforeSeason,
+    xp: safeXp, level: safeLevel, currentInLevel, stepXp: SEASON_STEP_XP,
+    progressPct: maxed ? 100 : Math.floor((currentInLevel / SEASON_STEP_XP) * 100),
+    maxed, xpToNext: maxed ? 0 : SEASON_STEP_XP - currentInLevel, maxLevelEver: safeLevel,
+  };
+}

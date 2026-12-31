@@ -670,3 +670,12 @@ body{background:linear-gradient(180deg,#DBEAFE 0%,#EFF6FF 46%,#F0F9FF 100%);colo
 .drw-bg .drw-reward{background:linear-gradient(180deg,#EAF3FF 0%,#D6E5FF 100%)!important;border-color:#6FA0F5!important}
 .drw-bg .drw-xp-break span{background:linear-gradient(180deg,#EAF3FF,#D6E5FF)!important;border-color:#93C5FD!important}
 .drw-bg .drw-unlock{background:linear-gradient(135deg,#EDE9FE,#DDE7FF)!important;border-color:#A855F7!important}
+
+/* 2026-12-31: 미니 프로필 6대 스탯 · 업무일지 AI 분석 중 배지 */
+.mpm-stats6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px 10px;border:1.5px solid #bfdbfe;border-radius:12px;background:#EFF6FF}
+.mpm-stat6{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.mpm-stat6 small{font-size:9.5px;font-weight:800;color:#3B82F6;white-space:nowrap}
+.mpm-stat6 b{font-size:15px;font-weight:900;color:#0F172A;font-variant-numeric:tabular-nums}
+.ai-analyzing-badge{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:6px 11px;border:1.5px solid #93C5FD;border-radius:999px;background:#EFF6FF;color:#1D4ED8;font-size:12px;font-weight:800;animation:aiBadgePulse 1.1s ease-in-out infinite}
+@keyframes aiBadgePulse{0%,100%{opacity:1}50%{opacity:.55}}
+.performance-list-scope{display:block;margin:-2px 0 6px;color:#64748B;font-size:11px;font-weight:700}

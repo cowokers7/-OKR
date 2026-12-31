@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node scripts/test-monthly.mjs && node scripts/test-diamonds.mjs && node scripts/test-season.mjs && node scripts/test-titles-feed.mjs"
+    "test": "node scripts/test-monthly.mjs && node scripts/test-diamonds.mjs && node scripts/test-season.mjs && node scripts/test-titles-feed.mjs && node scripts/test-daily-report.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",

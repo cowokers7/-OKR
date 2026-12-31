@@ -283,3 +283,23 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   return defs.map(d=>{const v=vals[d.id];const rarityTier=d.rarity.toLowerCase() as TitleTier;const extra=d.id==='no_zero_week'?{streak:currentNoZeroStreak,needDays:v.ok?0:Math.max(0,5-currentNoZeroStreak)}:{};return{id:d.id,name:d.name,icon:d.icon,emoji:d.icon,scope:d.scope,rarity:d.rarity,tier:rarityTier,condition:d.condition,flavor:d.flavor,unlocked:v.ok,progress:v.ok?100:clamp(v.progress),hint:v.ok?"획득 완료":v.hint,basis:v.basis||"",...extra};});
 }
 export function selectRepresentativeTitle(titles:FieldTitle[],preferred?:string|null){const rank={legend:4,epic:3,rare:2,normal:1};const legacy:Record<string,string>={sniper:"amount_sniper",clean:"clean_finisher",closer:"closing_master",openrun:"openrun_killer",rocket:"rocket_start",curve:"rising_curve",fieldking:"field_king",zerobreaker:"zero_breaker"};const preferredId=preferred?(legacy[preferred]||preferred):null;return titles.find(t=>t.id===preferredId&&t.unlocked)||[...titles].filter(t=>t.unlocked).sort((a,b)=>rank[b.tier]-rank[a.tier])[0]||null;}
+
+/** 73종 칭호 정의(순서 유지) — 서버 공개 프로필 RPC가 돌려준 unlocked_title_ids를 화면용 칭호 목록으로 복원할 때 사용 */
+export const TITLE_DEFS = defs.map(d => ({ ...d }));
+export function titleDefById(id: string | null | undefined) {
+  const found = defs.find(d => d.id === String(id || ''));
+  if (!found) return null;
+  return { ...found, emoji: found.icon, tier: found.rarity.toLowerCase() as TitleTier };
+}
+/** 해금된 칭호 id 목록 → FieldTitle[] (해금 외 칭호는 미해금·진행률 0으로 표시) */
+export function titlesFromUnlockedIds(ids: Array<string | null | undefined> | null | undefined): FieldTitle[] {
+  const set = new Set((ids || []).map(x => String(x || '')).filter(Boolean));
+  return defs.map(d => {
+    const unlocked = set.has(d.id);
+    return {
+      id: d.id, name: d.name, icon: d.icon, emoji: d.icon, scope: d.scope, rarity: d.rarity,
+      tier: d.rarity.toLowerCase() as TitleTier, condition: d.condition, flavor: d.flavor,
+      unlocked, progress: unlocked ? 100 : 0, hint: unlocked ? '획득 완료' : '',
+    };
+  });
+}

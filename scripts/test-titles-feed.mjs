@@ -102,4 +102,49 @@ const titlesOf = (rows, nowIso = '2026-12-31T09:00:00+09:00', month = '2026-12',
   assert.equal(feedNoLb.filter(it => it.text.includes('이달의 에이스')).length, 2);
 }
 
-console.log('titles + homeFeed tests passed: 3 groups');
+// ---------- 4) 타인 소식 금액 마스킹 + 공개 소식(RPC) 병합 ----------
+{
+  const members = [member('u1', '이도건'), member('u2', '박민석'), member('u3', '김수현')];
+  const row = (uid, date, extra = {}) => ({ author_id: uid, report_date: date, sales: 1, development_amount: 5, contacts: 10, closes: 3, field_hours: 6, monthly_actual: 63, monthly_target: 50, ...extra });
+  const reports = [row('u1', '2026-12-24'), row('u2', '2026-12-24'), row('u2', '2026-12-20', { sales: 4 })];
+  const titlesByMember = {
+    u1: [{ id: 'ace', name: '이달의 에이스', emoji: '🔥', icon: '🔥', rarity: 'LEGEND', tier: 'legend', unlocked: true, progress: 100, hint: '획득 완료' }],
+    u2: [{ id: 'ace', name: '이달의 에이스', emoji: '🔥', icon: '🔥', rarity: 'LEGEND', tier: 'legend', unlocked: true, progress: 100, hint: '획득 완료' }],
+    u3: [{ id: 'first_step', name: '첫 발걸음', emoji: '👟', icon: '👟', rarity: 'NORMAL', tier: 'normal', unlocked: true, progress: 100, hint: '획득 완료' }],
+  };
+  const now = new Date('2026-12-31T09:00:00+09:00');
+  // 비관리자(이도건=u1) 기준: 타인(u2·u3) 항목에는 금액 괄호·원시 건수가 없어야 한다
+  const masked = F.buildHomeFeed({ members, reports, titlesByMember, orders: [], avatarIdOf: () => 'shiba', now, limit: 20, viewerId: 'u1', isAdmin: false });
+  const otherItems = masked.filter(it => it.userId !== 'u1');
+  for (const it of otherItems) {
+    assert.ok(!/만원/.test(it.text), `타인 소식에 '만원' 금지: ${it.text}`);
+    assert.ok(!/63\/50/.test(it.text), `타인 소식에 금액 비율 금지: ${it.text}`);
+    assert.ok(!/\d+\s*건 대박/.test(it.text), `타인 소식에 원시 건수 금지: ${it.text}`);
+  }
+  assert.ok(otherItems.some(it => it.kind === 'monthly' && it.text === '월간 목표 돌파!'), '타인 월간 목표 소식은 금액 없는 문구');
+  assert.ok(otherItems.some(it => it.kind === 'bigday' && it.text === '하루 3건 이상 대박!'), '타인 하루 대박 소식은 원시 건수 없음');
+  // 본인 항목은 금액 유지
+  assert.ok(masked.some(it => it.userId === 'u1' && it.kind === 'monthly' && /만원/.test(it.text)), '본인 월간 목표 소식은 금액 유지');
+  // 관리자는 타인 금액 유지
+  const adminFeed = F.buildHomeFeed({ members, reports, titlesByMember, orders: [], avatarIdOf: () => 'shiba', now, limit: 20, viewerId: 'u1', isAdmin: true });
+  assert.ok(adminFeed.some(it => it.userId === 'u2' && it.kind === 'monthly' && /만원/.test(it.text)), '관리자는 타인 금액 유지');
+  // 공개 소식 RPC 행 변환 + 병합(중복 제거)
+  const rosterById = { u1: { full_name: '이도건', avatar_id: 'shiba' }, u2: { full_name: '박민석', avatar_id: 'panda' }, u3: { full_name: '김수현', avatar_id: 'shiba' } };
+  const pubRows = [
+    { kind: 'sales_3plus', user_id: 'u2', full_name: '박민석', avatar_id: 'panda', event_date: '2026-12-20', title_name: null, message: '하루 3건 이상 대박!' },
+    { kind: 'monthly_goal_hit', user_id: 'u2', full_name: '박민석', avatar_id: 'panda', event_date: '2026-12-24', title_name: null, message: '월간 목표 126% 돌파!' },
+    { kind: 'title_unlocked', user_id: 'u3', full_name: '김수현', avatar_id: 'shiba', event_date: '2026-12-24', title_name: '첫 발걸음', message: "'첫 발걸음' 칭호 해금!" },
+  ];
+  const pubItems = F.publicFeedToHomeItems(pubRows, rosterById, now);
+  assert.equal(pubItems.length, 3);
+  for (const it of pubItems) assert.ok(!/만원/.test(it.text) && !/63\/50/.test(it.text), '공개 소식에 금액 0건');
+  const merged = F.mergeHomeFeeds(masked, pubItems, { viewerId: 'u1', isAdmin: false, limit: 5 });
+  assert.ok(merged.length <= 5);
+  const dup = merged.filter(it => it.kind === 'monthly' && it.userId === 'u2');
+  assert.equal(dup.length, 1, '같은 사람·같은 날 같은 종류 소식은 1건으로 중복 제거');
+  for (const it of merged.filter(x => x.userId !== 'u1')) assert.ok(!/만원/.test(it.text), '병합 후에도 타인 소식 금액 0건');
+  // publicFeedToHomeItems 단독 병합: 타인 여러 명 표시
+  assert.ok(new Set(merged.map(it => it.userId)).size >= 2, '여러 팀원 소식 표시');
+}
+
+console.log('titles + homeFeed tests passed: 4 groups');

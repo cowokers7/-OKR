@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
 import { getAvatar, badgeCssVars } from '../lib/avatars';
 
+const STAT6_NAMES = ['돌파력', '마무리', '화력', '지구력', '안정감', '효율성'];
 const suffix = (id, prefix) => String(id || '').replace(new RegExp('^' + prefix + '_'), '');
 const tierOf = (v) => (v == null ? '' : v >= 90 ? 'ace' : v >= 80 ? 'platinum' : v >= 70 ? 'gold' : v >= 55 ? 'silver' : 'bronze');
 
@@ -64,6 +65,13 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
           <span className={'mpm-lv' + (ss.maxed ? ' is-max' : '')}><em>{ss.shortLabel || 'Q1'}</em> Lv.<b>{ss.level ?? 1}</b></span>
           <span className={'field-title-pill ' + (rep ? rep.tier : 'normal')}>{rep ? rep.emoji + ' ' + rep.name : '🌱 루키 플레이어'}</span>
         </div>
+        {Array.isArray(member.stats6) && member.stats6.some((v) => v != null) && (
+          <div className="mpm-stats6" aria-label="6대 스탯">
+            {STAT6_NAMES.map((name, i) => (
+              <span key={name} className="mpm-stat6"><small>{name}</small><b>{member.stats6[i] ?? '—'}</b></span>
+            ))}
+          </div>
+        )}
         <div className="mpm-titles">
           <span>보유 칭호 <b>{member.unlockedTitleCount ?? 0}</b> / {member.totalTitleCount ?? 73}</span>
           <span className="mpm-avatar-tag">{avatar.name} · {avatar.statLabel}</span>

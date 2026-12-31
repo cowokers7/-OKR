@@ -28,6 +28,9 @@ interface BuildArgs {
   titleLeaderboard?: Array<Record<string, any>>;
   now?: Date;
   limit?: number;
+  /** 소식을 보는 사람 id — 지정하면 본인·관리자가 아닌 타인 항목의 금액 괄호를 마스킹한다 */
+  viewerId?: string | null;
+  isAdmin?: boolean;
 }
 
 const RARITY_RANK: Record<string, number> = { LEGEND: 4, EPIC: 3, RARE: 2, NORMAL: 1 };
@@ -73,7 +76,18 @@ export function homeFeedDateLabel(epoch: number, now: Date = new Date()): string
   return `${Number(day.slice(5, 7))}.${Number(day.slice(8, 10))}`;
 }
 
-export function buildHomeFeed({ members, reports, titlesByMember, orders, avatarIdOf, titleLeaderboard, now = new Date(), limit = 5 }: BuildArgs): HomeFeedItem[] {
+export const PUBLIC_MONTHLY_MASKED_TEXT = '월간 목표 돌파!';
+export const PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 대박!';
+
+/** 본인·관리자가 아닌 타인의 소식에서 금액 괄호·원시 건수를 제거한다 */
+export function maskHomeFeedItemForViewer<T extends HomeFeedItem>(item: T, viewerId: string | null | undefined, isAdmin: boolean): T {
+  if (isAdmin || (viewerId && item.userId === viewerId)) return item;
+  if (item.kind === 'monthly') return { ...item, text: PUBLIC_MONTHLY_MASKED_TEXT };
+  if (item.kind === 'bigday') return { ...item, text: PUBLIC_BIGDAY_MASKED_TEXT };
+  return item;
+}
+
+export function buildHomeFeed({ members, reports, titlesByMember, orders, avatarIdOf, titleLeaderboard, now = new Date(), limit = 5, viewerId, isAdmin = false }: BuildArgs): HomeFeedItem[] {
   const globalRanks = globalRankWinners(titleLeaderboard);
   const list = (members || []).filter(m => m && m.id);
   const nameOf = new Map(list.map(m => [m.id, String(m.full_name || '팀원')]));
@@ -175,12 +189,55 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
     if (seen.has(dupKey)) continue;
     seen.add(dupKey);
     const avatarId = avatarIdOf(e.userId);
-    out.push({
+    const baseItem: HomeFeedItem = {
       key: e.key, userId: e.userId, name: nameOf.get(e.userId) || '팀원', avatarId,
       kind: e.kind, emoji: e.emoji, text: e.text, accent: getAvatar(avatarId).accent,
       date: e.date, dateLabel: homeFeedDateLabel(e.date, now), dateIso: new Date(e.date).toISOString(),
-    });
+    };
+    out.push(maskHomeFeedItemForViewer(baseItem, viewerId, isAdmin));
     if (out.length >= limit) break;
   }
   return out;
+}
+
+/** 서버 공개 소식 RPC(get_branch_public_feed) 행 → 홈 소식 아이템 (금액·원시 수치는 서버에서 이미 제거됨) */
+export function publicFeedToHomeItems(rows: Array<Record<string, any>> | null | undefined, rosterById: Record<string, any>, now: Date = new Date()): HomeFeedItem[] {
+  const out: HomeFeedItem[] = [];
+  for (const ev of rows || []) {
+    const uid = String(ev?.user_id || '');
+    const dateStr = String(ev?.event_date || '').slice(0, 10);
+    if (!uid || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) continue;
+    const roster = rosterById?.[uid] || {};
+    const kindRaw = String(ev?.kind || '');
+    const kind: HomeFeedKind = kindRaw === 'sales_3plus' ? 'bigday' : kindRaw === 'monthly_goal_hit' ? 'monthly' : 'title';
+    const emoji = kind === 'bigday' ? '🔥' : kind === 'monthly' ? '🎯' : '🏆';
+    const fallbackText = kind === 'bigday' ? PUBLIC_BIGDAY_MASKED_TEXT : kind === 'monthly' ? PUBLIC_MONTHLY_MASKED_TEXT : (ev?.title_name ? `'${ev.title_name}' 칭호 해금!` : '칭호 해금!');
+    const text = String(ev?.message || fallbackText).trim() || fallbackText;
+    const date = dayEpoch(dateStr);
+    const name = String(ev?.full_name || roster.full_name || '팀원');
+    const avatarId = String(ev?.avatar_id || roster.avatar_id || 'shiba');
+    out.push({
+      key: `public:${kindRaw}:${uid}:${dateStr}`, userId: uid, name, avatarId, kind, emoji, text,
+      accent: getAvatar(avatarId).accent, date, dateLabel: homeFeedDateLabel(date, now), dateIso: new Date(date).toISOString(),
+    });
+  }
+  return out;
+}
+
+/** 로컬 소식(내 권한으로 읽은 데이터) + 서버 공개 소식(RPC)을 합치고 중복을 제거해 최신 limit건을 돌려준다 */
+export function mergeHomeFeeds(localItems: HomeFeedItem[], publicItems: HomeFeedItem[], opts: { viewerId?: string | null; isAdmin?: boolean; limit?: number } = {}): HomeFeedItem[] {
+  const { viewerId, isAdmin = false, limit = 5 } = opts;
+  const rank: Record<HomeFeedKind, number> = { bigday: 0, monthly: 1, shop: 2, title: 3 };
+  const merged: HomeFeedItem[] = [];
+  const seen = new Set<string>();
+  const add = (it: HomeFeedItem) => {
+    const masked = maskHomeFeedItemForViewer(it, viewerId, isAdmin);
+    const dedupeKey = `${masked.kind}|${masked.userId}|${kstDayOf(masked.date)}`;
+    if (seen.has(dedupeKey)) return;
+    seen.add(dedupeKey);
+    merged.push(masked);
+  };
+  for (const it of localItems || []) add(it);
+  for (const it of publicItems || []) add(it);
+  return merged.sort((a, b) => b.date - a.date || rank[a.kind] - rank[b.kind] || a.text.localeCompare(b.text, 'ko')).slice(0, limit);
 }
