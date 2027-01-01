@@ -37,7 +37,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v55'"), 'sw.js team-okr-v55');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v56'"), 'sw.js team-okr-v56');
 assert.ok(main.includes("import './style-v53.css';") && existsSync('src/style-v53.css'), 'v53 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010008_v53_architecture_and_weekend.sql'), 'v53 DB 마이그레이션 존재');
 assert.equal(readdirSync('supabase/migrations').length, 27, '마이그레이션 27개(v53 1개 추가)');

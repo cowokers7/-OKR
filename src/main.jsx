@@ -1544,7 +1544,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  },[showOpener,openerVariant]);
  useEffect(()=>{if(showOpener||typeof document==='undefined')return;const tm=document.querySelector('meta[name="theme-color"]');if(tm)tm.setAttribute('content',LOBBY_THEME_COLOR);},[showOpener]);
  if(showOpener)return <div className={'app-opener v55-opener'+(openerLeaving?' is-leaving':'')} data-opener-variant={openerVariant} aria-label="Champions OKR 시작 화면">
-  <div className="v55-stage">
+  <div className="v55-stage v55-opener-stage">
    <img className="v55-bg" src={OPENER_ASSET[openerVariant]} alt="" draggable={false} decoding="async" fetchpriority="high" onLoad={()=>setOpenerImgLoaded(true)} onError={()=>setOpenerImgLoaded(true)}/>
    <div className="v55-gauge" ref={openerGaugeRef} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="불러오는 중"><span className="v55-gauge-fill"/></div>
    <p className="opener-greeting" data-opener-greeting="1">{timeGreetingOf(new Date(),profile?.full_name||'')}</p>

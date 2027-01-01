@@ -23,7 +23,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
 // ---------- 0) sw 캐시 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v55'") && !sw.includes('team-okr-v54'), 'sw.js CACHE_NAME = team-okr-v55');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v56'") && !sw.includes('team-okr-v54'), 'sw.js CACHE_NAME = team-okr-v56');
 for (const v of ['morning', 'day', 'evening', 'night']) {
   assert.ok(sw.includes("'/opener/" + v + ".webp'"), 'sw CORE_ASSETS 오프너 포함: ' + v);
 }
@@ -137,7 +137,7 @@ assert.ok(css55.includes('data-opener-variant="morning"] .opener-greeting{color:
 assert.ok(css55.includes('.opener-greeting{') && css55.includes('color:#ffffff') && css55.includes('text-shadow:0 1px 3px rgba(2,8,23,.72)'), '낮/저녁/밤 → 선명한 흰색 + 소프트 섀도우');
 assert.ok(css55.includes('@media(max-width:359px)') && css55.includes('font-size:12.5px'), '320px 멘트 축소 대응');
 assert.ok(css55.includes('opacity:0;pointer-events:none') && css55.includes('transition:opacity .38s ease'), '오프너 페이드아웃');
-assert.ok(css55.includes('width:max(100vw,calc(100vh * .5625))') && css55.includes('height:max(100vh,calc(100vw * 1.777778))'), '9:16 cover 스테이지(390×844·320×568 모두 잘림/겹침 0)');
+assert.ok(css55.includes('width:min(100vw,56.25dvh)') && css55.includes('height:min(100dvh,calc(100vw * 1.777778))') && css55.includes('aspect-ratio:9 / 16'), 'v56: 9:16 contain 스테이지(긴 화면 양옆 잘림 0 · 390×844·320×568 겹침 0)');
 
 // 하단 시스템 바 투명 오버레이(엣지-투-엔드)
 assert.ok(css55.includes('html{height:100dvh;min-height:100dvh') && css55.includes('body,#root{height:100dvh;min-height:100dvh}'), '루트 100dvh 풀블리드');
@@ -175,4 +175,4 @@ for (const w of BANNED) {
 // ---------- 7) npm test 포함 ----------
 assert.ok(pkg.scripts.test.includes('scripts/test-v55-opener.mjs'), 'package.json npm test 에 test-v55-opener 포함');
 
-console.log('✓ v55 tests passed: 4종 시간대 오프너 WebP(810×1440·' + Math.round(totalBytes / 1024) + 'KB) · 실시간 골드 게이지 · 하단 인사멘트 · 상단바/하단바 엣지-투-엣지 · sw team-okr-v55 · DB 0건');
+console.log('✓ v55 tests passed: 4종 시간대 오프너 WebP(810×1440·' + Math.round(totalBytes / 1024) + 'KB) · 실시간 골드 게이지 · 하단 인사멘트 · 상단바/하단바 엣지-투-엣지 · sw team-okr-v56 · DB 0건');

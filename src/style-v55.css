@@ -9,14 +9,27 @@ body{background:#1D4ED8;overscroll-behavior-y:none}
 body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#1D4ED8 0%,#2563EB 38%,#0EA5E9 100%)}
 .app.v3-app{min-height:100dvh;height:100dvh}
 
-/* ===== 2) 인앱 오프너: 4종 시간대 풀스크린 이미지 + 실시간 골드 게이지 ===== */
-.app-opener.v55-opener{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;background:#0b1738;color:#fff;display:block;overflow:hidden;opacity:1;transition:opacity .38s ease}
+/* ===== 2) 인앱 오프너: 4종 시간대 풀스크린 이미지 + 실시간 골드 게이지 =====
+   v56: 20:9·22:9 처럼 세로로 긴 화면에서 9:16 아트를 cover 로 채우면 가로가 확대돼 CHAMPIONS 양옆이 잘린다.
+        → 루트(100vw×100dvh)는 시간대별 상·하단 그라데이션 + 같은 그림의 은은한 블러 배경으로 풀블리드(검은 띠 0).
+        → 앞면 아트 스테이지는 9:16 비율 그대로 width:min(100vw,56.25dvh) 중앙 정렬 + contain (양옆 잘림 0). */
+.app-opener.v55-opener{--v55-art:none;--v55-top:#0b1738;--v55-top0:rgba(11,23,56,0);--v55-bottom:#0b1738;--v55-bottom0:rgba(11,23,56,0);--v55-band:max(0px,calc(50vh - 88.8889vw));position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;background-color:var(--v55-top);background-image:linear-gradient(180deg,var(--v55-top) 0%,var(--v55-bottom) 100%);color:#fff;display:block;overflow:hidden;opacity:1;transition:opacity .38s ease}
 .app-opener.v55-opener.is-leaving{opacity:0;pointer-events:none}
+@supports(height:100dvh){.app-opener.v55-opener{--v55-band:max(0px,calc(50dvh - 88.8889vw))}}
+.app-opener.v55-opener[data-opener-variant="morning"]{--v55-art:url('/opener/morning.webp');--v55-top:#b8d6e2;--v55-top0:rgba(184,214,226,0);--v55-bottom:#96c7df;--v55-bottom0:rgba(150,199,223,0)}
+.app-opener.v55-opener[data-opener-variant="day"]{--v55-art:url('/opener/day.webp');--v55-top:#1f57a3;--v55-top0:rgba(31,87,163,0);--v55-bottom:#0f4091;--v55-bottom0:rgba(15,64,145,0)}
+.app-opener.v55-opener[data-opener-variant="evening"]{--v55-art:url('/opener/evening.webp');--v55-top:#363c63;--v55-top0:rgba(54,60,99,0);--v55-bottom:#3a2942;--v55-bottom0:rgba(58,41,66,0)}
+.app-opener.v55-opener[data-opener-variant="night"]{--v55-art:url('/opener/night.webp');--v55-top:#2a2940;--v55-top0:rgba(42,41,64,0);--v55-bottom:#111531;--v55-bottom0:rgba(17,21,49,0)}
+/* 풀블리드 배경 1: 아트와 같은 위치·같은 좌표의 그림을 은은하게 블러 — 블러가 스테이지 밖 상·하단 띠로 번져
+   아트 가장자리 색이 자연스럽게 바깥으로 이어진다(초점 안 맞는 배경 연장) */
+.app-opener.v55-opener::before{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:0;pointer-events:none;width:min(100vw,56.25vh);height:min(100vh,calc(100vw * 1.777778));width:min(100vw,56.25dvh);height:min(100dvh,calc(100vw * 1.777778));background-image:var(--v55-art);background-size:100% 100%;background-position:center;background-repeat:no-repeat;filter:blur(26px) saturate(1.04);opacity:.96}
+/* 풀블리드 배경 2: 최외곽 상·하단 그라데이션 — 아트 바깥 띠(--v55-band)에만 깔려 9:16 화면에서는 아트를 가리지 않는다 */
+.app-opener.v55-opener::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(180deg,var(--v55-top) 0%,var(--v55-top0) calc(var(--v55-band) + 1px)),linear-gradient(0deg,var(--v55-bottom) 0%,var(--v55-bottom0) calc(var(--v55-band) + 1px))}
 
-/* 이미지 스테이지 = 9:16 비율을 유지하며 화면을 덮는(cover) 박스 — 게이지·멘트가 이미지 좌표(%)에 정확히 붙는다 */
-.app-opener .v55-stage{--v55-sh:max(100vh,calc(100vw * 1.777778));position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100vw,calc(100vh * .5625));width:max(100vw,calc(100dvh * .5625));height:max(100vh,calc(100vw * 1.777778));height:max(100dvh,calc(100vw * 1.777778));overflow:hidden;animation:v55OpenerIn .2s ease-out both}
-@supports(height:100dvh){.app-opener .v55-stage{--v55-sh:max(100dvh,calc(100vw * 1.777778))}}
-.app-opener .v55-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;pointer-events:none;-webkit-user-select:none;user-select:none}
+/* 앞면 아트 스테이지 = 9:16 비율 유지, 화면 안에 통째로 들어오는 contain 박스 — 게이지·멘트가 이미지 좌표(%)에 정확히 붙는다 */
+.app-opener .v55-stage{--v55-sh:min(100vh,calc(100vw * 1.777778));position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;aspect-ratio:9 / 16;width:min(100vw,56.25vh);height:min(100vh,calc(100vw * 1.777778));width:min(100vw,56.25dvh);height:min(100dvh,calc(100vw * 1.777778));max-width:100vw;max-height:100vh;max-height:100dvh;overflow:hidden;animation:v55OpenerIn .2s ease-out both}
+@supports(height:100dvh){.app-opener .v55-stage{--v55-sh:min(100dvh,calc(100vw * 1.777778))}}
+.app-opener .v55-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;object-position:center;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,#000 3.4%,#000 96.6%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,#000 3.4%,#000 96.6%,rgba(0,0,0,0) 100%)}
 @keyframes v55OpenerIn{from{opacity:0}to{opacity:1}}
 
 /* 실시간 골드 로딩 바 — 이미지의 정적 바 영역을 정확히 덮는 단 1개의 게이지 */
@@ -31,11 +44,11 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @keyframes v55Shimmer{0%{left:-55%}100%{left:105%}}
 
 /* 로딩 바 바로 아래 시간대별 한국어 인사 1줄 (기존 timeGreetingOf 유지) */
-.app-opener.v55-opener .opener-greeting{position:absolute;left:50%;right:auto;top:calc(85.417% + 9px);bottom:auto;transform:translateX(-50%);margin:0;padding:0 10px;width:max-content;max-width:calc(100vw - 24px);font-family:inherit;font-size:14px;font-weight:800;line-height:1.42;letter-spacing:-.02em;color:#ffffff;text-align:center;white-space:normal;word-break:keep-all;text-shadow:0 1px 3px rgba(2,8,23,.72),0 0 10px rgba(2,8,23,.35);opacity:0;animation:v55GreetIn .36s ease-out .26s both}
+.app-opener.v55-opener .opener-greeting{position:absolute;left:50%;right:auto;top:calc(85.417% + 9px);bottom:auto;transform:translateX(-50%);margin:0;padding:0 10px;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;font-family:inherit;font-size:14px;font-weight:800;line-height:1.42;letter-spacing:-.02em;color:#ffffff;text-align:center;white-space:normal;word-break:keep-all;text-shadow:0 1px 3px rgba(2,8,23,.72),0 0 10px rgba(2,8,23,.35);opacity:0;animation:v55GreetIn .36s ease-out .26s both}
 .app-opener.v55-opener[data-opener-variant="morning"] .opener-greeting{color:#0f2a5e;text-shadow:0 1px 0 rgba(255,255,255,.6),0 0 8px rgba(255,255,255,.4)}
 @keyframes v55GreetIn{from{opacity:0;transform:translateX(-50%) translateY(4px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 @media(max-width:359px){
-  .app-opener.v55-opener .opener-greeting{font-size:12.5px;max-width:calc(100vw - 18px);top:calc(85.417% + 6px)}
+  .app-opener.v55-opener .opener-greeting{font-size:12.5px;max-width:calc(100% - 12px);top:calc(85.417% + 6px)}
 }
 
 /* ===== 3) 로비·시트 배경은 하단 safe-area 끝까지 풀블리드 (하단 바가 배경을 밀어내지 않음) ===== */
