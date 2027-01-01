@@ -13,18 +13,21 @@ await build({ entryPoints: ['src/lib/diamonds.ts'], bundle: true, format: 'esm',
 const D = await import(pathToFileURL(outFile).href);
 rmSync(outDir, { recursive: true, force: true });
 
-// 1) catalog: 16 items · 3 slots (2D 배지·프레임 슬롯 삭제 v57) · rarity + image table
-assert.equal(D.DIAMOND_ITEMS.length, 16);
+// 1) catalog: v58 꾸미기 70종 (배경 10 · 오라 20 · 동반자 20 · 탭이펙트 20) · 5탭
+assert.equal(D.DIAMOND_ITEMS.length, 70);
 const bySlot = D.DIAMOND_ITEMS.reduce((m, it) => { m[it.slot] = (m[it.slot] || 0) + 1; return m; }, {});
-assert.deepEqual(bySlot, { bg: 10, aura: 3, particle: 3 });
+assert.deepEqual(bySlot, { bg: 10, aura: 20, companion: 20, tap_fx: 20 });
 assert.equal(bySlot.frame, undefined, 'v57: 프레임 카탈로그 삭제');
-for (const fid of ['frame_default', 'frame_neon', 'frame_gold']) assert.equal(D.DIAMOND_ITEM_MAP[fid], undefined);
+assert.equal(bySlot.particle, undefined, 'v58: 파티클 슬롯은 오라로 편입');
+for (const fid of ['frame_default', 'frame_neon', 'frame_gold', 'particle_none']) assert.equal(D.DIAMOND_ITEM_MAP[fid], undefined);
 assert.equal(D.DIAMOND_SLOT_ORDER.includes('frame'), false, 'v57: 장착 슬롯 순서에서 프레임 제외');
+assert.equal(D.DIAMOND_SLOT_ORDER.includes('particle'), false, 'v58: 파티클 슬롯 제거');
+assert.deepEqual([...D.DIAMOND_SLOT_ORDER].sort(), ['aura', 'bg', 'companion', 'tap_fx']);
 assert.equal(D.DIAMOND_ITEMS.some((it) => it.slot === 'badge'), false);
-assert.equal(D.ALL_STORE_ITEMS.length, 116); // 스킨 100 + 꾸미기 16
+assert.equal(D.ALL_STORE_ITEMS.length, 170); // 스킨 100 + 꾸미기 70
 assert.equal(D.SKIN_STORE_ITEMS.length, 100);
 assert.equal(D.DIAMOND_SLOT_ORDER.includes('badge'), false);
-assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '오라']); // v57: 프레임 탭 삭제
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '오라', '동반자', '탭이펙트']);
 const price = (id) => D.DIAMOND_ITEM_MAP[id].price;
 const rarity = (id) => D.DIAMOND_ITEM_MAP[id].rarity;
 const item = (id) => D.DIAMOND_ITEM_MAP[id];
@@ -40,8 +43,8 @@ assert.equal(price('bg_vip_gold_lounge'), 2200); assert.equal(rarity('bg_vip_gol
 assert.equal(price('bg_space_station'), 2500); assert.equal(rarity('bg_space_station'), 'LEGEND');
 assert.equal(price('aura_gold'), 500); assert.equal(rarity('aura_gold'), 'RARE');
 assert.equal(price('aura_emerald'), 800); assert.equal(rarity('aura_emerald'), 'EPIC');
-assert.equal(price('particle_gold'), 450); assert.equal(rarity('particle_gold'), 'RARE');
-assert.equal(price('particle_ember'), 900); assert.equal(rarity('particle_ember'), 'EPIC');
+assert.equal(price('particle_gold'), 450); assert.equal(rarity('particle_gold'), 'RARE'); assert.equal(item('particle_gold').slot, 'aura');
+assert.equal(price('particle_ember'), 900); assert.equal(rarity('particle_ember'), 'EPIC'); assert.equal(item('particle_ember').slot, 'aura');
 // 구 2D 스티커 배지 3종은 카탈로그·맵에서 완전히 제거됨
 for (const legacy of [['badge','bolt'].join('_'), ['badge','wings'].join('_'), ['badge','crown'].join('_')]) {
   assert.equal(D.DIAMOND_ITEM_MAP[legacy], undefined);
@@ -51,7 +54,8 @@ for (const id of ['bg_sunset_plaza','bg_rainy_city','bg_night_stadium','bg_cyber
   assert.match(item(id).image, /^\/cosmetics\/bg_\w+\.webp$/);
 }
 for (const it of D.DIAMOND_ITEMS) assert.ok(['COMMON','RARE','EPIC','LEGEND'].includes(it.rarity), it.id + ' rarity');
-for (const slot of D.DIAMOND_SLOT_ORDER) assert.equal(price(D.DIAMOND_DEFAULTS[slot]), 0);
+for (const slot of D.DIAMOND_SLOT_ORDER) { const def = D.DIAMOND_DEFAULTS[slot]; if (def) assert.equal(price(def), 0); }
+assert.equal(D.DIAMOND_DEFAULTS.tap_fx, ''); assert.equal(D.DIAMOND_DEFAULTS.companion, '');
 // legacy bg ids are no longer in the catalog
 assert.equal(D.DIAMOND_ITEM_MAP['bg_cyan'], undefined);
 assert.equal(D.DIAMOND_ITEM_MAP['bg_gold'], undefined);
@@ -203,7 +207,7 @@ assert.equal(D.calcDiamondEarnings({ reportDays: 300, contacts: 12000, closes: 9
 // 7) 슬롯당 정확히 1개 장착 — 같은 슬롯 연속 구매·장착 시 중복 장착 0
 const slotsOf = (store, uid) => store.users[uid].equipped;
 let q = D.emptyDiamondStore();
-const seqBuy = ['bg_sunset_plaza', 'bg_rainy_city', 'bg_night_stadium', 'aura_gold', 'aura_emerald', 'particle_gold', 'particle_ember'];
+const seqBuy = ['bg_sunset_plaza', 'bg_rainy_city', 'bg_night_stadium', 'aura_gold', 'aura_emerald', 'particle_gold', 'particle_ember', 'companion_star', 'tap_fx_white_spark'];
 for (const id of seqBuy) {
   const res = D.buyDiamondItem(q, 'u9', id, 100000);
   assert.equal(res.ok, true, id);
@@ -218,31 +222,35 @@ for (const id of seqBuy) {
 }
 const eqAfter = slotsOf(q, 'u9');
 assert.equal(eqAfter.bg, 'bg_night_stadium');
-assert.equal(eqAfter.aura, 'aura_emerald');
+assert.equal(eqAfter.aura, 'particle_ember');
 assert.equal(eqAfter.frame, undefined);
-assert.equal(eqAfter.particle, 'particle_ember');
+assert.equal(eqAfter.particle, undefined);
 assert.equal(eqAfter.badge, undefined);
-assert.equal(Object.keys(eqAfter).length, 3);
+assert.equal(eqAfter.companion, 'companion_star');
+assert.equal(eqAfter.tap_fx, 'tap_fx_white_spark');
+assert.equal(Object.keys(eqAfter).length, 4);
 // 각 슬롯당 정확히 1개 아이템만 equippedDiamondsOf에 반환
 const eqItems = D.equippedDiamondsOf(q, 'u9');
 for (const slot of D.DIAMOND_SLOT_ORDER) assert.equal(eqItems[slot].slot, slot);
 assert.equal(eqItems.bg.id, 'bg_night_stadium');
+assert.equal(eqItems.companion.id, 'companion_star');
+assert.equal(eqItems.tap_fx.id, 'tap_fx_white_spark');
 
 // 같은 슬롯 다른 아이템으로 equip 교체 → 슬롯당 1개 유지
 let eqRes = D.equipDiamondItem(q, 'u9', 'bg_sunset_plaza');
 assert.equal(eqRes.ok, true);
 q = eqRes.state;
 assert.equal(slotsOf(q, 'u9').bg, 'bg_sunset_plaza');
-assert.equal(Object.keys(slotsOf(q, 'u9')).length, 3);
+assert.equal(Object.keys(slotsOf(q, 'u9')).length, 4);
 eqRes = D.equipDiamondItem(q, 'u9', 'aura_gold');
 assert.equal(eqRes.ok, true);
 q = eqRes.state;
 assert.equal(slotsOf(q, 'u9').aura, 'aura_gold');
-assert.equal(Object.keys(slotsOf(q, 'u9')).length, 3);
+assert.equal(Object.keys(slotsOf(q, 'u9')).length, 4);
 // 미보유 아이템은 장착 불가
 assert.equal(D.equipDiamondItem(q, 'u9', 'frame_default').ok, false); // v57: 프레임 삭제
 assert.equal(D.equipDiamondItem(q, 'u9', 'bg_navy').ok, true);
-assert.equal(Object.keys(slotsOf(D.equipDiamondItem(q, 'u9', 'bg_navy').state, 'u9')).length, 3);
+assert.equal(Object.keys(slotsOf(D.equipDiamondItem(q, 'u9', 'bg_navy').state, 'u9')).length, 4);
 // 보유하지 않은 유료 아이템
 assert.equal(D.equipDiamondItem(q, 'u9', 'particle_gold').ok, true); // 이미 보유
 assert.equal(D.equipDiamondItem(q, 'u1', 'bg_sunset_plaza').ok, false); // 다른 사용자
@@ -254,7 +262,7 @@ assert.equal(slotsOf(t1.state, 'u9').bg, 'bg_navy');
 const t2 = D.toggleDiamondItem(t1.state, 'u9', 'bg_sunset_plaza'); // 다시 장착
 assert.equal(t2.ok, true);
 assert.equal(slotsOf(t2.state, 'u9').bg, 'bg_sunset_plaza');
-assert.equal(Object.keys(slotsOf(t2.state, 'u9')).length, 3);
+assert.equal(Object.keys(slotsOf(t2.state, 'u9')).length, 4);
 
 // 오염된 저장 상태(배열·별칭 키 theme/effect·다른 슬롯 아이템·중복·구 배지) 정규화 → 슬롯당 1개
 const legacyBadgeIds = [['badge','crown'].join('_'), ['badge','bolt'].join('_'), ['badge','wings'].join('_')];
@@ -281,9 +289,9 @@ const ceq = slotsOf(cleaned, 'u9');
 assert.equal(ceq.bg, 'bg_sunset_plaza'); // 본키 bg 우선 · 배열의 마지막 유효값
 assert.equal(ceq.aura, 'aura_gold');
 assert.equal(ceq.frame, undefined); // 슬롯 불일치 제거
-assert.equal(ceq.particle, 'particle_gold');
+assert.equal(ceq.particle, undefined); // v58: particle 슬롯 · effect 별칭 제거 → 안전하게 무시
 assert.equal(ceq.badge, undefined); // 삭제된 2D 배지 슬롯은 완전히 무시
-assert.equal(Object.keys(ceq).length, 3);
+assert.equal(Object.keys(ceq).length, 2);
 assert.equal(cleaned.users.u9.owned.some((id) => legacyBadgeIds.includes(id)), false);
 assert.equal(cleaned.users.u9.owned.includes('frame_gold'), false, 'v57: 삭제된 프레임 보유 기록도 안전하게 무시');
 assert.equal(cleaned.users.u9.owned.includes('aura_gold'), true);

@@ -8,10 +8,13 @@ import { SKIN_SPECIES, isSpeciesUnlocked } from '../lib/skins';
 import { getAvatar } from '../lib/avatars';
 import DiamondConfirmModal from './DiamondConfirmModal';
 import RewardRevealModal from './RewardRevealModal';
+import AuraLayer from './AuraLayer';
+import CompanionLayer from './CompanionLayer';
+import { TapFxPreview } from './TapFxOverlay';
 
-const visualIdOf = (item) => item.slot + '-' + String(item.id).replace(/^(bg|aura|particle)_/, '');
+const visualIdOf = (item) => item.slot + '-' + (item.art || item.id);
 
-/** 스토어 카드·확인팝업 공용 아이템 미리보기 */
+/** 스토어 카드·확인팝업 공용 아이템 미리보기 (v58: 오라·동반자·탭이펙트 실시간 CSS/SVG 미니 프리뷰) */
 export function ItemPreview({ item, avatar }) {
   if (item.slot === 'skin') {
     return (
@@ -22,13 +25,14 @@ export function ItemPreview({ item, avatar }) {
   }
   const visual = visualIdOf(item);
   const hasArt = !!item.image;
-  const showChar = ['bg', 'aura', 'particle'].includes(item.slot);
+  if (item.slot === 'tap_fx') return <TapFxPreview item={item} avatar={avatar}/>;
+  const showChar = ['bg', 'aura', 'companion'].includes(item.slot);
   return (
-    <div className={'dp dp-' + visual + (hasArt ? ' has-art' : '') + ' avatar-' + avatar.id} aria-hidden="true">
+    <div className={'dp dp-' + visual + ' slot-' + item.slot + (hasArt ? ' has-art' : '') + ' avatar-' + avatar.id} aria-hidden="true">
       {item.slot === 'bg' && hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
       {showChar && <img className={'dp-char' + (item.slot === 'bg' && hasArt ? ' is-on-art' : '')} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
-      {item.slot === 'aura' && <i className="dp-aura"/>}
-      {item.slot === 'particle' && <i className="dp-particles"><b/><b/><b/><b/><b/><b/></i>}
+      {item.slot === 'aura' && <AuraLayer item={item} className="dp-aura"/>}
+      {item.slot === 'companion' && <CompanionLayer item={item} variant="preview" preview/>}
       {item.slot === 'bg' && !hasArt && <i className="dp-bg-glow"/>}
     </div>
   );
@@ -68,7 +72,6 @@ export default function DiamondStorePanel({
   ), [speciesFilter]);
   const items = useMemo(() => {
     if (cat === 'skin') return skins;
-    if (cat === 'aura') return DIAMOND_ITEMS.filter((it) => it.slot === 'aura' || it.slot === 'particle');
     return DIAMOND_ITEMS.filter((it) => it.slot === cat);
   }, [cat, skins]);
 
@@ -83,7 +86,7 @@ export default function DiamondStorePanel({
     acc[slot] = equipped[slot] ? equipped[slot].id : '';
     return acc;
   }, {});
-  const equippedCount = DIAMOND_SLOT_ORDER.filter((slot) => equippedIdsBySlot[slot] && equipped[slot].price > 0).length
+  const equippedCount = DIAMOND_SLOT_ORDER.filter((slot) => equipped[slot] && equipped[slot].price > 0).length
     + Object.keys(store.equippedSkinsBySpecies || {}).length;
 
   function requestAction(item, mode) {
@@ -167,7 +170,7 @@ export default function DiamondStorePanel({
         </p>
       </section>
 
-      <div className="diamond-chips diamond-store-tabs" role="tablist" aria-label="꾸미기 카테고리">
+      <div className="diamond-chips diamond-store-tabs" role="tablist" aria-label="꾸미기 카테고리" data-tab-count={DIAMOND_STORE_TABS.length}>
         {DIAMOND_STORE_TABS.map((c) => (
           <button type="button" key={c.slot} role="tab" aria-selected={cat === c.slot} className={cat === c.slot ? 'active' : ''} onClick={() => setCat(c.slot)}>{c.label}</button>
         ))}
@@ -293,7 +296,7 @@ export default function DiamondStorePanel({
           );
         })}
       </div>
-      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·오라·이펙트는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
+      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·오라·동반자·탭이펙트는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
 
       <DiamondConfirmModal
         open={!!confirm}

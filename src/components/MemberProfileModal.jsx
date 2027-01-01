@@ -1,8 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
 import { getAvatar } from '../lib/avatars';
 import AvatarTurntable from './AvatarTurntable';
+import AuraLayer from './AuraLayer';
+import CompanionLayer from './CompanionLayer';
+import TapFxOverlay from './TapFxOverlay';
 
 const STAT6_NAMES = ['돌파력', '마무리', '화력', '지구력', '안정감', '효율성'];
 const suffix = (id, prefix) => String(id || '').replace(new RegExp('^' + prefix + '_'), '');
@@ -14,12 +17,16 @@ const tierOf = (v) => (v == null ? '' : v >= 90 ? 'ace' : v >= 80 ? 'platinum' :
  * v16: 장착한 100벌 스킨이 있으면 정면 스킨 컷아웃으로 표시, 프레임은 4모서리 코너 브래킷으로 표시.
  */
 export default function MemberProfileModal({ open, member, equipped, onClose, onViewCharacter }) {
+  const [tapFx, setTapFx] = useState(null);
+  const tapSeqRef = useRef(0);
+  const tapFxItem = equipped?.tap_fx || null;
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') onClose && onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  useEffect(() => { if (!open) setTapFx(null); }, [open]);
 
   if (!open || !member) return null;
   const avatar = getAvatar(member.avatarId);
@@ -31,8 +38,11 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
   const skinSheet360 = skin && skin.hasSheet360 && skin.sheetUrl ? skin.sheetUrl : '';
   const focus = {
     bg: suffix(bgItem?.id || 'bg_navy', 'bg'),
-    aura: suffix(equipped?.aura?.id || 'aura_default', 'aura'),
-    particle: suffix(equipped?.particle?.id || 'particle_none', 'particle'),
+  };
+  const fireTapFx = (e) => {
+    if (!tapFxItem || !e) return;
+    tapSeqRef.current += 1;
+    setTapFx({ key: tapSeqRef.current, x: e.clientX, y: e.clientY, item: tapFxItem });
   };
   const rep = member.representative || null;
   const ovr = member.ovr;
@@ -48,10 +58,12 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
           <button type="button" className="mpm-close" onClick={onClose} aria-label="닫기"><X size={18}/></button>
         </div>
 
-        <div className={'mpm-stage theme-' + focus.bg + ' aura-' + focus.aura + ' particle-' + focus.particle + (bgImage ? ' has-bg-image' : '') + (skin ? ' has-skin' : '')}
+        <div className={'mpm-stage theme-' + focus.bg + (bgImage ? ' has-bg-image' : '') + (skin ? ' has-skin' : '')}
           style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}>
-          <div className="mpm-aura" aria-hidden="true"/>
-          <div className={'mpm-char-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}>
+          <AuraLayer item={equipped?.aura || null} className="mpm-aura" />
+          <div className={'mpm-char-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}
+            onClick={fireTapFx}
+            role="presentation">
             {skin && skinSheet360 ? (
               <AvatarTurntable
                 key={skin.id}
@@ -68,6 +80,7 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
             )}
             <span className="mp-contact-shadow" aria-hidden="true"/>
           </div>
+          <CompanionLayer item={equipped?.companion || null} variant="profile" />
         </div>
 
         <div className="mpm-stats">
@@ -91,6 +104,7 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
           캐릭터 보러 가기 <ChevronRight size={16} aria-hidden="true"/>
         </button>
       </section>
+      <TapFxOverlay burst={tapFx} onDone={(k) => setTapFx((prev) => (prev && prev.key === k ? null : prev))} />
     </div>
   );
   return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;

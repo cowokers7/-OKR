@@ -5,6 +5,9 @@ import AvatarTurntable from './AvatarTurntable';
 import AvatarPickerModal from './AvatarPickerModal';
 import SeasonRoadmapModal from './SeasonRoadmapModal';
 import TitleDetailModal from './TitleDetailModal';
+import AuraLayer from './AuraLayer';
+import CompanionLayer from './CompanionLayer';
+import TapFxOverlay from './TapFxOverlay';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
 import { formatDiamonds, compactNumber } from '../lib/diamonds';
 import { pickCharacterQuote, kstDateOf, LAST_VISIT_KEY } from '../lib/characterQuotes';
@@ -245,12 +248,13 @@ export default function CharacterTab({
   const [skinBounce, setSkinBounce] = useState(false);
   const skinBounceTimerRef = useRef(0);
   useEffect(() => () => { if (skinBounceTimerRef.current) window.clearTimeout(skinBounceTimerRef.current); }, []);
-  // v57: 로비 프레임 삭제 — 배경·오라·이펙트만 적용 (저장된 frame 값은 무시)
+  // v58: 발밑 오라는 AuraLayer, 동반자는 CompanionLayer, 탭 이펙트는 TapFxOverlay 가 렌더한다 (프레임·파티클 슬롯 제거)
   const focusEquipped = {
     bg: suffix(bgItem?.id || 'bg_navy', 'bg'),
-    aura: suffix(equipped?.aura?.id || 'aura_default', 'aura'),
-    particle: suffix(equipped?.particle?.id || 'particle_none', 'particle'),
   };
+  const auraItem = equipped?.aura || null;
+  const companionItem = equipped?.companion || null;
+  const tapFxItem = equipped?.tap_fx || null;
   const arenaTone = ARENA_TONES[suffix(bgItem?.id || 'bg_navy', 'bg')] || 'blue';
 
   const rookieTitle = {
@@ -393,10 +397,18 @@ export default function CharacterTab({
       window.removeEventListener('resize', measure);
     };
   }, [quote && quote.key, noticeVisible, publicMode, isSelf, selectedMemberId]);
+  // v58: 캐릭터를 톡 누른 실제 탭 좌표(clientX, clientY)에 장착한 탭 이펙트를 터뜨린다
+  const [tapFx, setTapFx] = useState(null);
+  const tapFxSeqRef = useRef(0);
+  const tapPointRef = useRef(null);
   const handleAvatarTap = useCallback(() => {
     if (noticeVisibleRef.current) return;
+    if (tapFxItem && tapPointRef.current) {
+      tapFxSeqRef.current += 1;
+      setTapFx({ key: tapFxSeqRef.current, x: tapPointRef.current.x, y: tapPointRef.current.y, item: tapFxItem });
+    }
     showQuoteRef.current({});
-  }, []);
+  }, [tapFxItem]);
   // v46 튜토리얼: 캐릭터를 좌우로 충분히(반 바퀴=12프레임 누적) 돌리면 1회 알림
   const turnRef = useRef({ last: null, accum: 0, fired: false });
   const handleTurnFrame = useCallback((f) => {
@@ -669,21 +681,20 @@ export default function CharacterTab({
       )}
 
       <section
-        className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + ' aura-' + focusEquipped.aura + ' particle-' + focusEquipped.particle + (bgImage ? ' has-bg-image' : '')}
+        className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + (bgImage ? ' has-bg-image' : '')}
         style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}
         aria-label={displayName + ' 캐릭터 스테이지'}
       >
-        <div className="char-particles" aria-hidden="true">{[...Array(12)].map((_, i) => <i key={i}/>)}</div>
         <div
           className={'char-avatar-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}
           data-v47-guide="character"
-          onPointerDownCapture={() => setLobbyDragging(true)}
+          onPointerDownCapture={(e) => { tapPointRef.current = { x: e.clientX, y: e.clientY }; setLobbyDragging(true); }}
           onPointerUpCapture={() => setLobbyDragging(false)}
           onPointerCancelCapture={() => setLobbyDragging(false)}
           onLostPointerCapture={() => setLobbyDragging(false)}
         >
           {/* 오라: 캐릭터 래퍼 내부(발밑)에 고정 — 회전/드래그/탭 바운스 중에도 사라지지 않음 */}
-          <div className="char-aura" aria-hidden="true"/>
+          <AuraLayer item={auraItem} className="char-aura" />
           {skin && skinSheet360 ? (
             <>
               <AvatarTurntable
@@ -723,8 +734,12 @@ export default function CharacterTab({
               <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
             </>
           )}
+          {/* 동반자: 캐릭터 발옆 안전 구역(좌우 도크 버튼과 0% 겹침)에 둥둥 떠다님 */}
+          <CompanionLayer item={companionItem} variant="lobby" />
         </div>
       </section>
+
+      <TapFxOverlay burst={tapFx} onDone={(k) => setTapFx((prev) => (prev && prev.key === k ? null : prev))} />
 
       <nav className="lobby-rail lobby-rail-left" aria-label="내 정보 메뉴">
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenTitleBook && onOpenTitleBook()} aria-label="칭호 도감 열기"><span className="lobby-rail-ico" aria-hidden="true">🏆</span><span className="lobby-rail-lbl">도감</span></button>

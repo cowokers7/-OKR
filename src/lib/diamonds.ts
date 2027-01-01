@@ -9,7 +9,7 @@
 
 import { SKINS, SKIN_SPECIES_MAP, isSkinUnlocked, skinById } from './skins';
 
-export type DiamondSlot = 'skin' | 'bg' | 'frame' | 'aura' | 'particle';
+export type DiamondSlot = 'skin' | 'bg' | 'aura' | 'tap_fx' | 'companion';
 export type DiamondRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGEND';
 
 export interface DiamondItem {
@@ -32,6 +32,8 @@ export interface DiamondItem {
   number?: number;
   /** 해금 필요 레벨 (스킨 = 해당 동물 unlockLevel) */
   unlockLevel?: number;
+  /** v58: 슬롯 안에서 시각 아트를 구분하는 키 (CSS 클래스 · 팔레트 조회용) */
+  art?: string;
   /** v20: 360° 24프레임 스프라이트 시트 보유 여부 — 스토어 카드·확인창 360° 배지 */
   hasSheet360?: boolean;
   /** v20: 360° 스프라이트 시트 경로 (미변환 스킨은 null) */
@@ -58,23 +60,25 @@ export const DIAMOND_SLOT_LABEL: Record<DiamondSlot, string> = {
   skin: '스킨',
   bg: '배경',
   aura: '오라',
-  frame: '프레임',
-  particle: '이펙트',
+  tap_fx: '탭이펙트',
+  companion: '동반자',
 };
 
-/** 꾸미기 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) · v57: 로비 프레임 삭제 */
-export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'aura', 'particle'];
+/** 꾸미기 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) · v58: 탭이펙트·동반자 추가, 파티클은 오라로 편입 */
+export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'aura', 'companion', 'tap_fx'];
 
-/** 스토어 다이아 탭 — 스킨 · 배경 · 오라 (3탭 · v57: 프레임 탭 삭제) */
-export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'aura'; label: string }> = [
+/** 스토어 다이아 탭 — 스킨 · 배경 · 오라 · 동반자 · 탭이펙트 (5탭 · v58) */
+export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'aura' | 'companion' | 'tap_fx'; label: string }> = [
   { slot: 'skin', label: '스킨' },
   { slot: 'bg', label: '배경' },
   { slot: 'aura', label: '오라' },
+  { slot: 'companion', label: '동반자' },
+  { slot: 'tap_fx', label: '탭이펙트' },
 ];
 
-/** 카탈로그 16종 — 3D 아레나 배경 10종(기본 1 + 9) · 오라 3 · 파티클 이펙트 3 (2D 배지 3종 삭제 · v57 프레임 3종 삭제) */
+/** 카탈로그 70종 — 배경 10 · 오라 20 · 동반자 20 · 탭이펙트 20 (v58 · 각 20종 슬롯은 COMMON 6 · RARE 6 · EPIC 5 · LEGEND 3) */
 export const DIAMOND_ITEMS: DiamondItem[] = [
-  // 배경 아레나 10종 (기본 네이비 무료 + 3D 아레나 9종)
+  // ===== 배경 아레나 10종 (기본 네이비 무료 + 3D 아레나 9종) =====
   { id: 'bg_navy', slot: 'bg', name: '기본 네이비', price: 0, rarity: 'COMMON', desc: '챔피언 아카데미 기본 네이비 아레나' },
   { id: 'bg_sunset_plaza', slot: 'bg', name: '노을 광장', price: 250, rarity: 'COMMON', desc: '노을빛으로 물든 광장 아레나', image: '/cosmetics/bg_sunset_plaza.webp' },
   { id: 'bg_rainy_city', slot: 'bg', name: '비 오는 도심', price: 300, rarity: 'COMMON', desc: '네온이 젖어드는 빗속 도심 스테이지', image: '/cosmetics/bg_rainy_city.webp' },
@@ -85,15 +89,81 @@ export const DIAMOND_ITEMS: DiamondItem[] = [
   { id: 'bg_lava_colosseum', slot: 'bg', name: '용암 콜로세움', price: 1300, rarity: 'EPIC', desc: '용암이 흐르는 흑요석 콜로세움', image: '/cosmetics/bg_lava_colosseum.webp' },
   { id: 'bg_vip_gold_lounge', slot: 'bg', name: '골드 VIP 라운지', price: 2200, rarity: 'LEGEND', desc: '트로피가 반짝이는 황금 VIP 라운지', image: '/cosmetics/bg_vip_gold_lounge.webp' },
   { id: 'bg_space_station', slot: 'bg', name: '우주 정거장', price: 2500, rarity: 'LEGEND', desc: '지구와 성운이 펼쳐진 우주 정거장 전망대', image: '/cosmetics/bg_space_station.webp' },
-  // 발밑 오라 3종
-  { id: 'aura_default', slot: 'aura', name: '기본', price: 0, rarity: 'COMMON', desc: '기본 발밑 조명' },
-  { id: 'aura_gold', slot: 'aura', name: '플라즈마 골드', price: 500, rarity: 'RARE', desc: '황금빛이 일렁이는 발밑 오라' },
-  { id: 'aura_emerald', slot: 'aura', name: '에메랄드 펄스', price: 800, rarity: 'EPIC', desc: '에메랄드빛 맥동 오라' },
-  // v57: 로비 프레임 3종 삭제(박동혁님 지시) — 구 저장값 frame_* 는 카탈로그에 없어 안전하게 무시된다
-  // 파티클 이펙트 3종
-  { id: 'particle_none', slot: 'particle', name: '없음', price: 0, rarity: 'COMMON', desc: '파티클 없음' },
-  { id: 'particle_gold', slot: 'particle', name: '골드 스파크', price: 450, rarity: 'RARE', desc: '골드 스파크가 흩날림' },
-  { id: 'particle_ember', slot: 'particle', name: '불꽃 엠버', price: 900, rarity: 'EPIC', desc: '불꽃 엠버가 타오름' },
+  // ===== 발밑 오라 20종 (v58: 기존 오라 3종 + 파티클 골드·엠버 편입 2종 + 신규 15종) =====
+  // COMMON 6 (aura_default 무료 + 5)
+  { id: 'aura_default', slot: 'aura', art: 'default', name: '기본', price: 0, rarity: 'COMMON', desc: '기본 발밑 조명' },
+  { id: 'aura_mint', slot: 'aura', art: 'mint', name: '민트 링', price: 150, rarity: 'COMMON', desc: '민트빛 링 하나가 잔잔히 숨 쉬어요' },
+  { id: 'aura_peach', slot: 'aura', art: 'peach', name: '피치 글로우', price: 150, rarity: 'COMMON', desc: '복숭아빛 온기가 발밑에 번져요' },
+  { id: 'aura_azure', slot: 'aura', art: 'azure', name: '스카이 서클', price: 200, rarity: 'COMMON', desc: '하늘빛 원형 조명이 발밑을 감싸요' },
+  { id: 'aura_sunbeam', slot: 'aura', art: 'sunbeam', name: '선샤인 링', price: 200, rarity: 'COMMON', desc: '햇살빛 링이 부드럽게 번져요' },
+  { id: 'aura_violet', slot: 'aura', art: 'violet', name: '바이올렛 헤일로', price: 250, rarity: 'COMMON', desc: '보랏빛 헤일로가 은은하게 떠올라요' },
+  // RARE 6 (기존 플라즈마 골드 · 골드 스파크 + 4)
+  { id: 'particle_gold', slot: 'aura', art: 'particle_gold', name: '골드 스파크', price: 450, rarity: 'RARE', desc: '황금빛 링과 금가루가 함께 일렁여요' },
+  { id: 'aura_rose', slot: 'aura', art: 'rose', name: '로즈 펄스', price: 400, rarity: 'RARE', desc: '장미빛 두 겹 링이 맥동해요' },
+  { id: 'aura_gold', slot: 'aura', art: 'gold', name: '플라즈마 골드', price: 500, rarity: 'RARE', desc: '황금빛이 일렁이는 발밑 오라' },
+  { id: 'aura_cyan', slot: 'aura', art: 'cyan', name: '사이버 서클', price: 500, rarity: 'RARE', desc: '시안 네온 링과 반짝임이 감도는 오라' },
+  { id: 'aura_amber', slot: 'aura', art: 'amber', name: '앰버 링', price: 550, rarity: 'RARE', desc: '호박빛 링과 불티가 어우러져요' },
+  { id: 'aura_ice', slot: 'aura', art: 'ice', name: '프로스트 링', price: 600, rarity: 'RARE', desc: '서리빛 링과 눈가루가 흩날려요' },
+  // EPIC 5 (기존 에메랄드 펄스 · 불꽃 엠버 + 3)
+  { id: 'aura_emerald', slot: 'aura', art: 'emerald', name: '에메랄드 펄스', price: 800, rarity: 'EPIC', desc: '에메랄드빛 맥동 오라' },
+  { id: 'particle_ember', slot: 'aura', art: 'particle_ember', name: '불꽃 엠버', price: 900, rarity: 'EPIC', desc: '불꽃 고리와 불티가 타오르는 오라' },
+  { id: 'aura_thunder', slot: 'aura', art: 'thunder', name: '썬더 크라운', price: 1000, rarity: 'EPIC', desc: '골드 번개 고리가 발밑을 돌며 번쩍여요' },
+  { id: 'aura_aurora', slot: 'aura', art: 'aurora', name: '오로라 웨이브', price: 1150, rarity: 'EPIC', desc: '초록·하늘 오로라 물결이 두 겹으로 퍼져요' },
+  { id: 'aura_phoenix', slot: 'aura', art: 'phoenix', name: '피닉스 블레이즈', price: 1300, rarity: 'EPIC', desc: '불사조 불꽃 고리와 불티가 솟구쳐요' },
+  // LEGEND 3
+  { id: 'aura_champion', slot: 'aura', art: 'champion', name: '챔피언 골든 오라', price: 1800, rarity: 'LEGEND', desc: '회전하는 골드 링과 빛기둥이 솟는 전설의 오라' },
+  { id: 'aura_cosmic', slot: 'aura', art: 'cosmic', name: '코스믹 오비탈', price: 2200, rarity: 'LEGEND', desc: '보라·하늘 궤도 링과 별가루가 공전해요' },
+  { id: 'aura_celestial', slot: 'aura', art: 'celestial', name: '셀레스티얼 게이트', price: 2500, rarity: 'LEGEND', desc: '다중 회전 링과 황금 빛기둥, 상승 파티클이 펼쳐져요' },
+  // ===== 미니 동반자 20종 (v58 신규) =====
+  // COMMON 6
+  { id: 'companion_star', slot: 'companion', art: 'star', name: '작은 별', price: 150, rarity: 'COMMON', desc: '반짝이며 따라다니는 작은 별' },
+  { id: 'companion_paper_plane', slot: 'companion', art: 'paper_plane', name: '종이비행기', price: 150, rarity: 'COMMON', desc: '살랑살랑 미끄러지는 종이비행기' },
+  { id: 'companion_cloud', slot: 'companion', art: 'cloud', name: '구름', price: 200, rarity: 'COMMON', desc: '몽글몽글 둥실 떠다니는 구름' },
+  { id: 'companion_heart', slot: 'companion', art: 'heart', name: '하트', price: 200, rarity: 'COMMON', desc: '콩닥콩닥 뛰는 분홍 하트' },
+  { id: 'companion_coffee_cup', slot: 'companion', art: 'coffee_cup', name: '커피컵', price: 250, rarity: 'COMMON', desc: '김이 모락모락 나는 커피컵' },
+  { id: 'companion_clover', slot: 'companion', art: 'clover', name: '네잎클로버', price: 250, rarity: 'COMMON', desc: '행운을 부르는 네잎클로버' },
+  // RARE 6
+  { id: 'companion_moon_lantern', slot: 'companion', art: 'moon_lantern', name: '달빛 등불', price: 400, rarity: 'RARE', desc: '은은한 달빛을 비추는 작은 등불' },
+  { id: 'companion_blue_cube', slot: 'companion', art: 'blue_cube', name: '블루 큐브', price: 450, rarity: 'RARE', desc: '두 가지 파란빛이 도는 미니 큐브' },
+  { id: 'companion_mini_balloon', slot: 'companion', art: 'mini_balloon', name: '미니 풍선', price: 500, rarity: 'RARE', desc: '두 가지 색이 어우러진 미니 풍선' },
+  { id: 'companion_gem_shard', slot: 'companion', art: 'gem_shard', name: '보석 샤드', price: 500, rarity: 'RARE', desc: '빛을 받으면 반짝이는 보석 조각' },
+  { id: 'companion_butterfly', slot: 'companion', art: 'butterfly', name: '나비', price: 600, rarity: 'RARE', desc: '팔랑팔랑 날갯짓하는 나비' },
+  { id: 'companion_note', slot: 'companion', art: 'note', name: '음표', price: 600, rarity: 'RARE', desc: '경쾌하게 떠다니는 음표' },
+  // EPIC 5
+  { id: 'companion_holo_drone', slot: 'companion', art: 'holo_drone', name: '홀로 드론', price: 900, rarity: 'EPIC', desc: '홀로 고리를 두른 미니 드론이 8자로 유영해요' },
+  { id: 'companion_gold_compass', slot: 'companion', art: 'gold_compass', name: '골드 나침반', price: 1000, rarity: 'EPIC', desc: '바늘이 천천히 도는 골드 나침반' },
+  { id: 'companion_ember_wisp', slot: 'companion', art: 'ember_wisp', name: '불꽃 위습', price: 1100, rarity: 'EPIC', desc: '불티를 흘리며 8자로 떠도는 불꽃 위습' },
+  { id: 'companion_aurora_orb', slot: 'companion', art: 'aurora_orb', name: '오로라 오브', price: 1200, rarity: 'EPIC', desc: '오로라 빛 고리가 둘린 신비한 오브' },
+  { id: 'companion_crystal_feather', slot: 'companion', art: 'crystal_feather', name: '크리스탈 깃털', price: 1300, rarity: 'EPIC', desc: '빛을 머금고 떠다니는 크리스탈 깃털' },
+  // LEGEND 3
+  { id: 'companion_champion_crown', slot: 'companion', art: 'champion_crown', name: '챔피언 미니 왕관', price: 1800, rarity: 'LEGEND', desc: '회전 후광과 위성 별을 거느린 골드 왕관' },
+  { id: 'companion_galaxy_saturn', slot: 'companion', art: 'galaxy_saturn', name: '갤럭시 새턴', price: 2200, rarity: 'LEGEND', desc: '고리가 회전하고 위성이 공전하는 미니 행성' },
+  { id: 'companion_sun_phoenix', slot: 'companion', art: 'sun_phoenix', name: '태양 불사조 엠블럼', price: 2500, rarity: 'LEGEND', desc: '회전하는 태양 후광과 불꽃 위성을 품은 불사조 문장' },
+  // ===== 탭 이펙트 20종 (v58 신규 · 캐릭터를 톡 누른 좌표에서 터짐) =====
+  // COMMON 6
+  { id: 'tap_fx_white_spark', slot: 'tap_fx', art: 'white_spark', name: '화이트 스파크', price: 150, rarity: 'COMMON', desc: '하얀 스파크가 톡 터져요' },
+  { id: 'tap_fx_blue_dot', slot: 'tap_fx', art: 'blue_dot', name: '블루 도트', price: 150, rarity: 'COMMON', desc: '파란 도트가 가볍게 퍼져요' },
+  { id: 'tap_fx_silver_ring', slot: 'tap_fx', art: 'silver_ring', name: '실버 링', price: 200, rarity: 'COMMON', desc: '은색 링 하나가 잔잔히 퍼져요' },
+  { id: 'tap_fx_mint_pop', slot: 'tap_fx', art: 'mint_pop', name: '민트 팝', price: 200, rarity: 'COMMON', desc: '민트빛 방울이 톡톡 튀어요' },
+  { id: 'tap_fx_gold_dot', slot: 'tap_fx', art: 'gold_dot', name: '골드 도트', price: 250, rarity: 'COMMON', desc: '골드빛 도트가 반짝 퍼져요' },
+  { id: 'tap_fx_light_bubble', slot: 'tap_fx', art: 'light_bubble', name: '라이트 버블', price: 250, rarity: 'COMMON', desc: '하얀 비눗방울이 동글게 떠올라요' },
+  // RARE 6
+  { id: 'tap_fx_sky_star', slot: 'tap_fx', art: 'sky_star', name: '스카이 스타', price: 400, rarity: 'RARE', desc: '하늘빛 별이 반짝이며 퍼져요' },
+  { id: 'tap_fx_rose_petal', slot: 'tap_fx', art: 'rose_petal', name: '로즈 페탈', price: 450, rarity: 'RARE', desc: '장미 꽃잎이 살랑 흩날려요' },
+  { id: 'tap_fx_emerald_leaf', slot: 'tap_fx', art: 'emerald_leaf', name: '에메랄드 리프', price: 500, rarity: 'RARE', desc: '에메랄드 잎사귀가 맴돌아요' },
+  { id: 'tap_fx_lavender_glow', slot: 'tap_fx', art: 'lavender_glow', name: '라벤더 글로우', price: 500, rarity: 'RARE', desc: '라벤더 빛무리가 은은하게 번져요' },
+  { id: 'tap_fx_ember_flare', slot: 'tap_fx', art: 'ember_flare', name: '엠버 플레어', price: 600, rarity: 'RARE', desc: '주황 불티가 플레어처럼 터져요' },
+  { id: 'tap_fx_snow_crystal', slot: 'tap_fx', art: 'snow_crystal', name: '스노우 크리스탈', price: 600, rarity: 'RARE', desc: '두 가지 얼음 결정이 반짝 퍼져요' },
+  // EPIC 5
+  { id: 'tap_fx_blue_shockwave', slot: 'tap_fx', art: 'blue_shockwave', name: '블루 쇼크웨이브', price: 900, rarity: 'EPIC', desc: '파란 충격파 링 두 겹이 크게 퍼져요' },
+  { id: 'tap_fx_cherry_storm', slot: 'tap_fx', art: 'cherry_storm', name: '벚꽃 스톰', price: 1000, rarity: 'EPIC', desc: '분홍 벚꽃잎이 소용돌이치며 쏟아져요' },
+  { id: 'tap_fx_golden_crescent', slot: 'tap_fx', art: 'golden_crescent', name: '골든 크레센트', price: 1100, rarity: 'EPIC', desc: '금빛 초승달과 별가루가 퍼져요' },
+  { id: 'tap_fx_neon_prism', slot: 'tap_fx', art: 'neon_prism', name: '네온 프리즘', price: 1200, rarity: 'EPIC', desc: '네온 프리즘이 무지갯빛을 쪼개요' },
+  { id: 'tap_fx_ice_nova', slot: 'tap_fx', art: 'ice_nova', name: '아이스 노바', price: 1300, rarity: 'EPIC', desc: '얼음 결정과 냉기 충격파가 폭발해요' },
+  // LEGEND 3
+  { id: 'tap_fx_champion_holo_burst', slot: 'tap_fx', art: 'champion_holo_burst', name: '챔피언 홀로 버스트', price: 1800, rarity: 'LEGEND', desc: '방사형 홀로 광선과 회전 후광이 터져요' },
+  { id: 'tap_fx_solar_comet', slot: 'tap_fx', art: 'solar_comet', name: '솔라 코멧', price: 2200, rarity: 'LEGEND', desc: '태양 불꽃과 코멧 꼬리가 원을 그려요' },
+  { id: 'tap_fx_galaxy_crown_nova', slot: 'tap_fx', art: 'galaxy_crown_nova', name: '갤럭시 크라운 노바', price: 2500, rarity: 'LEGEND', desc: '왕관 엠블럼과 은하 위성이 공전하며 터져요' },
 ];
 
 /** 100벌 트렌디 3D 스킨 — 스토어(스킨 탭)용 아이템 목록 (slot: 'skin') */
@@ -129,8 +199,13 @@ export const DIAMOND_DEFAULTS: Record<DiamondSlot, string> = {
   skin: '',
   bg: 'bg_navy',
   aura: 'aura_default',
-  frame: '', // v57: 프레임 삭제 — 슬롯 순서에서 빠져 저장값은 normalizeEquipped 에서 안전하게 무시
-  particle: 'particle_none',
+  tap_fx: '', // v58: 기본 탭 이펙트 없음 (미장착)
+  companion: '', // v58: 기본 동반자 없음 (미장착)
+};
+
+/** 등급별 가격 구간 (v58 코스메틱 60종 공통 기준) */
+export const RARITY_PRICE_RANGE: Record<DiamondRarity, [number, number]> = {
+  COMMON: [150, 250], RARE: [400, 600], EPIC: [900, 1300], LEGEND: [1800, 2500],
 };
 
 /** 다이아 지급 규칙 (전부 실데이터 산출) */
@@ -275,8 +350,10 @@ export function emptyUserDiamondStore(): UserDiamondStore {
 const SLOT_ALIASES: Record<string, DiamondSlot> = {
   bg: 'bg', background: 'bg', theme: 'bg', stage: 'bg',
   aura: 'aura', glow: 'aura',
-  particle: 'particle', effect: 'particle', sparkle: 'particle',
+  tap_fx: 'tap_fx', tapfx: 'tap_fx', tapseffect: 'tap_fx',
+  companion: 'companion', buddy: 'companion', pet: 'companion',
   skin: 'skin', outfit: 'skin', costume: 'skin',
+  // v58: 구 particle 슬롯은 오라로 편입 · frame 은 v57 에서 삭제 — 저장값은 알 수 없는 슬롯으로 안전하게 무시
 };
 
 const NORMALIZE_SLOTS: DiamondSlot[] = ['skin', ...DIAMOND_SLOT_ORDER];
@@ -402,8 +479,8 @@ export function equippedDiamondsOf(
   const out = { skin: null } as Record<DiamondSlot, DiamondItem | null> & { skin: DiamondItem | null };
   for (const slot of DIAMOND_SLOT_ORDER) {
     const id = st.equipped[slot] || DIAMOND_DEFAULTS[slot];
-    const item = STORE_ITEM_MAP[id];
-    out[slot] = item && item.slot === slot ? item : STORE_ITEM_MAP[DIAMOND_DEFAULTS[slot]];
+    const item = id ? STORE_ITEM_MAP[id] : undefined;
+    out[slot] = item && item.slot === slot ? item : (STORE_ITEM_MAP[DIAMOND_DEFAULTS[slot]] || null);
   }
   const skinId = equippedSkinIdFor(state, uid, species);
   out.skin = skinId ? SKIN_STORE_ITEM_MAP[skinId] || null : null;

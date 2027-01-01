@@ -150,19 +150,19 @@ assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
 // 2-c) v32: sw.js — 캐시 v32 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v57'"), 'sw.js CACHE_NAME team-okr-v57');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v58'"), 'sw.js CACHE_NAME team-okr-v58');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
 assert.equal(/addAll\([^)]*_sheet/.test(swTxt), false, 'install 단계에서 _sheet 사전 캐시 없음');
 assert.ok(/cache\.put\(event\.request/.test(swTxt), '런타임 lazy 캐시(fetch → cache.put) 유지');
 
-// 3) 다이아 스토어 연동 — 스킨 100 + 꾸미기 16 = 116 · 3탭(스킨·배경·오라) · v57 프레임 삭제
+// 3) 다이아 스토어 연동 — 스킨 100 + 꾸미기 70 = 170 · 5탭(스킨·배경·오라·동반자·탭이펙트) · v58
 assert.equal(D.SKIN_STORE_ITEMS.length, 100);
-assert.equal(D.ALL_STORE_ITEMS.length, 116);
+assert.equal(D.ALL_STORE_ITEMS.length, 170);
 assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].slot, 'skin');
 assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].thumb, '/skins/panda/03_thumb.webp');
-assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '오라']);
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '오라', '동반자', '탭이펙트']);
 
 // 4) 해금 규칙 — 관리자 포함 모두 maxLevelEver >= unlockLevel (Lv.1: 마루·포우만 해금)
 assert.equal(S.isSkinUnlocked('skin_shiba_01', 1), true);
