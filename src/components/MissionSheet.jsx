@@ -4,6 +4,7 @@ import {
   IconCheck, IconTrend, IconStar, IconShield, IconLock, IconBolt, IconRefresh,
   IconInbox, IconArrowRight, IconClose, IconCalendar, IconCheckCircle, IconCoinP,
 } from './V45Icons';
+import DailyMissionTrack from './DailyMissionTrack';
 
 const TABS = [
   { id: 'daily', label: '일간' },
@@ -89,18 +90,23 @@ function QuestCard({ q, viewingOther, onOpenRewardInbox }) {
   );
 }
 
-/** v45 미션 탭 — 내 퀘스트 (2안 세로 점선 트랙 · 일간/주간/월간 · 보상함 일원화) */
+/** v45 미션 탭 — 내 퀘스트 (2안 세로 점선 트랙 · 일간/주간/월간 · 보상함 일원화)
+ *  v46: 일간 탭은 DailyMissionTrack(1/1~1/3 튜토리얼 + 1/4~ 개인 맞춤 +5% 일간 미션)으로 자동 전환된다. */
 export default function MissionSheet({
   viewingOther, missions = [], pointsLoading, pointsReady, pointsReason,
   epochOk, daysToEpoch, myBalance, onOpenPoints, onGoOkr, onOpenRewardInbox, questBoard = null, onClose,
+  v46 = null, inboxSummary = null,
 }) {
   const [tab, setTab] = useState('daily');
+  const v46Ready = !!(v46 && !v46.missing);
   const list = (questBoard && questBoard[tab]) || [];
   const doneCount = list.filter((q) => q.status === 'done').length;
   const readySum = useMemo(() => {
     return (missions || []).filter((m) => m && m.claimable).reduce((s, m) => s + Number(m.reward || 0), 0);
   }, [missions]);
   const readyCount = useMemo(() => (missions || []).filter((m) => m && m.claimable).length, [missions]);
+  const inboxCount = inboxSummary && Number.isFinite(Number(inboxSummary.count)) ? Math.max(0, Number(inboxSummary.count)) : readyCount;
+  const inboxPoints = inboxSummary && Number.isFinite(Number(inboxSummary.points)) ? Math.max(0, Number(inboxSummary.points)) : readySum;
 
   return (
     <div className="v45q-screen" data-v45-page="mission">
@@ -122,10 +128,10 @@ export default function MissionSheet({
       <div className="v45q-summary">
         <button
           type="button" className="v45q-sum-btn"
-          onClick={() => (readyCount > 0 && onOpenRewardInbox ? onOpenRewardInbox() : onOpenPoints && onOpenPoints())}
+          onClick={() => (inboxCount > 0 && onOpenRewardInbox ? onOpenRewardInbox() : onOpenPoints && onOpenPoints())}
         >
           <span>보상함 대기</span>
-          <b>{readyCount}개 · +{formatPoints(readySum)}P</b>
+          <b>{inboxCount}개 · +{formatPoints(inboxPoints)}P</b>
         </button>
         <button type="button" className="v45q-sum-btn" onClick={() => onOpenPoints && onOpenPoints()}>
           <span>내 포인트</span>
@@ -147,28 +153,44 @@ export default function MissionSheet({
         </div>
       )}
 
-      <div className="v45q-cap">
-        <span className="v45q-cap-l"><IconBolt size={14} /><span>{CAPTION[tab]}</span></span>
-        <span className="v45q-cap-r"><IconCheck size={11} />{doneCount} / {list.length} 완료</span>
-      </div>
-
-      <div className="v45q-quests" data-v45q-tab={tab}>
-        {list.map((q) => (
-          <QuestCard key={q.id} q={q} viewingOther={viewingOther} onOpenRewardInbox={onOpenRewardInbox} />
-        ))}
-        {!list.length && (
-          <div className="v45q-empty">
-            <b>아직 이 기간의 퀘스트가 없어요.</b>
-            <span>업무일지를 올리면 자동으로 퀘스트가 채워집니다.</span>
-            {onGoOkr && <button type="button" className="v45q-empty-btn" onClick={onGoOkr}>목표 보기</button>}
+      {tab === 'daily' && v46Ready ? (
+        <DailyMissionTrack
+          todayKst={v46.todayKst} admin={v46.admin} viewingOther={viewingOther}
+          dashName={(v46.dashMember && v46.dashMember.full_name) || (v46.dashMember && v46.dashMember.email) || ''}
+          dashUserId={v46.dashUserId || ''}
+          tutorialKeys={v46.tutorialKeys || []} tutorialInbox={v46.tutorialInbox || {}}
+          dailyBoard={v46.dailyBoard} dailyLoading={!!v46.dailyLoading} dailyError={v46.dailyError || ''} dailyMissing={!!v46.dailyMissing}
+          initialPreviewDate={v46.initialPreviewDate || ''}
+          preview={v46.preview} previewMembers={v46.previewMembers || []} previewMemberId={v46.previewMemberId || ''}
+          onPreviewMember={v46.onPreviewMember} onRequestPreview={v46.onRequestPreview} onRefreshDaily={v46.onRefreshDaily}
+          onOpenRewardInbox={onOpenRewardInbox}
+        />
+      ) : (
+        <>
+          <div className="v45q-cap">
+            <span className="v45q-cap-l"><IconBolt size={14} /><span>{CAPTION[tab]}</span></span>
+            <span className="v45q-cap-r"><IconCheck size={11} />{doneCount} / {list.length} 완료</span>
           </div>
-        )}
-      </div>
 
-      <div className="v45q-auto-note">
-        <IconRefresh size={14} />
-        <span>모든 퀘스트는 업무일지 등록 시 <b>자동 체크</b>돼요</span>
-      </div>
+          <div className="v45q-quests" data-v45q-tab={tab}>
+            {list.map((q) => (
+              <QuestCard key={q.id} q={q} viewingOther={viewingOther} onOpenRewardInbox={onOpenRewardInbox} />
+            ))}
+            {!list.length && (
+              <div className="v45q-empty">
+                <b>아직 이 기간의 퀘스트가 없어요.</b>
+                <span>업무일지를 올리면 자동으로 퀘스트가 채워집니다.</span>
+                {onGoOkr && <button type="button" className="v45q-empty-btn" onClick={onGoOkr}>목표 보기</button>}
+              </div>
+            )}
+          </div>
+
+          <div className="v45q-auto-note">
+            <IconRefresh size={14} />
+            <span>모든 퀘스트는 업무일지 등록 시 <b>자동 체크</b>돼요</span>
+          </div>
+        </>
+      )}
     </div>
   );
 }

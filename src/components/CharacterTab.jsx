@@ -183,6 +183,8 @@ export default function CharacterTab({
   onSignOut,
   // 💬 실데이터 말풍선용 (본인 화면에서만 사용)
   hasTodayReport = true, yesterdaySales = 0, todayKst = '', noticeVisible = false,
+  // 🎓 v46 튜토리얼 미션 훅 (본인 캐릭터 화면에서만 동작 · 서버 기록은 main.jsx 가 처리)
+  onTutorialRotate, onTutorialStats, onTutorialQuotes,
 }) {
   const avatar = getAvatar(avatarId);
   const [memberSheet, setMemberSheet] = useState(false);
@@ -370,6 +372,26 @@ export default function CharacterTab({
     if (noticeVisibleRef.current) return;
     showQuoteRef.current({});
   }, []);
+  // v46 튜토리얼: 캐릭터를 좌우로 충분히(반 바퀴=12프레임 누적) 돌리면 1회 알림
+  const turnRef = useRef({ last: null, accum: 0, fired: false });
+  const handleTurnFrame = useCallback((f) => {
+    const t = turnRef.current;
+    const cur = Number(f) || 0;
+    if (t.last === null) { t.last = cur; return; }
+    let d = Math.abs(cur - t.last);
+    if (d > 12) d = 24 - d;
+    t.last = cur;
+    if (t.fired || !isSelf) return;
+    t.accum += d;
+    if (t.accum >= 12) {
+      t.fired = true;
+      if (onTutorialRotate) onTutorialRotate();
+    }
+  }, [isSelf, onTutorialRotate]);
+  useEffect(() => {
+    // 다른 캐릭터·스킨으로 바뀌면 누적 초기화(튜토리얼은 1회면 충분하므로 fired 는 유지)
+    turnRef.current.last = null; turnRef.current.accum = 0;
+  }, [avatar.id, selectedMemberId, isSelf]);
   // ===== v17: 정면 스킨 3D 드래그 틸트 (perspective 900px · rotateY ±18° · rotateX ∓6° · scale 1.02) + 스프링 복귀 + 광택/림라이트 =====
   const skinTiltRef = useRef(null);
   const skinSpringRef = useRef(null);
@@ -456,7 +478,11 @@ export default function CharacterTab({
     if (skinTiltRef.current) skinTiltRef.current.classList.remove('is-tilting');
     try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
     if (S.start) S.start();
-  }, []);
+    if (skinDragMovedRef.current && isSelf && onTutorialRotate && !turnRef.current.fired) {
+      turnRef.current.fired = true;
+      onTutorialRotate();
+    }
+  }, [isSelf, onTutorialRotate]);
   const handleSkinTap = useCallback(() => {
     if (skinDragMovedRef.current) { skinDragMovedRef.current = false; return; }
     setSkinBounce(true);
@@ -471,12 +497,28 @@ export default function CharacterTab({
     else if (action === 'upload') onOpenUpload && onOpenUpload();
     else if (action === 'okr') onOpenOkr && onOpenOkr();
   }, [quote, onOpenMissions, onOpenUpload, onOpenOkr]);
+  // v46 튜토리얼: 로비 말풍선을 3번 탭하면 팁을 읽은 것으로 기록
+  const quoteTapRef = useRef(0);
+  const quoteTapDoneRef = useRef(false);
+  const handleQuoteTap = useCallback((actionFn) => {
+    if (isSelf && !quoteTapDoneRef.current) {
+      quoteTapRef.current += 1;
+      if (quoteTapRef.current >= 3) {
+        quoteTapDoneRef.current = true;
+        if (onTutorialQuotes) onTutorialQuotes();
+      }
+    }
+    if (typeof actionFn === 'function') actionFn();
+  }, [isSelf, onTutorialQuotes]);
+  const handleQuoteActionTap = useCallback(() => handleQuoteTap(handleQuoteAction), [handleQuoteTap, handleQuoteAction]);
+  const handleQuoteNextTap = useCallback(() => handleQuoteTap(() => advanceQuoteRef.current(true)), [handleQuoteTap]);
 
   const sheetPortal = (node) => (typeof document !== 'undefined' ? createPortal(node, document.body) : node);
   const openStatSheet = () => {
     const idx = topStat ? stats.findIndex((s) => s.name === topStat.name) : 0;
     setActiveStat(Math.max(0, idx));
     setStatSheet(true);
+    if (isSelf && onTutorialStats) onTutorialStats();
   };
 
   // 안드로이드 뒤로가기: 로비 위에 열린 내부 시트(팀원 로스터·스탯·캐릭터·시즌·대표 칭호)만 닫고 로비로 복귀
@@ -554,7 +596,7 @@ export default function CharacterTab({
             type="button"
             key={quote.key}
             className={'lobby-quote is-action' + (quoteLeaving ? ' is-leaving' : '')}
-            onClick={handleQuoteAction}
+            onClick={handleQuoteActionTap}
             aria-label={quote.text + ' · 바로 열기'}
             data-quote-id={quote.id}
             data-quote-action={quote.action}
@@ -568,7 +610,7 @@ export default function CharacterTab({
             type="button"
             key={quote.key}
             className={'lobby-quote is-next' + (quoteLeaving ? ' is-leaving' : '')}
-            onClick={() => advanceQuoteRef.current(true)}
+            onClick={handleQuoteNextTap}
             aria-label={quote.text + ' · 다음 멘트 보기'}
             aria-live="polite"
             data-quote-id={quote.id}
@@ -604,6 +646,7 @@ export default function CharacterTab({
                 frontSrc={skin.image}
                 label={displayName + ' ' + skin.name + ' 스킨'}
                 onTap={handleAvatarTap}
+                onFrameChange={handleTurnFrame}
               />
               <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
             </>
@@ -629,7 +672,7 @@ export default function CharacterTab({
             </>
           ) : (
             <>
-              <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} onTap={handleAvatarTap} />
+              <AvatarTurntable avatarId={avatar.id} label={displayName + ' 캐릭터'} onTap={handleAvatarTap} onFrameChange={handleTurnFrame} />
               <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
             </>
           )}

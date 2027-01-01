@@ -5,6 +5,7 @@ import{Target,LayoutDashboard,Users,Settings,LogOut,Plus,ShieldCheck,RefreshCw,M
 import './style.css';
 import './style-v3.css';
 import './style-v45.css';
+import './style-v46.css';
 import {calculateFieldTitles,selectRepresentativeTitle,pickNextTitle,isMonthlyCutoffTitle,titleDefById,titlesFromUnlockedIds,TITLE_DEFS} from './lib/titles';
 import {AVATARS,getAvatar,assignAvatars,resolveAvatarId,loadAvatarOverrides,recordAvatarOverride,resolveEquippedAvatarId,isAvatarSelectable} from './lib/avatars';
 import {computeMemberSeasonStats,computeSeasonStatsByMember,defaultSeasonStats,SEASON_EPOCH,getCurrentSeason,seasonStatsFromPublic} from './lib/season';
@@ -18,6 +19,7 @@ import {DEFAULT_POINT_SETTINGS,POINTS_EPOCH,buildMissions,getTitleRewardPoints,c
 import MissionSheet from './components/MissionSheet';
 import GoalBoard from './components/GoalBoard';
 import {buildQuestBoard} from './lib/v45';
+import {normalizeDailyBoard,isMissingV46Error,tutorialInboxStatusMap,dailyPaidDates,parseV46PreviewDate} from './lib/v46';
 import NewsSheet from './components/NewsSheet';
 import ShopTab from './components/ShopTab';
 import TitleBookPanel from './components/TitleBookPanel';
@@ -170,6 +172,18 @@ function App(){
  const [quickKRValues,setQuickKRValues]=useState({}),[homeKRFilter,setHomeKRFilter]=useState('mine'),[homeKRQuery,setHomeKRQuery]=useState(''),[homeConfidenceHelp,HomeConfidenceHelp]=useState({}),[krSavedFlash,KRSavedFlash]=useState({}),[homeSummaryOpen,HomeSummaryOpen]=useState(()=>typeof window==='undefined'||window.innerWidth>768),[raceTab,HomeRaceTab]=useState('near'),[krDetailFilter,KRDetailFilter]=useState('all'),[krDetailSort,KRDetailSort]=useState('low'),[krDetailAssignee,KRDetailAssignee]=useState(''),[openKrDetail,OpenKrDetail]=useState(null),[reportSearch,ReportSearch]=useState(''),[reportOwner,ReportOwner]=useState('all'),[reportSort,ReportSort]=useState('low'),[memberQuery,MemberQuery]=useState(''),[memberStatusFilter,MemberStatusFilter]=useState('all'),[celebration,Celebration]=useState(false),[krSavedTimes,KRSavedTimes]=useState({}),[checkinHistory,CheckinHistory]=useState([]);const [quickInitiativeTitle,QuickInitiativeTitle]=useState({}),[quickInitiativeAssignee,QuickInitiativeAssignee]=useState({}),[quickInitiativeDue,QuickInitiativeDue]=useState({}),[quickInitiativeSaving,QuickInitiativeSaving]=useState(false),[initiativeBusy,InitiativeBusy]=useState({}),[homeInitiativeFilter,HomeInitiativeFilter]=useState('mine'),[initiativeMissingOnly,InitiativeMissingOnly]=useState(false);const [viewUserId,ViewUserId]=useState('');const [profileModalUserId,ProfileModalUserId]=useState('');const [dailyReward,DailyReward]=useState(null);
  const [pointsData,setPointsData]=useState(EMPTY_POINTS_DATA),[coinModal,setCoinModal]=useState(false),[claimBusy,setClaimBusy]=useState(''),[storeTab,setStoreTab]=useState('diamonds'),[diamondStore,setDiamondStore]=useState(()=>loadDiamondStore());
  const [rewardInbox,setRewardInbox]=useState([]),[rewardInboxReady,setRewardInboxReady]=useState(false),[rewardInboxLoading,setRewardInboxLoading]=useState(true),[rewardInboxReason,setRewardInboxReason]=useState(''),[rewardInboxOpen,setRewardInboxOpen]=useState(false),[rewardClaimBusy,setRewardClaimBusy]=useState(false),[revealQueue,setRevealQueue]=useState([]);
+ // ===== 🚀 v46: 1/1~1/3 튜토리얼 미션 + 1/4~ 개인 맞춤 +5% 일간 미션 상태 =====
+ const [v46TutKeys,setV46TutKeys]=useState([]);
+ const [v46Daily,setV46Daily]=useState(null);
+ const [v46DailyLoading,setV46DailyLoading]=useState(false);
+ const [v46DailyError,setV46DailyError]=useState('');
+ const [v46DailyMissing,setV46DailyMissing]=useState(false);
+ const [v46Preview,setV46Preview]=useState({date:'',memberId:'',loading:false,board:null,error:''});
+ const [v46PreviewMember,setV46PreviewMember]=useState('');
+ const [v46InitialPreviewDate]=useState(()=>parseV46PreviewDate(typeof window!=='undefined'?window.location.search:''));
+ const v46TutKeysRef=useRef([]);v46TutKeysRef.current=v46TutKeys;
+ const v46TutBusyRef=useRef('');
+ const v46PreviewReqRef=useRef('');
  const [previewClaimed,PreviewClaimed]=useState([]),[previewGained,PreviewGained]=useState(0),[homeTitleDetailId,HomeTitleDetailId]=useState('');
  const [ptrPull,setPtrPull]=useState(0),[ptrRefreshing,setPtrRefreshing]=useState(false),[ptrDone,setPtrDone]=useState(false);
  const [coinPop,setCoinPop]=useState(false);const coinPopTimerRef=useRef(null);
@@ -611,6 +625,7 @@ async function saveDailyReport(e){
     window.setTimeout(()=>window.alert(targetAuthorId!==session.user.id?((targetMember?.full_name||'팀원')+'님의 업무일지로 저장되었습니다.'):'작성 완료되었습니다.'),0);
   }
   try{syncRewardInbox(true);}catch{}
+  try{refreshV46Daily();}catch{}
   }finally{DailyAiBusy(false)}
 }
  async function sendRecognition(e){e.preventDefault();if(!recognitionTarget||recognitionText.trim().length<3){N('인정할 팀원과 구체적인 피드백을 입력해 주세요.');return}const{data,error}=await db.from('growth_entries').insert({author_id:session.user.id,target_user_id:recognitionTarget,entry_type:'recognition',content:recognitionText.trim()}).select('*,author:profiles!growth_entries_author_id_fkey(full_name),target:profiles!growth_entries_target_user_id_fkey(full_name)').single();if(error){N('칭찬 피드백 저장 실패: '+error.message);return}GrowthEntries([data,...growthEntries].slice(0,12));RecognitionText('');N('팀원의 성취를 인정했습니다.')}
@@ -943,8 +958,13 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   if(previewMode&&uid===previewUid){const extra=[...([previewKrMission].filter(Boolean)),...previewTitleMissions].filter(m=>!previewClaimed.includes(m.eventKey));return [...extra,...built];}
   return built;
  }
- const pMissions=buildUserMissions(dashUserId);
- const pMyDotMissions=dashUserId===session?.user?.id?pMissions:buildUserMissions(session?.user?.id||'');
+ const v46Uid=session?.user?.id||'';
+ const v46TutInbox=useMemo(()=>tutorialInboxStatusMap(rewardInbox,v46Uid),[rewardInbox,v46Uid]);
+ const v46DailyPaid=useMemo(()=>dailyPaidDates(rewardInbox,v46Uid),[rewardInbox,v46Uid]);
+ const v46DailyPaidFilter=m=>!(m&&m.kind==='daily'&&v46DailyPaid.has(String(m.date||'')));
+ const pMissionsAll=buildUserMissions(dashUserId);
+ const pMissions=dashUserId===v46Uid?pMissionsAll.filter(v46DailyPaidFilter):pMissionsAll;
+ const pMyDotMissions=dashUserId===v46Uid?pMissions:buildUserMissions(v46Uid).filter(v46DailyPaidFilter);
  const myClaimedKeySet=claimedKeysOfUser(pointsData,session?.user?.id);
  const homeBadgeCount=pMyDotMissions.filter(m=>m.claimable).length;
  // ===== 🎁 보상함 (reward_inbox · DB 영속 · 초기 백필 없음 · 기존 지급분은 sync 가 claimed 정리) =====
@@ -990,6 +1010,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
    if(error)throw error;
    const payload=(Array.isArray(data)?data[0]:data)||{};
    await Promise.all([refreshPoints(),refreshRewardInbox()]);
+   try{refreshV46Daily();}catch{}
    return payload;
   }catch(err){N('보상 수령 실패: '+pointErrorMessage(err));return null;}
   finally{setRewardClaimBusy(false);}
@@ -1015,6 +1036,85 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   (async()=>{if(switched||!rewardInboxReady){await refreshRewardInbox();return;}if(!cancelled&&rewardInboxSupportedRef.current)await syncRewardInbox(false);})();
   return ()=>{cancelled=true;};
  },[session?.user?.id,rewardInboxReady,rewardCandidatesKey]);
+ // ===== 🚀 v46: 튜토리얼 미션 + 개인 맞춤 +5% 일간 미션 (판정·지급은 서버 RPC) =====
+ async function loadV46Tutorial(){
+  if(!db||!v46Uid)return;
+  try{
+   const{data,error}=await db.from('tutorial_mission_progress').select('mission_key').eq('user_id',v46Uid);
+   if(error){if(isMissingV46Error(error))return;return;}
+   setV46TutKeys((data||[]).map(r=>String(r.mission_key)));
+  }catch{}
+ }
+ async function completeV46Tutorial(key){
+  if(!db||!v46Uid||viewingOther||!key)return;
+  if(v46TutBusyRef.current)return;
+  if(v46TutKeysRef.current.includes(key))return;
+  v46TutBusyRef.current=key;
+  setV46TutKeys(prev=>prev.includes(key)?prev:[...prev,key]);
+  try{
+   const{data,error}=await db.rpc('complete_tutorial_mission',{p_mission_key:key});
+   if(error){if(isMissingV46Error(error))return;setV46TutKeys(prev=>prev.filter(k=>k!==key));N('튜토리얼 기록 실패: '+pointErrorMessage(error));return;}
+   const payload=(Array.isArray(data)?data[0]:data)||{};
+   if(Array.isArray(payload.completed_keys))setV46TutKeys(payload.completed_keys.map(String));
+   const pts=Number(payload.reward_points)||0,dia=Number(payload.reward_diamonds)||0;
+   if(payload.inserted||payload.all_clear_inserted){
+    const parts=[];if(pts>0)parts.push('+'+formatPoints(pts)+'P');if(dia>0)parts.push('+'+dia+' 다이아');
+    N((payload.all_clear_inserted&&dia>=50?'튜토리얼 올클리어! 보상함에 ':'튜토리얼 완료! 보상함에 ')+(parts.join(' · ')||'보상')+'가 쌓였어요.');
+    try{await syncRewardInbox(true);}catch{}
+    try{await refreshRewardInbox();}catch{}
+   }
+  }catch(err){setV46TutKeys(prev=>prev.filter(k=>k!==key));}
+  finally{v46TutBusyRef.current='';}
+ }
+ async function refreshV46Daily(){
+  if(!db||!v46Uid)return null;
+  setV46DailyLoading(true);setV46DailyError('');
+  try{
+   const{data,error}=await db.rpc('get_my_daily_missions',{p_date:null});
+   if(error){
+    if(isMissingV46Error(error)){setV46DailyMissing(true);setV46Daily({ok:true,active:false,preview:false,date:'',assignments:[]});return null;}
+    setV46DailyError(pointErrorMessage(error));setV46Daily({ok:true,active:false,preview:false,date:'',assignments:[]});return null;
+   }
+   const board=normalizeDailyBoard(data);
+   setV46Daily(board);
+   if(board.granted>0){try{await refreshRewardInbox();}catch{}try{await refreshPoints();}catch{}}
+   return board;
+  }catch(err){setV46DailyError(String(err?.message||err));setV46Daily({ok:true,active:false,preview:false,date:'',assignments:[]});return null;}
+  finally{setV46DailyLoading(false);}
+ }
+ async function requestV46Preview(date,memberId){
+  if(!db||!v46Uid||!date)return;
+  const mid=String(memberId||'');
+  const key=date+'|'+mid;
+  if(v46PreviewReqRef.current===key)return;
+  v46PreviewReqRef.current=key;
+  setV46Preview({date,memberId:mid,loading:true,board:null,error:''});
+  try{
+   const{data,error}=await db.rpc('preview_daily_missions',{p_date:date,p_user_id:mid||null});
+   if(error){
+    if(isMissingV46Error(error)){setV46Preview({date,memberId:mid,loading:false,board:normalizeDailyBoard({ok:true,active:false,preview:true,date,assignments:[]}),error:''});return;}
+    throw error;
+   }
+   setV46Preview({date,memberId:mid,loading:false,board:normalizeDailyBoard(data),error:''});
+  }catch(err){
+   v46PreviewReqRef.current='';
+   setV46Preview({date,memberId:mid,loading:false,board:null,error:pointErrorMessage(err)});
+  }
+ }
+ useEffect(()=>{
+  if(!v46Uid)return;
+  v46PreviewReqRef.current='';
+  loadV46Tutorial();
+  refreshV46Daily();
+ },[v46Uid]);
+ useEffect(()=>{
+  if(!v46Uid||viewingOther)return;
+  if(page==='okr')completeV46Tutorial('tut_goal');
+  else if(page==='shop')completeV46Tutorial('tut_store');
+ },[page,v46Uid,viewingOther]);
+ useEffect(()=>{if(v46Uid&&!viewingOther&&rewardInboxOpen)completeV46Tutorial('tut_reward_box');},[rewardInboxOpen,v46Uid,viewingOther]);
+ useEffect(()=>{if(v46Uid&&!viewingOther&&titleBookOpen)completeV46Tutorial('tut_titles');},[titleBookOpen,v46Uid,viewingOther]);
+ useEffect(()=>{if(v46Uid&&!viewingOther&&dailyReportModal)completeV46Tutorial('tut_upload');},[dailyReportModal,v46Uid,viewingOther]);
  const rewardInboxPending=useMemo(()=>pendingRewardItems(rewardInbox),[rewardInbox]);
  const rewardInboxTotals=useMemo(()=>pendingRewardTotals(rewardInboxPending),[rewardInboxPending]);
  const rewardInboxBadge=rewardInboxTotals.count;
@@ -1111,6 +1211,10 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  // v45: 내 퀘스트 보드 (일간/주간/월간) — 내 데이터만 사용, 보상 수령은 보상함 일원화
  const v45QuestBoard=buildQuestBoard({uid:dashUserId,name:(dashMember&&dashMember.full_name)||(profile&&profile.full_name)||'내',now:new Date(),reports:performanceReports,objectives:autoObjectives,branchSummary:branchAutoSummary,settings:pointSettings,missions:pMissions});
  const v45Sheet=page==='okr'||page==='home';
+ // v46 미리보기 대상 (관리자: 팀원 선택 / 일반: 본인) · 미리보기는 실지급 0건
+ const v46PreviewMembers=admin?approvedTitleMembers.filter(m=>m.id!==v46Uid&&m.team_id).map(m=>({id:m.id,name:m.full_name||m.email||'팀원',teamName:teamNameOf(m.team_id)})).sort((a,b)=>String(a.teamName).localeCompare(String(b.teamName),'ko')||String(a.name).localeCompare(String(b.name),'ko')):[];
+ const v46PreviewMemberId=admin?(v46PreviewMember||(v46PreviewMembers[0]&&v46PreviewMembers[0].id)||''):'';
+ const v46Prop={todayKst:pToday,admin,viewingOther,dashMember,dashUserId,tutorialKeys:v46TutKeys,tutorialInbox:v46TutInbox,dailyBoard:v46Daily,dailyLoading:v46DailyLoading,dailyError:v46DailyError,dailyMissing:v46DailyMissing,initialPreviewDate:v46InitialPreviewDate,preview:v46Preview,previewMembers:v46PreviewMembers,previewMemberId:v46PreviewMemberId,onPreviewMember:id=>setV46PreviewMember(String(id||'')),onRequestPreview:requestV46Preview,onRefreshDaily:refreshV46Daily};
  // 🔒 점검 모드: 관리자(박동혁님) 외 전체 접근 차단 (해제 시 이 블록 제거 또는 false)
  const MAINTENANCE_LOCK_NON_ADMIN=true;
  if(MAINTENANCE_LOCK_NON_ADMIN&&!admin){return <div style={{minHeight:'100dvh',display:'grid',placeItems:'center',padding:24,background:'linear-gradient(180deg,#0f2964 0%,#1d4ed8 55%,#38bdf8 100%)',color:'#fff',textAlign:'center'}}><div style={{maxWidth:340,width:'100%',padding:'32px 24px',borderRadius:24,background:'rgba(15,35,82,0.74)',border:'1px solid rgba(255,255,255,0.22)',boxShadow:'0 24px 60px rgba(0,0,0,0.35)'}}><div style={{fontSize:12,fontWeight:800,letterSpacing:'0.16em',color:'#93c5fd',marginBottom:10}}>CHAMPIONS OKR</div><h1 style={{fontSize:22,fontWeight:900,margin:'0 0 10px'}}>시스템 점검 중입니다</h1><p style={{fontSize:14,lineHeight:1.6,color:'rgba(255,255,255,0.88)',margin:'0 0 22px'}}>최종 오픈 준비를 위해 점검 중이에요.<br/>잠시 후 다시 접속해 주세요.</p><button type="button" onClick={requestSignOut} style={{width:'100%',padding:'12px 16px',borderRadius:14,border:'1px solid rgba(255,255,255,0.28)',background:'rgba(255,255,255,0.14)',color:'#fff',fontSize:14,fontWeight:700,cursor:'pointer'}}>로그아웃</button></div></div>;}
@@ -1119,9 +1223,9 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  <section className={'content page-'+page+(page==='weekly'?' is-lobby':' is-v3sheet')+(v45Sheet?' is-v45':'')}>
  {page!=='weekly'&&!v45Sheet&&<header className="v3-sheet-head"><div className="v3-sheet-title"><span className="v3-sheet-icon" aria-hidden="true">{sheetMeta.icon}</span><div><span className="v3-kicker">{sheetMeta.kicker}</span><h2>{sheetMeta.title}</h2></div></div><button type="button" className="v3-sheet-close" onClick={closeSheet} aria-label="닫기"><X size={26}/></button></header>}
  <div className={'v3-sheet-body'+(page==='weekly'?' is-lobby':'')+(v45Sheet?' is-v45-body':'')}>
- {page==='weekly'&&<CharacterTab canBrowse={canBrowseGrowthMembers} profileName={profile?.full_name||profile?.email||'팀원'} members={characterMembers} selectedMemberId={selectedGrowthMemberId} onSelectMember={selectCharacterMember} titles={titleDataByMember[selectedGrowthMemberId]||[]} representative={characterRepresentative} ovr={memberOvrMap[selectedGrowthMemberId]??null} rows={monthlyPerformanceReports} avatarId={avatarIdOf(selectedGrowthMemberId)} isSelf={selectedGrowthMemberId===session?.user?.id} onPickAvatar={id=>changeAvatar(selectedGrowthMemberId,id)} onOpenTitleBook={()=>openTitleBook(selectedGrowthMemberId)} monthlyProgress={monthlyProgress} weeklyGoalProgress={weeklyGoalProgress} onOpenGoalBasis={()=>MonthlyGoalModal(true)} equipped={equippedDiamondsOf(diamondStore,selectedGrowthMemberId,avatarIdOf(selectedGrowthMemberId))} selectedGrowthMonth={selectedGrowthMonth} availableMonths={availableGrowthMonths} onSelectMonth={m=>GrowthMonth(m)} memberName={selectedGrowthMember?.full_name||profile?.full_name||'PLAYER'} diamondBalance={myDiamondBalance} seasonStats={(selectedGrowthMemberId===session?.user?.id||admin||!publicRosterById[selectedGrowthMemberId])?(seasonStatsByMember[selectedGrowthMemberId]||defaultSeasonStats(new Date())):seasonStatsFromPublic(publicRosterById[selectedGrowthMemberId].season_level,publicRosterById[selectedGrowthMemberId].season_xp)} isAdmin={admin} isTeamLeader={teamLeader} pointsReady={pointReady} pointSettings={pointSettings} titleRewards={pointsData.titleRewards||{}} claimedKeys={claimedKeysOfUser(pointsData,selectedGrowthMemberId)} baselineIds={baselineTitleIdsOfUser(pointsData,selectedGrowthMemberId)} todayMonth={pToday.slice(0,7)} onClaimTitle={claimTitleFromBook} claimBusy={claimBusy} onEquipTitle={equipTitle} pointBalance={myPointBalance} pointsLoading={pointsLoading} missionBadge={homeBadgeCount} rewardInboxBadge={rewardInboxBadge} onOpenRewardInbox={()=>setRewardInboxOpen(true)} onOpenPoints={()=>setCoinModal(true)} onOpenDiamonds={()=>{setStoreTab('diamonds');Page('shop');}} onOpenStore={()=>Page('shop')} onOpenMissions={()=>Page('home')} onOpenNews={()=>Page('news')} onOpenOkr={()=>{Selected(null);Page('okr');}} onOpenAdmin={()=>Page('members')} onOpenUpload={()=>{Selected(null);openDailyUpload();}} onSignOut={requestSignOut} hasTodayReport={selfQuoteInfo.hasTodayReport} yesterdaySales={selfQuoteInfo.yesterdaySales} todayKst={selfQuoteInfo.todayKst} noticeVisible={!!notice}/>}
+ {page==='weekly'&&<CharacterTab canBrowse={canBrowseGrowthMembers} profileName={profile?.full_name||profile?.email||'팀원'} members={characterMembers} selectedMemberId={selectedGrowthMemberId} onSelectMember={selectCharacterMember} titles={titleDataByMember[selectedGrowthMemberId]||[]} representative={characterRepresentative} ovr={memberOvrMap[selectedGrowthMemberId]??null} rows={monthlyPerformanceReports} avatarId={avatarIdOf(selectedGrowthMemberId)} isSelf={selectedGrowthMemberId===session?.user?.id} onPickAvatar={id=>changeAvatar(selectedGrowthMemberId,id)} onOpenTitleBook={()=>openTitleBook(selectedGrowthMemberId)} monthlyProgress={monthlyProgress} weeklyGoalProgress={weeklyGoalProgress} onOpenGoalBasis={()=>MonthlyGoalModal(true)} equipped={equippedDiamondsOf(diamondStore,selectedGrowthMemberId,avatarIdOf(selectedGrowthMemberId))} selectedGrowthMonth={selectedGrowthMonth} availableMonths={availableGrowthMonths} onSelectMonth={m=>GrowthMonth(m)} memberName={selectedGrowthMember?.full_name||profile?.full_name||'PLAYER'} diamondBalance={myDiamondBalance} seasonStats={(selectedGrowthMemberId===session?.user?.id||admin||!publicRosterById[selectedGrowthMemberId])?(seasonStatsByMember[selectedGrowthMemberId]||defaultSeasonStats(new Date())):seasonStatsFromPublic(publicRosterById[selectedGrowthMemberId].season_level,publicRosterById[selectedGrowthMemberId].season_xp)} isAdmin={admin} isTeamLeader={teamLeader} pointsReady={pointReady} pointSettings={pointSettings} titleRewards={pointsData.titleRewards||{}} claimedKeys={claimedKeysOfUser(pointsData,selectedGrowthMemberId)} baselineIds={baselineTitleIdsOfUser(pointsData,selectedGrowthMemberId)} todayMonth={pToday.slice(0,7)} onClaimTitle={claimTitleFromBook} claimBusy={claimBusy} onEquipTitle={equipTitle} pointBalance={myPointBalance} pointsLoading={pointsLoading} missionBadge={homeBadgeCount} rewardInboxBadge={rewardInboxBadge} onOpenRewardInbox={()=>setRewardInboxOpen(true)} onOpenPoints={()=>setCoinModal(true)} onOpenDiamonds={()=>{setStoreTab('diamonds');Page('shop');}} onOpenStore={()=>Page('shop')} onOpenMissions={()=>Page('home')} onOpenNews={()=>Page('news')} onOpenOkr={()=>{Selected(null);Page('okr');}} onOpenAdmin={()=>Page('members')} onOpenUpload={()=>{Selected(null);openDailyUpload();}} onSignOut={requestSignOut} hasTodayReport={selfQuoteInfo.hasTodayReport} yesterdaySales={selfQuoteInfo.yesterdaySales} todayKst={selfQuoteInfo.todayKst} noticeVisible={!!notice} onTutorialRotate={()=>completeV46Tutorial('tut_character')} onTutorialStats={()=>completeV46Tutorial('tut_stats')} onTutorialQuotes={()=>completeV46Tutorial('tut_quotes')}/>}
 {previewMode&&<div className="preview-rewards-banner" role="status"><span>🧪 <b>보상 미리보기 모드</b> · DB 저장 없음</span><button type="button" onClick={()=>{const u=new URL(window.location.href);u.searchParams.delete('preview_rewards');window.location.replace(u.toString())}}>끄기</button></div>}{notice&&<div className="notice-bar" role="status"><span className="notice-text">{notice}</span><button type="button" aria-label="알림 닫기" onClick={()=>N('')}><X size={16}/></button></div>}{celebration&&<div className="celebration-pop" role="status">✨ 미션 클리어!</div>}
- {page==='home'&&<MissionSheet viewingOther={viewingOther} missions={pMissions} pointsLoading={pointsLoading} pointsReady={pointReady} pointsReason={pointsData.reason} epochOk={pEpochOk} daysToEpoch={pDaysToEpoch} myBalance={myPointBalance} onOpenPoints={()=>setCoinModal(true)} onGoOkr={()=>{Page('okr');Selected(null);}} onOpenRewardInbox={()=>setRewardInboxOpen(true)} myInitiatives={myInitiatives} questBoard={v45QuestBoard} onClose={closeSheet}/>}{page==='news'&&<NewsSheet feed={homeFeed} onFeedSelect={it=>ProfileModalUserId(it.userId)}/>}{page==='shop'&&<div className={'store-wrap'+(storeTab==='diamonds'?' is-diamond':'')}><div className="store-segment" role="tablist" aria-label="스토어 구분"><button type="button" role="tab" aria-selected={storeTab==='points'} className={storeTab==='points'?'active':''} onClick={()=>setStoreTab('points')}>🪙 포인트</button><button type="button" role="tab" aria-selected={storeTab==='diamonds'} className={storeTab==='diamonds'?'active':''} onClick={()=>setStoreTab('diamonds')}>💎 다이아</button></div>{storeTab==='points'?<ShopTab db={db} session={session} admin={admin} loading={pointsLoading} ready={pointReady} reason={pointsData.reason} items={pointsData.items} orders={pointsData.orders} balance={myPointBalance} members={members} onRefresh={refreshPoints} notify={N}/>:<DiamondStorePanel state={diamondStore} uid={session?.user?.id||''} avatarId={avatarIdOf(session?.user?.id||selectedGrowthMemberId)} earnings={{...diamondEarnings,total:myDiamondEarned}} balance={myDiamondBalance} onBuy={handleBuyDiamond} onToggle={handleToggleDiamond} onEquip={handleStoreEquip} isAdmin={admin} seasonLevel={(seasonStatsByMember[session?.user?.id||'']||defaultSeasonStats(new Date())).level} maxLevelEver={viewerMaxLevel} freeItemIds={inboxCosmeticIds}/>}</div>}{page==='okr'&&<GoalBoard objectives={autoObjectives} branchSummary={branchAutoSummary} publicRoster={publicRoster} o1PctRows={o1PctRows} userId={session?.user?.id||''} now={new Date()} onClose={closeSheet}/>}
+ {page==='home'&&<MissionSheet viewingOther={viewingOther} missions={pMissions} pointsLoading={pointsLoading} pointsReady={pointReady} pointsReason={pointsData.reason} epochOk={pEpochOk} daysToEpoch={pDaysToEpoch} myBalance={myPointBalance} onOpenPoints={()=>setCoinModal(true)} onGoOkr={()=>{Page('okr');Selected(null);}} onOpenRewardInbox={()=>setRewardInboxOpen(true)} myInitiatives={myInitiatives} questBoard={v45QuestBoard} v46={v46Prop} inboxSummary={{count:rewardInboxTotals.count,points:rewardInboxTotals.points}} onClose={closeSheet}/>}{page==='news'&&<NewsSheet feed={homeFeed} onFeedSelect={it=>ProfileModalUserId(it.userId)}/>}{page==='shop'&&<div className={'store-wrap'+(storeTab==='diamonds'?' is-diamond':'')}><div className="store-segment" role="tablist" aria-label="스토어 구분"><button type="button" role="tab" aria-selected={storeTab==='points'} className={storeTab==='points'?'active':''} onClick={()=>setStoreTab('points')}>🪙 포인트</button><button type="button" role="tab" aria-selected={storeTab==='diamonds'} className={storeTab==='diamonds'?'active':''} onClick={()=>setStoreTab('diamonds')}>💎 다이아</button></div>{storeTab==='points'?<ShopTab db={db} session={session} admin={admin} loading={pointsLoading} ready={pointReady} reason={pointsData.reason} items={pointsData.items} orders={pointsData.orders} balance={myPointBalance} members={members} onRefresh={refreshPoints} notify={N}/>:<DiamondStorePanel state={diamondStore} uid={session?.user?.id||''} avatarId={avatarIdOf(session?.user?.id||selectedGrowthMemberId)} earnings={{...diamondEarnings,total:myDiamondEarned}} balance={myDiamondBalance} onBuy={handleBuyDiamond} onToggle={handleToggleDiamond} onEquip={handleStoreEquip} isAdmin={admin} seasonLevel={(seasonStatsByMember[session?.user?.id||'']||defaultSeasonStats(new Date())).level} maxLevelEver={viewerMaxLevel} freeItemIds={inboxCosmeticIds}/>}</div>}{page==='okr'&&<GoalBoard objectives={autoObjectives} branchSummary={branchAutoSummary} publicRoster={publicRoster} o1PctRows={o1PctRows} userId={session?.user?.id||''} now={new Date()} onClose={closeSheet}/>}
  {page==='history'&&admin&&<><div className="admin-subnav"><button onClick={()=>Page('members')}>팀원 승인</button><button className="active" onClick={()=>Page('history')}>완료 목표</button><button onClick={()=>Page('settings')}>조직 설정</button><button onClick={()=>Page('pointadmin')}>포인트 관리</button></div><div className="welcome"><div><p>완료 처리한 목표는 이곳에 보관됩니다. 필요하면 다시 진행 중으로 복원할 수 있습니다.</p></div></div><div className="okr-list">{history.map(o=><ObjectiveCard key={o.id} o={o} progress={progress} lastCheckin={checkinHistory.filter(row=>(o.key_results||[]).some(k=>k.id===row.key_result_id)).at(-1)?.created_at} onClick={()=>{Selected(o);Page('okr')}} identity={objectiveIdentity[o.id]}/>)}{!history.length&&<Empty text="완료된 목표가 없습니다."/>}</div></>}
 
  {page==='members'&&admin&&<><div className="admin-subnav"><button className="active" onClick={()=>Page('members')}>팀원 승인 {members.filter(m=>m.status==='pending').length>0&&<span className="pending-count">{members.filter(m=>m.status==='pending').length}</span>}</button><button onClick={()=>Page('history')}>완료 목표</button><button onClick={()=>Page('settings')}>조직 설정</button><button onClick={()=>Page('pointadmin')}>포인트 관리</button></div><div className="welcome"><div><h1>팀원 승인</h1><p>가입 신청을 승인하고 팀과 역할을 배정합니다.</p></div></div><div className="member-filters"><input value={memberQuery} onChange={e=>MemberQuery(e.target.value)} placeholder="이름 또는 이메일 검색"/><div className="member-status-chips">{[['all','전체'],['pending','대기'],['approved','승인'],['rejected','거절']].map(([v,label])=><button type="button" key={v} className={memberStatusFilter===v?'active':''} aria-pressed={memberStatusFilter===v} onClick={()=>MemberStatusFilter(v)}>{label}</button>)}</div></div><div className="member-card-list">{members.filter(m=>(memberStatusFilter==='all'||m.status===memberStatusFilter)&&(!memberQuery.trim()||[m.full_name,m.email].some(v=>String(v||'').toLowerCase().includes(memberQuery.trim().toLowerCase())))).map(m=><article className="member-card" key={m.id}><div className="member-card-head"><div><b>{m.full_name||'이름 없음'}</b><small>{m.email}</small></div><span className={'status '+m.status}>{m.status==='pending'?'승인 대기':m.status==='approved'?'승인됨':'거절됨'}</span></div><label>팀<select value={m.team_id||''} onChange={e=>memberUpdate(m.id,{team_id:e.target.value||null})}><option value="">미배정</option>{teams.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label><label>직책<input defaultValue={m.role_label||''} placeholder="예: 캠페이너" onBlur={e=>e.target.value!==m.role_label&&memberUpdate(m.id,{role_label:e.target.value})}/></label><label>권한<select value={m.system_role} onChange={e=>memberUpdate(m.id,{system_role:e.target.value})}><option value="member">팀원</option><option value="team_leader">팀장</option><option value="admin">관리자</option></select></label><div className="member-card-actions">{m.status==='pending'?<><button className="approve" onClick={()=>approve(m.id,'approved')}>승인</button><button className="reject" onClick={()=>approve(m.id,'rejected')}>거절</button></>:<button className="small-btn" onClick={()=>approve(m.id,m.status==='approved'?'rejected':'approved')}>{m.status==='approved'?'접근 중지':'재승인'}</button>}</div></article>)}</div><div className="table-wrap"><table><thead><tr><th>이름 / 이메일</th><th>상태</th><th>팀</th><th>직책</th><th>권한</th><th>관리</th></tr></thead><tbody>{members.filter(m=>(memberStatusFilter==='all'||m.status===memberStatusFilter)&&(!memberQuery.trim()||[m.full_name,m.email].some(v=>String(v||'').toLowerCase().includes(memberQuery.trim().toLowerCase())))).map(m=><tr key={m.id}><td><b>{m.full_name||'이름 없음'}</b><small>{m.email}</small></td><td><span className={'status '+m.status}>{m.status==='pending'?'승인 대기':m.status==='approved'?'승인됨':'거절됨'}</span></td><td><select value={m.team_id||''} onChange={e=>memberUpdate(m.id,{team_id:e.target.value||null})}><option value="">미배정</option>{teams.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></td><td><input className="table-input" defaultValue={m.role_label||''} placeholder="예: 캠페이너" onBlur={e=>e.target.value!==m.role_label&&memberUpdate(m.id,{role_label:e.target.value})}/></td><td><select value={m.system_role} onChange={e=>memberUpdate(m.id,{system_role:e.target.value})}><option value="member">팀원</option><option value="team_leader">팀장</option><option value="admin">관리자</option></select></td><td>{m.status==='pending'?<div className="actions"><button className="approve" onClick={()=>approve(m.id,'approved')}>승인</button><button className="reject" onClick={()=>approve(m.id,'rejected')}>거절</button></div>:<button className="small-btn" onClick={()=>approve(m.id,m.status==='approved'?'rejected':'approved')}>{m.status==='approved'?'접근 중지':'재승인'}</button>}</td></tr>)}</tbody></table>{!members.length&&<Empty text="가입 신청자가 없습니다."/>}</div></>}

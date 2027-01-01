@@ -1,0 +1,329 @@
+// v46 — 1/1~1/3 앱 튜토리얼 미션 + 1/4~ 개인 맞춤 +5% 자동 일간 미션 순수 계산 라이브러리
+//  - 화면 표시용 카드 모델(퀘스트 트랙)과 RPC 응답 정규화만 담당한다. 서버 판정·지급은 DB(SECURITY DEFINER)가 최종 결정.
+//  - 새 보상은 모두 reward_inbox(보상함)로 적립되고, 수령은 기존 claim_reward_inbox(모두 받기) 하나로 일원화한다.
+import { formatPoints } from './points';
+
+export const V46_TUTORIAL_START = '2027-01-01';
+export const V46_TUTORIAL_END = '2027-01-03';
+export const V46_DAILY_START = '2027-01-04';
+export const V46_PREVIEW_DATE = '2027-01-04';
+
+export type V46RewardIconKey = 'unlock' | 'target' | 'gift' | 'bolt' | 'coin' | 'trophy' | 'sparkle' | 'check' | 'diamond';
+
+export interface V46TutorialDef {
+  key: string;
+  day: 1 | 2 | 3;
+  title: string;
+  action: string;
+  points: number;
+  diamonds: number;
+  icon: V46RewardIconKey;
+}
+
+/** 1/1~1/3 튜토리얼 8종 — 서버 스펙(private.v46_tutorial_spec)과 1:1 */
+export const V46_TUTORIAL_MISSIONS: V46TutorialDef[] = [
+  { key: 'tut_character', day: 1, title: '캐릭터 360° 돌려보기', action: '캐릭터 화면에서 좌우로 돌려보기', points: 100, diamonds: 0, icon: 'unlock' },
+  { key: 'tut_goal', day: 1, title: '목표 열어 O1 보드 확인', action: '목표 화면 열기', points: 100, diamonds: 0, icon: 'target' },
+  { key: 'tut_reward_box', day: 1, title: '보상함 열어 첫 보상 확인', action: '보상함 열기', points: 100, diamonds: 20, icon: 'gift' },
+  { key: 'tut_stats', day: 2, title: '스탯 열어 강점·보완 팁 확인', action: '캐릭터 화면에서 스탯 열기', points: 100, diamonds: 0, icon: 'bolt' },
+  { key: 'tut_store', day: 2, title: '스토어 구경 · 포인트·다이아 확인', action: '스토어 열기', points: 100, diamonds: 0, icon: 'coin' },
+  { key: 'tut_titles', day: 2, title: '도감 열어 다음 칭호 1개 확인', action: '칭호 도감 열기', points: 100, diamonds: 0, icon: 'trophy' },
+  { key: 'tut_quotes', day: 3, title: '로비 말풍선 3번 탭해 팁 보기', action: '로비 말풍선을 3번 탭하기', points: 100, diamonds: 0, icon: 'sparkle' },
+  { key: 'tut_upload', day: 3, title: '+ 일지 창 열어 작성법 미리 보기', action: '+ 일지 버튼 누르기', points: 100, diamonds: 0, icon: 'check' },
+];
+
+export const V46_TUTORIAL_ALL_CLEAR: V46TutorialDef = {
+  key: 'tut_all_clear', day: 3, title: '튜토리얼 올클리어 보너스', action: '8개 모두 완료하면 자동 적립', points: 0, diamonds: 50, icon: 'diamond',
+};
+
+export const V46_TUTORIAL_DAYS: Array<{ day: 1 | 2 | 3; date: string; label: string; subtitle: string }> = [
+  { day: 1, date: '2027-01-01', label: '1/1 금', subtitle: '앱 첫 만남' },
+  { day: 2, date: '2027-01-02', label: '1/2 토', subtitle: '내 데이터 & 보상 둘러보기' },
+  { day: 3, date: '2027-01-03', label: '1/3 일', subtitle: '1/4 월 출격 준비' },
+];
+
+export const V46_TUTORIAL_CORE_KEYS = V46_TUTORIAL_MISSIONS.map((m) => m.key);
+export const V46_TUTORIAL_ALL_KEYS = [...V46_TUTORIAL_CORE_KEYS, V46_TUTORIAL_ALL_CLEAR.key];
+export const V46_TUTORIAL_TOTAL = { points: 800, diamonds: 70 };
+
+export function tutorialEventKey(uid: string, key: string): string {
+  return 'tutorial:' + String(uid || '') + ':' + String(key || '');
+}
+
+export function dailyMissionEventKey(uid: string, date: string, slot: number): string {
+  return 'daily_m:' + String(uid || '') + ':' + String(date || '') + ':' + String(slot);
+}
+
+export function isV46TutorialWindow(todayKst: string): boolean {
+  const d = String(todayKst || '').slice(0, 10);
+  return d >= V46_TUTORIAL_START && d <= V46_TUTORIAL_END;
+}
+
+export function isV46DailyActive(todayKst: string): boolean {
+  return String(todayKst || '').slice(0, 10) >= V46_DAILY_START;
+}
+
+/** URL ?preview_date=YYYY-MM-DD (관리자 확인용 · 허용 날짜만) */
+export function parseV46PreviewDate(search: string): string {
+  try {
+    const v = String(new URLSearchParams(search || '').get('preview_date') || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return '';
+    return v >= V46_DAILY_START ? v : '';
+  } catch { return ''; }
+}
+
+/** 신규 v46 테이블·RPC 미적용 오류(마이그레이션 전 안전 폴백) */
+export function isMissingV46Error(err: any): boolean {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || err || '');
+  return ['PGRST202', 'PGRST205', '42883', '42P01', '42703', 'PGRST204'].includes(code)
+    || /tutorial_mission_progress|daily_mission_assignments|daily_missions|tutorial_mission|Could not find the function/i.test(msg);
+}
+
+/** 보상함 행에서 튜토리얼 보상 상태 맵 { mission_key: 'pending' | 'claimed' } */
+export function tutorialInboxStatusMap(rows: any[], uid: string): Record<string, 'pending' | 'claimed'> {
+  const prefix = 'tutorial:' + String(uid || '') + ':';
+  const out: Record<string, 'pending' | 'claimed'> = {};
+  for (const r of rows || []) {
+    if (!r || r.user_id !== uid) continue;
+    const k = String(r.event_key || '');
+    if (!k.startsWith(prefix)) continue;
+    const key = k.slice(prefix.length);
+    out[key] = r.status === 'claimed' ? 'claimed' : 'pending';
+  }
+  return out;
+}
+
+/** 보상함 행에서 슬롯1(업무일지 +100P) 적립이 끝난 날짜 집합 — 기존 일지 보상 후보 중복 표시 제거용 */
+export function dailyPaidDates(rows: any[], uid: string): Set<string> {
+  const prefix = 'daily_m:' + String(uid || '') + ':';
+  const out = new Set<string>();
+  for (const r of rows || []) {
+    if (!r || r.user_id !== uid) continue;
+    const k = String(r.event_key || '');
+    if (!k.startsWith(prefix) || !k.endsWith(':1')) continue;
+    const date = k.slice(prefix.length, prefix.length + 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) out.add(date);
+  }
+  return out;
+}
+
+export interface V46QuestCard {
+  id: string;
+  slot?: number;
+  key?: string;
+  status: 'done' | 'now';
+  statusLabel: string;
+  title: string;
+  /** 진행 값/목표 (예: '0h' / '3.6h') */
+  valueMain: string;
+  valueRest: string;
+  valueEm: string;
+  pct: number;
+  bar: boolean;
+  hint: string;
+  rewardPoints: number;
+  rewardDiamonds: number;
+  bonus: boolean;
+  inboxStatus: 'pending' | 'claimed' | '';
+  note: string;
+  icon: V46RewardIconKey;
+}
+
+function pointsText(n: number): string { return formatPoints(Math.max(0, Math.round(Number(n) || 0))); }
+function numText(v: any): string {
+  const n = Number(v); if (!Number.isFinite(n)) return '0';
+  const r = Math.round(n * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+}
+function num2Text(v: any): string {
+  const n = Number(v); if (!Number.isFinite(n)) return '0';
+  const r = Math.round(n * 100) / 100;
+  return Number.isInteger(r) ? String(r) : String(r).replace(/0$/, '');
+}
+export function missionUnit(metric: string): string {
+  switch (metric) {
+    case 'field_hours': return 'h';
+    case 'contacts': return '명';
+    case 'development_amount': return '만';
+    case 'sales': return '건';
+    case 'report_exists': return '건';
+    default: return '';
+  }
+}
+export function rewardLabelText(points: number, diamonds: number): string {
+  const parts: string[] = [];
+  if (Number(points) > 0) parts.push('+' + pointsText(points) + 'P');
+  if (Number(diamonds) > 0) parts.push('+' + Math.round(Number(diamonds)) + ' 다이아');
+  return parts.join(' · ');
+}
+
+// ---------------------------------------------------------------------------
+// 튜토리얼 트랙 (1/1~1/3 · 1인 평생 1회)
+// ---------------------------------------------------------------------------
+export interface V46TutorialDayView {
+  day: 1 | 2 | 3; date: string; label: string; subtitle: string;
+  quests: V46QuestCard[];
+}
+export interface V46TutorialView {
+  days: V46TutorialDayView[];
+  allClear: V46QuestCard & { doneCount: number; total: number };
+  doneCount: number;
+  total: number;
+  complete: boolean;
+  totalPoints: number;
+  totalDiamonds: number;
+}
+
+export function buildTutorialView(progressKeys: string[], inboxStatus: Record<string, 'pending' | 'claimed'> = {}): V46TutorialView {
+  const have = new Set((progressKeys || []).map(String));
+  const cardOf = (def: V46TutorialDef, bonus = false): V46QuestCard => {
+    const done = have.has(def.key);
+    const ib = inboxStatus[def.key] || '';
+    return {
+      id: def.key, key: def.key, status: done ? 'done' : 'now', statusLabel: done ? '완료' : '진행중',
+      title: def.title, valueMain: def.action, valueRest: '', valueEm: '', pct: done ? 100 : 0, bar: false,
+      hint: '', rewardPoints: def.points, rewardDiamonds: def.diamonds, bonus,
+      inboxStatus: done ? (ib || 'pending') : '', note: done ? (ib === 'claimed' ? '수령 완료' : '보상함에서 받기') : '', icon: def.icon,
+    };
+  };
+  const days: V46TutorialDayView[] = V46_TUTORIAL_DAYS.map((d) => ({
+    ...d,
+    quests: V46_TUTORIAL_MISSIONS.filter((m) => m.day === d.day).map((m) => cardOf(m)),
+  }));
+  const doneCount = V46_TUTORIAL_CORE_KEYS.filter((k) => have.has(k)).length;
+  const allDone = doneCount >= 8;
+  const allInbox = inboxStatus[V46_TUTORIAL_ALL_CLEAR.key] || '';
+  const allClear = {
+    ...cardOf(V46_TUTORIAL_ALL_CLEAR, true),
+    status: (allDone ? 'done' : 'now') as 'done' | 'now',
+    statusLabel: allDone ? '완료' : '진행중',
+    bar: true, pct: Math.round((doneCount / 8) * 100),
+    valueMain: doneCount + ' / 8개', valueRest: '', valueEm: allDone ? ' (100%)' : ' (' + Math.round((doneCount / 8) * 100) + '%)',
+    inboxStatus: allDone ? (allInbox || 'pending') : '',
+    note: allDone ? (allInbox === 'claimed' ? '수령 완료' : '보상함에서 받기') : '',
+    doneCount, total: 8,
+  };
+  return {
+    days, allClear, doneCount, total: 8, complete: allDone,
+    totalPoints: V46_TUTORIAL_TOTAL.points,
+    totalDiamonds: V46_TUTORIAL_TOTAL.diamonds,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 개인 맞춤 +5% 일간 미션 (1/4~ · 100% DB 자동 판정)
+// ---------------------------------------------------------------------------
+export interface V46DailyAssignment {
+  slot: number; mission_key: string; title: string; metric: string;
+  target_value: number; baseline_value: number | null;
+  reward_points: number; reward_diamonds: number; reason: string; meta: any;
+  progress_value: number; achieved: boolean; pct: number; event_key: string;
+  inbox_status: 'pending' | 'claimed' | null;
+}
+export interface V46DailyBoard {
+  ok: boolean; active: boolean; preview: boolean;
+  date: string; today?: string; name?: string; new_hire?: boolean;
+  window?: { from: string; to: string; days: number };
+  granted?: number; all_clear_done?: boolean;
+  assignments: V46DailyAssignment[];
+  loading?: boolean; error?: string; missing?: boolean;
+}
+
+export function normalizeDailyBoard(raw: any): V46DailyBoard {
+  const p = Array.isArray(raw) ? (raw[0] || {}) : (raw || {});
+  const list = Array.isArray(p.assignments) ? p.assignments : [];
+  return {
+    ok: p.ok !== false,
+    active: p.active === true,
+    preview: p.preview === true,
+    date: String(p.date || ''),
+    today: p.today ? String(p.today) : undefined,
+    name: p.name ? String(p.name) : undefined,
+    new_hire: p.new_hire === true,
+    window: p.window && typeof p.window === 'object' ? { from: String(p.window.from || ''), to: String(p.window.to || ''), days: Number(p.window.days) || 0 } : undefined,
+    granted: Number(p.granted) || 0,
+    all_clear_done: p.all_clear_done === true,
+    assignments: list.map((a: any) => ({
+      slot: Number(a.slot) || 0,
+      mission_key: String(a.mission_key || ''),
+      title: String(a.title || ''),
+      metric: String(a.metric || ''),
+      target_value: Number(a.target_value) || 0,
+      baseline_value: a.baseline_value === null || a.baseline_value === undefined ? null : Number(a.baseline_value),
+      reward_points: Math.max(0, Number(a.reward_points) || 0),
+      reward_diamonds: Math.max(0, Number(a.reward_diamonds) || 0),
+      reason: String(a.reason || ''),
+      meta: a.meta && typeof a.meta === 'object' ? a.meta : {},
+      progress_value: Math.max(0, Number(a.progress_value) || 0),
+      achieved: a.achieved === true,
+      pct: Math.max(0, Math.min(100, Math.round(Number(a.pct) || 0))),
+      event_key: String(a.event_key || a.mission_key || ''),
+      inbox_status: a.inbox_status === 'pending' || a.inbox_status === 'claimed' ? a.inbox_status : null,
+    })).sort((x: V46DailyAssignment, y: V46DailyAssignment) => x.slot - y.slot),
+  };
+}
+
+function dailyValueParts(a: V46DailyAssignment): { main: string; rest: string; em: string } {
+  const unit = missionUnit(a.metric);
+  const prog = a.metric === 'field_hours' ? numText(a.progress_value)
+    : a.metric === 'development_amount' ? numText(a.progress_value)
+    : String(Math.round(a.progress_value));
+  const target = a.metric === 'field_hours' || a.metric === 'development_amount' ? numText(a.target_value) : String(Math.round(a.target_value));
+  if (a.metric === 'all_clear') {
+    return { main: String(Math.round(a.progress_value)) + ' / ' + Math.round(a.target_value) + '개', rest: '', em: '' };
+  }
+  return { main: prog + unit, rest: ' / ' + target + unit, em: (a.achieved ? ' (100%)' : ' (' + a.pct + '%)') };
+}
+
+export interface V46DailyView {
+  active: boolean; preview: boolean; date: string; name: string; newHire: boolean;
+  windowDays: number; granted: number; allClearDone: boolean;
+  quests: V46QuestCard[]; bonus: V46QuestCard; doneCount: number; total: number;
+  totalPoints: number; totalDiamonds: number;
+}
+
+export function buildDailyView(board: V46DailyBoard | null | undefined): V46DailyView {
+  const b = board || ({ ok: true, active: false, preview: false, date: '', assignments: [] } as V46DailyBoard);
+  const quests: V46QuestCard[] = [];
+  let bonus: V46QuestCard | null = null;
+  let doneCount = 0, totalPoints = 0, totalDiamonds = 0;
+  for (const a of b.assignments || []) {
+    const v = dailyValueParts(a);
+    const inboxStatus: 'pending' | 'claimed' | '' = a.achieved ? (a.inbox_status || (a.slot === 1 ? '' : 'pending')) : '';
+    const card: V46QuestCard = {
+      id: a.mission_key || ('slot' + a.slot), slot: a.slot, key: a.mission_key,
+      status: a.achieved ? 'done' : 'now', statusLabel: a.achieved ? '완료' : '진행중',
+      title: a.title, valueMain: v.main, valueRest: v.rest, valueEm: v.em, pct: a.achieved ? 100 : a.pct, bar: true,
+      hint: a.reason, rewardPoints: a.reward_points, rewardDiamonds: a.reward_diamonds,
+      bonus: a.slot === 4, inboxStatus,
+      note: a.achieved ? (inboxStatus === 'claimed' ? '수령 완료' : (inboxStatus === 'pending' ? '보상함에서 받기' : '오늘 일지 보상 지급 완료')) : '',
+      icon: (a.meta && (a.meta.icon as V46RewardIconKey)) || (a.slot === 1 ? 'check' : a.slot === 2 ? 'bolt' : a.slot === 3 ? 'target' : 'sparkle'),
+    };
+    if (a.slot === 4) bonus = card;
+    else { quests.push(card); if (a.achieved) doneCount += 1; }
+    totalPoints += card.rewardPoints; totalDiamonds += card.rewardDiamonds;
+  }
+  if (!bonus) {
+    bonus = {
+      id: 'all_clear', slot: 4, status: 'now', statusLabel: '진행중', title: '일간 미션 올클리어 보너스',
+      valueMain: doneCount + ' / 3개', valueRest: '', valueEm: '', pct: Math.round((doneCount / 3) * 100), bar: true,
+      hint: '오늘 미션 3종을 모두 달성하면 자동 적립', rewardPoints: 100, rewardDiamonds: 5, bonus: true,
+      inboxStatus: '', note: '', icon: 'sparkle',
+    };
+  }
+  return {
+    active: b.active, preview: b.preview, date: b.date, name: b.name || '', newHire: b.new_hire === true,
+    windowDays: Number(b.window?.days) || 0, granted: Number(b.granted) || 0, allClearDone: bonus.status === 'done',
+    quests, bonus, doneCount, total: quests.length, totalPoints, totalDiamonds,
+  };
+}
+
+/** 날짜 라벨: 2027-01-04 → '1/4 (월)' */
+export function v46DateLabel(dateStr: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+  if (!m) return String(dateStr || '');
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const dow = ['일', '월', '화', '수', '목', '금', '토'][d.getUTCDay()];
+  return Number(m[2]) + '/' + Number(m[3]) + ' (' + dow + ')';
+}
