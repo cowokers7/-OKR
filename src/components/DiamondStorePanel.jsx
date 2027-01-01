@@ -6,11 +6,10 @@ import {
 } from '../lib/diamonds';
 import { SKIN_SPECIES, isSpeciesUnlocked } from '../lib/skins';
 import { getAvatar } from '../lib/avatars';
-import FrameCorners from './FrameCorners';
 import DiamondConfirmModal from './DiamondConfirmModal';
 import RewardRevealModal from './RewardRevealModal';
 
-const visualIdOf = (item) => item.slot + '-' + String(item.id).replace(/^(bg|aura|frame|particle)_/, '');
+const visualIdOf = (item) => item.slot + '-' + String(item.id).replace(/^(bg|aura|particle)_/, '');
 
 /** 스토어 카드·확인팝업 공용 아이템 미리보기 */
 export function ItemPreview({ item, avatar }) {
@@ -23,14 +22,13 @@ export function ItemPreview({ item, avatar }) {
   }
   const visual = visualIdOf(item);
   const hasArt = !!item.image;
-  const showChar = ['bg', 'frame', 'aura', 'particle'].includes(item.slot);
+  const showChar = ['bg', 'aura', 'particle'].includes(item.slot);
   return (
     <div className={'dp dp-' + visual + (hasArt ? ' has-art' : '') + ' avatar-' + avatar.id} aria-hidden="true">
       {item.slot === 'bg' && hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
       {showChar && <img className={'dp-char' + (item.slot === 'bg' && hasArt ? ' is-on-art' : '')} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
       {item.slot === 'aura' && <i className="dp-aura"/>}
       {item.slot === 'particle' && <i className="dp-particles"><b/><b/><b/><b/><b/><b/></i>}
-      {item.slot === 'frame' && <i className={'dp-frame dp-frame-' + String(item.id).replace(/^frame_/, '')}><FrameCorners/></i>}
       {item.slot === 'bg' && !hasArt && <i className="dp-bg-glow"/>}
     </div>
   );
@@ -38,7 +36,7 @@ export function ItemPreview({ item, avatar }) {
 
 /**
  * 💎 다이아 (꾸미기) 스킨샵 — 밝은 로열 블루/화이트
- * - 탭: 스킨(100벌) · 배경 · 프레임 · 오라
+ * - 탭: 스킨(100벌) · 배경 · 오라 (v57: 프레임 삭제)
  * - 스킨 탭: 동물 필터 칩(전체 + 해금 동물 / 미해금 동물은 🔒 Lv.X 회색 잠금 칩)
  * - 미해금 동물 스킨 카드: 🔒 Lv.XX 해금 필요 오버레이 + 구매 버튼 잠금 (일반 팀원은 maxLevelEver 기준)
  * - v40: 관리자(isAdmin)는 테스트용으로 10종·100벌 전체 해금(effectiveUnlockLevel=100) — 칩·카드·구매/장착 모두 열림, 일반 팀원 로직은 그대로
@@ -295,7 +293,7 @@ export default function DiamondStorePanel({
           );
         })}
       </div>
-      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·프레임·오라·이펙트는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
+      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·오라·이펙트는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
 
       <DiamondConfirmModal
         open={!!confirm}

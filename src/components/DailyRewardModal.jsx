@@ -25,8 +25,8 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
 
   useEffect(() => {
     if (!open || !data) return undefined;
-    const before = Number(data.season?.beforePct || 0);
-    const after = Number(data.season?.afterPct || 0);
+    const before = Number(data.season?.beforePctMaxed ?? data.season?.beforePct ?? 0);
+    const after = Number(data.season?.afterPctMaxed ?? data.season?.afterPct ?? 0);
     setBarPct(before);
     const t1 = window.setTimeout(() => {
       if (data.levelUp) {
@@ -94,7 +94,7 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
             <i style={{ width: Math.max(0, Math.min(100, barPct)) + '%' }}/>
           </div>
           <div className="drw-xp-meta">
-            <span>{sea.maxed ? 'MAX' : 'XP ' + fmt(sea.afterInLevel) + ' / ' + fmt(sea.stepXp || 175)}</span>
+            <span>{sea.maxed ? '다음 보너스 상자까지 ' + fmt(sea.xpToNextBox ?? 0) + ' XP' : 'XP ' + fmt(sea.afterInLevel) + ' / ' + fmt(sea.stepXp || 140)}</span>
             <span>{xp.applied === false ? '1월 1일부터 쌓여요' : '업무일지에서 자동 적립'}</span>
           </div>
           <div className="drw-xp-break">

@@ -37,10 +37,10 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v56'"), 'sw.js team-okr-v56');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v57'"), 'sw.js team-okr-v57');
 assert.ok(main.includes("import './style-v53.css';") && existsSync('src/style-v53.css'), 'v53 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010008_v53_architecture_and_weekend.sql'), 'v53 DB 마이그레이션 존재');
-assert.equal(readdirSync('supabase/migrations').length, 27, '마이그레이션 27개(v53 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 28, '마이그레이션 28개(v57 1개 추가)');
 
 // ---------- 1) 금지어 · 신규 UI 유니코드 이모지 0건 ----------
 for (const w of BANNED) {
@@ -129,10 +129,10 @@ assert.ok(!/order by r\.created_at asc\s+limit 200/.test(claimFn), 'B1: claim_re
 // ---------- 3) B2: 꾸미기 DB 이관 ----------
 {
   const st = D.emptyDiamondStore();
-  const raw = { ok: true, owned: ['skin_shiba_05', 'bogus', 'frame_neon'], equipped: { bg: 'bg_sunset_plaza', skin: 'skin_shiba_05' }, equippedSkins: { shiba: 'skin_shiba_05' }, migrated: false };
+  const raw = { ok: true, owned: ['skin_shiba_05', 'bogus', 'aura_gold'], equipped: { bg: 'bg_sunset_plaza', skin: 'skin_shiba_05' }, equippedSkins: { shiba: 'skin_shiba_05' }, migrated: false };
   const next = D.mergeDbUserCosmetics(st, 'u1', raw);
   const u = D.userDiamondStore(next, 'u1');
-  assert.ok(u.owned.includes('skin_shiba_05') && u.owned.includes('bg_sunset_plaza') && u.owned.includes('frame_neon') && !u.owned.includes('bogus'), 'B2: DB 상태 병합(유효 아이템만 · 장착 포함)');
+  assert.ok(u.owned.includes('skin_shiba_05') && u.owned.includes('bg_sunset_plaza') && u.owned.includes('aura_gold') && !u.owned.includes('bogus'), 'B2: DB 상태 병합(유효 아이템만 · 장착 포함)');
   assert.equal(u.equipped.bg, 'bg_sunset_plaza', 'B2: 장착 배경 병합');
   assert.equal(u.equippedSkinsBySpecies.shiba, 'skin_shiba_05', 'B2: 종별 스킨 병합');
   // 다른 사용자 캐시 보존
@@ -151,8 +151,8 @@ assert.ok(!/order by r\.created_at asc\s+limit 200/.test(claimFn), 'B1: claim_re
   assert.equal(rb.data.ok, true); assert.equal(rb.missing, false);
   await C.equipCosmeticItemDb(fakeDb, 'bg_sunset_plaza', true);
   assert.equal(seen.fn, 'equip_cosmetic_item'); assert.deepEqual(seen.args, { p_item_id: 'bg_sunset_plaza', p_toggle: true });
-  await C.migrateMyCosmetics(fakeDb, ['frame_neon'], { frame: 'frame_neon' }, {});
-  assert.equal(seen.fn, 'migrate_cosmetics'); assert.deepEqual(seen.args, { p_owned: ['frame_neon'], p_equipped: { frame: 'frame_neon' }, p_skins: {} });
+  await C.migrateMyCosmetics(fakeDb, ['aura_gold'], { aura: 'aura_gold' }, {});
+  assert.equal(seen.fn, 'migrate_cosmetics'); assert.deepEqual(seen.args, { p_owned: ['aura_gold'], p_equipped: { aura: 'aura_gold' }, p_skins: {} });
 }
 assert.ok(main.includes('fetchMyCosmetics(db)') && main.includes('migrateMyCosmetics(db,local.owned,local.equipped,local.equippedSkinsBySpecies)') && main.includes('buyCosmeticItemDb(db,itemId,myDiamondEarned)') && main.includes('equipCosmeticItemDb(db,itemId,true)'), 'B2: main 꾸미기 DB 동기화 배선(조회·1회 이관·구매·장착)');
 assert.ok(main.includes('cosmeticsDbReadyRef.current') && main.includes('mergeDbUserCosmetics(diamondStoreRef.current'), 'B2: DB 정본 동기화 + 준비 전 localStorage 폴백');
@@ -265,7 +265,7 @@ assert.ok(sql.includes('insert into public.title_earn_history (user_id, title_id
 const claimStart = main.indexOf('async function claimRewardInbox(ids){');
 const claimBlock = main.slice(claimStart, claimStart + 1100);
 assert.ok(!/await Promise\.all\(\[refreshPoints\(\),refreshRewardInbox\(\)\]\)/.test(claimBlock), '#5: claim 후 refresh 를 await 로 막지 않음');
-assert.ok(claimBlock.includes('const bg=Promise.allSettled([Promise.resolve().then(()=>refreshPoints()),Promise.resolve().then(()=>refreshRewardInbox()),Promise.resolve().then(()=>refreshV46Daily())])') && !claimBlock.includes('await bg') && claimBlock.indexOf('return payload;') > claimBlock.indexOf('Promise.allSettled('), '#5: 수령 RPC 응답 즉시 반환 + 백그라운드 병렬 새로고침');
+assert.ok(claimBlock.includes('const bg=Promise.allSettled([Promise.resolve().then(()=>refreshPoints()),Promise.resolve().then(()=>refreshRewardInbox()),Promise.resolve().then(()=>refreshV46Daily())') && !claimBlock.includes('await bg') && claimBlock.indexOf('return payload;') > claimBlock.indexOf('Promise.allSettled('), '#5: 수령 RPC 응답 즉시 반환 + 백그라운드 병렬 새로고침');
 assert.ok(claimBlock.includes('finally{setRewardClaimBusy(false);}'), '#5: 수령 직후 busy 해제(연출 즉시)');
 assert.ok(inboxSheet.includes('pressKey') && inboxSheet.includes('is-pressing') && inboxSheet.includes('onPointerDown') && inboxSheet.includes('is-busy'), '#5: 보상함 버튼 누르는 즉시 is-pressing/글루 피드백');
 assert.ok(css53.includes('.rib-item-claim.is-pressing') && css53.includes('.rib-all-btn.is-pressing') && css53.includes('0 0 18px rgba(96,165,250,.62)'), '#5: 즉각 active/glow CSS');

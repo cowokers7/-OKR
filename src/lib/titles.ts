@@ -22,6 +22,34 @@ export function personalMonthlyTargetOf(uid: string, keyResults: any[], now: Dat
 export type TitleScope = "monthly" | "lifetime";
 export type TitleRarity = "NORMAL" | "RARE" | "EPIC" | "LEGEND";
 export type TitleTier = "normal" | "rare" | "epic" | "legend";
+/** v57: 월간 칭호 누적 획득 기반 연속 배지 티어 — 2회 브론즈 ×2 · 3~5회 실버 ×3+ · 6회+ 골드 ×6+ */
+export type TitleStreakTierKey = 'bronze' | 'silver' | 'gold';
+export interface TitleStreakTier { key: TitleStreakTierKey; name: string; label: string; mult: number; min: number; }
+export const TITLE_STREAK_TIERS: TitleStreakTier[] = [
+  { key: 'gold', name: '골드', label: '×6+', mult: 6, min: 6 },
+  { key: 'silver', name: '실버', label: '×3+', mult: 3, min: 3 },
+  { key: 'bronze', name: '브론즈', label: '×2', mult: 2, min: 2 },
+];
+export function titleStreakTier(count: number | null | undefined): TitleStreakTier | null {
+  const n = Number.isFinite(Number(count)) ? Math.floor(Number(count)) : 0;
+  return TITLE_STREAK_TIERS.find(t => n >= t.min) || null;
+}
+/** 'YYYY-MM' 목록에서 가장 긴 연속 달 수(월 단위). 값이 없으면 0 */
+export function longestConsecutiveMonths(months: Array<string | null | undefined> | null | undefined): number {
+  const nums = [...new Set((months || []).map(m => String(m || '').slice(0, 7)))]
+    .map(m => { const mm = /^(\d{4})-(\d{2})$/.exec(m); return mm ? Number(mm[1]) * 12 + Number(mm[2]) : NaN; })
+    .filter(n => Number.isFinite(n))
+    .sort((a, b) => a - b);
+  let best = 0, run = 0, prev = NaN;
+  for (const n of nums) { run = (n === prev + 1) ? run + 1 : 1; if (run > best) best = run; prev = n; }
+  return best;
+}
+/** v57: 칭호 이력 기반 보조 정보 — 월간 칭호 누적 횟수 · 연속 달 · 주말 [오늘 나가요] 출근 일수 */
+export interface TitleExtras {
+  earnCounts?: Record<string, number> | null;
+  earnMonths?: Record<string, string[]> | null;
+  weekendOptinDays?: number | null;
+}
 export interface TitleResult {
   id: string; name: string; icon: string; scope: TitleScope; rarity: TitleRarity;
   unlocked: boolean; progress: number; condition: string; hint: string; flavor: string;
@@ -30,6 +58,12 @@ export interface TitleResult {
   streak?: number;
   /** 월간 연속 칭호 달성까지 남은 출근일 (해금 시 0) */
   needDays?: number;
+  /** v57: 월간 칭호 누적 획득 횟수 · 연속 배지 티어(2회 미만이면 빈 문자열) · 최장 연속 달 */
+  earnCount?: number;
+  streakTier?: TitleStreakTierKey | '';
+  streakLabel?: string;
+  streakName?: string;
+  streakRun?: number;
 }
 export type FieldTitle = TitleResult;
 export type TitleMember = { id: string; full_name?: string; created_at?: string; team_id?: string | null };
@@ -123,7 +157,9 @@ const defs: Array<{id:string;name:string;icon:string;scope:TitleScope;rarity:Tit
   {id:"month_hours_50",name:"하프 마라톤",icon:"🏃",scope:"monthly",rarity:"NORMAL",condition:"월간 현장시간 50시간 이상",flavor:"한 달에 50시간, 숨이 차올라도 페이스를 잃지 않았어요. 절반을 넘어 완주의 문턱이에요."},
   {id:"month_hours_150",name:"철인 150",icon:"🦾",scope:"monthly",rarity:"LEGEND",condition:"월간 현장시간 150시간 이상",flavor:"한 달에 150시간 현장, 강철 같은 지구력으로 완주하셨네요. 체력이 곧 무기예요!"},
   {id:"month_regions_5",name:"다섯 동네 섭렵",icon:"🗺️",scope:"monthly",rarity:"NORMAL",condition:"월간 서로 다른 지역 5곳 이상",flavor:"한 달에 다섯 동네를 누볐어요. 구역마다 다른 강점을 읽는 눈이 생겼네요."},
-  {id:"month_contact_500",name:"오백 목소리",icon:"📢",scope:"monthly",rarity:"RARE",condition:"월간 누적 컨택 500명 이상",flavor:"한 달에 500명의 목소리를 들었어요. 첫인사부터 밝게 웃은 덕이네요."}
+  {id:"month_contact_500",name:"오백 목소리",icon:"📢",scope:"monthly",rarity:"RARE",condition:"월간 누적 컨택 500명 이상",flavor:"한 달에 500명의 목소리를 들었어요. 첫인사부터 밝게 웃은 덕이네요."},
+  {id:"weekend_pioneer",name:"주말의 개척자",icon:"🚩",scope:"lifetime",rarity:"NORMAL",condition:"주말 [오늘 나가요] 업무일지 1일 이상",flavor:"주말에도 나선다는 선택, 그 첫 발걸음을 남겼어요."},
+  {id:"weekend_champion",name:"주말 챔피언",icon:"🏆",scope:"lifetime",rarity:"RARE",condition:"주말 [오늘 나가요] 업무일지 3일 이상",flavor:"주말 세 번의 출근, 쉬는 날에도 꾸준함을 챙긴 성실함이에요."}
 ];
 const pctKR=(kr:any)=>{const t=toNum(kr.target_value),c=toNum(kr.current_value),base=toNum(kr.baseline_value);if(t<=0)return 0;return Math.max(0,Math.min(100,kr.measurement_direction==="lower"?(base-c)/(base-t||1)*100:c/t*100));};
 function aggregate(rows:any[]){
@@ -177,8 +213,9 @@ export function pickNextTitle(titles:FieldTitle[],selectedMonth:string|undefined
   const closed=isMonthlyCutoffClosed(selectedMonth,now);
   return [...(titles||[])].filter(t=>!t.unlocked&&!(closed&&isMonthlyCutoffTitle(t))&&isStreakTitleAchievableInMonth(t,selectedMonth,now)).sort((a,b)=>b.progress-a.progress)[0]||null;
 }
-export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports:any[],allMembers:TitleMember[],allKeyResults:any[],allReports:any[],checkins:any[]=[],now=new Date(),selectedMonth?:string,leaderboard?:TitleLeaderboardRow[]|null):FieldTitle[]{
+export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports:any[],allMembers:TitleMember[],allKeyResults:any[],allReports:any[],checkins:any[]=[],now=new Date(),selectedMonth?:string,leaderboard?:TitleLeaderboardRow[]|null,extras?:TitleExtras|null):FieldTitle[]{
   const id=member.id, month=selectedMonth||`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+  const weekendOptinDays=Math.max(0,Math.floor(Number(extras?.weekendOptinDays)||0));
   const ownRaw=reports.filter(r=>r.author_id===id);
   const ownAll=aggregate(ownRaw), monthly=ownAll.filter(r=>r.report_date.startsWith(month));
   const ownKR=keyResults.filter(k=>k.owner_id===id);
@@ -305,27 +342,41 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     ,month_hours_150:{ok:hours>=150,progress:clamp(hours/150*100),hint:`월 현장시간 ${hours.toFixed(1)}/150시간`}
     ,month_regions_5:{ok:monthLocationCount>=5,progress:clamp(monthLocationCount/5*100),hint:`월 서로 다른 지역 ${monthLocationCount}/5곳`}
     ,month_contact_500:{ok:sumContacts>=500,progress:clamp(sumContacts/500*100),hint:`월 누적 컨택 ${sumContacts.toLocaleString()}/500명`}
+    ,weekend_pioneer:{ok:weekendOptinDays>=1,progress:clamp(weekendOptinDays/1*100),hint:`주말 [오늘 나가요] 출근 ${weekendOptinDays}/1일`}
+    ,weekend_champion:{ok:weekendOptinDays>=3,progress:clamp(weekendOptinDays/3*100),hint:`주말 [오늘 나가요] 출근 ${weekendOptinDays}/3일`}
   };
-  return defs.map(d=>{const v=vals[d.id];const rarityTier=d.rarity.toLowerCase() as TitleTier;const extra=d.id==='no_zero_week'?{streak:currentNoZeroStreak,needDays:v.ok?0:Math.max(0,5-currentNoZeroStreak)}:{};return{id:d.id,name:d.name,icon:d.icon,emoji:d.icon,scope:d.scope,rarity:d.rarity,tier:rarityTier,condition:d.condition,flavor:d.flavor,unlocked:v.ok,progress:v.ok?100:clamp(v.progress),hint:v.ok?"획득 완료":v.hint,basis:v.basis||"",...extra};});
+  return defs.map(d=>{const v=vals[d.id];const rarityTier=d.rarity.toLowerCase() as TitleTier;const extra:Partial<FieldTitle>=d.id==='no_zero_week'?{streak:currentNoZeroStreak,needDays:v.ok?0:Math.max(0,5-currentNoZeroStreak)}:{};if(d.scope==='monthly'){const cnt=Math.max(0,Math.floor(Number(extras?.earnCounts?.[d.id])||0));const st=titleStreakTier(cnt);const run=longestConsecutiveMonths(extras?.earnMonths?.[d.id]);extra.earnCount=cnt;extra.streakTier=st?st.key:'';extra.streakLabel=st?st.label:'';extra.streakName=st?st.name:'';extra.streakRun=run;}else{extra.earnCount=0;extra.streakTier='';extra.streakLabel='';extra.streakName='';extra.streakRun=0;}return{id:d.id,name:d.name,icon:d.icon,emoji:d.icon,scope:d.scope,rarity:d.rarity,tier:rarityTier,condition:d.condition,flavor:d.flavor,unlocked:v.ok,progress:v.ok?100:clamp(v.progress),hint:v.ok?"획득 완료":v.hint,basis:v.basis||"",...extra};});
 }
 export function selectRepresentativeTitle(titles:FieldTitle[],preferred?:string|null){const rank={legend:4,epic:3,rare:2,normal:1};const legacy:Record<string,string>={sniper:"amount_sniper",clean:"clean_finisher",closer:"closing_master",openrun:"openrun_killer",rocket:"rocket_start",curve:"rising_curve",fieldking:"field_king",zerobreaker:"zero_breaker"};const preferredId=preferred?(legacy[preferred]||preferred):null;return titles.find(t=>t.id===preferredId&&t.unlocked)||[...titles].filter(t=>t.unlocked).sort((a,b)=>rank[b.tier]-rank[a.tier])[0]||null;}
 
 /** 73종 칭호 정의(순서 유지) — 서버 공개 프로필 RPC가 돌려준 unlocked_title_ids를 화면용 칭호 목록으로 복원할 때 사용 */
 export const TITLE_DEFS = defs.map(d => ({ ...d }));
-export function titleDefById(id: string | null | undefined) {
+export function titleDefById(id: string | null | undefined, extras?: TitleExtras | null) {
   const found = defs.find(d => d.id === String(id || ''));
   if (!found) return null;
-  return { ...found, emoji: found.icon, tier: found.rarity.toLowerCase() as TitleTier };
+  let streakExtra: Partial<FieldTitle> = {earnCount:0,streakTier:'',streakLabel:'',streakName:'',streakRun:0};
+  if (found.scope === 'monthly') {
+    const cnt = Math.max(0, Math.floor(Number(extras?.earnCounts?.[found.id]) || 0));
+    const st = titleStreakTier(cnt);
+    streakExtra = { earnCount: cnt, streakTier: st ? st.key : '', streakLabel: st ? st.label : '', streakName: st ? st.name : '', streakRun: longestConsecutiveMonths(extras?.earnMonths?.[found.id]) };
+  }
+  return { ...found, emoji: found.icon, tier: found.rarity.toLowerCase() as TitleTier, ...streakExtra };
 }
 /** 해금된 칭호 id 목록 → FieldTitle[] (해금 외 칭호는 미해금·진행률 0으로 표시) */
-export function titlesFromUnlockedIds(ids: Array<string | null | undefined> | null | undefined): FieldTitle[] {
+export function titlesFromUnlockedIds(ids: Array<string | null | undefined> | null | undefined, extras?: TitleExtras | null): FieldTitle[] {
   const set = new Set((ids || []).map(x => String(x || '')).filter(Boolean));
   return defs.map(d => {
     const unlocked = set.has(d.id);
+    let streakExtra: Partial<FieldTitle> = {earnCount:0,streakTier:'',streakLabel:'',streakName:'',streakRun:0};
+    if (d.scope === 'monthly') {
+      const cnt = Math.max(0, Math.floor(Number(extras?.earnCounts?.[d.id]) || 0));
+      const st = titleStreakTier(cnt);
+      streakExtra = { earnCount: cnt, streakTier: st ? st.key : '', streakLabel: st ? st.label : '', streakName: st ? st.name : '', streakRun: longestConsecutiveMonths(extras?.earnMonths?.[d.id]) };
+    }
     return {
       id: d.id, name: d.name, icon: d.icon, emoji: d.icon, scope: d.scope, rarity: d.rarity,
       tier: d.rarity.toLowerCase() as TitleTier, condition: d.condition, flavor: d.flavor,
-      unlocked, progress: unlocked ? 100 : 0, hint: unlocked ? '획득 완료' : '',
+      unlocked, progress: unlocked ? 100 : 0, hint: unlocked ? '획득 완료' : '', ...streakExtra,
     };
   });
 }

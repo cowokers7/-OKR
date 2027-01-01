@@ -81,7 +81,7 @@ export default function HomeTab({
       <section className="home-mini-card" aria-label="내 칭호와 다음 칭호">
         <div className="home-mini-id">
           {myRepresentative
-            ? <span className={'field-title-pill ' + myRepresentative.tier}>{myRepresentative.emoji} {myRepresentative.name}</span>
+            ? <span className={'field-title-pill ' + myRepresentative.tier + (myRepresentative.unlocked && myRepresentative.streakTier ? ' has-streak streak-' + myRepresentative.streakTier : '')}>{myRepresentative.emoji} {myRepresentative.name}{myRepresentative.unlocked && myRepresentative.streakTier && <i className={'title-streak-chip streak-' + myRepresentative.streakTier}>{myRepresentative.streakLabel}</i>}</span>
             : <span className="field-title-pill normal">🌱 첫 칭호 도전 중</span>}
           <button type="button" className="home-mini-link" onClick={() => openTitleBook(dashUserId)}>
             칭호 {unlockedCount}/{(myTitles || []).length} · 도감 <ChevronRight size={14}/>

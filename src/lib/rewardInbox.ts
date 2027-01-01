@@ -74,14 +74,14 @@ export const LEVEL_MILESTONES: Array<{ level: number; diamonds: number; itemId: 
   { level: 30, diamonds: 100, itemId: null, itemName: null },
   { level: 40, diamonds: 100, itemId: null, itemName: null },
   { level: 45, diamonds: 100, itemId: null, itemName: null },
-  { level: 50, diamonds: 100, itemId: 'frame_neon', itemName: '네온 시안 프레임' },
+  { level: 50, diamonds: 100, itemId: null, itemName: null }, // v57: 프레임 삭제로 아이템 보상 제거
   { level: 60, diamonds: 100, itemId: null, itemName: null },
   { level: 70, diamonds: 100, itemId: null, itemName: null },
   { level: 75, diamonds: 100, itemId: null, itemName: null },
   { level: 80, diamonds: 100, itemId: null, itemName: null },
   { level: 88, diamonds: 100, itemId: null, itemName: null },
   { level: 90, diamonds: 100, itemId: null, itemName: null },
-  { level: 100, diamonds: 500, itemId: 'frame_gold', itemName: '챔피언 골드 프레임' },
+  { level: 100, diamonds: 500, itemId: null, itemName: null }, // v57: 프레임 삭제로 아이템 보상 제거
 ];
 
 /** 캐릭터 해금 알림 (2027-01-01 이후 시즌 최고 레벨 기준 · 평생 1회 · SQL reward_inbox_sync 와 동일) — v29 공식 이름 */

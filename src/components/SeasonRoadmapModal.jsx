@@ -8,7 +8,7 @@ import { calcSeasonDiamondReward, SEASON_DIAMOND_RULES } from '../lib/diamonds';
 const fmt = (v) => Number(v || 0).toLocaleString('ko-KR');
 
 /** 시즌 레벨 · 캐릭터 해금 로드 모달 (Q1 Lv.1~100 · 영구 소장) */
-export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, onClose }) {
+export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, onClose, overlevelClaimed = 0, overlevelBusy = false, onClaimOverlevel }) {
   if (!open) return null;
   const ss = stats || {};
   const shortLabel = ss.shortLabel || 'Q1';
@@ -20,6 +20,12 @@ export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, 
   const progressPct = Math.max(0, Math.min(100, ss.progressPct ?? 0));
   const maxed = level >= SEASON_MAX_LEVEL || !!ss.maxed;
   const xpToNext = maxed ? 0 : Math.max(0, stepXp - currentInLevel);
+  const overlevelXp = Math.max(0, Number(ss.overlevelXp) || 0);
+  const boxesEarned = Math.max(0, Number(ss.overlevelBoxes) || 0);
+  const boxProgressPct = maxed ? Math.max(0, Math.min(100, Number(ss.boxProgressPct) || 0)) : 0;
+  const xpToNextBox = maxed ? Math.max(0, Number(ss.xpToNextBox) || 0) : 0;
+  const boxesOpened = Math.max(0, Math.floor(Number(overlevelClaimed) || 0));
+  const boxesLeft = Math.max(0, boxesEarned - boxesOpened);
   const reward = calcSeasonDiamondReward(level);
   const rewardMax = calcSeasonDiamondReward(SEASON_MAX_LEVEL).total;
   const roadmap = AVATARS_BY_UNLOCK;
@@ -45,14 +51,31 @@ export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, 
             </div>
             <div className="season-hero-lv">
               <strong>{shortLabel} Lv.{level}</strong>
-              <span>{maxed ? 'MAX' : 'XP ' + fmt(currentInLevel) + ' / ' + fmt(stepXp)}</span>
+              <span>{maxed ? '상자까지 ' + fmt(xpToNextBox) + ' XP' : 'XP ' + fmt(currentInLevel) + ' / ' + fmt(stepXp)}</span>
             </div>
-            <div className={'season-hero-track' + (maxed ? ' is-max' : '')}><i style={{ width: progressPct + '%' }} /></div>
+            <div className={'season-hero-track' + (maxed ? ' is-max' : '')}><i style={{ width: (maxed ? boxProgressPct : progressPct) + '%' }} /></div>
             <p className="season-hero-note">
-              {maxed ? 'Lv.100 MAX 달성 · 최고 레벨이에요!' : '다음 Lv.' + (level + 1) + '까지 ' + fmt(xpToNext) + ' XP'}
+              {maxed ? 'Lv.100 MAX 달성 · 넘친 XP는 300 XP마다 보너스 상자로 쌓여요!' : '다음 Lv.' + (level + 1) + '까지 ' + fmt(xpToNext) + ' XP'}
               {' · '}새 분기마다 모두 Lv.1에서 다시 시작해요. 지난 시즌 기록은 이번 시즌에 안 가져와요.
             </p>
           </section>
+
+          {maxed && (
+            <section className="season-card season-overlevel" aria-label="Lv.100 초과 보너스 상자">
+              <div className="season-card-head"><b>Lv.100 초과 보너스 상자</b><small>300 XP마다 1개</small></div>
+              <div className="season-overlevel-stat">
+                <span>열어 둔 상자 <b>{boxesOpened} / {boxesEarned}</b></span>
+                <span>다음 보너스 상자까지 <b>{fmt(xpToNextBox)} XP</b></span>
+              </div>
+              <div className="season-hero-track season-overlevel-track" aria-hidden="true"><i style={{ width: boxProgressPct + '%' }} /></div>
+              <p className="season-card-note">Lv.100을 넘긴 XP {fmt(overlevelXp)} XP · 남은 보너스 상자 {boxesLeft}개 · 상자 하나당 +150P · +3 다이아</p>
+              {boxesLeft > 0 && onClaimOverlevel ? (
+                <button type="button" className="season-overlevel-btn" disabled={!!overlevelBusy} onClick={() => onClaimOverlevel && onClaimOverlevel()}>{overlevelBusy ? '여는 중…' : '보너스 상자 열기 · 남은 ' + boxesLeft + '개'}</button>
+              ) : (
+                <p className="season-overlevel-empty">{boxesLeft > 0 ? '남은 보너스 상자 ' + boxesLeft + '개 · 본인 화면에서 열 수 있어요.' : boxesEarned > 0 ? '연 상자는 보상함에서 받아요.' : 'Lv.100에 닿으면 초과 XP가 상자로 쌓여요.'}</p>
+              )}
+            </section>
+          )}
 
           <section className="season-card" aria-label="XP 적립 공식">
             <div className="season-card-head"><b>⚡ XP 적립 공식</b><small>업무일지에서 자동 적립</small></div>
@@ -61,7 +84,7 @@ export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, 
               <div><span>세일즈 · 1건당</span><b>+{SEASON_XP_RULES.salePerCount} XP</b></div>
               <div><span>개발액 · 1만원당</span><b>+{SEASON_XP_RULES.developmentPerManwon} XP</b></div>
             </div>
-            <p className="season-card-note">컨택·클로즈는 XP에 넣지 않았어요. 개발액 소수점은 반올림하고, 레벨마다 {SEASON_STEP_XP} XP예요.</p>
+            <p className="season-card-note">컨택·클로즈는 XP에 넣지 않았어요. 개발액 소수점은 반올림하고, 레벨마다 {SEASON_STEP_XP} XP예요. Lv.100 이후에는 300 XP마다 보너스 상자가 열려요.</p>
           </section>
 
           <section className="season-card" aria-label="시즌 다이아 보상">

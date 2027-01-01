@@ -7,7 +7,6 @@ import SeasonRoadmapModal from './SeasonRoadmapModal';
 import TitleDetailModal from './TitleDetailModal';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
 import { formatDiamonds, compactNumber } from '../lib/diamonds';
-import FrameCorners from './FrameCorners';
 import { pickCharacterQuote, kstDateOf, LAST_VISIT_KEY } from '../lib/characterQuotes';
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -187,6 +186,8 @@ export default function CharacterTab({
   onTutorialRotate, onTutorialStats, onTutorialQuotes,
   // v48 연속 가이드: main 이 시트를 강제로 닫을 때 쓰는 신호 + 말풍선 3탭 진행 카운터
   closeSignal = 0, onTutorialQuoteProgress, quoteTapOnly = false,
+  // v57: Lv.100 오버레벨 보너스 상자 (이번 시즌 열어 둔 상자 수 · 열기 핸들러)
+  overlevelClaimed = 0, overlevelBusy = false, onClaimOverlevel,
 }) {
   const avatar = getAvatar(avatarId);
   const [memberSheet, setMemberSheet] = useState(false);
@@ -244,10 +245,10 @@ export default function CharacterTab({
   const [skinBounce, setSkinBounce] = useState(false);
   const skinBounceTimerRef = useRef(0);
   useEffect(() => () => { if (skinBounceTimerRef.current) window.clearTimeout(skinBounceTimerRef.current); }, []);
+  // v57: 로비 프레임 삭제 — 배경·오라·이펙트만 적용 (저장된 frame 값은 무시)
   const focusEquipped = {
     bg: suffix(bgItem?.id || 'bg_navy', 'bg'),
     aura: suffix(equipped?.aura?.id || 'aura_default', 'aura'),
-    frame: suffix(equipped?.frame?.id || 'frame_default', 'frame'),
     particle: suffix(equipped?.particle?.id || 'particle_none', 'particle'),
   };
   const arenaTone = ARENA_TONES[suffix(bgItem?.id || 'bg_navy', 'bg')] || 'blue';
@@ -391,7 +392,7 @@ export default function CharacterTab({
       if (ro) ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [quote && quote.key, noticeVisible, publicMode, isSelf, selectedMemberId, focusEquipped.frame]);
+  }, [quote && quote.key, noticeVisible, publicMode, isSelf, selectedMemberId]);
   const handleAvatarTap = useCallback(() => {
     if (noticeVisibleRef.current) return;
     showQuoteRef.current({});
@@ -668,7 +669,7 @@ export default function CharacterTab({
       )}
 
       <section
-        className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + ' aura-' + focusEquipped.aura + ' frame-' + focusEquipped.frame + ' particle-' + focusEquipped.particle + (bgImage ? ' has-bg-image' : '')}
+        className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + ' aura-' + focusEquipped.aura + ' particle-' + focusEquipped.particle + (bgImage ? ' has-bg-image' : '')}
         style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}
         aria-label={displayName + ' 캐릭터 스테이지'}
       >
@@ -724,9 +725,6 @@ export default function CharacterTab({
           )}
         </div>
       </section>
-      <div className={'char-frame char-frame-' + focusEquipped.frame} aria-hidden="true">
-        {focusEquipped.frame !== 'default' && <FrameCorners/>}
-      </div>
 
       <nav className="lobby-rail lobby-rail-left" aria-label="내 정보 메뉴">
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenTitleBook && onOpenTitleBook()} aria-label="칭호 도감 열기"><span className="lobby-rail-ico" aria-hidden="true">🏆</span><span className="lobby-rail-lbl">도감</span></button>
@@ -753,19 +751,20 @@ export default function CharacterTab({
           <button type="button" className={'char-lv-pill lobby-hpill' + (ss.maxed ? ' is-max' : '')} onClick={() => { setSeasonOpen(true); pushSheetHistory(); }} title="시즌 레벨 · 캐릭터 해금 로드 보기" aria-label={'시즌 레벨 ' + ss.shortLabel + ' Lv.' + ss.level + ' · 해금 로드 보기'} aria-haspopup="dialog"><em>{ss.shortLabel}</em><span>Lv.<strong>{ss.level}</strong></span></button>
           <button
             type="button"
-            className={'char-title-badge field-title-pill lobby-hpill ' + (representative ? representative.tier : 'normal')}
+            className={'char-title-badge field-title-pill lobby-hpill ' + (representative ? representative.tier : 'normal') + (representative && representative.unlocked && representative.streakTier ? ' has-streak streak-' + representative.streakTier : '')}
             onClick={() => { setTitleOpen(true); pushSheetHistory(); }}
             aria-haspopup="dialog"
             aria-label={(representative ? representative.name : '루키 플레이어') + ' 칭호 자세히 보기'}
             title="대표 칭호 자세히 보기"
           >
             {representative ? representative.emoji + ' ' + representative.name : '🌱 루키 플레이어'}
+            {representative && representative.unlocked && representative.streakTier && <i className={'title-streak-chip streak-' + representative.streakTier} aria-label={representative.streakName + ' 연속 배지 ' + representative.streakLabel}>{representative.streakLabel}</i>}
           </button>
           {isSelf && <button type="button" className="lobby-log-btn" data-v47-guide="upload_fab" onClick={() => onOpenUpload && onOpenUpload()} aria-label="업무일지 등록"><b>+ 일지</b></button>}
         </div>
-        <button type="button" className="char-xp-row lobby-xp-row" onClick={() => { setSeasonOpen(true); pushSheetHistory(); }} title="시즌 레벨 · 캐릭터 해금 로드" aria-label={ss.shortLabel + ' 시즌 XP ' + ss.currentInLevel + ' / ' + ss.stepXp + ' · 해금 로드 열기'} aria-haspopup="dialog">
-          <span className="char-xp-track" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, ss.progressPct)) + '%' }} /></span>
-          <small>{ss.maxed ? 'MAX' : 'XP ' + ss.currentInLevel + ' / ' + ss.stepXp}</small>
+        <button type="button" className={'char-xp-row lobby-xp-row' + (ss.maxed ? ' is-box' : '')} onClick={() => { setSeasonOpen(true); pushSheetHistory(); }} title="시즌 레벨 · 캐릭터 해금 로드" aria-label={ss.maxed ? ss.shortLabel + ' Lv.100 · 다음 보너스 상자까지 ' + (ss.xpToNextBox ?? 300) + ' XP · 해금 로드 열기' : ss.shortLabel + ' 시즌 XP ' + ss.currentInLevel + ' / ' + ss.stepXp + ' · 해금 로드 열기'} aria-haspopup="dialog">
+          <span className="char-xp-track" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, ss.maxed ? (ss.boxProgressPct ?? 0) : ss.progressPct)) + '%' }} /></span>
+          <small>{ss.maxed ? '다음 보너스 상자까지 ' + (ss.xpToNextBox ?? 0) + ' XP' : 'XP ' + ss.currentInLevel + ' / ' + ss.stepXp}</small>
         </button>
         {publicMode ? (
           <div className="char-public-mode" role="note">
@@ -816,6 +815,9 @@ export default function CharacterTab({
         stats={ss}
         displayName={displayName}
         isAdmin={isAdmin}
+        overlevelClaimed={overlevelClaimed}
+        overlevelBusy={overlevelBusy}
+        onClaimOverlevel={onClaimOverlevel}
         onClose={() => setSeasonOpen(false)}
       />
 
@@ -950,7 +952,7 @@ export default function CharacterTab({
                 <div className="char-stat-basis-head"><b>보유 칭호 {unlockedTitles.length} / {(titles || []).length}</b><button type="button" className="char-stat-link" onClick={() => { setStatSheet(false); if (onOpenTitleBook) onOpenTitleBook(); }}>칭호 도감 →</button></div>
                 {unlockedTitles.length ? (
                   <div className="char-stat-title-pills">
-                    {unlockedTitles.map((t) => <span key={t.id} className={'field-title-pill ' + t.tier}>{t.emoji} {t.name}</span>)}
+                    {unlockedTitles.map((t) => <span key={t.id} className={'field-title-pill ' + t.tier}>{t.emoji} {t.name}{t.streakTier && <i className={'title-streak-chip streak-' + t.streakTier}>{t.streakLabel}</i>}</span>)}
                   </div>
                 ) : <p className="char-sheet-empty">아직 받은 칭호가 없어요.</p>}
               </div>

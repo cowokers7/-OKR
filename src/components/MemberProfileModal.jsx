@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
 import { getAvatar } from '../lib/avatars';
-import FrameCorners from './FrameCorners';
 import AvatarTurntable from './AvatarTurntable';
 
 const STAT6_NAMES = ['돌파력', '마무리', '화력', '지구력', '안정감', '효율성'];
@@ -35,7 +34,6 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
     aura: suffix(equipped?.aura?.id || 'aura_default', 'aura'),
     particle: suffix(equipped?.particle?.id || 'particle_none', 'particle'),
   };
-  const frameId = suffix(equipped?.frame?.id || 'frame_default', 'frame');
   const rep = member.representative || null;
   const ovr = member.ovr;
 
@@ -50,7 +48,7 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
           <button type="button" className="mpm-close" onClick={onClose} aria-label="닫기"><X size={18}/></button>
         </div>
 
-        <div className={'mpm-stage theme-' + focus.bg + ' aura-' + focus.aura + ' frame-' + frameId + ' particle-' + focus.particle + (bgImage ? ' has-bg-image' : '') + (skin ? ' has-skin' : '')}
+        <div className={'mpm-stage theme-' + focus.bg + ' aura-' + focus.aura + ' particle-' + focus.particle + (bgImage ? ' has-bg-image' : '') + (skin ? ' has-skin' : '')}
           style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}>
           <div className="mpm-aura" aria-hidden="true"/>
           <div className={'mpm-char-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}>
@@ -70,15 +68,12 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
             )}
             <span className="mp-contact-shadow" aria-hidden="true"/>
           </div>
-          <div className={'mpm-frame' + (frameId !== 'default' ? ' frame-' + frameId : '')} aria-hidden="true">
-            {frameId !== 'default' && <FrameCorners/>}
-          </div>
         </div>
 
         <div className="mpm-stats">
           <span className={'mpm-ovr tier-' + (tierOf(ovr) || 'bronze')}><strong>{ovr ?? '—'}</strong><small>OVR</small></span>
           <span className={'mpm-lv' + (ss.maxed ? ' is-max' : '')}><em>{ss.shortLabel || 'Q1'}</em> Lv.<b>{ss.level ?? 1}</b></span>
-          <span className={'field-title-pill ' + (rep ? rep.tier : 'normal')}>{rep ? rep.emoji + ' ' + rep.name : '🌱 루키 플레이어'}</span>
+          <span className={'field-title-pill ' + (rep ? rep.tier : 'normal') + (rep && rep.unlocked && rep.streakTier ? ' has-streak streak-' + rep.streakTier : '')}>{rep ? rep.emoji + ' ' + rep.name : '🌱 루키 플레이어'}{rep && rep.unlocked && rep.streakTier && <i className={'title-streak-chip streak-' + rep.streakTier}>{rep.streakLabel}</i>}</span>
         </div>
         {Array.isArray(member.stats6) && member.stats6.some((v) => v != null) && (
           <div className="mpm-stats6" aria-label="6대 스탯">
@@ -88,7 +83,7 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
           </div>
         )}
         <div className="mpm-titles">
-          <span>보유 칭호 <b>{member.unlockedTitleCount ?? 0}</b> / {member.totalTitleCount ?? 73}</span>
+          <span>보유 칭호 <b>{member.unlockedTitleCount ?? 0}</b> / {member.totalTitleCount ?? 75}</span>
           <span className="mpm-avatar-tag">{avatar.name} · {avatar.statLabel}</span>
         </div>
 

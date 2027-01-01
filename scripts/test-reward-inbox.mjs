@@ -25,7 +25,7 @@ assert.equal(R.REWARD_CATEGORY_TABS[0].icon, 'gift');
 
 // 2) 레벨업 마일스톤·캐릭터 해금 표 (SQL reward_inbox_sync 규칙과 일치)
 assert.equal(R.LEVEL_MILESTONES.length, 13);
-assert.deepEqual(R.LEVEL_MILESTONES.filter(m => m.itemId).map(m => [m.level, m.itemId]), [[50, 'frame_neon'], [100, 'frame_gold']]);
+assert.deepEqual(R.LEVEL_MILESTONES.filter(m => m.itemId).map(m => [m.level, m.itemId]), [], 'v57: 프레임 삭제로 마일스톤 아이템 보상 0 (다이아만)');
 assert.equal(R.LEVEL_MILESTONES.reduce((s, m) => s + m.diamonds, 0), 1700);
 assert.deepEqual(R.CHARACTER_UNLOCKS.map(c => [c.id, c.level]), [['fox', 10], ['wolf', 20], ['bear', 30], ['cheetah', 45], ['owl', 60], ['eagle', 75], ['tiger', 88], ['lion', 100]]);
 assert.deepEqual(R.CHARACTER_UNLOCKS.map(c => c.name), ['루비', '카이', '브루', '젯', '노아', '아크', '타이', '레오'], 'v29 공식 이름');
@@ -61,7 +61,7 @@ assert.equal(norm.icon, 'gift'); // v31: 기본 아이콘은 의미 키
 const rows = [
   R.normalizeInboxRow({ id: 'a', user_id: 'u1', category: 'special', status: 'pending', points: 1000, diamonds: 50, title: '특수', created_at: '2026-12-31T10:00:00Z' }),
   R.normalizeInboxRow({ id: 'b', user_id: 'u1', category: 'title', status: 'pending', points: 5000, diamonds: 0, title: '칭호', created_at: '2026-12-31T09:00:00Z' }),
-  R.normalizeInboxRow({ id: 'c', user_id: 'u1', category: 'levelup', status: 'claimed', points: 0, diamonds: 100, item_id: 'frame_neon', title: 'Lv.50', claimed_at: '2026-12-31T11:00:00Z' }),
+  R.normalizeInboxRow({ id: 'c', user_id: 'u1', category: 'levelup', status: 'claimed', points: 0, diamonds: 100, item_id: 'aura_gold', title: 'Lv.50', claimed_at: '2026-12-31T11:00:00Z' }),
   R.normalizeInboxRow({ id: 'd', user_id: 'other', category: 'levelup', status: 'claimed', points: 0, diamonds: 500, title: '남의 것' }),
 ];
 const pending = R.pendingRewardItems(rows);
@@ -74,8 +74,8 @@ assert.equal(R.filterInboxByTab(pending, 'levelup').length, 0);
 // 6) 수령 완료 다이아 합계(본인만) · 꾸미기 아이템 복원 목록(claimed만)
 assert.equal(R.claimedInboxDiamonds(rows, 'u1'), 100);
 assert.equal(R.claimedInboxDiamonds(rows, 'nobody'), 0);
-assert.deepEqual(R.claimedInboxCosmeticIds(rows, 'u1'), ['frame_neon']);
-assert.equal(R.claimedInboxCosmeticIds(rows, 'u1').includes('frame_gold'), false);
+assert.deepEqual(R.claimedInboxCosmeticIds(rows, 'u1'), ['aura_gold']);
+assert.equal(R.claimedInboxCosmeticIds(rows, 'u1').includes('frame_neon'), false, 'v57: 삭제된 프레임은 소유 복원에서 제외');
 
 // 7) 최근 수령 순서
 assert.deepEqual(R.claimedRewardItems(rows, 5).map(r => r.id), ['c', 'd']);

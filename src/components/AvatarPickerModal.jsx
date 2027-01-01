@@ -5,7 +5,7 @@ import { AVATARS_BY_UNLOCK, avatarUnlockBadge, getAvatar, isAvatarSelectable } f
 
 /**
  * 10종 독점 3D 캐릭터 선택 모달 — 고르면 즉시 카드에 반영
- * - 상단: 현재 시즌 레벨 & XP 미니 바 (Q1 · Lv.N · XP X / 175)
+ * - 상단: 현재 시즌 레벨 & XP 미니 바 (Q1 · Lv.N · XP X / 140 · Lv.100 이후엔 상자까지 N XP)
  * - 카드: 해금 조건 배지(기본 / Lv.10 / Lv.100) · 잠긴 캐릭터는 어둡게 + 🔒 Lv.N 오버레이 (관리자는 전체 선택 가능)
  */
 export default function AvatarPickerModal({ open, currentId, onPick, onClose, memberName, seasonStats, maxLevelEver, isAdmin = false, shortLabel }) {
@@ -16,9 +16,9 @@ export default function AvatarPickerModal({ open, currentId, onPick, onClose, me
   const maxLv = Number.isFinite(Number(maxLevelEver)) ? Number(maxLevelEver) : (ss.maxLevelEver ?? 1);
   const short = shortLabel || ss.shortLabel || 'Q1';
   const level = ss.level ?? 1;
-  const stepXp = ss.stepXp ?? 175;
+  const stepXp = ss.stepXp ?? 140;
   const currentInLevel = ss.currentInLevel ?? 0;
-  const progressPct = Math.max(0, Math.min(100, ss.progressPct ?? 0));
+  const progressPct = Math.max(0, Math.min(100, level >= 100 || !!ss.maxed ? (ss.boxProgressPct ?? 0) : (ss.progressPct ?? 0)));
   const maxed = level >= 100 || !!ss.maxed;
 
   const modal = (
@@ -35,7 +35,7 @@ export default function AvatarPickerModal({ open, currentId, onPick, onClose, me
         <div className="avatar-picker-season" aria-label="현재 시즌 레벨과 XP">
           <div className="aps-head">
             <b>{short} · Lv.{level}</b>
-            <small>{maxed ? 'MAX' : 'XP ' + currentInLevel + ' / ' + stepXp}</small>
+            <small>{maxed ? '상자까지 ' + (ss.xpToNextBox ?? 0) + ' XP' : 'XP ' + currentInLevel + ' / ' + stepXp}</small>
           </div>
           <div className={'aps-track' + (maxed ? ' is-max' : '')}><i style={{ width: progressPct + '%' }} /></div>
           <span className="aps-note">

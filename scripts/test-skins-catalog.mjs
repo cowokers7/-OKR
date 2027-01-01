@@ -150,19 +150,19 @@ assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
 // 2-c) v32: sw.js — 캐시 v32 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v56'"), 'sw.js CACHE_NAME team-okr-v56');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v57'"), 'sw.js CACHE_NAME team-okr-v57');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
 assert.equal(/addAll\([^)]*_sheet/.test(swTxt), false, 'install 단계에서 _sheet 사전 캐시 없음');
 assert.ok(/cache\.put\(event\.request/.test(swTxt), '런타임 lazy 캐시(fetch → cache.put) 유지');
 
-// 3) 다이아 스토어 연동 — 스킨 100 + 꾸미기 19 = 119 · 4탭(스킨·배경·프레임·오라)
+// 3) 다이아 스토어 연동 — 스킨 100 + 꾸미기 16 = 116 · 3탭(스킨·배경·오라) · v57 프레임 삭제
 assert.equal(D.SKIN_STORE_ITEMS.length, 100);
-assert.equal(D.ALL_STORE_ITEMS.length, 119);
+assert.equal(D.ALL_STORE_ITEMS.length, 116);
 assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].slot, 'skin');
 assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].thumb, '/skins/panda/03_thumb.webp');
-assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '프레임', '오라']);
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '오라']);
 
 // 4) 해금 규칙 — 관리자 포함 모두 maxLevelEver >= unlockLevel (Lv.1: 마루·포우만 해금)
 assert.equal(S.isSkinUnlocked('skin_shiba_01', 1), true);
@@ -219,11 +219,12 @@ const rich = D.purchaseDiamondItem(D.emptyDiamondStore(), 'u2', 'skin_fox_01', 1
 assert.equal(rich.ok, true);
 assert.equal(D.toggleDiamondItem(rich.state, 'u2', 'skin_fox_01', { maxLevelEver: 1 }).ok, false);
 assert.equal(D.equipDiamondItem(rich.state, 'u2', 'skin_fox_01', { maxLevelEver: 10 }).changed, false);
-// 스킨 + 일반 슬롯(프레임·배경·오라) 동시 장착 — 슬롯 독립
-r = D.purchaseDiamondItem(st, 'u1', 'frame_gold', 100000);
+// 스킨 + 일반 슬롯(오라·배경) 동시 장착 — 슬롯 독립
+r = D.purchaseDiamondItem(st, 'u1', 'aura_gold', 100000);
 st = r.state;
-assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').frame.id, 'frame_gold');
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').aura.id, 'aura_gold');
 assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').skin.id, 'skin_shiba_02');
+assert.equal(D.purchaseDiamondItem(st, 'u1', 'frame_gold', 100000).ok, false, 'v57: 프레임 구매 불가');
 // 정규화: 종별 기억과 equipped.skin 불일치 시 안전 정리 · 구 배지 값 무시
 const dirty = {
   version: 1,

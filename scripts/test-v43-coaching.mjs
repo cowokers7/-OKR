@@ -26,7 +26,7 @@ const OLD_TONE = ['무조건 Yes', '9번의 Yes', '가정하기', '26세 이상'
 // 0) 불변 조건: 점검 모드 ON 유지 · sw v43
 const main = read('src/main.jsx');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v56'"), true, 'sw.js team-okr-v56');
+assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v57'"), true, 'sw.js team-okr-v57');
 
 // 1) 로비 말풍선 — BM academy 핵심 포인트를 성격별 1줄에 녹이고, 타인 화면 안전 규칙 유지
 {
@@ -111,7 +111,7 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v56'"), true,
 
 // 3) 칭호 설명문 73종 — 새 톤 + BM academy 요소, 구식·금지 표현 0
 {
-  assert.equal(T.TITLE_DEFS.length, 73, '칭호 73종 유지');
+  assert.equal(T.TITLE_DEFS.length, 75, '칭호 75종 유지 (v57 주말 스페셜 2종 추가)');
   const flavors = T.TITLE_DEFS.map((t) => t.flavor);
   for (const t of T.TITLE_DEFS) {
     assert.ok(String(t.flavor || '').trim().length >= 8, t.id + ' 설명문 비어 있지 않음');

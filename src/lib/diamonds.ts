@@ -62,18 +62,17 @@ export const DIAMOND_SLOT_LABEL: Record<DiamondSlot, string> = {
   particle: '이펙트',
 };
 
-/** 꾸미기 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) */
-export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'aura', 'frame', 'particle'];
+/** 꾸미기 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) · v57: 로비 프레임 삭제 */
+export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'aura', 'particle'];
 
-/** 스토어 다이아 탭 — 스킨 · 배경 · 프레임 · 오라 (4탭) */
-export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'frame' | 'aura'; label: string }> = [
+/** 스토어 다이아 탭 — 스킨 · 배경 · 오라 (3탭 · v57: 프레임 탭 삭제) */
+export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'aura'; label: string }> = [
   { slot: 'skin', label: '스킨' },
   { slot: 'bg', label: '배경' },
-  { slot: 'frame', label: '프레임' },
   { slot: 'aura', label: '오라' },
 ];
 
-/** 카탈로그 19종 — 3D 아레나 배경 10종(기본 1 + 9) · 오라 3 · 프레임 3 · 파티클 이펙트 3 (2D 배지 3종 삭제) */
+/** 카탈로그 16종 — 3D 아레나 배경 10종(기본 1 + 9) · 오라 3 · 파티클 이펙트 3 (2D 배지 3종 삭제 · v57 프레임 3종 삭제) */
 export const DIAMOND_ITEMS: DiamondItem[] = [
   // 배경 아레나 10종 (기본 네이비 무료 + 3D 아레나 9종)
   { id: 'bg_navy', slot: 'bg', name: '기본 네이비', price: 0, rarity: 'COMMON', desc: '챔피언 아카데미 기본 네이비 아레나' },
@@ -90,10 +89,7 @@ export const DIAMOND_ITEMS: DiamondItem[] = [
   { id: 'aura_default', slot: 'aura', name: '기본', price: 0, rarity: 'COMMON', desc: '기본 발밑 조명' },
   { id: 'aura_gold', slot: 'aura', name: '플라즈마 골드', price: 500, rarity: 'RARE', desc: '황금빛이 일렁이는 발밑 오라' },
   { id: 'aura_emerald', slot: 'aura', name: '에메랄드 펄스', price: 800, rarity: 'EPIC', desc: '에메랄드빛 맥동 오라' },
-  // 프레임 테두리 3종
-  { id: 'frame_default', slot: 'frame', name: '기본', price: 0, rarity: 'COMMON', desc: '무장식 기본 화면' },
-  { id: 'frame_neon', slot: 'frame', name: '네온 시안', price: 400, rarity: 'RARE', desc: '시안빛 둥근 테두리가 은은하게 빛나는 사이버 네온 프레임' },
-  { id: 'frame_gold', slot: 'frame', name: '챔피언 골드', price: 1200, rarity: 'LEGEND', desc: '따뜻한 골드빛 둥근 테두리의 레전드 프레임' },
+  // v57: 로비 프레임 3종 삭제(박동혁님 지시) — 구 저장값 frame_* 는 카탈로그에 없어 안전하게 무시된다
   // 파티클 이펙트 3종
   { id: 'particle_none', slot: 'particle', name: '없음', price: 0, rarity: 'COMMON', desc: '파티클 없음' },
   { id: 'particle_gold', slot: 'particle', name: '골드 스파크', price: 450, rarity: 'RARE', desc: '골드 스파크가 흩날림' },
@@ -118,7 +114,7 @@ export const SKIN_STORE_ITEMS: DiamondItem[] = SKINS.map((s) => ({
   sheetUrl: s.sheetUrl,
 }));
 
-/** 스토어 전체(스킨 100 + 꾸미기 19 = 119종) — 스킨이 앞 (해금 순) */
+/** 스토어 전체(스킨 100 + 꾸미기 16 = 116종) — 스킨이 앞 (해금 순) */
 export const ALL_STORE_ITEMS: DiamondItem[] = [...SKIN_STORE_ITEMS, ...DIAMOND_ITEMS];
 
 /** 구 버전 배경 ID — localStorage에 남아 있으면 알 수 없는 아이템으로 안전 무시(기본 배경으로 대체) */
@@ -133,7 +129,7 @@ export const DIAMOND_DEFAULTS: Record<DiamondSlot, string> = {
   skin: '',
   bg: 'bg_navy',
   aura: 'aura_default',
-  frame: 'frame_default',
+  frame: '', // v57: 프레임 삭제 — 슬롯 순서에서 빠져 저장값은 normalizeEquipped 에서 안전하게 무시
   particle: 'particle_none',
 };
 
@@ -279,7 +275,6 @@ export function emptyUserDiamondStore(): UserDiamondStore {
 const SLOT_ALIASES: Record<string, DiamondSlot> = {
   bg: 'bg', background: 'bg', theme: 'bg', stage: 'bg',
   aura: 'aura', glow: 'aura',
-  frame: 'frame', border: 'frame',
   particle: 'particle', effect: 'particle', sparkle: 'particle',
   skin: 'skin', outfit: 'skin', costume: 'skin',
 };

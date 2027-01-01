@@ -135,6 +135,8 @@ export const TITLE_REWARD_MAP: Record<string, number> = {
   month_hours_150: 4000,
   month_regions_5: 700,
   month_contact_500: 300,
+  weekend_pioneer: 1500,
+  weekend_champion: 4000,
 };
 
 /** 칭호 1종의 지급 포인트 — DB point_title_rewards.reward_points 우선 → 73종 개별 배정표(11종 축소 조정) → 등급 단가 폴백 */

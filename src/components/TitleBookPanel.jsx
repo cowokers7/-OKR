@@ -62,7 +62,10 @@ export default function TitleBookPanel({
             <div className={'title-book-card ' + (t.unlocked ? 'unlocked' : 'locked') + ' rarity-card-' + t.rarity.toLowerCase()} key={t.id}>
               <button type="button" className="title-card-hit" data-v47-guide={idx === 0 ? 'titles' : undefined} onClick={() => { setDetailId(t.id); if (onTitleInteract) onTitleInteract(); }} aria-haspopup="dialog" aria-label={t.name + ' 칭호 자세히 보기'}>
                 <div className="title-book-card-head">
-                  <span className={'title-book-emoji ' + (t.unlocked ? t.tier : '')}>{t.icon}</span>
+                  <span className={'title-book-emoji ' + (t.unlocked ? t.tier : '') + (t.unlocked && t.streakTier ? ' has-streak streak-' + t.streakTier : '')}>
+                    {t.icon}
+                    {t.unlocked && t.streakTier && <em className={'title-streak-badge streak-' + t.streakTier} aria-label={t.streakName + ' 연속 배지 ' + t.streakLabel}>{t.streakLabel}</em>}
+                  </span>
                   <div>
                     <b>{t.name}</b>
                     <div className="title-book-tags">

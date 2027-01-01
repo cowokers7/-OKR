@@ -32,7 +32,10 @@ export default function TitleDetailModal({
     <div className={bgClass} onClick={onClose}>
       <div className={sheetClass} role="dialog" aria-modal="true" aria-label={title.name + ' 칭호 상세'} onClick={e => e.stopPropagation()}>
         <div className="title-detail-head">
-          <span className={'title-detail-emoji ' + (title.unlocked ? title.tier : '')}>{title.icon}</span>
+          <span className={'title-detail-emoji ' + (title.unlocked ? title.tier : '') + (title.unlocked && title.streakTier ? ' has-streak streak-' + title.streakTier : '')}>
+            {title.icon}
+            {title.unlocked && title.streakTier && <em className={'title-streak-badge streak-' + title.streakTier} aria-label={title.streakName + ' 연속 배지 ' + title.streakLabel}>{title.streakLabel}</em>}
+          </span>
           <div className="title-detail-title">
             <b>{title.name}</b>
             <div className="title-book-tags">
@@ -45,6 +48,16 @@ export default function TitleDetailModal({
         </div>
         <p className="title-detail-flavor">{title.flavor}</p>
         <div className="title-detail-condition"><small>달성 조건</small><b>{title.condition}</b></div>
+        {title.scope === 'monthly' && Number(title.earnCount) > 0 && (
+          <div className={'title-detail-streak' + (title.streakTier ? ' has-tier streak-' + title.streakTier : '')}>
+            <small>연속 달성 배지</small>
+            <b>
+              {title.streakTier ? title.streakName + ' ' + title.streakLabel : '첫 달성 · 기본'}
+              {' · 누적 ' + Number(title.earnCount) + '회'}
+              {Number(title.streakRun) > 1 ? ' · 최장 ' + Number(title.streakRun) + '개월 연속' : ''}
+            </b>
+          </div>
+        )}
         {title.basis && <div className="title-detail-basis"><small>목표 산출 근거</small><b>{title.basis}</b></div>}
         <div className="title-detail-progress">
           <div className="title-progress"><i><em style={{ width: title.progress + '%' }}/></i><b>{title.progress}%</b></div>

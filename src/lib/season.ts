@@ -3,14 +3,20 @@
 // - 2026-12-31 이전 기록은 소급 해금에 사용하지 않는다 (2027-01-01 Q1 · Lv.1 공평 출발)
 // - XP 적립: 출근(일지 1일당) +100 · 세일즈(1건당) +30 · 개발액(1만원당) +10 (소수점 반올림)
 //   컨택·클로즈는 XP에서 완전 제외 (숫자 채우기 방지)
-// - 레벨 곡선: 고정 175 XP / 레벨 · Lv.1 ~ Lv.100 (MAX)
+// - 레벨 곡선: 고정 140 XP / 레벨 · Lv.1 ~ Lv.100 (MAX)
+//   v57: 175 → 140 XP (20% 완화) — 중견·신입도 꾸준히 뛰면 타이(Lv.88)·레오(Lv.100)가 보이는 곡선
+// - v57: Lv.100 도달 후 추가 XP는 300 XP마다 오버레벨 보너스 상자 1개 (서버 claim_overlevel_bonus 가 검증)
 // - v41: 개발액은 monthly.normalizeDevelopmentAmount 와 같은 규칙(0 < x < 100 만 반영 · >=100 이상치 0 처리)으로 합산한다.
 import { normalizeDevelopmentAmount } from './monthly';
 
 export const SEASON_EPOCH = '2027-01-01'; // KST 기준 시즌 시작일
 export const SEASON_EPOCH_YEAR = 2027;
-export const SEASON_STEP_XP = 175;
+export const SEASON_STEP_XP = 140;
 export const SEASON_MAX_LEVEL = 100;
+/** Lv.100 도달에 필요한 누적 XP (99 × 140 = 13,860) */
+export const SEASON_MAX_XP = (SEASON_MAX_LEVEL - 1) * SEASON_STEP_XP;
+/** Lv.100 초과 XP 1상자당 요구량 */
+export const SEASON_OVERLEVEL_BOX_XP = 300;
 export const SEASON_XP_RULES = {
   attendancePerDay: 100, // 출근(업무일지 1일당) +100 XP
   salePerCount: 30, // 세일즈 1건당 +30 XP
@@ -55,6 +61,12 @@ export interface MemberSeasonStats {
   progressPct: number;
   maxed: boolean;
   xpToNext: number;
+  /** v57: Lv.100 초과 XP · 보너스 상자 진행도 */
+  overlevelXp: number;
+  overlevelBoxes: number;
+  boxProgress: number;
+  boxProgressPct: number;
+  xpToNextBox: number;
   maxLevelEver: number;
   attendanceDays: number;
   sales: number;
@@ -161,9 +173,14 @@ export interface LevelProgress {
   maxed: boolean;
   xp: number;
   xpToNext: number;
+  overlevelXp: number;
+  overlevelBoxes: number;
+  boxProgress: number;
+  boxProgressPct: number;
+  xpToNextBox: number;
 }
 
-/** xp → 레벨 (고정 175 XP / 레벨, Lv.1 ~ Lv.100 MAX) */
+/** xp → 레벨 (고정 140 XP / 레벨, Lv.1 ~ Lv.100 MAX · Lv.100 이후 300 XP마다 보너스 상자) */
 export function levelFromXp(xp: unknown): LevelProgress {
   const raw = Number(xp);
   const safeXp = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
@@ -172,7 +189,12 @@ export function levelFromXp(xp: unknown): LevelProgress {
   const currentInLevel = maxed ? SEASON_STEP_XP : safeXp % SEASON_STEP_XP;
   const progressPct = maxed ? 100 : Math.floor((currentInLevel / SEASON_STEP_XP) * 100);
   const xpToNext = maxed ? 0 : SEASON_STEP_XP - currentInLevel;
-  return { level, currentInLevel, stepXp: SEASON_STEP_XP, progressPct, maxed, xp: safeXp, xpToNext };
+  const overlevelXp = maxed ? Math.max(0, safeXp - SEASON_MAX_XP) : 0;
+  const overlevelBoxes = maxed ? Math.floor(overlevelXp / SEASON_OVERLEVEL_BOX_XP) : 0;
+  const boxProgress = maxed ? overlevelXp % SEASON_OVERLEVEL_BOX_XP : 0;
+  const boxProgressPct = maxed ? Math.floor((boxProgress / SEASON_OVERLEVEL_BOX_XP) * 100) : 0;
+  const xpToNextBox = maxed ? SEASON_OVERLEVEL_BOX_XP - boxProgress : 0;
+  return { level, currentInLevel, stepXp: SEASON_STEP_XP, progressPct, maxed, xp: safeXp, xpToNext, overlevelXp, overlevelBoxes, boxProgress, boxProgressPct, xpToNextBox };
 }
 
 function inSeason(row: any, season: SeasonInfo): boolean {
@@ -201,6 +223,11 @@ export function defaultSeasonStats(now: Date | number | string = new Date()): Me
     progressPct: lv.progressPct,
     maxed: lv.maxed,
     xpToNext: lv.xpToNext,
+    overlevelXp: lv.overlevelXp,
+    overlevelBoxes: lv.overlevelBoxes,
+    boxProgress: lv.boxProgress,
+    boxProgressPct: lv.boxProgressPct,
+    xpToNextBox: lv.xpToNextBox,
     maxLevelEver: lv.level,
     attendanceDays: 0,
     sales: 0,
@@ -262,6 +289,11 @@ export function computeMemberSeasonStats(
     progressPct: lv.progressPct,
     maxed: lv.maxed,
     xpToNext: lv.xpToNext,
+    overlevelXp: lv.overlevelXp,
+    overlevelBoxes: lv.overlevelBoxes,
+    boxProgress: lv.boxProgress,
+    boxProgressPct: lv.boxProgressPct,
+    xpToNextBox: lv.xpToNextBox,
     maxLevelEver,
     attendanceDays: breakdown.attendanceDays,
     sales: breakdown.sales,
@@ -293,12 +325,19 @@ export function seasonStatsFromPublic(level: unknown, xp: unknown, now: Date | n
   const maxed = safeLevel >= SEASON_MAX_LEVEL;
   const safeXp = Number.isFinite(Number(xp)) && Number(xp) > 0 ? Math.floor(Number(xp)) : 0;
   const currentInLevel = maxed ? SEASON_STEP_XP : safeXp % SEASON_STEP_XP;
+  const overlevelXp = maxed ? Math.max(0, safeXp - SEASON_MAX_XP) : 0;
+  const overlevelBoxes = maxed ? Math.floor(overlevelXp / SEASON_OVERLEVEL_BOX_XP) : 0;
+  const boxProgress = maxed ? overlevelXp % SEASON_OVERLEVEL_BOX_XP : 0;
   return {
     ...defaultSeasonStats(now),
     seasonKey: season.seasonKey, seasonLabel: season.seasonLabel, shortLabel: season.shortLabel,
     beforeSeason: season.beforeSeason,
     xp: safeXp, level: safeLevel, currentInLevel, stepXp: SEASON_STEP_XP,
     progressPct: maxed ? 100 : Math.floor((currentInLevel / SEASON_STEP_XP) * 100),
-    maxed, xpToNext: maxed ? 0 : SEASON_STEP_XP - currentInLevel, maxLevelEver: safeLevel,
+    maxed, xpToNext: maxed ? 0 : SEASON_STEP_XP - currentInLevel,
+    overlevelXp, overlevelBoxes, boxProgress,
+    boxProgressPct: maxed ? Math.floor((boxProgress / SEASON_OVERLEVEL_BOX_XP) * 100) : 0,
+    xpToNextBox: maxed ? SEASON_OVERLEVEL_BOX_XP - boxProgress : 0,
+    maxLevelEver: safeLevel,
   };
 }

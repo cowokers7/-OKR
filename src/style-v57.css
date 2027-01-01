@@ -1,0 +1,72 @@
+/* v57 리텐션 엔진 — 연속 칭호 배지(×2 · ×3+ · ×6+) · Lv.100 오버레벨 보너스 상자 · XP 완화(140) · 주말 스페셜 칭호
+   신규 유니코드 이모지 0건 · CSS/SVG 만 사용 */
+
+/* ---------- 1) 연속 칭호 배지 : 티어 링 + 모서리 배지 ---------- */
+.title-book-emoji,
+.title-detail-emoji{position:relative}
+.title-book-emoji.has-streak.streak-bronze,
+.title-detail-emoji.has-streak.streak-bronze{box-shadow:inset 0 0 0 2px #B87333,0 0 0 2px rgba(184,115,51,.30),0 4px 12px rgba(184,115,51,.26)}
+.title-book-emoji.has-streak.streak-silver,
+.title-detail-emoji.has-streak.streak-silver{box-shadow:inset 0 0 0 2px #94A3B8,0 0 0 2px rgba(148,163,184,.35),0 4px 12px rgba(148,163,184,.28)}
+.title-book-emoji.has-streak.streak-gold,
+.title-detail-emoji.has-streak.streak-gold{box-shadow:inset 0 0 0 2px #D97706,0 0 0 2px rgba(250,204,21,.55),0 4px 14px rgba(217,119,6,.36)}
+
+.title-streak-badge{position:absolute;right:-5px;bottom:-5px;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:14px;padding:0 4px;border-radius:999px;font-style:normal;font-size:8px;font-weight:900;line-height:1;letter-spacing:0;white-space:nowrap;border:1.5px solid #FFFFFF;color:#FFFFFF;box-shadow:0 1px 3px rgba(15,23,42,.28);font-variant-numeric:tabular-nums}
+.title-streak-badge.streak-bronze{background:linear-gradient(180deg,#D99763 0%,#9A5B2A 100%)}
+.title-streak-badge.streak-silver{background:linear-gradient(180deg,#CBD5E1 0%,#7C8AA0 100%);color:#0F172A}
+.title-streak-badge.streak-gold{background:linear-gradient(180deg,#FDE047 0%,#D97706 100%);color:#3B2300}
+
+/* 대표 칭호·보유 칭호 알약 안의 작은 승급 칩 (텍스트 이모지 없음) */
+.title-streak-chip{display:inline-flex;align-items:center;justify-content:center;margin-left:3px;padding:0 4px;height:13px;border-radius:999px;font-style:normal;font-size:8px;font-weight:900;line-height:1;vertical-align:middle;letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.title-streak-chip.streak-bronze{background:linear-gradient(180deg,#F0C39E 0%,#C98452 100%);color:#3B1D06}
+.title-streak-chip.streak-silver{background:linear-gradient(180deg,#F1F5F9 0%,#B6C2D4 100%);color:#1E293B}
+.title-streak-chip.streak-gold{background:linear-gradient(180deg,#FEF08A 0%,#F59E0B 100%);color:#3B2300}
+
+/* 티어 링이 붙은 대표 칭호 알약 */
+.lobby .char-title-badge.lobby-hpill.has-streak.streak-bronze{box-shadow:inset 0 0 0 1.5px #E0A472,0 0 10px rgba(184,115,51,.35)}
+.lobby .char-title-badge.lobby-hpill.has-streak.streak-silver{box-shadow:inset 0 0 0 1.5px #DCE5F0,0 0 10px rgba(203,213,225,.42)}
+.lobby .char-title-badge.lobby-hpill.has-streak.streak-gold{box-shadow:inset 0 0 0 1.5px #FDE047,0 0 12px rgba(253,224,71,.50)}
+.field-title-pill.has-streak.streak-bronze{box-shadow:inset 0 0 0 1.5px #C98452}
+.field-title-pill.has-streak.streak-silver{box-shadow:inset 0 0 0 1.5px #A7B4C6}
+.field-title-pill.has-streak.streak-gold{box-shadow:inset 0 0 0 1.5px #D97706}
+
+/* 상세 팝업 연속 달성 배지 줄 */
+.title-detail-streak{display:grid;gap:3px;padding:10px 12px;border:1px solid #e0e7ff;border-radius:11px;background:linear-gradient(180deg,#F5F8FF 0%,#EAF1FF 100%)}
+.title-detail-streak small{font-size:10px;font-weight:800;color:#4f5f80}
+.title-detail-streak b{font-size:12.5px;font-weight:800;color:#1e3a8a;line-height:1.45;overflow-wrap:anywhere}
+.title-detail-streak.has-tier.streak-bronze{border-color:#E0B48D!important;background:linear-gradient(180deg,#FFF6EE 0%,#FBE7D3 100%)!important}
+.title-detail-streak.has-tier.streak-bronze b{color:#7C3E10}
+.title-detail-streak.has-tier.streak-silver{border-color:#B7C3D5!important;background:linear-gradient(180deg,#F8FAFD 0%,#E7EDF6 100%)!important}
+.title-detail-streak.has-tier.streak-silver b{color:#334155}
+.title-detail-streak.has-tier.streak-gold{border-color:#E8B94A!important;background:linear-gradient(180deg,#FFFBEA 0%,#FDEBA6 100%)!important}
+.title-detail-streak.has-tier.streak-gold b{color:#7A4A05}
+
+/* ---------- 2) Lv.100 오버레벨 보너스 상자 ---------- */
+.season-overlevel{border-color:#E8B94A!important;background:linear-gradient(180deg,#FFF9E6 0%,#FDEEB4 100%)!important}
+.season-overlevel .season-card-head b{color:#7A4A05}
+.season-overlevel .season-card-head small{color:#B45309}
+.season-overlevel-stat{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10.5px;font-weight:700;color:#7A4A05}
+.season-overlevel-stat b{font-size:11.5px;font-weight:900;color:#3B2300;font-variant-numeric:tabular-nums}
+.season-overlevel-track{background:rgba(120,53,15,.16)!important}
+.season-overlevel-track i{background:linear-gradient(90deg,#FBBF24 0%,#F59E0B 100%)!important;box-shadow:0 0 10px rgba(245,158,11,.55)!important}
+.season-overlevel-btn{display:flex;align-items:center;justify-content:center;width:100%;height:38px;border:1.5px solid #B45309;border-radius:11px;background:linear-gradient(180deg,#FDE047 0%,#F59E0B 100%);color:#3B2300;font-family:inherit;font-size:12.5px;font-weight:900;letter-spacing:-.01em;cursor:pointer;box-shadow:0 2px 0 #92400E;transition:transform .12s ease,filter .12s ease}
+.season-overlevel-btn:hover{filter:brightness(1.04)}
+.season-overlevel-btn:active{transform:translateY(1px);box-shadow:0 1px 0 #92400E}
+.season-overlevel-btn:disabled{opacity:.62;cursor:default;box-shadow:none}
+.season-overlevel-empty{margin:0;font-size:10px;font-weight:700;line-height:1.5;color:#8A5A12}
+
+/* 로비 XP 줄 — Lv.100 초과 상자 진행 바(골드) */
+.lobby-xp-row.is-box .char-xp-track i{background:linear-gradient(90deg,#fbbf24 0%,#f59e0b 55%,#fde047 100%)}
+.lobby-xp-row.is-box small{color:#fde68a}
+
+/* ---------- 3) 로비 프레임 삭제 (박동혁님 지시 2027-01-01) ----------
+   캐릭터·버튼 위를 가로지르던 둥근 사각 테두리를 남김없이 숨긴다 (요소는 v57 에서 렌더하지 않음 · 방어적 이중 차단) */
+.character-tab.lobby .char-frame,
+.char-frame,
+.mpm-frame,
+.dp-frame,
+.frame-ring{display:none!important;box-shadow:none!important;background:none!important;border:0!important}
+.character-tab.lobby .char-frame.char-frame-gold,
+.character-tab.lobby .char-frame.char-frame-neon,
+.mpm-stage.frame-gold .mpm-frame,
+.mpm-stage.frame-neon .mpm-frame{box-shadow:none!important}
