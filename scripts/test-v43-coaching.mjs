@@ -36,6 +36,7 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true,
     assert.ok(Array.isArray(list) && list.length === 5, id + ' 기본 대사 5개');
     for (const line of list) {
       assert.ok(line.trim().length >= 4 && !line.includes('\n'), id + ' 1줄 대사: ' + line);
+      assert.ok(line.length <= 23, id + ' 말풍선 23자 이하(넘침 0): ' + line.length + ' ' + line);
       assert.ok(!/\d/.test(line) && !/%/.test(line), id + ' 타인 공개 기본 대사에 숫자·% 금지: ' + line);
       for (const re of [/보상/, /일지/, /XP/, /월간 목표/, /쌓였/, /받아요/]) assert.ok(!re.test(line), id + ' 타인 금지 표현 ' + re + ': ' + line);
       for (const w of [...FORBIDDEN, ...OLD_TONE]) assert.ok(!line.includes(w), id + ' 금지·구식 표현 "' + w + '": ' + line);
@@ -56,14 +57,15 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true,
       }
     }
   }
-  // 시간대 인사에도 현장 코칭 한 줄
+  // 시간대 인사에도 현장 코칭 한 줄 + 23자 이하
+  for (const b of Object.keys(Q.TIME_GREETINGS)) for (const l of Q.TIME_GREETINGS[b]) assert.ok(l.length <= 23, '시간대 인사 23자 이하: ' + l);
   assert.ok(Q.TIME_GREETINGS.morning.some((l) => l.includes('웃음') && l.includes('눈맞춤')), '아침 SEE 인사');
   assert.ok(Q.TIME_GREETINGS.afternoon.some((l) => l.includes('톤') && l.includes('속도')), '오후 보이스 미러링 인사');
   assert.ok(Q.TIME_GREETINGS.evening.some((l) => l.includes('좋은 인상')), '저녁 마지막 인상 인사');
   // 실데이터 대사도 새 톤
   const c = Q.buildQuoteCandidates({ avatarId: 'lion', isSelf: true, now: new Date('2026-12-31T19:30:00+09:00'), missionBadge: 3, hasTodayReport: false, yesterdaySales: 4, monthlyRatePercent: 85 });
   const byId = Object.fromEntries(c.map((x) => [x.id, x.text]));
-  assert.ok(byId['data-mission'].includes('준비됐어요'), '미션 대사 새 톤');
+  assert.ok(byId['data-mission'].includes('눌러서 챙겨요'), '미션 대사 새 톤');
   assert.ok(byId['data-journal'].includes('내일의 나를 준비해요'), '저녁 일지 대사 새 톤');
   assert.ok(byId['data-sales'].includes('꾸준함이 평균을 이겨요'), '세일즈 대사 L.O.A 톤');
   assert.ok(byId['data-monthly'].includes('한 끗 남았어요'), '월간 목표 대사 톤');

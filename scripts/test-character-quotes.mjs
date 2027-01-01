@@ -84,14 +84,14 @@ const baseSelf = { avatarId: 'lion', isSelf: true, hasTodayReport: true, yesterd
   // 미션 보상 최우선 + action missions
   const c = Q.buildQuoteCandidates({ ...baseSelf, now: kst('2026-12-31T10:00:00+09:00'), missionBadge: 3, hasTodayReport: false, yesterdaySales: 4, monthlyRatePercent: 85 });
   assert.equal(c[0].id, 'data-mission');
-  assert.equal(c[0].text, '받을 보상 3개 준비됐어요! 눌러서 챙겨요');
+  assert.equal(c[0].text, '받을 보상 3개! 눌러서 챙겨요');
   assert.equal(c[0].action, 'missions');
   // 10시(17시 전): 어제 세일즈 → 월간 목표 → 일지 순
   assert.equal(c[1].id, 'data-sales');
-  assert.equal(c[1].text, '어제 4건 달성! 꾸준함이 평균을 이겨요, 오늘도 가요!');
+  assert.equal(c[1].text, '어제 4건! 꾸준함이 평균을 이겨요');
   assert.equal(c[1].action, null);
   assert.equal(c[2].id, 'data-monthly');
-  assert.equal(c[2].text, '월간 목표 85%! 한 끗 남았어요, 오늘도 가요!');
+  assert.equal(c[2].text, '월간 목표 85%! 한 끗 남았어요!');
   assert.equal(c[2].action, 'okr');
   assert.equal(c[3].id, 'data-journal');
   assert.equal(c[3].action, 'upload');
