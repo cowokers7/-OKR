@@ -66,12 +66,12 @@ function PlayerCard({member,rows,previousRows,titles=[],onOpenTitles,preferredTi
   const contacts=sum(list,'contacts'),closes=sum(list,'closes'),sales=sum(list,'sales'),hours=sum(list,'field_hours'),normalDevRows=list.filter(r=>Number(r.development_amount)<100),devSales=sum(normalDevRows,'sales'),dev=normalDevRows.reduce((a,r)=>a+n(r.development_amount),0),days=uniqueDays(list);
   const positive=new Set(list.filter(r=>n(r.sales)>0).map(r=>String(r.report_date||'').slice(0,10))).size,attendance=days;
   return [
-   {name:'돌파력',value:hours>0?score(contacts/hours,8):null,detail:hours>0?'시간당 '+(contacts/hours).toFixed(1)+'명':'컨택·필드시간 기록 없음',coach:'첫눈에 웃음·눈맞춤·열정으로 인사하고 데드타임 없이 다음 한 분께 바로 말 걸어 보세요.'},
-   {name:'마무리',value:contacts>0?score(closes/contacts,0.5):null,detail:contacts>0?'클로즈율 '+(closes/contacts*100).toFixed(1)+'%':'컨택 기록 없음',coach:'망설임엔 공감 먼저, “저도 그랬어요 → 다들 그랬어요 → 이렇게 하신 분도 있어요”로 가볍게 다시 제안해 보세요.'},
-   {name:'화력',value:devSales>0?score(dev/devSales,2.5):null,detail:devSales>0?'건당 '+Math.round(dev/devSales*10000).toLocaleString('ko-KR')+'원':'세일즈 기록 없음',coach:'핵심만 짧고 쉽게 전하고 첫 출금·정기 후원·소식지까지 차분히 안내해 보세요.'},
-   {name:'지구력',value:attendance?Math.min(99,Math.round(40+Math.min(80,hours)/80*35+Math.min(20,days)/20*24)):null,detail:attendance?hours.toFixed(1)+'시간 · '+days+'일':'출근 기록 없음',coach:'정한 시간에 준비물·목표를 챙겨 제때 시작하고 오늘 최선을 다해 보세요.'},
-   {name:'안정감',value:attendance?score(positive/attendance,1):null,detail:attendance?'제로 방어 '+(positive/attendance*100).toFixed(0)+'%':'출근 기록 없음',coach:'거절은 개인적으로 받지 말고 같은 페이스로 꾸준히 — 어제의 나보다 한 걸음 더 나아가요.'},
-   {name:'효율성',value:hours>0?score(dev/hours,10):null,detail:hours>0?'시간당 '+Math.round(dev/hours*10000).toLocaleString('ko-KR')+'원':'개발액·필드시간 기록 없음',coach:'구역 유형에 맞춰 동선을 짜고 데드존·데드타임을 줄이며 상대 톤·속도에 맞춰 말해 보세요.'}
+   {name:'돌파력',value:hours>0?score(contacts/hours,8):null,detail:hours>0?'시간당 '+(contacts/hours).toFixed(1)+'명':'컨택·필드시간 기록 없음',coach:'먼저 활짝 웃고 눈을 맞추며 인사해요. 한 분이 끝나면 쉬지 말고 바로 다음 분께 말을 걸어요.'},
+   {name:'마무리',value:contacts>0?score(closes/contacts,0.5):null,detail:contacts>0?'클로즈율 '+(closes/contacts*100).toFixed(1)+'%':'컨택 기록 없음',coach:'망설이면 “저도 그랬어요, 다들 그랬어요, 이렇게 하신 분도 있어요” 순서로 공감하고 가볍게 한 번 더 여쭤봐요.'},
+   {name:'화력',value:devSales>0?score(dev/devSales,2.5):null,detail:devSales>0?'건당 '+Math.round(dev/devSales*10000).toLocaleString('ko-KR')+'원':'세일즈 기록 없음',coach:'핵심은 짧고 쉽게 전하고, 첫 출금과 정기 후원·소식지 안내까지 차분히 챙겨요.'},
+   {name:'지구력',value:attendance?Math.min(99,Math.round(40+Math.min(80,hours)/80*35+Math.min(20,days)/20*24)):null,detail:attendance?hours.toFixed(1)+'시간 · '+days+'일':'출근 기록 없음',coach:'준비물과 목표를 미리 챙겨 제시간에 시작하고, 오늘 할 수 있는 만큼 최선을 다해요.'},
+   {name:'안정감',value:attendance?score(positive/attendance,1):null,detail:attendance?'제로 방어 '+(positive/attendance*100).toFixed(0)+'%':'출근 기록 없음',coach:'거절은 내 탓이 아니에요. 어제의 나보다 한 걸음 더, 같은 페이스로 꾸준히 가요.'},
+   {name:'효율성',value:hours>0?score(dev/hours,10):null,detail:hours>0?'시간당 '+Math.round(dev/hours*10000).toLocaleString('ko-KR')+'원':'개발액·필드시간 기록 없음',coach:'상권·행사장·거리마다 동선을 다르게 짜고, 빈 길과 쉬는 시간을 줄이며, 상대 말투와 속도에 맞춰 말해요.'}
   ];
  };
  const stats=statsFor(rows),prevStats=statsFor(previousRows);
@@ -624,14 +624,14 @@ async function saveDailyReport(e){
   const daysLeft=end?Math.ceil((end-today)/86400000):null;
   const totalDays=start&&end?Math.max(1,Math.ceil((end-start)/86400000)):null;
   const elapsed=start&&totalDays?Math.max(0,Math.min(1,(today-start)/86400000/totalDays))*100:null;
-  if(start&&today<start){const days=Math.ceil((start-today)/86400000);return{level:'neutral',title:'시작 전 (D-'+days+')',message:'목표 시작일까지 '+days+'일 남았습니다. 시작 전에 서류·동선·목표와 실행 과제 담당자를 미리 준비해요.'};}
+  if(start&&today<start){const days=Math.ceil((start-today)/86400000);return{level:'neutral',title:'시작 전 (D-'+days+')',message:'목표 시작일까지 '+days+'일 남았어요. 시작 전에 준비물과 동선, 실행 과제 담당자를 미리 챙겨 둬요.'};}
   if(pct===null)return{level:'neutral',title:'미입력',message:'아직 체크인 전이에요. 오늘 시도 횟수와 만난 고객 수부터 적으면 흐름이 보여요.'};
-  if(pct>=100)return{level:'good',title:'목표 달성',message:lower?'현재 '+current+unit+'로 목표 '+target+unit+' 이하를 달성했습니다. 같은 페이스를 유지하며 재발하지 않게 점검해요.':'목표 수치를 달성했습니다. 고객이 만족하고 오래 이어지는지 돌아보고, 잘 통한 한 마디를 기록해 다음 목표에 써먹어요.'};
+  if(pct>=100)return{level:'good',title:'목표 달성',message:lower?'현재 '+current+unit+'로 목표 '+target+unit+' 이하를 달성했어요. 같은 페이스를 유지하며 다시 올라가지 않게 점검해요.':'목표 수치를 달성했어요. 고객이 만족하고 오래 이어지는지 돌아보고, 잘 통한 한 마디를 적어 다음 목표에 써먹어요.'};
   if(lower){
    const gap=Math.max(0,current-target),reduction=baseline-current;
-   if(current>baseline)return{level:'danger',title:'제로율 악화',message:'시작 기준보다 현재 '+current+unit+'로 '+(current-baseline)+unit+' 높아졌습니다. 원인 구간을 나눠 보고 오늘 바로 할 개선 행동 하나를 정해요.'};
-   if(daysLeft!==null&&daysLeft<0)return{level:'danger',title:'기간 초과 · '+Math.abs(daysLeft)+'일',message:'목표보다 '+gap+unit+' 높습니다. 원인을 확인하고 새 완료일을 함께 정해요.'};
-   if(daysLeft!==null&&daysLeft<=3)return{level:'danger',title:'마감 '+daysLeft+'일 전',message:'현재 '+current+unit+'에서 '+target+unit+' 이하로 '+gap+unit+' 더 낮춰야 합니다. 큰 원인부터 막고 매일 수치를 확인해요.'};
+   if(current>baseline)return{level:'danger',title:'제로율 악화',message:'시작 기준보다 현재 '+current+unit+'로 '+(current-baseline)+unit+' 높아졌어요. 원인 구간을 나눠 보고 오늘 바로 할 개선 행동 하나를 정해요.'};
+   if(daysLeft!==null&&daysLeft<0)return{level:'danger',title:'기간 초과 · '+Math.abs(daysLeft)+'일',message:'목표보다 '+gap+unit+' 높아요. 원인을 확인하고 새 완료일을 함께 정해요.'};
+   if(daysLeft!==null&&daysLeft<=3)return{level:'danger',title:'마감 '+daysLeft+'일 전',message:'현재 '+current+unit+'에서 '+target+unit+' 이하로 '+gap+unit+' 더 낮춰야 해요. 큰 원인부터 막고 매일 수치를 확인해요.'};
    if(daysLeft!==null&&daysLeft>0){const daily=gap/daysLeft; if(elapsed!==null&&pct+10<elapsed)return{level:'warning',title:'제로율 개선 속도 부족',message:'기간 경과율 '+Math.round(elapsed)+'% 대비 개선 달성률 '+Math.round(pct)+'%예요. 남은 '+gap+unit+'을 줄이려면 하루 평균 '+daily.toFixed(2)+unit+'씩 필요해요. 원인별 담당자와 조치를 정해요.'};}
    if(reduction<=0)return{level:'warning',title:'개선 시작 필요',message:'아직 시작 기준값에서 줄지 않았어요. 제로를 만드는 주요 원인 세 가지를 찾고 가장 큰 원인부터 없애요.'};
    if(daysLeft!==null&&daysLeft>0)return{level:'neutral',title:'개선 진행 중',message:'시작 대비 '+reduction+unit+' 낮아졌고 목표까지 '+gap+unit+' 남았어요. 지금 페이스를 지키며 재발 여부를 주기적으로 확인해요.'};
@@ -640,7 +640,7 @@ async function saveDailyReport(e){
   const remaining=Math.max(0,target-current);
   if(daysLeft!==null&&daysLeft<0)return{level:'danger',title:'기간 초과',message:Math.abs(daysLeft)+'일 지났지만 달성률 '+Math.round(pct)+'%예요. 남은 목표량 '+remaining+unit+'을 기준으로 완료 계획을 다시 세워요.'};
   if(daysLeft!==null&&daysLeft<=3)return{level:'danger',title:'마감 '+daysLeft+'일 전',message:'남은 목표량 '+remaining+unit+'을 남은 기간으로 나눠 매일 할 실행량을 정하고 점검해요.'};
-  if(daysLeft!==null&&daysLeft<=7&&pct<80)return{level:'warning',title:'마감 임박',message:'마감까지 '+daysLeft+'일, 달성률 '+Math.round(pct)+'%예요. 데드타임 없이 핵심 활동에 집중해요.'};
+  if(daysLeft!==null&&daysLeft<=7&&pct<80)return{level:'warning',title:'마감 임박',message:'마감까지 '+daysLeft+'일, 달성률 '+Math.round(pct)+'%예요. 쉬는 시간을 줄이고 핵심 활동에 집중해요.'};
   if(elapsed!==null&&pct+10<elapsed)return{level:'warning',title:'진행 속도 저하',message:'기간 경과율 '+Math.round(elapsed)+'% 대비 달성률 '+Math.round(pct)+'%예요. 시도 횟수를 늘리거나 병목을 없애요.'};
   if(elapsed!==null&&pct>=elapsed+10)return{level:'good',title:'계획보다 빠른 진행',message:'지금 페이스를 유지하고 잘 통한 방식을 기록해 이어 가요.'};
   if(!start||!end)return{level:'neutral',title:'기간 설정 권장',message:'시작일과 종료일을 정하면 마감 위험과 진행 속도를 볼 수 있어요.'};
@@ -732,7 +732,7 @@ const growthSourceSignature=rows=>JSON.stringify([...rows].map(r=>({id:r.id,repo
  const weeklyGoalSummary=summarizeGoalProgress(weeklyGoalRows,'weekly_actual','weekly_target');
  const monthlyGoalSummary=summarizeGoalProgress(monthlyGoalRows,'monthly_actual','monthly_target');
  const goalStatusLabel=rate=>rate>=100?'목표 달성':rate>=80?'목표 근접':rate>=50?'추가 집중 필요':'달성 속도 점검 필요';
- const goalInsight=(summary,label)=>!summary.valid.length?label+' 목표 데이터가 아직 충분하지 않습니다.':summary.rate>=100?label+' 목표를 달성했습니다. 현재 성과를 유지하면서 다음 목표를 준비하세요.':label+' 목표까지 '+summary.remaining.toLocaleString('ko-KR')+'이 남았어요. 남은 기간 동안 부족한 부분에 오늘 바로 할 행동 하나를 정해 보세요.';
+ const goalInsight=(summary,label)=>!summary.valid.length?label+' 목표 데이터가 아직 충분하지 않아요.':summary.rate>=100?label+' 목표를 달성했어요! 지금 성과를 지키면서 다음 목표를 준비해요.':label+' 목표까지 '+summary.remaining.toLocaleString('ko-KR')+'이 남았어요. 남은 기간 동안 부족한 부분에 오늘 바로 할 행동 하나를 정해 보세요.';
 
  const previousMonthStart=new Date(goalMonthStart.getFullYear(),goalMonthStart.getMonth()-1,1);
  const previousMonthEnd=new Date(goalMonthStart.getFullYear(),goalMonthStart.getMonth(),0);

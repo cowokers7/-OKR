@@ -88,7 +88,7 @@ const baseSelf = { avatarId: 'lion', isSelf: true, hasTodayReport: true, yesterd
   assert.equal(c[0].action, 'missions');
   // 10시(17시 전): 어제 세일즈 → 월간 목표 → 일지 순
   assert.equal(c[1].id, 'data-sales');
-  assert.equal(c[1].text, '어제 4건! 꾸준함이 평균을 이겨요');
+  assert.equal(c[1].text, '어제 4건! 이 페이스 그대로 가요!');
   assert.equal(c[1].action, null);
   assert.equal(c[2].id, 'data-monthly');
   assert.equal(c[2].text, '월간 목표 85%! 한 끗 남았어요!');

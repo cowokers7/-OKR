@@ -1,4 +1,4 @@
-// v43 BM academy #Sales skills — 앱 내 코칭·피드백·가이드 전면 개편 회귀 테스트
+// v43 BM academy #Sales skills + v44 자연스러운 현장 한국어 다듬기 · 말풍선 상시 표시/자동 순환 회귀 테스트
 // Run: node scripts/test-v43-coaching.mjs
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -26,7 +26,7 @@ const OLD_TONE = ['무조건 Yes', '9번의 Yes', '가정하기', '26세 이상'
 // 0) 불변 조건: 점검 모드 ON 유지 · sw v43
 const main = read('src/main.jsx');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true, 'sw.js team-okr-v43');
+assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v44'"), true, 'sw.js team-okr-v44');
 
 // 1) 로비 말풍선 — BM academy 핵심 포인트를 성격별 1줄에 녹이고, 타인 화면 안전 규칙 유지
 {
@@ -44,9 +44,12 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true,
     }
   }
   const joined = allBase.join('\n');
-  for (const kw of ['웃음', '눈맞춤', '열정', '칭찬', '거절', '평균의 법칙', '데드타임', '준비', '마지막 인사', '선택']) {
-    assert.ok(joined.includes(kw), '기본 말풍선에 BM academy 포인트 필요: ' + kw);
+  // v44: 교과서 나열(웃음·눈맞춤·열정) 없이도 현장 코칭 포인트가 자연스러운 말로 남아 있어야 한다
+  for (const kw of ['웃', '눈', '칭찬', '거절', '준비', '마지막 인사', '선택', '확률', '데드타임', '타이밍']) {
+    assert.ok(joined.includes(kw), '기본 말풍선에 현장 코칭 포인트 필요: ' + kw);
   }
+  assert.ok(!joined.includes('평균을 이기'), 'v44: 어색한 "평균을 이기" 표현 0건');
+  assert.ok(!joined.includes('웃음·눈맞춤·열정'), 'v44: 교과서 나열 표현 0건');
   // 공식 캐릭터 이름 유지 (동물명 단독 금지)
   assert.ok(Q.CHARACTER_DEFAULT_QUOTES.shiba.some((l) => l.includes('마루가 먼저 뛰어갈게요')), '마루 공식 이름 유지');
   assert.ok(Q.CHARACTER_DEFAULT_QUOTES.tiger.some((l) => l.includes('타이 기운')), '타이 공식 이름 유지');
@@ -59,16 +62,18 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true,
   }
   // 시간대 인사에도 현장 코칭 한 줄 + 23자 이하
   for (const b of Object.keys(Q.TIME_GREETINGS)) for (const l of Q.TIME_GREETINGS[b]) assert.ok(l.length <= 23, '시간대 인사 23자 이하: ' + l);
-  assert.ok(Q.TIME_GREETINGS.morning.some((l) => l.includes('웃음') && l.includes('눈맞춤')), '아침 SEE 인사');
-  assert.ok(Q.TIME_GREETINGS.afternoon.some((l) => l.includes('톤') && l.includes('속도')), '오후 보이스 미러링 인사');
+  assert.ok(Q.TIME_GREETINGS.morning.some((l) => l.includes('웃으며') && l.includes('눈')), '아침 첫인사(웃으며 눈 마주치기)');
+  assert.ok(Q.TIME_GREETINGS.afternoon.some((l) => l.includes('말투') && l.includes('속도')), '오후 말투·속도 맞추기 인사');
   assert.ok(Q.TIME_GREETINGS.evening.some((l) => l.includes('좋은 인상')), '저녁 마지막 인상 인사');
   // 실데이터 대사도 새 톤
   const c = Q.buildQuoteCandidates({ avatarId: 'lion', isSelf: true, now: new Date('2026-12-31T19:30:00+09:00'), missionBadge: 3, hasTodayReport: false, yesterdaySales: 4, monthlyRatePercent: 85 });
   const byId = Object.fromEntries(c.map((x) => [x.id, x.text]));
-  assert.ok(byId['data-mission'].includes('눌러서 챙겨요'), '미션 대사 새 톤');
-  assert.ok(byId['data-journal'].includes('내일의 나를 준비해요'), '저녁 일지 대사 새 톤');
-  assert.ok(byId['data-sales'].includes('꾸준함이 평균을 이겨요'), '세일즈 대사 L.O.A 톤');
+  assert.ok(byId['data-mission'].includes('눌러서 챙겨요'), '미션 대사 톤');
+  assert.ok(byId['data-journal'].includes('내일 페이스 잡아요'), '저녁 일지 대사 자연스러운 톤');
+  assert.ok(byId['data-sales'].includes('이 페이스 그대로 가요'), '어제 세일즈 대사 자연스러운 톤');
+  assert.ok(!byId['data-sales'].includes('평균을 이기'), '어제 세일즈 대사에 "평균을 이기" 0건');
   assert.ok(byId['data-monthly'].includes('한 끗 남았어요'), '월간 목표 대사 톤');
+  for (const item of c) assert.ok(item.text.length <= 40, '데이터 대사 과도하게 길지 않음: ' + item.text);
   for (const w of [...FORBIDDEN, ...OLD_TONE]) {
     for (const item of c) assert.ok(!item.text.includes(w), '데이터 대사 금지·구식 표현 "' + w + '": ' + item.text);
   }
@@ -77,14 +82,26 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true,
 // 2) 캐릭터 스탯 시트 코칭 팁 — 6축 모두 BM academy 현장 행동으로 교체
 {
   const charTab = read('src/components/CharacterTab.jsx');
-  for (const kw of ['첫눈이 마주치면 웃음·눈맞춤·열정(SEE)', '저도 그랬어요 → 다들 그랬어요 → 이렇게 하신 분도 있어요', '첫 출금·재출금·정기 후원·소식지·참여 계기', '99℃ 물은 끓지 않으니', '평균의 법칙', 'B2B·행사·스트리트', '데드존·데드타임', '상대 톤·속도·볼륨'] ) {
-    assert.ok(charTab.includes(kw), 'CharacterTab 코칭 팁 BM academy 반영: ' + kw);
+  for (const kw of ['먼저 활짝 웃고 눈을 맞추며 인사해요', '저도 그랬어요, 다들 그랬어요, 이렇게 하신 분도 있어요', '첫 출금 안내', '99℃ 물은 끓지 않으니', '평균의 법칙', '상권·행사장·거리', '사람 없는 길과 쉬는 시간', '상대 말투와 속도'] ) {
+    assert.ok(charTab.includes(kw), 'CharacterTab 코칭 팁 자연스러운 현장 한국어 반영: ' + kw);
   }
-  for (const old of ['고단가 사업·기관', '주 5일 리듬을 지켜보세요', '세일즈가 없던 날 다음 날 1건을 꼭 만들어 보세요']) {
-    assert.equal(charTab.includes(old), false, '구 코칭 문구 제거: ' + old);
+  for (const old of ['고단가 사업·기관', '주 5일 리듬을 지켜보세요', '세일즈가 없던 날 다음 날 1건을 꼭 만들어 보세요', '웃음·눈맞춤·열정', '데드존·데드타임', '선택권을 존중해', 'YES에', 'Yes에']) {
+    assert.equal(charTab.includes(old), false, '구·어색한 코칭 문구 제거: ' + old);
   }
-  assert.ok(main.includes('구역 유형에 맞춰 동선을 짜고 데드존·데드타임을 줄이며'), 'PlayerCard 통계 코칭 새 톤');
-  assert.ok(main.includes('망설임엔 공감 먼저'), 'PlayerCard 마무리 코칭 3F');
+  // v44: 말풍선 상시 표시 + 7.5초 자동 순환 · 탭 즉시 다음 · 드래그/시트/숨김 탭 일시정지 · reduced-motion 존중
+  for (const kw of ['QUOTE_ROTATE_MS = 7500', 'visibilitychange', 'prefers-reduced-motion', '[role="dialog"][aria-modal="true"]', 'lobbyDragging', 'onLostPointerCapture', 'advanceQuoteRef.current(true)', 'is-next', 'quoteLeaving']) {
+    assert.ok(charTab.includes(kw), 'v44 말풍선 상시·자동 순환 구현: ' + kw);
+  }
+  assert.equal(charTab.includes('champions-quote-seen-'), false, 'v44: 하루 1회 제한 제거');
+  assert.equal(charTab.includes('setQuote(null)'), false, 'v44: 자동 숨김 제거');
+  const cssV3 = read('src/style-v3.css');
+  assert.ok(cssV3.includes('button.lobby-quote.is-next'), 'v44: 말풍선 탭 버튼 CSS');
+  assert.ok(cssV3.includes('@media(prefers-reduced-motion:reduce){.lobby-quote,.lobby-quote.is-leaving{animation:none!important;transition:none!important}}'), 'v44: reduced-motion 존중 CSS');
+  assert.ok(main.includes('먼저 활짝 웃고 눈을 맞추며 인사해요'), 'PlayerCard 돌파력 코칭 자연스러운 톤');
+  assert.ok(main.includes('망설이면 “저도 그랬어요, 다들 그랬어요, 이렇게 하신 분도 있어요”'), 'PlayerCard 마무리 코칭 3F');
+  assert.ok(main.includes('상권·행사장·거리마다 동선을 다르게 짜고'), 'PlayerCard 효율성 코칭 자연스러운 톤');
+  assert.ok(main.includes('목표 데이터가 아직 충분하지 않아요.'), 'goalInsight 해요체 통일');
+  assert.equal(main.includes('평균을 이기'), false, 'v44: main.jsx "평균을 이기" 0건');
 }
 
 // 3) 칭호 설명문 73종 — 새 톤 + BM academy 요소, 구식·금지 표현 0
@@ -97,8 +114,11 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true,
     for (const w of [...FORBIDDEN, ...OLD_TONE, '고단가']) assert.ok(!t.flavor.includes(w), t.id + ' 금지·구식 표현 "' + w + '"');
   }
   const joined = flavors.join('\n');
-  for (const kw of ['첫 3초 웃음·눈맞춤·열정(SEE)', '선택권 존중', '첫 출금', '데드타임', '평균의 법칙', '꾸준', '어제의 나', '공감']) {
-    assert.ok(joined.includes(kw), '칭호 설명문에 BM academy 포인트: ' + kw);
+  for (const kw of ['첫 출금', '데드타임', '평균의 법칙', '꾸준', '어제의 나', '공감', '선택', '웃']) {
+    assert.ok(joined.includes(kw), '칭호 설명문에 현장 코칭 포인트(자연스러운 말): ' + kw);
+  }
+  for (const old of ['첫 3초 웃음·눈맞춤·열정', '선택권 존중', '평균을 이기', '끝판왕', '변명은 필요 없죠']) {
+    assert.equal(joined.includes(old), false, 'v44: 어색한 칭호 설명문 제거: ' + old);
   }
 }
 
@@ -110,9 +130,10 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true,
     for (const w of [...FORBIDDEN, ...OLD_TONE]) assert.ok(!a.desc.includes(w), a.id + ' 설명문 금지·구식 표현 "' + w + '"');
   }
   const joined = A.AVATARS.map((a) => a.desc).join('\n');
-  for (const kw of ['기회의 신호', '마무리', '후속 안내', '꾸준히 페이스', '어제의 나', '구역 유형', '평균의 법칙', '첫눈 웃음']) {
-    assert.ok(joined.includes(kw), '캐릭터 설명문 BM academy 요소: ' + kw);
+  for (const kw of ['눈빛', '마무리', '후속 연락', '꾸준히 페이스', '어제의 나', '구역 유형', '확률', '첫눈에 활짝 웃고']) {
+    assert.ok(joined.includes(kw), '캐릭터 설명문 자연스러운 현장 요소: ' + kw);
   }
+  for (const old of ['기회의 신호', '평균의 법칙으로 이기', '첫눈 웃음·눈맞춤·열정']) assert.equal(joined.includes(old), false, 'v44: 어색한 캐릭터 설명 제거: ' + old);
 }
 
 // 5) Edge Function AI 프롬프트 — 스키마 100% 호환 + BM academy 코칭 관점
@@ -125,6 +146,7 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true,
     assert.ok(edge.includes(schemaKey), '응답 JSON 스키마 호환 유지: ' + schemaKey);
   }
   for (const w of [...FORBIDDEN, ...OLD_TONE]) assert.ok(!edge.includes(w), 'Edge Function 금지·구식 표현 "' + w + '"');
+  assert.equal(edge.includes('평균을 이기'), false, 'Edge Function "평균을 이기" 0건 (v44: 프롬프트 수정·재배포 불필요 확인)');
   // v23 정규식 수정분 보존
   assert.ok(edge.includes('/^\\d{4}-\\d{2}-\\d{2}$/'), '날짜 정규식 유지');
   assert.ok(edge.includes('/[\\s\\p{P}]/gu'), '중복 제거 정규식 유지');
@@ -147,7 +169,9 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v43'"), true,
       for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어 ' + w + ' in ' + f);
     }
     for (const w of OLD_TONE) assert.equal(txt.includes(w), false, '구식 표현 ' + w + ' in ' + f);
+    assert.equal(txt.includes('평균을 이기'), false, 'v44 어색한 표현 "평균을 이기" in ' + f);
+    assert.equal(txt.includes('웃음·눈맞춤·열정'), false, 'v44 교과서 나열 "웃음·눈맞춤·열정" in ' + f);
   }
 }
 
-console.log('✓ v43 coaching tests: BM academy 로비 말풍선 · 6축 스탯 팁 · 73 칭호 설명문 · 10 캐릭터 · AI 프롬프트 · 금지/구식 표현 0');
+console.log('✓ v44 coaching tests: 자연스러운 현장 한국어 말풍선·6축 팁·73 칭호·10 캐릭터 · 말풍선 상시/7.5초 자동 순환 · 금지/구식/어색 표현 0');

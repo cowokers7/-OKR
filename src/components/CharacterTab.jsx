@@ -16,17 +16,17 @@ const uniqueDays = (list) => new Set(list.map((r) => String(r.report_date || '')
 const score = (value, max) => (value == null || !Number.isFinite(value) ? null : Math.max(40, Math.min(99, Math.round(40 + Math.max(0, value) / max * 59))));
 
 const TIP = {
-  돌파력: '첫눈이 마주치면 웃음·눈맞춤·열정(SEE)으로 경계심을 풀고 짧게 귀를 열어 보세요. 데드타임 없이 다음 한 분께 바로 인사해요.',
-  마무리: '망설이면 공감 먼저! "저도 그랬어요 → 다들 그랬어요 → 이렇게 하신 분도 있어요"로 가볍게 다시 제안하고, 진짜 거절은 깔끔한 마지막 인사로 마무리해요.',
-  화력: '핵심만 짧고 쉽게 전하고 첫 출금·재출금·정기 후원·소식지·참여 계기까지 차분히 챙겨요. 다음 단계는 선택권을 존중해 부드럽게 제안해요.',
-  지구력: '정한 시간에 서류·동선·목표를 챙겨 제때 시작하고 오늘 최선을 다해요. 99℃ 물은 끓지 않으니 마지막 한 끗까지!',
-  안정감: '거절은 개인적으로 받지 말고, 시도가 쌓일수록 Yes에 가까워진다는 평균의 법칙을 기억해요. 어제의 나보다 한 걸음 더, 같은 페이스로 꾸준히!',
-  효율성: 'B2B·행사·스트리트 등 구역 유형에 맞춰 동선을 짜고 데드존·데드타임을 없애요. 상대 톤·속도·볼륨을 맞추면 같은 시간에 더 많이 통해요.',
+  돌파력: '마주치면 먼저 활짝 웃고 눈을 맞추며 인사해요. 인사는 짧게 끝내고, 한 분이 끝나면 쉬지 말고 바로 다음 분께 말을 걸어요.',
+  마무리: '망설이는 분께는 "저도 그랬어요, 다들 그랬어요, 이렇게 하신 분도 있어요" 순서로 공감한 뒤 가볍게 한 번 더 물어봐요. 확실히 거절하시면 웃으며 마무리하고요.',
+  화력: '핵심은 짧고 쉽게 전해요. 첫 출금 안내부터 정기 후원·소식지까지 차분히 챙기고, 다음 단계는 상대가 편하게 고를 수 있게 여지를 남겨요.',
+  지구력: '준비물과 동선, 목표를 미리 챙겨 두면 제시간에 바로 시작할 수 있어요. 99℃ 물은 끓지 않으니 마지막 한 끗까지 최선을 다해요.',
+  안정감: '거절은 나에 대한 평가가 아니에요. 많이 시도할수록 결과는 확률대로 따라온다는 평균의 법칙을 믿고, 어제의 나보다 한 걸음씩 앞서가요.',
+  효율성: '상권·행사장·거리마다 동선 짜는 법이 달라요. 사람 없는 길과 쉬는 시간을 줄이고, 상대 말투와 속도에 맞춰 말하면 같은 시간에 더 많이 통해요.',
 };
 
 function tipFor(name, value) {
   if (value == null) return '업무일지에 관련 기록이 쌓이면 이 축이 열려요.';
-  if (value >= 90) return '최상위 구간이에요! 지금 페이스를 지키며 잘 통한 첫 마디를 메모해 롤플레잉으로 다듬어 봐요.';
+  if (value >= 90) return '최상위 구간이에요! 지금 페이스를 지키면서 잘 통한 첫 마디는 적어 두고 연습해 봐요.';
   if (value >= 80) return '한 끗만 더 올리면 ACE(90) 구간이에요. ' + TIP[name];
   return TIP[name];
 }
@@ -239,22 +239,22 @@ export default function CharacterTab({
   const activeStatObj = stats[activeStat] || stats[0];
 
   // ===== 💬 10종 캐릭터 성격별 1줄 로비 말풍선 + 실데이터 연동 =====
+  // v44: 하루 1회·3.6초 자동 숨김 제거 → 로비 진입 순간부터 상시 표시, 7.5초마다 부드럽게 다음 대사로 순환.
   const quoteTodayKst = todayKst || kstDateOf(new Date());
+  const QUOTE_ROTATE_MS = 7500;
   const [quote, setQuote] = useState(null);
   const [quoteLeaving, setQuoteLeaving] = useState(false);
+  const [quoteAutoNonce, setQuoteAutoNonce] = useState(0);
+  const [docHidden, setDocHidden] = useState(() => (typeof document !== 'undefined' ? !!document.hidden : false));
+  const [lobbyDragging, setLobbyDragging] = useState(false);
   const quoteSeqRef = useRef(0);
   const quoteLastIdRef = useRef('');
-  const quoteHideRef = useRef(0);
   const quoteLeaveRef = useRef(0);
+  const quoteSwapRef = useRef(0);
   const clearQuoteTimers = useCallback(() => {
-    if (quoteHideRef.current) { clearTimeout(quoteHideRef.current); quoteHideRef.current = 0; }
     if (quoteLeaveRef.current) { clearTimeout(quoteLeaveRef.current); quoteLeaveRef.current = 0; }
+    if (quoteSwapRef.current) { clearTimeout(quoteSwapRef.current); quoteSwapRef.current = 0; }
   }, []);
-  const hideQuoteNow = useCallback(() => {
-    clearQuoteTimers();
-    setQuote(null);
-    setQuoteLeaving(false);
-  }, [clearQuoteTimers]);
   const makeQuote = useCallback((previousId, seed) => {
     const monthlyPct = (isSelf && selectedGrowthMonth && String(selectedGrowthMonth) === quoteTodayKst.slice(0, 7))
       ? Number(mp.ratePercent) : null;
@@ -271,6 +271,7 @@ export default function CharacterTab({
     });
   }, [avatar.id, isSelf, selectedGrowthMonth, quoteTodayKst, mp.ratePercent, missionBadge, hasTodayReport, yesterdaySales]);
   const showQuote = useCallback((opts = {}) => {
+    clearQuoteTimers();
     const prev = opts.fresh ? '' : quoteLastIdRef.current;
     const seq = ++quoteSeqRef.current;
     const q = makeQuote(prev, opts.seed != null ? opts.seed : seq);
@@ -278,42 +279,42 @@ export default function CharacterTab({
     quoteLastIdRef.current = q.id;
     setQuote({ ...q, key: seq });
     setQuoteLeaving(false);
-    clearQuoteTimers();
-    quoteLeaveRef.current = setTimeout(() => setQuoteLeaving(true), 3250);
-    quoteHideRef.current = setTimeout(() => { setQuote(null); setQuoteLeaving(false); quoteHideRef.current = 0; quoteLeaveRef.current = 0; }, 3600);
   }, [makeQuote, clearQuoteTimers]);
   const showQuoteRef = useRef(showQuote);
   useEffect(() => { showQuoteRef.current = showQuote; }, [showQuote]);
   const noticeVisibleRef = useRef(noticeVisible);
   useEffect(() => { noticeVisibleRef.current = noticeVisible; }, [noticeVisible]);
-  // 로비 상단 알림(슬림 토스트)이 떠 있는 동안엔 말풍선을 겹치지 않게 숨긴다
+  // v44: 로비 진입·캐릭터/팀원 전환 즉시 말풍선 표시 (상시 노출 · localStorage 날짜 제한 없음)
   useEffect(() => {
-    if (!noticeVisible) return;
-    hideQuoteNow();
-  }, [noticeVisible, hideQuoteNow]);
-  // 하루 첫 로비 진입 1회 자동 표시 (본인 isSelf일 때만 · localStorage 날짜 키)
+    quoteLastIdRef.current = '';
+    showQuoteRef.current({ seed: Math.floor(Date.now() / 86400000), fresh: true });
+  }, [avatar.id, selectedMemberId, isSelf]);
+  // v44: 탭이 백그라운드(document.hidden)로 가면 자동 순환 일시정지
   useEffect(() => {
-    if (!isSelf || noticeVisible) {
-      hideQuoteNow();
-      return undefined;
-    }
-    const key = 'champions-quote-seen-' + quoteTodayKst;
-    let seen = false;
-    try { seen = localStorage.getItem(key) === '1'; } catch { /* noop */ }
-    if (seen) return undefined;
-    const timer = setTimeout(() => {
-      try { localStorage.setItem(key, '1'); } catch { /* noop */ }
-      showQuoteRef.current({ seed: Math.floor(Date.now() / 86400000), fresh: true });
-    }, 420);
-    return () => clearTimeout(timer);
-  }, [isSelf, quoteTodayKst, avatar.id, noticeVisible, hideQuoteNow]);
+    const onVis = () => setDocHidden(!!document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    onVis();
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
   useEffect(() => () => clearQuoteTimers(), [clearQuoteTimers]);
+  // v44: 다음 대사로 전환 — 즉시(탭) 또는 페이드아웃 뒤 교체(자동). prefers-reduced-motion 이면 애니메이션 없이 바로 교체.
+  const prefersReducedMotion = () => {
+    try { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+  };
+  const advanceQuote = useCallback((immediate = false) => {
+    clearQuoteTimers();
+    if (immediate || prefersReducedMotion()) { showQuoteRef.current({}); return; }
+    setQuoteLeaving(true);
+    quoteSwapRef.current = setTimeout(() => { quoteSwapRef.current = 0; showQuoteRef.current({}); }, 220);
+  }, [clearQuoteTimers]);
+  const advanceQuoteRef = useRef(advanceQuote);
+  useEffect(() => { advanceQuoteRef.current = advanceQuote; }, [advanceQuote]);
 
   // ===== v17: 로비 4모서리 프레임 코너 브래킷 — 상단 HUD·하단 도크 안쪽 세이프 존에 실측 배치 =====
   // 화면 귀퉁이(top/bottom 0)에 붙어 HUD 알약·하단 목표 카드와 겹치던 문제 수정.
   // --lobby-top-safe = 상단 HUD bottom + 여백, --lobby-bottom-safe = 하단 도크 높이 + 여백.
   // CSS 쪽에서 + env(safe-area-inset-*) 을 더하므로 실측값에서 safe-area 를 빼 둔다.
-  // 말풍선(.lobby-quote)·알림 토스트(.notice-bar)가 코너 가로 영역까지 걸치면 그 아래로 내린다.
+  // v44: 말풍선(.lobby-quote)·알림 토스트(.notice-bar)가 떠 있으면 항상 그 아래로 프레임 상단을 내린다.
   const lobbyRootRef = useRef(null);
   const lobbyTopRef = useRef(null);
   const lobbyBottomRef = useRef(null);
@@ -323,14 +324,9 @@ export default function CharacterTab({
     const bottomEl = lobbyBottomRef.current;
     if (!root || !topEl || !bottomEl) return undefined;
     const GAP = 9;
-    const CORNER_INSET = 10;
     const measure = () => {
       const rootRect = root.getBoundingClientRect();
       if (!rootRect.height) return;
-      const frameEl = root.querySelector('.char-frame');
-      const fcs = frameEl ? getComputedStyle(frameEl) : null;
-      const cornerSize = fcs ? (parseFloat(fcs.getPropertyValue('--fc-size')) || 46) : 46;
-      const cornerBand = CORNER_INSET + cornerSize + 5;
       const probe = document.createElement('span');
       probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
       root.appendChild(probe);
@@ -341,11 +337,18 @@ export default function CharacterTab({
       const topRect = topEl.getBoundingClientRect();
       const bottomRect = bottomEl.getBoundingClientRect();
       let topSafe = topRect.bottom - rootRect.top - sat;
-      const bubbleEl = root.querySelector('.lobby-quote') || (root.parentElement && root.parentElement.querySelector('.notice-bar'));
+      // v44: 말풍선이 상시 떠 있으므로 폭·위치와 상관없이 항상 프레임 상단을 말풍선 아래로 내린다
+      //      (상단 HUD 알약 · 말풍선 · 4변 둥근 프레임 · 캐릭터 머리가 서로 겹치지 않게)
+      //      등장/전환 애니메이션(translate·scale)에 흔들리지 않도록 변환 전 레이아웃 좌표(offsetTop/Height)로 잰다.
+      const bubbleEl = root.querySelector('.lobby-quote');
       if (bubbleEl) {
-        const br = bubbleEl.getBoundingClientRect();
-        if (br.height > 0 && (br.left < rootRect.left + cornerBand || br.right > rootRect.right - cornerBand)) {
-          topSafe = Math.max(topSafe, br.bottom - rootRect.top - sat);
+        const bh = bubbleEl.offsetHeight;
+        if (bh > 0) topSafe = Math.max(topSafe, bubbleEl.offsetTop + bh - sat);
+      } else {
+        const noticeEl = root.parentElement && root.parentElement.querySelector('.notice-bar');
+        if (noticeEl) {
+          const nr = noticeEl.getBoundingClientRect();
+          if (nr.height > 0) topSafe = Math.max(topSafe, nr.bottom - rootRect.top - sat);
         }
       }
       const bottomSafe = rootRect.bottom - bottomRect.top - sab;
@@ -362,7 +365,7 @@ export default function CharacterTab({
       if (ro) ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [quote, noticeVisible, publicMode, isSelf, selectedMemberId, focusEquipped.frame]);
+  }, [quote && quote.key, noticeVisible, publicMode, isSelf, selectedMemberId, focusEquipped.frame]);
   const handleAvatarTap = useCallback(() => {
     if (noticeVisibleRef.current) return;
     showQuoteRef.current({});
@@ -463,11 +466,11 @@ export default function CharacterTab({
   }, [handleAvatarTap]);
   const handleQuoteAction = useCallback(() => {
     const action = quote && quote.action;
-    hideQuoteNow();
+    advanceQuoteRef.current(true);
     if (action === 'missions') onOpenMissions && onOpenMissions();
     else if (action === 'upload') onOpenUpload && onOpenUpload();
     else if (action === 'okr') onOpenOkr && onOpenOkr();
-  }, [quote, hideQuoteNow, onOpenMissions, onOpenUpload, onOpenOkr]);
+  }, [quote, onOpenMissions, onOpenUpload, onOpenOkr]);
 
   const sheetPortal = (node) => (typeof document !== 'undefined' ? createPortal(node, document.body) : node);
   const openStatSheet = () => {
@@ -478,6 +481,19 @@ export default function CharacterTab({
 
   // 안드로이드 뒤로가기: 로비 위에 열린 내부 시트(팀원 로스터·스탯·캐릭터·시즌·대표 칭호)만 닫고 로비로 복귀
   const lobbySheetOpen = memberSheet || statSheet || pickerOpen || seasonOpen || titleOpen;
+  // ===== v44: 말풍선 자동 순환 타이머 — 드래그·시트/모달·백그라운드 탭·상단 알림 중에는 일시정지 =====
+  // 대사가 바뀌거나(탭·전환) 일시정지가 풀리면 항상 7.5초를 새로 센다.
+  const quotePaused = lobbySheetOpen || docHidden || lobbyDragging || noticeVisible;
+  useEffect(() => {
+    if (quotePaused || !quote) return undefined;
+    const timer = setTimeout(() => {
+      // 메인 앱의 다른 모달(aria-modal)이 열려 있으면 건너뛰고 다음 주기에 다시 확인한다.
+      const modalOpen = typeof document !== 'undefined' && !!document.querySelector('[role="dialog"][aria-modal="true"]');
+      if (modalOpen || (typeof document !== 'undefined' && document.hidden)) { setQuoteAutoNonce((n) => n + 1); return; }
+      advanceQuoteRef.current(false);
+    }, QUOTE_ROTATE_MS);
+    return () => clearTimeout(timer);
+  }, [quotePaused, quote, quoteAutoNonce]);
   useEffect(() => {
     const onPop = () => {
       if (statSheet) setStatSheet(false);
@@ -548,17 +564,19 @@ export default function CharacterTab({
             <span className="lobby-quote-chev" aria-hidden="true">›</span>
           </button>
         ) : (
-          <div
+          <button
+            type="button"
             key={quote.key}
-            className={'lobby-quote' + (quoteLeaving ? ' is-leaving' : '')}
-            role="status"
+            className={'lobby-quote is-next' + (quoteLeaving ? ' is-leaving' : '')}
+            onClick={() => advanceQuoteRef.current(true)}
+            aria-label={quote.text + ' · 다음 멘트 보기'}
             aria-live="polite"
             data-quote-id={quote.id}
             data-quote-action=""
             data-quote-source={quote.source}
           >
             <span className="lobby-quote-text">{quote.text}</span>
-          </div>
+          </button>
         )
       )}
 
@@ -568,7 +586,13 @@ export default function CharacterTab({
         aria-label={displayName + ' 캐릭터 스테이지'}
       >
         <div className="char-particles" aria-hidden="true">{[...Array(12)].map((_, i) => <i key={i}/>)}</div>
-        <div className={'char-avatar-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}>
+        <div
+          className={'char-avatar-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}
+          onPointerDownCapture={() => setLobbyDragging(true)}
+          onPointerUpCapture={() => setLobbyDragging(false)}
+          onPointerCancelCapture={() => setLobbyDragging(false)}
+          onLostPointerCapture={() => setLobbyDragging(false)}
+        >
           {/* 오라: 캐릭터 래퍼 내부(발밑)에 고정 — 회전/드래그/탭 바운스 중에도 사라지지 않음 */}
           <div className="char-aura" aria-hidden="true"/>
           {skin && skinSheet360 ? (
