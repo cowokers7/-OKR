@@ -213,7 +213,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
     openrun_killer:{ok:ownKR.some(k=>pctKR(k)>=80),progress:clamp(Math.max(0,...ownKR.map(pctKR))),hint:ownKR.length?`최고 달성률 ${Math.floor(Math.max(...ownKR.map(pctKR)))}% · 80% 필요`:"담당 KR 기록이 필요해요"},
     rocket_start:{ok:days>0&&rocketSales>=1,progress:clamp(rocketSales?100:0),hint:`월 누적 세일즈 ${rocketSales}/1건`},
     rising_curve:{ok:curveGain>=10||curveRateGain>=10,progress:clamp(Math.max(curveGain,curveRateGain)/10*100),hint:lastTwo.length===2?`세일즈 변화 ${Math.round(curveGain)}% · 달성률 변화 ${Math.round(curveRateGain)}%p`:"비교할 보고일 2일이 필요해요"},
-    field_king:{ok:contacts>=300||fieldRank>0&&fieldRank<=2,progress:contacts>=300?100:fieldRank>0?clamp(100-(fieldRank-1)*35):0,hint:`월 컨택 ${contacts}회 · 필드시간 ${hours.toFixed(1)}시간 · 현재 ${fieldRank||"-"}위`},
+    field_king:{ok:contacts>=300||(days>0&&fieldRank>0&&fieldRank<=2),progress:contacts>=300?100:fieldRank>0?clamp(100-(fieldRank-1)*35):0,hint:`월 컨택 ${contacts}회 · 필드시간 ${hours.toFixed(1)}시간 · 현재 ${fieldRank||"-"}위`},
     bulldozer:{ok:maxDaySales>=4,progress:clamp(maxDaySales/4*100),hint:`단일 보고일 최고 ${maxDaySales}/4건`},
     zero_breaker:{ok:zeroBreak,progress:zeroBreak?100:zeroIndex>=0?50:0,hint:zeroIndex>=0?"제로일 이후 세일즈 1건 필요":"제로 세일즈와 이후 기록이 필요해요"},
     perfect_attendance:{ok:days>=20,progress:clamp(days/20*100),hint:`출근 ${days}/20일 · ${Math.max(0,20-days)}일 남음`},

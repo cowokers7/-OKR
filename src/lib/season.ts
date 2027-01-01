@@ -4,6 +4,8 @@
 // - XP 적립: 출근(일지 1일당) +100 · 세일즈(1건당) +30 · 개발액(1만원당) +10 (소수점 반올림)
 //   컨택·클로즈는 XP에서 완전 제외 (숫자 채우기 방지)
 // - 레벨 곡선: 고정 175 XP / 레벨 · Lv.1 ~ Lv.100 (MAX)
+// - v41: 개발액은 monthly.normalizeDevelopmentAmount 와 같은 규칙(0 < x < 100 만 반영 · >=100 이상치 0 처리)으로 합산한다.
+import { normalizeDevelopmentAmount } from './monthly';
 
 export const SEASON_EPOCH = '2027-01-01'; // KST 기준 시즌 시작일
 export const SEASON_EPOCH_YEAR = 2027;
@@ -133,7 +135,8 @@ export function computeSeasonXp(rows: any[]): SeasonXpBreakdown {
     const d = dateOf(r);
     if (/^\d{4}-\d{2}-\d{2}$/.test(d)) days.add(d);
     sales += toPositiveNumber(r.sales);
-    development += toPositiveNumber(r.development_amount);
+    // v41 #16·#26: 원 단위 오입력(>=100)은 0 처리 — 시즌 레벨 MAX 폭등 방지 (monthly.ts 와 동일 규칙)
+    development += normalizeDevelopmentAmount(r.development_amount);
   }
   const attendanceDays = days.size;
   const attendanceXp = attendanceDays * SEASON_XP_RULES.attendancePerDay;

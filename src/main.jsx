@@ -11,7 +11,7 @@ import {buildHomeFeed,publicFeedToHomeItems,mergeHomeFeeds} from './lib/homeFeed
 import {parseDailyReport,normalizeDailyAiReport,dailyReportHash,hasDailyReportCoreKeywords,DAILY_AI_DEBOUNCE_MS} from './lib/dailyReport';
 import AvatarTurntable from './components/AvatarTurntable';
 import AvatarPickerModal from './components/AvatarPickerModal';
-import {getEffectiveMonthlyProgress} from './lib/monthly';
+import {getEffectiveMonthlyProgress,normalizeDevelopmentAmount} from './lib/monthly';
 import {applyAutoKeyResults} from './lib/krAuto';
 import {DEFAULT_POINT_SETTINGS,POINTS_EPOCH,buildMissions,getTitleRewardPoints,claimedKeysOfUser,baselineTitleIdsOfUser,balanceOfUserId,fetchPointsData,formatPoints,kstDateString,kstMonthString,daysBetween,normalizePointSettings,pointErrorMessage,pointEventKey,EMPTY_POINTS_DATA,hasAffordableItem} from './lib/points';
 import MissionSheet from './components/MissionSheet';
@@ -160,7 +160,7 @@ function App(){
  const[showOpener,setShowOpener]=useState(true);
  useEffect(()=>{const closeTimer=window.setTimeout(()=>setShowOpener(false),1500);return()=>window.clearTimeout(closeTimer)},[]);
  const[session,S]=useState(null),[profile,P]=useState(null),[page,setPage]=useState(()=>typeof window==='undefined'?'home':readActiveTab()),[objectives,O]=useState([]),[members,M]=useState([]),[objectiveCounts,OC]=useState({}),[teams,T]=useState([]),[notice,N]=useState(''),[busy,B]=useState(false),[refreshState,RefreshState]=useState('idle'),[lastRefreshed,LastRefreshed]=useState(null),[email,E]=useState(''),[password,W]=useState(''),[name,Name]=useState(''),[mode,Mode]=useState('login'),[mobile,Mobile]=useState(false),[modal,Modal]=useState(false),[krModal,KRModal]=useState(false),[rewardModal,RewardModal]=useState(false),[rewardKR,RewardKR]=useState(null),[rewardTitle,RewardTitle]=useState(''),[rewardDescription,RewardDescription]=useState(''),[rewardValue,RewardValue]=useState(''),[rewardUnit,RewardUnit]=useState('원'),[selectedRaw,Selected]=useState(null),[teamName,TN]=useState(''),[parentTeam,ParentTeam]=useState(''),[roleName,RN]=useState(''),[period,Period]=useState('2027-Q1'),[objectiveStart,ObjectiveStart]=useState(''),[objectiveEnd,ObjectiveEnd]=useState(''),[objectiveTeam,ObjectiveTeam]=useState(''),[title,Title]=useState(''),[description,Desc]=useState(''),[krTitle,KT]=useState(''),[target,TargetVal]=useState('10'),[current,Current]=useState('0'),[krOwner,KROwner]=useState(''),[editOwner,EditOwner]=useState(''),[unit,Unit]=useState('건'),[krDirection,KRDirection]=useState('higher'),[krAverage,KRAverage]=useState('false'),[krStart,KRStart]=useState(''),[krEnd,KREnd]=useState(''),[aiQuestion,AIQuestion]=useState(''),[aiAnswer,AIAnswer]=useState(''),[aiBusy,AIBusy]=useState(false);const [coachByKR,CoachByKR]=useState({}),[coachBusy,CoachBusy]=useState(false),[coachSnapshot,CoachSnapshot]=useState(''),[editType,EditType]=useState(''),[editItem,EditItem]=useState(null),[editTitle,EditTitle]=useState(''),[editDescription,EditDescription]=useState(''),[editPeriod,EditPeriod]=useState('2027-Q1'),[editObjectiveStart,EditObjectiveStart]=useState(''),[editObjectiveEnd,EditObjectiveEnd]=useState(''),[editTarget,EditTarget]=useState('10'),[editCurrent,EditCurrent]=useState('0'),[editUnit,EditUnit]=useState('건'),[editDirection,EditDirection]=useState('higher'),[editAverage,EditAverage]=useState('false'),[editBaseline,EditBaseline]=useState('0'),[editStart,EditStart]=useState(''),[editEnd,EditEnd]=useState(''),[editShared,EditShared]=useState(false),[initiativeModal,InitiativeModal]=useState(false),[initiativeKR,InitiativeKR]=useState(null),[initiativeEdit,InitiativeEdit]=useState(null),[initiativeTitle,InitiativeTitle]=useState(''),[initiativeDescription,InitiativeDescription]=useState(''),[initiativeAssignee,InitiativeAssignee]=useState(''),[initiativeStart,InitiativeStart]=useState(''),[initiativeEnd,InitiativeEnd]=useState(''),[initiativeStatus,InitiativeStatus]=useState('planned');
- const [growthEntries,GrowthEntries]=useState([]),[growthText,GrowthText]=useState(''),[recognitionTarget,RecognitionTarget]=useState(''),[recognitionText,RecognitionText]=useState(''),[editingGrowthId,EditingGrowthId]=useState(null),[editingGrowthText,EditingGrowthText]=useState('');const [growthAiData,GrowthAiData]=useState(null),[growthMonth,GrowthMonth]=useState(''),[growthMemberId,GrowthMemberId]=useState(''),[growthAiBusy,GrowthAiBusy]=useState(false),[growthAiError,GrowthAiError]=useState('');const growthAiRequestKey=useRef('');const [publicRoster,PublicRoster]=useState([]),[publicFeed,PublicFeed]=useState([]);const [performanceReports,PerformanceReports]=useState([]),[titleLeaderboard,TitleLeaderboard]=useState([]),[rawDailyReport,RawDailyReport]=useState(''),[editingPerformanceId,EditingPerformanceId]=useState(null),[proxyAuthorId,ProxyAuthorId]=useState(''),[dailyAiReport,DailyAiReport]=useState(null),[dailyAiBusy,DailyAiBusy]=useState(false),[dailyAiError,DailyAiError]=useState(''),[dailyAiResult,DailyAiResult]=useState(null),[dailyReportModal,DailyReportModal]=useState(false),[selectedPerformanceReport,SelectedPerformanceReport]=useState(null);
+ const [growthEntries,GrowthEntries]=useState([]),[growthText,GrowthText]=useState(''),[recognitionTarget,RecognitionTarget]=useState(''),[recognitionText,RecognitionText]=useState(''),[editingGrowthId,EditingGrowthId]=useState(null),[editingGrowthText,EditingGrowthText]=useState('');const [growthAiData,GrowthAiData]=useState(null),[growthMonth,GrowthMonth]=useState(''),[growthMemberId,GrowthMemberId]=useState(''),[growthAiBusy,GrowthAiBusy]=useState(false),[growthAiError,GrowthAiError]=useState('');const growthAiRequestKey=useRef('');const [publicRoster,PublicRoster]=useState([]),[publicFeed,PublicFeed]=useState([]);const [performanceReports,PerformanceReports]=useState([]),[titleLeaderboard,TitleLeaderboard]=useState([]),[branchAutoSummary,BranchAutoSummary]=useState(null),[rawDailyReport,RawDailyReport]=useState(''),[editingPerformanceId,EditingPerformanceId]=useState(null),[proxyAuthorId,ProxyAuthorId]=useState(''),[dailyAiReport,DailyAiReport]=useState(null),[dailyAiBusy,DailyAiBusy]=useState(false),[dailyAiError,DailyAiError]=useState(''),[dailyAiResult,DailyAiResult]=useState(null),[dailyReportModal,DailyReportModal]=useState(false),[selectedPerformanceReport,SelectedPerformanceReport]=useState(null);
  const [dailyAiFallback,DailyAiFallback]=useState(false);const dailyAiCacheRef=useRef(new Map());const dailyAiPromiseRef=useRef(null);const dailyAiSeqRef=useRef(0);const dailyAiTimerRef=useRef(null);const dailyAiTextRef=useRef('');const dailyAiErrorRef=useRef('');
  const [avatarOverrides,AvatarOverrides]=useState(()=>loadAvatarOverrides());
  const [titleBookOpen,TitleBookOpen]=useState(false),[titleBookMemberId,TitleBookMemberId]=useState(''),[titleBookFilter,TitleBookFilter]=useState('전체'),[titleDetailId,TitleDetailId]=useState(''),[titleToast,TitleToast]=useState(''),[equippedTitle,EquippedTitle]=useState(()=>{try{return localStorage.getItem('champions-equipped-title')||''}catch{return ''}});
@@ -176,7 +176,7 @@ function App(){
  // 로비에서는 상단 알림을 슬림 토스트로 띄우고 ~2.4초 뒤 자동으로 닫는다(다른 시트는 기존 ✕ 유지)
  useEffect(()=>{if(!notice||page!=='weekly')return undefined;const t=window.setTimeout(()=>{N('');},2400);return()=>window.clearTimeout(t)},[notice,page]);
  const swrHydratedFor=useRef('');const ptrRawRef=useRef(0);const ptrBusyRef=useRef(false);const ptrHandlerRef=useRef(null);
- const autoObjectives=useMemo(()=>applyAutoKeyResults(objectives,{members,performanceReports,now:new Date()}),[objectives,members,performanceReports]);
+ const autoObjectives=useMemo(()=>applyAutoKeyResults(objectives,{members,performanceReports,now:new Date(),branchSummary:branchAutoSummary}),[objectives,members,performanceReports,branchAutoSummary]);
  const selected=useMemo(()=>selectedRaw?(autoObjectives.find(o=>o.id===selectedRaw.id)||selectedRaw):null,[selectedRaw,autoObjectives]);
  const seasonStatsByMember=useMemo(()=>computeSeasonStatsByMember(performanceReports||[],null,new Date()),[performanceReports]);
  // 💬 로비 말풍선 실데이터(본인): 오늘 일지 작성 여부 · 어제 세일즈 건수 (읽기 전용 계산)
@@ -217,6 +217,7 @@ function App(){
      if(Array.isArray(c.checkinHistory))CheckinHistory(c.checkinHistory);
      if(c.pointsData&&typeof c.pointsData==='object')setPointsData(c.pointsData);
      if(Array.isArray(c.titleLeaderboard))TitleLeaderboard(c.titleLeaderboard);
+     if(c.branchAutoSummary&&typeof c.branchAutoSummary==='object')BranchAutoSummary(c.branchAutoSummary);
      if(c.lastRefreshed)LastRefreshed(new Date(c.lastRefreshed));
     }catch{}}
    }
@@ -311,7 +312,7 @@ function App(){
    const id=session.user.id;
    const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
    // 독립된 읽기 요청을 모두 한 번에 병렬로 보낸다 (프로필·목표·팀원·팀·성장·업무일지·체크인·포인트·칭호 순위)
-   const[a,m,t,g,pr,ch,pRes,pointsSnapshot,lb,pubR,pubF]=await Promise.all([
+   const[a,m,t,g,pr,ch,pRes,pointsSnapshot,lb,pubR,pubF,bas]=await Promise.all([
     db.from('objectives').select('*,key_results(*,initiatives(*)),profiles!objectives_owner_id_fkey(full_name),teams(name)').order('created_at',{ascending:false}),
     db.from('profiles').select('id,full_name,email,system_role,role_label,status,team_id,created_at').order('created_at'),
     db.from('teams').select('*').order('name'),
@@ -322,7 +323,8 @@ function App(){
     fetchPointsData(db),
     Promise.resolve().then(()=>db.rpc('get_title_monthly_leaderboard')).catch(()=>({data:null,error:true})),
     Promise.resolve().then(()=>db.rpc('get_branch_public_roster')).catch(()=>({data:null,error:true})),
-    Promise.resolve().then(()=>db.rpc('get_branch_public_feed',{p_limit:30})).catch(()=>({data:null,error:true}))
+    Promise.resolve().then(()=>db.rpc('get_branch_public_feed',{p_limit:30})).catch(()=>({data:null,error:true})),
+    Promise.resolve().then(()=>db.rpc('get_branch_auto_kr_summary',{p_from:'2027-01-01'})).catch(()=>({data:null,error:true}))
    ]);
    const{data:p,error:pe}=pRes;
    if(pe)throw new Error('회원 정보: '+pe.message);
@@ -347,6 +349,8 @@ function App(){
    const publicRosterRows=(pubR&&!pubR.error&&Array.isArray(pubR.data))?pubR.data:[];
    const publicFeedRows=(pubF&&!pubF.error&&Array.isArray(pubF.data))?pubF.data:[];
    PublicRoster(publicRosterRows);PublicFeed(publicFeedRows);
+   const branchSummaryRow=(bas&&!bas.error&&bas.data)?(Array.isArray(bas.data)?bas.data[0]:bas.data):null;
+   BranchAutoSummary(branchSummaryRow&&typeof branchSummaryRow==='object'?branchSummaryRow:null);
    let objectiveRows=[],countMap=null;
    if(a.error)errors.push('목표: '+a.error.message);
    else{
@@ -362,7 +366,7 @@ function App(){
    const finishedAt=new Date();
    if(!errors.length){
     // 경량 SWR 캐시: 다음 재오픈 때 직전 화면을 즉시 그리기 위한 스냅샷 (로그인 사용자 id 키, 비밀·토큰 저장 안 함)
-    writeSwrCache(id,{profile:profileData,objectives:objectiveRows,objectiveCounts:countMap||{},members:m.data||[],teams:t.data||[],growthEntries:g.data||[],performanceReports:pr.data||[],publicRoster:publicRosterRows,publicFeed:publicFeedRows,checkinHistory:ch.data||[],pointsData:pointsSnapshot,titleLeaderboard:leaderboardRows,lastRefreshed:finishedAt.getTime()});
+    writeSwrCache(id,{profile:profileData,objectives:objectiveRows,objectiveCounts:countMap||{},members:m.data||[],teams:t.data||[],growthEntries:g.data||[],performanceReports:pr.data||[],publicRoster:publicRosterRows,publicFeed:publicFeedRows,checkinHistory:ch.data||[],pointsData:pointsSnapshot,titleLeaderboard:leaderboardRows,branchAutoSummary:branchSummaryRow,lastRefreshed:finishedAt.getTime()});
    }
    if(errors.length){
     N('일부 데이터를 새로고침하지 못했습니다. '+errors.join(' / '));
@@ -567,7 +571,7 @@ async function saveDailyReport(e){
       const season=getCurrentSeason(nowD);
       const inSeason=season.months.includes(dateStr.slice(0,7))&&dateStr>=SEASON_EPOCH;
       const isNewDate=!performanceReports.some(r=>r.author_id===targetAuthorId&&String(r.report_date||'').slice(0,10)===dateStr);
-      const salesN=Math.max(0,Number(data.sales)||0),devN=Math.max(0,Number(data.development_amount)||0);
+      const salesN=Math.max(0,Number(data.sales)||0),devN=normalizeDevelopmentAmount(data.development_amount);
       const xpBreak={attendance:inSeason&&isNewDate?100:0,sales:Math.round(salesN*30),development:Math.round(devN*10)};
       const xpTotal=Math.max(0,afterStats.xp-beforeStats.xp);
       const levelUp=afterStats.level>beforeStats.level;
@@ -1024,7 +1028,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
    let res;
    if(m.kind==='daily')res=await db.rpc('claim_daily_point',{p_date:m.date});
    else if(m.kind==='task')res=await db.rpc('claim_task_point',{p_initiative_id:m.initiativeId});
-   else if(m.kind==='kr')res=await db.rpc('claim_kr_point',{p_kr_id:m.krId,p_period:m.period,p_current:m.krCurrent});
+   else if(m.kind==='kr')res=await db.rpc('claim_kr_point',{p_kr_id:m.krId,p_period:m.period});
    else if(m.kind==='title')res=await db.rpc('claim_title_point',{p_title_id:m.titleId,p_month:m.scope==='monthly'?(m.month||pMonth):null});
    if(!res){N('포인트 적립 요청을 보내지 못했습니다.');return;}
    if(res.error)throw res.error;

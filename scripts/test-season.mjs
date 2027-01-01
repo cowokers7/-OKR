@@ -146,25 +146,26 @@ assert.equal(over.level, 100);
 assert.equal(over.currentInLevel, 175);
 assert.equal(over.progressPct, 100);
 // 실제 rows로 Lv.99/Lv.100 경계 확인 — Q1 90일 출근(9000) + 개발 832.4만원(8324) = 17,324 → Lv.99
+// v41 #26: 개발액 >= 100 이상치는 0 처리되므로 하루 100만원 미만(9.25만원)으로 분산해 합산한다
 const q1Days = [];
 for (let i = 0; i < 90; i++) q1Days.push(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
 assert.equal(q1Days[0], '2027-01-01');
 assert.equal(q1Days[89], '2027-03-31');
 const q2Extra = row('2027-04-01', { development_amount: 50 }); // Q2 → Q1 집계 제외
-const nearMax = [row(q1Days[0], { development_amount: 832.4 }), ...q1Days.slice(1).map(d => row(d)), q2Extra];
+const nearMax = [...q1Days.map((d, i) => row(d, { development_amount: i < 89 ? 9.25 : 9.15 })), q2Extra];
 const maxed = S.computeMemberSeasonStats(nearMax, 'u1', kst('2027-03-31T20:00:00+09:00'));
 assert.equal(maxed.xp, 17324);
 assert.equal(maxed.level, 99);
 assert.equal(maxed.currentInLevel, 174);
 assert.equal(maxed.progressPct, Math.floor(174 / 175 * 100));
-const maxed2 = S.computeMemberSeasonStats([row(q1Days[0], { development_amount: 832.5 }), ...q1Days.slice(1).map(d => row(d)), q2Extra], 'u1', kst('2027-03-31T20:00:00+09:00'));
+const maxed2 = S.computeMemberSeasonStats([...q1Days.map(d => row(d, { development_amount: 9.25 })), q2Extra], 'u1', kst('2027-03-31T20:00:00+09:00'));
 assert.equal(maxed2.xp, 17325);
 assert.equal(maxed2.level, 100);
 assert.equal(maxed2.currentInLevel, 175);
 assert.equal(maxed2.progressPct, 100);
 assert.equal(maxed2.maxed, true);
 // Q2 시점에는 Q1의 Lv.100이 maxLevelEver로 영구 유지
-const maxedNext = S.computeMemberSeasonStats([row(q1Days[0], { development_amount: 832.5 }), ...q1Days.slice(1).map(d => row(d))], 'u1', kst('2027-04-02T09:00:00+09:00'));
+const maxedNext = S.computeMemberSeasonStats([...q1Days.map(d => row(d, { development_amount: 9.25 }))], 'u1', kst('2027-04-02T09:00:00+09:00'));
 assert.equal(maxedNext.level, 1);
 assert.equal(maxedNext.xp, 0);
 assert.equal(maxedNext.maxLevelEver, 100);

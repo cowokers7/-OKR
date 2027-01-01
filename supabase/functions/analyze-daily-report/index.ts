@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
     const monthlyRows = Array.isArray((reports as any).monthly) ? (reports as any).monthly : [];
     const weekendRows = monthlyRows.filter((row: any) => {
       const date = String(row?.date || "");
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
       const day = new Date(date + "T00:00:00Z").getUTCDay();
       return day === 0 || day === 6;
     });
@@ -241,7 +241,7 @@ Deno.serve(async (req) => {
       const uniqueItems = (items: any[]) => {
         const seen = new Set<string>();
         return items.map((item: any) => String(item || "").trim()).filter((item: string) => {
-          const key = item.toLowerCase().replace(/[\\s\\p{P}]/gu, "");
+          const key = item.toLowerCase().replace(/[\s\p{P}]/gu, "");
           if (!key || seen.has(key)) return false;
           seen.add(key);
           return true;
@@ -249,7 +249,7 @@ Deno.serve(async (req) => {
       };
       const latestRow = monthlyRows.at(-1) || {};
       const referenceDate = String(latestRow.date || "");
-      const dateObj = /^\\d{4}-\\d{2}-\\d{2}$/.test(referenceDate) ? new Date(referenceDate+"T00:00:00Z") : null;
+      const dateObj = /^\d{4}-\d{2}-\d{2}$/.test(referenceDate) ? new Date(referenceDate+"T00:00:00Z") : null;
       const daysUntil = (end: Date | null) => dateObj && end ? Math.max(0,Math.ceil((end.getTime()-dateObj.getTime())/86400000)+1) : null;
       const monthEnd = dateObj ? new Date(Date.UTC(dateObj.getUTCFullYear(),dateObj.getUTCMonth()+1,0)) : null;
       const weekEnd = dateObj ? new Date(dateObj) : null;

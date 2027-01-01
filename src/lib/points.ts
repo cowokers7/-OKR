@@ -214,6 +214,7 @@ export function pointErrorMessage(err: any): string {
     return '포인트·샵 DB 준비 중입니다 (마이그레이션 적용 필요)';
   }
   if (code === 'PT409' || code === '23505' || /이미 받은 포인트/.test(raw)) return '이미 받은 포인트입니다.';
+  if (code === 'PT403') return raw || '아직 달성하지 않은 칭호입니다.';
   if (code === '42501' || /permission denied/.test(raw)) return '권한이 없습니다.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) return '네트워크 연결을 확인한 뒤 다시 시도해 주세요.';
   return raw || '처리하지 못했습니다.';

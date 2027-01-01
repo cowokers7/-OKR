@@ -2,6 +2,11 @@
 // - 집계 기준은 KR/목표 기간의 2027-01부터. 2026-12 등 이전 달 폴백 없음.
 // - 데이터가 없을 때는 0 / 0% + "2027-01 집계 대기"로만 표시 (NaN·Infinity 금지).
 // - 매칭할 수 없는 정성 KR(즉탈·비고율, 반론 숙지 등)은 null을 돌려 수동 입력을 유지한다.
+// - v41: 개발액은 monthly.normalizeDevelopmentAmount 규칙(0 < x < 100)으로만 합산한다.
+// - v41 #24: 지점 공통 자동 KR(월 개발액·제로율·건당 평균·업무일지 등록률)은 서버 요약 RPC
+//   (get_branch_auto_kr_summary)가 준 지점 전체 집계(branchSummary)로 계산한다. RPC 값이 없으면 기존처럼
+//   화면에 보이는 performanceReports 로 폴백한다.
+import { normalizeDevelopmentAmount } from './monthly';
 
 export type AutoMetric =
   | 'branch_monthly_dev'
@@ -27,10 +32,17 @@ export interface AutoComputation {
   month: string;
 }
 
+export interface BranchAutoKrSummary {
+  eligible_count?: number;
+  months?: Array<{ ym: string; report_count: number; dev_sum: number; sales_sum: number; zero_count: number }>;
+  days?: Array<{ d: string; n: number }>;
+}
+
 export interface AutoContext {
   members?: any[];
   performanceReports?: any[];
   now?: Date;
+  branchSummary?: BranchAutoKrSummary | null;
 }
 
 const KST_MS = 9 * 3600 * 1000;
@@ -41,6 +53,8 @@ const num = (v: any) => {
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const round2 = (v: number) => Math.round(v * 100) / 100;
 const sumKey = (rows: any[], key: string) => rows.reduce((a, r) => a + num(r[key]), 0);
+/** v41 #16·#26: 개발액 합계는 이상치(>=100)·0 이하를 0으로 보는 단일 규칙으로 합산 */
+const sumDev = (rows: any[]) => rows.reduce((a, r) => a + normalizeDevelopmentAmount(r?.development_amount), 0);
 const uniqueDays = (rows: any[]) =>
   new Set(rows.map((r) => String(r.report_date || '').slice(0, 10)).filter(Boolean)).size;
 
@@ -150,32 +164,51 @@ export function computeAutoKr(kr: any, objective: any, ctx: AutoContext = {}): A
     month,
   });
 
+  const summary = ctx.branchSummary && Array.isArray(ctx.branchSummary.months) ? ctx.branchSummary : null;
+  const sumRow = summary ? summary.months!.find((m) => String(m?.ym || '') === month) || null : null;
+
   if (metric === 'branch_monthly_dev') {
-    const devMan = round2(sumKey(monthRows, 'development_amount'));
+    const monthCount = sumRow ? num(sumRow.report_count) : monthRows.length;
+    const devMan = round2(sumRow ? num(sumRow.dev_sum) : sumDev(monthRows));
     const inWon = unit.includes('만원') ? false : unit.includes('원');
-    return make(inWon ? Math.round(devMan * 10000) : devMan, monthRows.length === 0,
+    return make(inWon ? Math.round(devMan * 10000) : devMan, monthCount === 0,
       '지점 전체 업무일지 개발액 합계 (development_amount 합, 만원 단위)',
-      `${month} 보고 ${monthRows.length}건`);
+      `${month} 보고 ${monthCount}건`);
   }
   if (metric === 'branch_zero_rate') {
-    const total = monthRows.length;
-    const zeros = monthRows.filter((r) => num(r.sales) === 0).length;
+    const total = sumRow ? num(sumRow.report_count) : monthRows.length;
+    const zeros = sumRow ? num(sumRow.zero_count) : monthRows.filter((r) => num(r.sales) === 0).length;
     return make(total > 0 ? round1((zeros / total) * 100) : 0, total === 0,
       '지점 전체 업무일지 중 세일즈 0건 일수 ÷ 전체 보고 일수 × 100 (낮을수록 좋음)',
       `${month} 0건 ${zeros}일 ÷ 보고 ${total}일`);
   }
   if (metric === 'branch_avg_dev_won') {
-    const sales = sumKey(monthRows, 'sales');
-    const devWon = sumKey(monthRows, 'development_amount') * 10000;
-    return make(sales > 0 ? Math.round(devWon / sales) : 0, monthRows.length === 0,
+    const sales = sumRow ? num(sumRow.sales_sum) : sumKey(monthRows, 'sales');
+    const devWon = (sumRow ? num(sumRow.dev_sum) : sumDev(monthRows)) * 10000;
+    const monthCount = sumRow ? num(sumRow.report_count) : monthRows.length;
+    return make(sales > 0 ? Math.round(devWon / sales) : 0, monthCount === 0,
       '지점 전체 개발액(원) ÷ 지점 전체 세일즈 건수',
       `${month} 개발액 ${Math.round(devWon).toLocaleString('ko-KR')}원 ÷ 세일즈 ${sales}건`);
   }
   if (metric === 'report_registration') {
-    const eligible = eligibleReportMembers(members);
     const periodStart = start || `${month}-01`;
     const periodEnd = end && end < today ? end : today;
     const weekdays = today < periodStart ? [] : countWeekdays(periodStart, periodEnd);
+    if (summary && ctx.branchSummary?.eligible_count !== undefined && ctx.branchSummary?.eligible_count !== null) {
+      const eligibleCount = num(ctx.branchSummary.eligible_count);
+      const dayCount = new Map<string, number>();
+      for (const row of (ctx.branchSummary.days || [])) dayCount.set(String(row?.d || '').slice(0, 10), num(row?.n));
+      let registered = 0;
+      for (const d of weekdays) registered += dayCount.get(d) || 0;
+      const slots = weekdays.length * eligibleCount;
+      const pending = weekdays.length === 0 || eligibleCount === 0;
+      return make(slots > 0 ? round1((registered / slots) * 100) : 0, pending,
+        '경과 평일(월~금) × 실근무 대상 인원 대비 업무일지 등록 건수 ÷ 전체 × 100 (관리자 제외)',
+        today < periodStart
+          ? `${periodStart} 경과 전 · 실근무 대상 ${eligibleCount}명 (평가 시작 후 평일 기준 누적)`
+          : `${periodStart}~${periodEnd} 평일 ${weekdays.length}일 × 대상 ${eligibleCount}명 중 ${registered}건 등록`);
+    }
+    const eligible = eligibleReportMembers(members);
     const slots = weekdays.length * eligible.length;
     const done = new Set(
       reports
@@ -228,14 +261,14 @@ export function computeAutoKr(kr: any, objective: any, ctx: AutoContext = {}): A
       '담당자 세일즈 합계 ÷ 업무일지 보고일 수 (건/일)', `${month} 세일즈 ${sales}건 ÷ ${days}일`);
   }
   if (metric === 'dev_sum') {
-    const devMan = round2(sumKey(rows, 'development_amount'));
+    const devMan = round2(sumDev(rows));
     const inWon = unit.includes('만원') ? false : unit.includes('원');
     return make(inWon ? Math.round(devMan * 10000) : devMan, monthRows.length === 0,
       '담당자 업무일지 개발액 합계 (만원 단위)', `${month} 보고 ${rows.length}일 · 개발액 ${devMan}만원`);
   }
   // avg_dev_won
   const sales = sumKey(rows, 'sales');
-  const devWon = sumKey(rows, 'development_amount') * 10000;
+  const devWon = sumDev(rows) * 10000;
   return make(sales > 0 ? Math.round(devWon / sales) : 0, monthRows.length === 0,
     '담당자 개발액(원) ÷ 세일즈 건수 (원/건)',
     `${month} 개발액 ${Math.round(devWon).toLocaleString('ko-KR')}원 ÷ 세일즈 ${sales}건`);
