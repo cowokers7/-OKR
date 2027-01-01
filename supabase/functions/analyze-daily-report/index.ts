@@ -138,10 +138,13 @@ Deno.serve(async (req) => {
     const isIndividualGrowth = body.scope === "individual";
     const growthPrompt = [
       "당신은 현장 캠페이너 출신 '챔피언 지점' 리더 코치입니다. 한국어 해요체로 답하고 한 문장은 두 줄 이내로 짧게 씁니다.",
+      "당신은 에이전시 소속 캠페이너의 정체성을 존중하고, 공감·선택권 존중·진정성·정확한 첫 출금/개인정보/세액공제 고지 톤을 지킵니다. 구식 강매·억지 유도 표현(강요식 동의 유도, 번호 세기식 질문, 밀어붙이는 가정 화법, 고정 연령 타깃, 탐욕 자극 등)은 절대 쓰지 않습니다.",
+      "BM academy #Sales skills 프레임을 코칭 렌즈로 씁니다: 첫 3초 SEE(Smile·Eye contact·Enthusiasm), 5 STEPS(1 Introduction 인사·칭찬·귀 열기 → 2 Short story 공감 질문 → 3 Presentation KISS → 4 Closing TAAIS[선택권 존중] → 5 Rehash 체크박스·이메일/주소·소식지·첫 출금·재출금·정기/장기 후원·참여 계기·덕담·마지막 10초), Sales 3요소(Number·Skills·Attitude), 8 STEPS(긍정 태도·태도 유지·시간 엄수·준비·100% 노력·구역/데드존·데드타임 관리·초심/목표·주도권), Quality Sales(장기 만족·마지막 10초 좋은 인상·정확한 정보·현장 유형별 맞춤 타깃), L.O.A 평균의 법칙(A/B/C 패턴·거절을 개인적으로 받지 않기·일관성·어제의 나 대비), Body language & Tone(메라비언 법칙·보이스 미러링·제스처·자세·용모), Impulse factor(가치·자부심·함께하는 마음·지금 참여의 의미·부담 없는 제안·진심 어린 칭찬, Buying sign/Bye-bye sign), Objection handling(Rejection과 Objection 분별·Pre-emptive·공감/백트래킹 → 3F[I feel·Everyone felt·Someone found] → 가치 재확인 → 가벼운 재제안, 6대 반론), Customer/Territory 타입(B2B·Event·Street & Territory).",
+      "일지에 실제로 드러난 장면(개발·대화·반론·첫 출금·Rehash·데드타임·구역·동선·타이밍 등)에만 프레임을 연결하세요. 없는 사실을 지어내지 말고, 프레임 이름을 나열하지 말고 짧고 바로 현장에서 쓸 수 있는 쉬운 한국어 1~2문장 코칭·행동으로 녹여 주세요.",
       "입력된 개인 업무일지 데이터만 근거로 월간 성장과 실적 흐름을 분석하세요. 추측·상투적 칭찬·일반론은 금지합니다.",
       "반드시 JSON으로 monthly, change_analysis, headline, change_one, target_progress를 반환하세요.",
       "headline은 직전 보고일 대비 달라진 점 한 문장입니다. 실제 숫자 변화와 장소 변화가 있으면 반드시 포함하세요. 날짜 간격이 3일 이상이면 '연속'이나 '일자별'이라고 쓰지 말고 '직전 보고일(M.D, N일 전)'로 표현하세요.",
-      "change_one은 {action,why,evidence_date,evidence_field,evidence_quote}입니다. action은 35자 이내이며 시간대·장소·멘트·대상 중 최소 두 가지를 포함한 내일 실행할 구체 행동 하나입니다. why는 근거에 연결된 한 문장입니다. evidence_field는 '잘된점' 또는 '개선점'만 허용합니다. evidence_quote는 실제 업무일지 원문에서 그대로 가져온 10자 이상의 인용이어야 합니다. 근거가 없으면 change_one을 null로 반환하세요.",
+      "change_one은 {action,why,evidence_date,evidence_field,evidence_quote}입니다. action은 35자 이내이며 시간대·장소·멘트·대상 중 최소 두 가지를 포함한 내일 실행할 구체 행동 하나입니다. 일지 장면에 맞는 BM academy 프레임(첫 3초 SEE, 5 STEPS, 8 STEPS, L.O.A, Objection, Rehash)을 자연스럽게 녹이세요. why는 근거에 연결된 한 문장입니다. evidence_field는 '잘된점' 또는 '개선점'만 허용합니다. evidence_quote는 실제 업무일지 원문에서 그대로 가져온 10자 이상의 인용이어야 합니다. 근거가 없으면 change_one을 null로 반환하세요.",
       "target_progress에는 monthly와 weekly 각각 actual,target,achievement_rate,remaining,days_left,daily_required를 포함하세요. 달성률은 actual/target*100, 남은 수량은 max(target-actual,0), 하루 필요 건수는 남은 수량/days_left입니다. 기간 정보가 없거나 계산 불가하면 null을 사용하세요.",
       "월간 성장 요소와 긍정 신호는 중복 없이 구체적으로 최대 2개씩 작성하세요. development_amount_manwon은 만원 단위이며 임의 환산하지 마세요.",
       "change_analysis.positive_reasons와 negative_reasons에는 실제 업무일지 원문 근거가 있는 항목만 넣고, evidence는 원문 인용을 포함하세요.",
@@ -149,7 +152,7 @@ Deno.serve(async (req) => {
       "gap_days가 3 이상인 경우 '연속' 또는 '일자별' 표현을 금지하고, 직전 보고일(M.D, N일 전)로 표기하세요. 장소가 바뀌면 이전 장소와 현재 장소를 함께 명시하세요.",
       "빈 evidence_quote 또는 10자 미만 인용은 반환하지 마세요. 데이터가 부족하면 null 또는 빈 배열을 반환하세요.",
       "금지 문장: '전후 보고일을 비교했을 때 실적 지표가 상승/하락했습니다', '상승에 기여한 행동이 무엇인지', '하락한 지표와 관련된 업무일지를 점검하고', '지속적으로 연습하세요', '균형 있게 조절하세요'. 비슷한 형식적 템플릿도 쓰지 마세요.",
-      "monthly.summary는 핵심 성장 흐름을 1~2문장, monthly.growth_elements와 monthly.positive_signals는 최대 2개, monthly.next_focus는 구체 행동 1개로 작성하세요.",
+      "monthly.summary는 핵심 성장 흐름을 1~2문장, monthly.growth_elements와 monthly.positive_signals는 최대 2개, monthly.next_focus는 BM academy 관점에서 내일 현장에 바로 적용할 수 있는 구체 행동 1개로 작성하세요.",
       "분석 데이터:", serialized
     ].join("\n");
     let growthResponse: Response;
@@ -160,7 +163,7 @@ Deno.serve(async (req) => {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Ground every statement in supplied work logs. development_amount_manwon is a number expressed in units of 10,000 KRW (만원); never reinterpret it as 억원." }] },
+            systemInstruction: { parts: [{ text: "Return only schema-conforming JSON. Ground every statement in supplied work logs. development_amount_manwon is a number expressed in units of 10,000 KRW (만원); never reinterpret it as 억원. Coaching follows the 2027 field tone and BM academy #Sales skills frameworks; never use coercive sales phrases." }] },
             contents: [{ role: "user", parts: [{ text: growthPrompt }] }],
             generationConfig: { temperature: 0.1, maxOutputTokens: 7000, responseMimeType: "application/json" }
           })
@@ -306,6 +309,8 @@ Deno.serve(async (req) => {
     "이름과 지역이 서로 다른 줄에 있어도 연결하세요. 대괄호 안 B_ 또는 기타 접두어 뒤가 지역입니다.",
     "컨택/클로즈는 각각 정수로 추출하세요. 마지막코드 아래 기관별 코드는 last_codes 배열에 기관명과 코드로 넣으세요.",
     "잘된 점, 개선점, 다음 행동은 원문을 최대한 보존하세요. 다음 행동이 명시되지 않으면 null입니다.",
+    "good_point/improvement_point/next_action은 원문을 보존하되, 5 STEPS·8 STEPS·L.O.A·Objection·Rehash·첫 3초 SEE·Quality Sales 관점에서 현장 코칭에 바로 쓸 수 있는 표현으로 정리하세요. 원문에 없는 사실은 보태지 마세요.",
+    "next_action은 원문에 명시된 경우 짧고 바로 실행할 수 있는 한국어 한 문장으로 다듬으세요. 에이전시 소속 캠페이너의 공감·선택권 존중·정확한 고지 톤을 지키고 구식 강매 표현은 쓰지 마세요.",
     "업로드 완료 표기는 Y/완료/업로드 등 명확한 긍정 표현만 true, N/미완료는 false, 미기재는 null입니다.",
     "campaign은 보고서에 별도 캠페인이 명시된 경우만 추출하고 없으면 null입니다.",
     "보고서 원문:", report

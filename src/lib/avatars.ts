@@ -22,16 +22,16 @@ export const AVATAR_SHEET = { cols: 6, rows: 4, frames: 24, cellW: 480, cellH: 8
 const base = (id: string) => `/avatars/${id}`;
 
 export const AVATARS: AvatarDef[] = [
-  { id: 'fox', name: '루비', statLabel: '돌파력', accent: '#22D3EE', desc: '기회를 보면 누구보다 빠르게 달려드는 시안빛 돌격수', sheetUrl: `${base('fox')}/sheet_cut.webp`, headUrl: `${base('fox')}/head.webp`, frontUrl: `${base('fox')}/front_cut.webp` , unlockLevel: 10 },
-  { id: 'lion', name: '레오', statLabel: '화력', accent: '#F5C044', desc: '한 번 물면 놓치지 않는 골드빛 해결사', sheetUrl: `${base('lion')}/sheet_cut.webp`, headUrl: `${base('lion')}/head.webp`, frontUrl: `${base('lion')}/front_cut.webp` , unlockLevel: 100 },
-  { id: 'eagle', name: '아크', statLabel: '마무리', accent: '#3B82F6', desc: '높은 곳에서 내려앉아 마지막 한 끗을 닫는 블루 피니셔', sheetUrl: `${base('eagle')}/sheet_cut.webp`, headUrl: `${base('eagle')}/head.webp`, frontUrl: `${base('eagle')}/front_cut.webp` , unlockLevel: 75 },
-  { id: 'wolf', name: '카이', statLabel: '지구력', accent: '#7DD3FC', desc: '긴 하루도 흔들림 없이 달리는 아이스블루 러너', sheetUrl: `${base('wolf')}/sheet_cut.webp`, headUrl: `${base('wolf')}/head.webp`, frontUrl: `${base('wolf')}/front_cut.webp` , unlockLevel: 20 },
-  { id: 'bear', name: '브루', statLabel: '안정감', accent: '#F59E0B', desc: '언제나 묵직하게 제로를 막아내는 앰버 수호자', sheetUrl: `${base('bear')}/sheet_cut.webp`, headUrl: `${base('bear')}/head.webp`, frontUrl: `${base('bear')}/front_cut.webp` , unlockLevel: 30 },
-  { id: 'owl', name: '노아', statLabel: '효율성', accent: '#8B5CF6', desc: '밤에도 눈을 뜨고 가장 짧은 길을 찾는 바이올렛 전략가', sheetUrl: `${base('owl')}/sheet_cut.webp`, headUrl: `${base('owl')}/head.webp`, frontUrl: `${base('owl')}/front_cut.webp` , unlockLevel: 60 },
-  { id: 'tiger', name: '타이', statLabel: '승부사', accent: '#FB923C', desc: '이기는 판을 직감하는 오렌지 승부사', sheetUrl: `${base('tiger')}/sheet_cut.webp`, headUrl: `${base('tiger')}/head.webp`, frontUrl: `${base('tiger')}/front_cut.webp` , unlockLevel: 88 },
-  { id: 'panda', name: '포우', statLabel: '밸런스', accent: '#34D399', desc: '어떤 날에도 흔들리지 않는 민트빛 균형 잡힌 플레이어', sheetUrl: `${base('panda')}/sheet_cut.webp`, headUrl: `${base('panda')}/head.webp`, frontUrl: `${base('panda')}/front_cut.webp` , unlockLevel: 1 },
-  { id: 'cheetah', name: '젯', statLabel: '오픈런', accent: '#FDE047', desc: '문 열리는 순간 이미 현장에 도착한 네온옐로 스프린터', sheetUrl: `${base('cheetah')}/sheet_cut.webp`, headUrl: `${base('cheetah')}/head.webp`, frontUrl: `${base('cheetah')}/front_cut.webp` , unlockLevel: 45 },
-  { id: 'shiba', name: '마루', statLabel: '친화력', accent: '#FB7185', desc: '첫인사 한 마디로 마음을 여는 코랄빛 친화력 담당', sheetUrl: `${base('shiba')}/sheet_cut.webp`, headUrl: `${base('shiba')}/head.webp`, frontUrl: `${base('shiba')}/front_cut.webp` , unlockLevel: 1 },
+  { id: 'fox', name: '루비', statLabel: '돌파력', accent: '#22D3EE', desc: '기회의 신호를 놓치지 않고 첫 타이밍에 달려드는 시안빛 돌격수', sheetUrl: `${base('fox')}/sheet_cut.webp`, headUrl: `${base('fox')}/head.webp`, frontUrl: `${base('fox')}/front_cut.webp` , unlockLevel: 10 },
+  { id: 'lion', name: '레오', statLabel: '화력', accent: '#F5C044', desc: '마지막 한 끗을 자신 있게 마무리하는 골드빛 해결사', sheetUrl: `${base('lion')}/sheet_cut.webp`, headUrl: `${base('lion')}/head.webp`, frontUrl: `${base('lion')}/front_cut.webp` , unlockLevel: 100 },
+  { id: 'eagle', name: '아크', statLabel: '마무리', accent: '#3B82F6', desc: '첫 출금·후속 안내까지 차분히 챙겨 마지막 인상까지 남기는 블루 피니셔', sheetUrl: `${base('eagle')}/sheet_cut.webp`, headUrl: `${base('eagle')}/head.webp`, frontUrl: `${base('eagle')}/front_cut.webp` , unlockLevel: 75 },
+  { id: 'wolf', name: '카이', statLabel: '지구력', accent: '#7DD3FC', desc: '제때 준비하고 꾸준히 페이스를 지키는 아이스블루 러너', sheetUrl: `${base('wolf')}/sheet_cut.webp`, headUrl: `${base('wolf')}/head.webp`, frontUrl: `${base('wolf')}/front_cut.webp` , unlockLevel: 20 },
+  { id: 'bear', name: '브루', statLabel: '안정감', accent: '#F59E0B', desc: '거절에도 흔들리지 않고 어제의 나보다 나아지는 앰버 수호자', sheetUrl: `${base('bear')}/sheet_cut.webp`, headUrl: `${base('bear')}/head.webp`, frontUrl: `${base('bear')}/front_cut.webp` , unlockLevel: 30 },
+  { id: 'owl', name: '노아', statLabel: '효율성', accent: '#8B5CF6', desc: '구역 유형과 동선을 읽어 가장 짧은 길을 찾는 바이올렛 전략가', sheetUrl: `${base('owl')}/sheet_cut.webp`, headUrl: `${base('owl')}/head.webp`, frontUrl: `${base('owl')}/front_cut.webp` , unlockLevel: 60 },
+  { id: 'tiger', name: '타이', statLabel: '승부사', accent: '#FB923C', desc: '시도 횟수를 쌓아 평균의 법칙으로 이기는 오렌지 승부사', sheetUrl: `${base('tiger')}/sheet_cut.webp`, headUrl: `${base('tiger')}/head.webp`, frontUrl: `${base('tiger')}/front_cut.webp` , unlockLevel: 88 },
+  { id: 'panda', name: '포우', statLabel: '밸런스', accent: '#34D399', desc: '느려도 멈추지 않고 꾸준함으로 완주하는 민트빛 플레이어', sheetUrl: `${base('panda')}/sheet_cut.webp`, headUrl: `${base('panda')}/head.webp`, frontUrl: `${base('panda')}/front_cut.webp` , unlockLevel: 1 },
+  { id: 'cheetah', name: '젯', statLabel: '오픈런', accent: '#FDE047', desc: '문 열리는 순간 첫인사로 시동 거는 네온옐로 스프린터', sheetUrl: `${base('cheetah')}/sheet_cut.webp`, headUrl: `${base('cheetah')}/head.webp`, frontUrl: `${base('cheetah')}/front_cut.webp` , unlockLevel: 45 },
+  { id: 'shiba', name: '마루', statLabel: '친화력', accent: '#FB7185', desc: '첫눈 웃음·눈맞춤·열정으로 마음을 여는 코랄빛 친화력 담당', sheetUrl: `${base('shiba')}/sheet_cut.webp`, headUrl: `${base('shiba')}/head.webp`, frontUrl: `${base('shiba')}/front_cut.webp` , unlockLevel: 1 },
 ];
 
 
