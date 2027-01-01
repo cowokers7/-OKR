@@ -193,6 +193,7 @@ export default function TutorialOverlay({
   let gestPt = null;
   let smallTap = false;
   let topZone = false;
+  let bottomZone = false;
   if (active && rect && guide) {
     const pad = 6;
     const hLeft = Math.max(0, rect.x - pad);
@@ -202,9 +203,11 @@ export default function TutorialOverlay({
     hole = { left: hLeft, top: hTop, w: Math.max(0, hRight - hLeft), h: Math.max(0, hBottom - hTop), right: hRight, bottom: hBottom };
     ptr = { cx: Math.round(hLeft + hole.w / 2), cy: Math.round(hTop + hole.h / 2) };
     // v49: 작은 버튼은 탭 점을 우하단 가장자리로 살짝 비켜 글자 가독성 확보 · 최상단 타깃(top<90)은 화살표를 위 대신 아래에 둔다
-    smallTap = (gesture === 'tap' || gesture === 'multi') && (hole.w < 120 || hole.h < 48);
+    // v50: Step 7(multi)은 말풍선 크기와 무관하게 우하단 모서리 가장자리로 비켜 글자를 가리지 않는다 · 화면 하단 가까운 타깃(bottom>vh-120)은 화살표를 위쪽에 둔다
+    smallTap = gesture === 'multi' || ((gesture === 'tap' || gesture === 'multi') && (hole.w < 120 || hole.h < 48));
     gestPt = smallTap ? { cx: Math.round(hole.right - 4), cy: Math.round(hole.bottom - 4) } : ptr;
     topZone = hole.top < 90;
+    bottomZone = hole.bottom > vh - 120;
     if (hint) {
       const gap = (gesture === 'tap' || gesture === 'multi') && topZone ? Math.max(10, Math.ceil((gestPt || ptr).cy + 77 - hole.bottom + 14)) : 10;
       const above = hole.top - 8;
@@ -244,12 +247,26 @@ export default function TutorialOverlay({
   // 탭 화살표 위치: 말풍선이 위에 있거나 가이드 바·화면 상단에 가리면 아래(위쪽을 가리킴) / 꼭대기 타깃은 화면 안으로 클램프
   let arrowCls = '';
   let arrowTop = -68;
+  let arrowLeft = -14;
   const gp = gestPt || ptr;
   if (gp && (gesture === 'tap' || gesture === 'multi')) {
     const tipAbove = !!(tip && tip.above);
     const barBlock = !!(guided && barBox && gp.cy > barBox.top - 20 && gp.cy - 70 < barBox.bottom);
+    // v50: 화면 하단 가까운 타깃(+ 일지 등)은 화살표를 위쪽에 두어 화면 밖 잘림 0 (390×844 · 320×568)
+    if (bottomZone) {
+      arrowCls = ''; arrowTop = -68;
+      // 좌우 가장자리 클램프(우하단 모서리 점) + 미니 바는 코치 레이어 위에 그려지므로 겹치면 바 아래로 내림
+      if (gp.cx - 14 < 3) arrowLeft += 3 - (gp.cx - 14);
+      if (gp.cx + 14 > vw - 3) arrowLeft -= (gp.cx + 14) - (vw - 3);
+      if (guided && barBox) {
+        const ax1 = gp.cx + arrowLeft, ax2 = ax1 + 28;
+        const ay1 = gp.cy + arrowTop, ay2 = ay1 + 35;
+        if (ax1 < barBox.right && barBox.left < ax2 && ay1 < barBox.bottom && barBox.top < ay2) arrowTop = Math.round(barBox.bottom + 10 - gp.cy);
+      }
+      if (gp.cy + arrowTop + 35 > vh - 3) arrowTop = Math.round(vh - 3 - 35 - gp.cy);
+    }
     // v49: 최상단 타깃은 상단 칩과 겹치지 않도록 화살표를 아래(위쪽을 가리킴)에 둔다
-    if (tipAbove || barBlock || topZone) { arrowCls = ' is-arrow-below'; arrowTop = 20; }
+    else if (tipAbove || barBlock || topZone) { arrowCls = ' is-arrow-below'; arrowTop = 20; }
     else if (gp.cy - 70 < 4) { arrowCls = ' is-arrow-top'; arrowTop = -(gp.cy - 14); }
   }
 
@@ -277,14 +294,14 @@ export default function TutorialOverlay({
             <div className={'v48-gest v48-gest-tap' + arrowCls + (smallTap ? ' is-corner' : '')} style={{ left: gp.cx, top: gp.cy }} data-v48-tap-anchor={smallTap ? 'corner' : 'center'} aria-hidden="true">
               <span className="v48-ripple r1" /><span className="v48-ripple r2" /><span className="v48-ripple r3" />
               <span className="v48-tap-dot" />
-              <span className="v48-tap-arrow" style={{ top: arrowTop + 'px' }}><IconTapArrow /></span>
+              <span className="v48-tap-arrow" style={{ top: arrowTop + 'px', left: arrowLeft + 'px' }}><IconTapArrow /></span>
             </div>
           )}
           {gesture === 'multi' && !done && (
             <div className={'v48-gest v48-gest-tap is-multi' + arrowCls + (smallTap ? ' is-corner' : '')} style={{ left: gp.cx, top: gp.cy }} data-v48-tap-anchor={smallTap ? 'corner' : 'center'} aria-hidden="true">
               <span className="v48-ripple r1" /><span className="v48-ripple r2" /><span className="v48-ripple r3" />
               <span className="v48-tap-dot" />
-              <span className="v48-tap-arrow" style={{ top: arrowTop + 'px' }}><IconTapArrow /></span>
+              <span className="v48-tap-arrow" style={{ top: arrowTop + 'px', left: arrowLeft + 'px' }}><IconTapArrow /></span>
             </div>
           )}
           {done && (

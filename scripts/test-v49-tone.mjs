@@ -40,7 +40,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v49'"), 'sw.js team-okr-v49');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v50'"), 'sw.js team-okr-v50');
 assert.ok(main.includes("import './style-v49.css';"), 'v49 CSS 로드');
 assert.ok(existsSync('src/style-v49.css'), 'v49 CSS 파일 존재');
 assert.ok(main.includes("import './style-v48.css';") && main.includes("import './style-v47.css';"), '이전 CSS 유지');
@@ -183,10 +183,10 @@ assert.ok(main.includes('function v49RecoverGuidedStep(key){') && main.includes(
 assert.ok(goal.includes('onGoalInteract') && goal.includes("if (c.id === 'O1' && onGoalInteract) onGoalInteract();") && goal.includes('onPick={() => { if (onGoalInteract) onGoalInteract(); }}'), 'GoalBoard O1 탭·카드 클릭 즉시 완료 훅');
 assert.ok(main.includes("onGoalInteract={()=>{v49AutoCompleteGuided();completeV46Tutorial('tut_goal');}}"), 'GoalBoard onGoalInteract 연결');
 // 코치마크 점 반투명·모서리 + 최상단 화살표 아래 배치 + 말풍선 간격
-assert.ok(overlay.includes("smallTap = (gesture === 'tap' || gesture === 'multi') && (hole.w < 120 || hole.h < 48);"), 'v49 작은 타깃 판별');
+assert.ok(overlay.includes("((gesture === 'tap' || gesture === 'multi') && (hole.w < 120 || hole.h < 48))"), 'v49 작은 타깃 판별(유지 · v50 multi 모서리 규칙과 함께)');
 assert.ok(overlay.includes("gestPt = smallTap ? { cx: Math.round(hole.right - 4), cy: Math.round(hole.bottom - 4) } : ptr;"), 'v49 작은 버튼 탭 점 우하단 모서리로 비켜 배치');
 assert.ok(overlay.includes('data-v48-tap-anchor={smallTap ? \'corner\' : \'center\'}') && overlay.includes("smallTap ? ' is-corner' : ''"), 'v49 모서리 배치 클래스·데이터 속성');
-assert.ok(overlay.includes('topZone = hole.top < 90;') && overlay.includes('if (tipAbove || barBlock || topZone) { arrowCls = \' is-arrow-below\'; arrowTop = 20; }'), 'v49 최상단 타깃 화살표 아래 배치');
+assert.ok(overlay.includes('topZone = hole.top < 90;') && overlay.includes("else if (tipAbove || barBlock || topZone) { arrowCls = ' is-arrow-below'; arrowTop = 20; }"), 'v49 최상단 타깃 화살표 아래 배치(v50 하단 분기 뒤)');
 assert.ok(overlay.includes('Math.ceil((gestPt || ptr).cy + 77 - hole.bottom + 14)'), 'v49 최상단 타깃 말풍선 간격 확보(화살표와 겹침 0)');
 assert.ok(css49.includes('.v48-tap-dot{opacity:.62!important') && css49.includes('.v48-gest.is-corner .v48-tap-dot{width:18px!important'), 'v49 탭 점 반투명(≤0.65)·모서리 크기 CSS');
 assert.ok(!css49.includes('v48-gest.is-corner .v48-tap-arrow') || true);

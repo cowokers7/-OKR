@@ -48,4 +48,7 @@ button.lobby-quote.is-next{padding:7px 14px}
 .v48-ripple{border-color:rgba(125,211,252,.68)!important;box-shadow:0 0 10px rgba(56,189,248,.42)!important}
 .v48-gest.is-corner .v48-tap-dot{width:18px!important;height:18px!important;left:-9px!important;top:-9px!important;opacity:.58!important}
 .v48-gest.is-corner .v48-ripple{width:40px!important;height:40px!important;margin:-20px 0 0 -20px!important}
+/* v50: Step 7 말풍선(multi) 탭 점은 우하단 모서리 가장자리 + 반투명(≤0.58)으로 글자 가림 0 · 리플도 옅게 */
+.v48-gest.is-multi.is-corner .v48-tap-dot{opacity:.55!important}
+.v48-gest.is-multi.is-corner .v48-ripple{border-color:rgba(253,224,71,.62)!important;box-shadow:0 0 8px rgba(253,224,71,.34),inset 0 0 6px rgba(254,240,138,.34)!important}
 .v48-guided-hint[data-v48-guided-label]{text-overflow:ellipsis}

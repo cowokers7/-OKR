@@ -213,7 +213,8 @@ function App(){
  function v48ClearTimers(){if(v48AdvTimerRef.current){clearTimeout(v48AdvTimerRef.current);v48AdvTimerRef.current=null;}if(v48DoneTimerRef.current){clearTimeout(v48DoneTimerRef.current);v48DoneTimerRef.current=null;}if(v49RetryTimerRef.current){clearTimeout(v49RetryTimerRef.current);v49RetryTimerRef.current=null;}}
  function v48ClearToast(){if(v47ToastTimerRef.current){clearTimeout(v47ToastTimerRef.current);v47ToastTimerRef.current=null;}setV47Toast(null);}
  const [v46TutLoaded,setV46TutLoaded]=useState(false);
- const [v48WelcomeDismissed,setV48WelcomeDismissed]=useState(()=>{try{return localStorage.getItem(V48_WELCOME_DISMISS_KEY)==='1'}catch{return false}});
+ // v50: 웰컴 카드 '나중에'는 세션 동안만 숨김(sessionStorage) — 0/8 이면 새 탭·재접속·새로고침마다 첫 로그인처럼 다시 노출
+ const [v48WelcomeDismissed,setV48WelcomeDismissed]=useState(()=>{try{return sessionStorage.getItem(V48_WELCOME_DISMISS_KEY)==='1'}catch{return false}});
  const v48WelcomeRef=useRef(v48WelcomeDismissed);v48WelcomeRef.current=v48WelcomeDismissed;
  const [previewClaimed,PreviewClaimed]=useState([]),[previewGained,PreviewGained]=useState(0),[homeTitleDetailId,HomeTitleDetailId]=useState('');
  const [ptrPull,setPtrPull]=useState(0),[ptrRefreshing,setPtrRefreshing]=useState(false),[ptrDone,setPtrDone]=useState(false);
@@ -1190,10 +1191,10 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   setRewardInboxOpen(true);
   setV47Guide({key:'reward_claim_all',target:'reward_all',hint:V48_REWARD_CHIP,nonce:Date.now(),gesture:'tap',step:8,done:false,count:0,persist:true});
  }
- // v48: 첫 접속 웰컴 카드 — '나중에' 저장(1회) · '튜토리얼 시작하기' 1탭으로 바로 Step 1 코치마크
+ // v48: 첫 접속 웰컴 카드 — '나중에'는 이 세션에서만 숨김(v50: sessionStorage) · '둘러보기 시작' 1탭으로 바로 Step 1 코치마크
  function v48DismissWelcome(){
   v48WelcomeRef.current=true;
-  try{localStorage.setItem(V48_WELCOME_DISMISS_KEY,'1');}catch{}
+  try{sessionStorage.setItem(V48_WELCOME_DISMISS_KEY,'1');}catch{}
   setV48WelcomeDismissed(true);
  }
  function v48StartFromWelcome(){

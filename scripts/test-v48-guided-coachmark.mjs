@@ -32,7 +32,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v49'"), 'sw.js team-okr-v49');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v50'"), 'sw.js team-okr-v50');
 assert.ok(main.includes("import './style-v48.css';"), 'v48 CSS 로드');
 assert.ok(main.includes("import './style-v47.css';") && main.includes("import './style-v46.css';"), '이전 CSS 유지');
 assert.ok(existsSync('src/style-v48.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v48 파일 존재');
@@ -95,7 +95,7 @@ assert.ok(main.includes('if(payload.all_clear_inserted)setV47Celebrate(true);'),
 assert.ok(main.includes('const v48WelcomeOpen=!!(') && main.includes('v48DoneCount===0') && main.includes('!v48WelcomeDismissed') && main.includes('v46TutLoaded'), '첫 접속 웰컴 카드 조건(0/8 · 미보류)');
 assert.ok(main.includes('data-v48-welcome="1"') && main.includes('data-v48-welcome-start="1"') && main.includes('data-v48-welcome-later="1"'), '웰컴 카드 마크업');
 assert.ok(main.includes('function v48StartFromWelcome(){') && main.includes("v48StartGuided('tut_character');"), '웰컴 시작하기 → Step 1 코치마크');
-assert.ok(main.includes('localStorage.setItem(V48_WELCOME_DISMISS_KEY') && main.includes('localStorage.getItem(V48_WELCOME_DISMISS_KEY'), "'나중에' 저장");
+assert.ok(main.includes('sessionStorage.setItem(V48_WELCOME_DISMISS_KEY') && main.includes('sessionStorage.getItem(V48_WELCOME_DISMISS_KEY'), "'나중에' 세션 저장(v50)");
 assert.ok(main.includes('function v48QuoteProgress(count)'), '말풍선 3탭 카운터 실시간 반영');
 assert.ok(main.includes('guided={v48GuidedView}') && main.includes('v48Guided&&v48Guided.key!==\'tut_quotes\'?\' v48-coaching\''), '오버레이 guided 뷰 · 코칭 중 말풍선 숨김');
 assert.ok(main.includes('closeSignal={v48CloseSignal}') && main.includes('onTutorialQuoteProgress={v48QuoteProgress}') && main.includes('quoteTapOnly='), 'CharacterTab 연속 가이드 프롭');

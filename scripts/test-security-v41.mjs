@@ -51,7 +51,7 @@ assert.ok(!edge.includes('\\\\d'), '#14 Edge Function 에 백슬래시 2중 오�
 assert.ok(edge.includes('/^\\d{4}-\\d{2}-\\d{2}$/'), '#14 날짜 정규식 정상');
 assert.ok(edge.includes('/[\\s\\p{P}]/gu'), '#14 중복 제거 정규식 정상');
 
-assert.ok(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v49'"), 'sw.js team-okr-v49');
+assert.ok(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v50'"), 'sw.js team-okr-v50');
 
 // ---------- 2) season.ts — 개발액 이상치 ----------
 const row = (date, extra = {}) => ({ author_id: 'u1', report_date: date, sales: 0, development_amount: 0, ...extra });
