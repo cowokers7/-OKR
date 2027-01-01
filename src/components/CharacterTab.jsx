@@ -777,7 +777,7 @@ export default function CharacterTab({
             <button type="button" className="char-gauge char-gauge-monthly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} title={(selectedGrowthMonth ? selectedGrowthMonth + ' 기준 ' : '') + '월간 목표 산출 근거 보기'}>
               <div className="char-gauge-head">
                 <span className="char-gauge-label">{monthlyGaugeLabel}</span>
-                <b className="char-gauge-value">{mp.actual ?? '-'}/{mp.target ?? '-'}만원 · {mp.ratePercent ?? 0}%</b>
+                <b className="char-gauge-value">{mp.actual ?? 0}/{mp.target ?? '-'}만원 · {mp.ratePercent ?? 0}%</b>
               </div>
               <div className={'char-gauge-track' + (Number(mp.ratePercent || 0) >= 100 ? ' is-complete' : '')}><i style={{ width: Math.max(0, Math.min(100, Number(mp.ratePercent || 0))) + '%' }}/></div>
             </button>

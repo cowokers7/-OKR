@@ -51,7 +51,7 @@ assert.ok(!edge.includes('\\\\d'), '#14 Edge Function 에 백슬래시 2중 오�
 assert.ok(edge.includes('/^\\d{4}-\\d{2}-\\d{2}$/'), '#14 날짜 정규식 정상');
 assert.ok(edge.includes('/[\\s\\p{P}]/gu'), '#14 중복 제거 정규식 정상');
 
-assert.ok(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v51'"), 'sw.js team-okr-v51');
+assert.ok(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v52'"), 'sw.js team-okr-v52');
 
 // ---------- 2) season.ts — 개발액 이상치 ----------
 const row = (date, extra = {}) => ({ author_id: 'u1', report_date: date, sales: 0, development_amount: 0, ...extra });
@@ -129,9 +129,13 @@ const repsWithData = [
   row('2027-01-05', { author_id: 'm1', sales: 1, field_hours: 6, contacts: 30, closes: 2, location: 'A_중구' }),
   row('2027-01-05', { author_id: 'm2', sales: 1, field_hours: 2, contacts: 10, closes: 1, location: 'A_중구' }),
 ];
-const withData = T.calculateFieldTitles(members[0], [], repsWithData, members, [], repsWithData, [], now, '2027-01', null);
-assert.equal(withData.find(t => t.id === 'field_king').unlocked, true, '보고가 있는 달엔 필드시간 상위 2위까지 field_king 해금');
-const second = T.calculateFieldTitles(members[1], [], repsWithData, members, [], repsWithData, [], now, '2027-01', null);
+const withData = T.calculateFieldTitles(members[0], [], repsWithData, members, [], repsWithData, [], new Date('2027-02-01T03:00:00Z'), '2027-01', null);
+assert.equal(withData.find(t => t.id === 'field_king').unlocked, true, '보고가 있는 달엔 필드시간 상위 2위까지 field_king 해금 (v52: 마감된 달)');
+const second = T.calculateFieldTitles(members[1], [], repsWithData, members, [], repsWithData, [], new Date('2027-02-01T03:00:00Z'), '2027-01', null);
 assert.equal(second.find(t => t.id === 'field_king').unlocked, true, '2위도 해금');
+// v52: 진행 중인 달 + 지점 보고일 10일 미만이면 순위형 월간 칭호(ace·field_king)는 '집계 중'으로 미해금
+const openMonth = T.calculateFieldTitles(members[0], [], repsWithData, members, [], repsWithData, [], now, '2027-01', null);
+assert.equal(openMonth.find(t => t.id === 'field_king').unlocked, false, 'v52: 진행 중인 달 1일치 보고 → field_king 집계 중');
+assert.match(openMonth.find(t => t.id === 'field_king').hint, /집계 중 · 지점 보고일 1\/10일/, 'v52: 집계 중 안내');
 
 console.log('✓ v41 security/auto-KR/outlier regression tests passed');

@@ -172,6 +172,34 @@ export function o3Summary(
   };
 }
 
+export interface WeeklyPace { ym: string; weekStart: string; weekEnd: string; actual: number; weeklyTarget: number; pct: number; }
+/**
+ * v52: 주간 페이스 자동 집계 — 미션 주간 퀘스트와 로비 주간 게이지가 같은 함수를 쓴다.
+ *  · 기준일(today KST)이 속한 주(월~일) 중 그 달 안의 구간만 합산
+ *  · 주간 목표 = 월 목표 ÷ 4 (최소 1만) · 실적 = 개발액 합(이상치 제외)
+ */
+export function getWeeklyPace(params: { reports?: any[]; uid?: string; today?: string; monthTarget?: number | null }): WeeklyPace | null {
+  const uid = String(params.uid || '');
+  const today = String(params.today || kstTodayOf(new Date())).slice(0, 10);
+  const target = num(params.monthTarget);
+  if (!(target > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return null;
+  const ym = today.slice(0, 7);
+  const rows = Array.isArray(params.reports) ? params.reports : [];
+  const weekStartRaw = addDaysStr(today, -(((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7)));
+  const weekEndRaw = addDaysStr(weekStartRaw, 6);
+  const monthFirst = ym + '-01';
+  const weekStart = weekStartRaw < monthFirst ? monthFirst : weekStartRaw;
+  const weekEnd = weekEndRaw > today ? today : weekEndRaw;
+  const weekRows = rows.filter((r) => {
+    if (!r || (uid && r.author_id !== uid)) return false;
+    const d = String(r.report_date || '').slice(0, 10);
+    return d >= weekStart && d <= weekEnd && d.slice(0, 7) === ym;
+  });
+  const actual = round2(weekRows.reduce((a, r) => a + normalizeDev(r.development_amount), 0));
+  const weeklyTarget = Math.max(1, Math.round(target / 4));
+  return { ym, weekStart, weekEnd, actual, weeklyTarget, pct: Math.round((actual / weeklyTarget) * 100) };
+}
+
 // ---------------------------------------------------------------------------
 // 내 퀘스트 (일간 / 주간 / 월간) — 2안 퀘스트 트랙
 // ---------------------------------------------------------------------------
@@ -288,8 +316,10 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
   const pkr = findO1PersonalKr(objectives, uid);
   const monthTarget = pkr ? num(pkr.target_value) : 0;
   if (monthTarget > 0) {
-    const weeklyTarget = Math.max(1, Math.round(monthTarget / 4));
-    const weekActual = sumDev(weekRows);
+    // v52: 로비 주간 게이지와 같은 getWeeklyPace 자동 집계를 쓴다(수동 weekly_* 값 무시).
+    const wp = getWeeklyPace({ reports: rowsWithDate, uid, today, monthTarget });
+    const weeklyTarget = wp ? wp.weeklyTarget : Math.max(1, Math.round(monthTarget / 4));
+    const weekActual = wp ? wp.actual : sumDev(weekRows);
     const pctRaw = Math.round((weekActual / weeklyTarget) * 100);
     const done = weekActual >= weeklyTarget;
     weekly.push({
@@ -381,7 +411,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       id: 'monthly_kr',
       status: done ? 'done' : 'now',
       statusLabel: done ? '완료' : '진행 중',
-      title: name + ' 월 매출 ' + fmtMan(target) + '만원',
+      title: name + ' 월 개발 ' + fmtMan(target) + '만원',
       coin: reward > 0 ? reward : null,
       soon: false,
       bonus: false,

@@ -289,11 +289,13 @@ export function calculateMonthlyTarget(
  * @param rows daily report rows (any order); pass one member's rows or filter with `month`.
  * @param month optional YYYY-MM to restrict rows to that month.
  * @param allRows optional full history of the member used for the auto target (defaults to `rows`).
+ * @param targetOverride v52: 팀이 정한 개인 월 목표(O1 개인 KR target_value, 만원) — 있으면 자동 산출 목표 대신 이 값을 단일 소스로 쓴다.
  */
 export function getEffectiveMonthlyProgress(
   rows: MonthlyProgressRow[] | null | undefined,
   month?: string | null,
-  allRows?: MonthlyProgressRow[] | null
+  allRows?: MonthlyProgressRow[] | null,
+  targetOverride?: number | null
 ): EffectiveMonthlyProgress {
   const source = Array.isArray(rows) ? rows : [];
   const monthKey =
@@ -307,7 +309,19 @@ export function getEffectiveMonthlyProgress(
     (row) => row && typeof row === "object" && (!monthKey || monthOf(row) === monthKey)
   );
 
-  const targetInfo = calculateMonthlyTarget(allRows ?? source, monthKey);
+  const autoTargetInfo = calculateMonthlyTarget(allRows ?? source, monthKey);
+  const overrideValue = toFiniteNumber(targetOverride);
+  const useOverride = overrideValue !== null && overrideValue > 0;
+  const targetInfo = useOverride
+    ? {
+        ...autoTargetInfo,
+        target: overrideValue as number,
+        basis: `목표 ${overrideValue}만원 · 팀에서 정한 내 월 목표(개인 KR)`,
+        detail:
+          `팀에서 정한 내 월 목표(개인 KR) ${overrideValue}만원을 기준으로 계산해요.` +
+          (autoTargetInfo.target !== null ? ` (자동 산출 ${autoTargetInfo.target}만원 대신 이 목표를 써요)` : ''),
+      }
+    : autoTargetInfo;
   const target = targetInfo.target;
 
   const dated = monthRows.map((row, index) => ({

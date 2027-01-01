@@ -1,4 +1,20 @@
 import {getEffectiveMonthlyProgress} from './monthly';
+import {detectAutoMetric} from './krAuto';
+import {O1_OBJECTIVE_ID} from './v45';
+/** v52: 순위형 월간 칭호 — 월 마감 전 · 지점 보고일 10일 미만이면 '집계 중'으로 미해금 (SQL private.v52_rank_title_locked 와 동일) */
+export const RANK_MONTHLY_TITLE_IDS = ['ace', 'field_king'];
+export const RANK_MONTHLY_MIN_BRANCH_DAYS = 10;
+export function isRankMonthlyTitle(id: string | null | undefined): boolean {
+  return RANK_MONTHLY_TITLE_IDS.includes(String(id || ''));
+}
+/** 팀이 정한 개인 월 목표(만원) — O1 개인 '월 개발 N만원' KR 의 target_value. 없으면 null(자동 산출 폴백) */
+export function personalMonthlyTargetOf(uid: string, keyResults: any[]): number | null {
+  if (!uid) return null;
+  const list = (keyResults || []).filter(k => k && k.owner_id === uid && k.is_shared !== true && k.is_common !== true && detectAutoMetric(k) === 'dev_sum');
+  const kr = list.find(k => k.objective && k.objective.id === O1_OBJECTIVE_ID) || list.find(k => !k.objective) || null;
+  const v = kr ? Number(kr.target_value) : NaN;
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
 export type TitleScope = "monthly" | "lifetime";
 export type TitleRarity = "NORMAL" | "RARE" | "EPIC" | "LEGEND";
 export type TitleTier = "normal" | "rare" | "epic" | "legend";
@@ -183,7 +199,8 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const oneShotRows=monthly.filter(r=>r.sales===1&&!r.hasOutlierDevAmount);
   const oneShotDev=Math.max(0,...oneShotRows.map(r=>r.development_amount));
   const monthRaw=ownRaw.filter(r=>day(r.report_date).startsWith(month));
-  const monthlyProgress=getEffectiveMonthlyProgress(monthRaw as any,month,ownRaw as any);
+  const personalTarget=personalMonthlyTargetOf(id,keyResults);
+  const monthlyProgress=getEffectiveMonthlyProgress(monthRaw as any,month,ownRaw as any,personalTarget);
   const monthlyRate=monthlyProgress.target!==null&&monthlyProgress.target>0?monthlyProgress.ratio:0;
   const priorRows=ownAll.filter(r=>r.report_date.startsWith(getPrevYearMonth(month)));
   const monthDevOutlier=monthly.some(r=>r.hasOutlierDevAmount);
@@ -193,7 +210,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const ordered=monthly;
   const zeroIndex=ordered.findIndex(r=>r.sales===0),zeroBreak=zeroIndex>=0&&ordered.slice(zeroIndex+1).some(r=>r.sales>=1);
   const lastTwo=monthly.slice(-2),curveGain=lastTwo.length===2&&lastTwo[0].sales>0?(lastTwo[1].sales-lastTwo[0].sales)/lastTwo[0].sales*100:0;
-  const prevMonthlyProgress=lastTwo.length===2?getEffectiveMonthlyProgress(ownRaw.filter(r=>{const d=day(r.report_date);return d.startsWith(month)&&d<day(lastTwo[1].report_date);}) as any,month,ownRaw as any):null;
+  const prevMonthlyProgress=lastTwo.length===2?getEffectiveMonthlyProgress(ownRaw.filter(r=>{const d=day(r.report_date);return d.startsWith(month)&&d<day(lastTwo[1].report_date);}) as any,month,ownRaw as any,personalTarget):null;
   const curveRateGain=lastTwo.length===2&&prevMonthlyProgress&&prevMonthlyProgress.target!==null&&monthlyProgress.target!==null?(monthlyProgress.ratio-prevMonthlyProgress.ratio)*100:0;
   const cleanKR=ownKR.find(k=>/(비고|즉탈)/i.test(String(k.title||"")+" "+String(k.description||"")));
   const cleanRate=cleanKR?pctKR(cleanKR):0;
@@ -205,15 +222,20 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const activeMonthCount=new Set(ownAll.map(r=>r.report_date.slice(0,7))).size;
   const multikillDays=ownAll.filter(r=>r.sales>=3).length;
   const longDayCount=ownAll.filter(r=>r.field_hours>=8).length;
+  // v52: 그 달 지점(승인 팀원) 보고일 수 — 순위형 월간 칭호(ace · field_king) 잠금 판정
+  const branchReportDays=(()=>{const okIds=new Set((allMembers||[]).filter(m=>m&&(!m.status||m.status==='approved')).map(m=>m.id));const set=new Set<string>();(allReports||[]).forEach(r=>{if(!r||!okIds.has(r.author_id))return;const d=day(r.report_date);if(d.slice(0,7)===month)set.add(d);});return set.size;})();
+  const rankLocked=!isMonthlyCutoffClosed(month,now)&&branchReportDays<RANK_MONTHLY_MIN_BRANCH_DAYS;
+  const rankLockHint='집계 중 · 지점 보고일 '+branchReportDays+'/'+RANK_MONTHLY_MIN_BRANCH_DAYS+'일';
+  const rankLockProgress=clamp(branchReportDays/RANK_MONTHLY_MIN_BRANCH_DAYS*100);
   const vals:Record<string,{ok:boolean;progress:number;hint:string;basis?:string}> = {
-    ace:{ok:days>0&&sales>0&&myRank===1,progress:days?clamp(100-(myRank-1)*20):0,hint:days?`현재 ${myRank}위 · 1위 필요`:"이번 달 기록이 필요해요"},
+    ace:{ok:!rankLocked&&days>0&&sales>0&&myRank===1,progress:rankLocked?rankLockProgress:(days?clamp(100-(myRank-1)*20):0),hint:rankLocked?rankLockHint:(days?`현재 ${myRank}위 · 1위 필요`:"이번 달 기록이 필요해요")},
     amount_sniper:{ok:validSales>0&&avgWon>=25000,progress:clamp(avgWon/25000*100),hint:`건당 ${Math.floor(avgWon).toLocaleString()}원 · ${Math.max(1,Math.ceil(25000-avgWon)).toLocaleString()}원 더 필요`},
     clean_finisher:{ok:!!cleanKR&&cleanRate>=100,progress:cleanKR?clamp(cleanRate):0,hint:cleanKR?`목표 달성률 ${Math.floor(cleanRate)}% · 100% 필요`:"목표 달성률 100% 필요"},
     closing_master:{ok:contacts>=30&&contactRate>=.35,progress:clamp(Math.min(contacts/30,contactRate/.35)*100),hint:contacts<30?`컨택 ${contacts}/30회 · ${30-contacts}회 남음`:`클로즈율 ${Math.floor(contactRate*100)}% · 35% 필요`},
     openrun_killer:{ok:ownKR.some(k=>pctKR(k)>=80),progress:clamp(Math.max(0,...ownKR.map(pctKR))),hint:ownKR.length?`최고 달성률 ${Math.floor(Math.max(...ownKR.map(pctKR)))}% · 80% 필요`:"담당 KR 기록이 필요해요"},
     rocket_start:{ok:days>0&&rocketSales>=1,progress:clamp(rocketSales?100:0),hint:`월 누적 세일즈 ${rocketSales}/1건`},
     rising_curve:{ok:curveGain>=10||curveRateGain>=10,progress:clamp(Math.max(curveGain,curveRateGain)/10*100),hint:lastTwo.length===2?`세일즈 변화 ${Math.round(curveGain)}% · 달성률 변화 ${Math.round(curveRateGain)}%p`:"비교할 보고일 2일이 필요해요"},
-    field_king:{ok:contacts>=300||(days>0&&fieldRank>0&&fieldRank<=2),progress:contacts>=300?100:fieldRank>0?clamp(100-(fieldRank-1)*35):0,hint:`월 컨택 ${contacts}회 · 필드시간 ${hours.toFixed(1)}시간 · 현재 ${fieldRank||"-"}위`},
+    field_king:{ok:!rankLocked&&(contacts>=300||(days>0&&fieldRank>0&&fieldRank<=2)),progress:rankLocked?rankLockProgress:(contacts>=300?100:fieldRank>0?clamp(100-(fieldRank-1)*35):0),hint:rankLocked?rankLockHint:`월 컨택 ${contacts}회 · 필드시간 ${hours.toFixed(1)}시간 · 현재 ${fieldRank||"-"}위`},
     bulldozer:{ok:maxDaySales>=4,progress:clamp(maxDaySales/4*100),hint:`단일 보고일 최고 ${maxDaySales}/4건`},
     zero_breaker:{ok:zeroBreak,progress:zeroBreak?100:zeroIndex>=0?50:0,hint:zeroIndex>=0?"제로일 이후 세일즈 1건 필요":"제로 세일즈와 이후 기록이 필요해요"},
     perfect_attendance:{ok:days>=20,progress:clamp(days/20*100),hint:`출근 ${days}/20일 · ${Math.max(0,20-days)}일 남음`},

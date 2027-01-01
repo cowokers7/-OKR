@@ -72,7 +72,8 @@ const titlesOf = (rows, nowIso = '2026-12-31T09:00:00+09:00', month = '2026-12',
     { user_id: 'm2', ym: '2026-12', sales: 8, development_amount: 80, field_hours: 8, report_days: 1 },
     { user_id: 'm3', ym: '2026-12', sales: 3, development_amount: 50, field_hours: 6, report_days: 1 },
   ];
-  const now = new Date('2026-12-31T09:00:00+09:00');
+  // v52: 순위형 월간 칭호(ace·field_king)는 그 달이 마감된 뒤에만 확정된다 — 2026-12를 이제 막 지난 2027-01-02 시점으로 계산
+  const now = new Date('2027-01-02T09:00:00+09:00');
   const t = Object.fromEntries(members.map(m => [m.id, T.calculateFieldTitles(m, [], reports, members, [], reports, [], now, '2026-12', leaderboard)]));
   const aceWinners = members.filter(m => t[m.id].find(x => x.id === 'ace').unlocked).map(m => m.id);
   assert.deepEqual(aceWinners, ['m1'], '이달의 에이스는 전역 1위 1명만');

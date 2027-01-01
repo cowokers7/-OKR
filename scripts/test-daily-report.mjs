@@ -74,9 +74,27 @@ assert.notEqual(D.dailyReportHash('abc'), D.dailyReportHash('abd'));
   assert.equal(n.monthly_actual, 12.5);
   assert.equal(n.contacts, 30);
   assert.equal(n.closes, 8);
-  assert.equal(n.sales, 0);
+  // v52: sales 를 못 읽으면 0 으로 채우지 않고 null(확인 필요)로 둔다
+  assert.equal(n.sales, null);
   assert.equal(n.member_name, '이도건');
   assert.deepEqual(n.last_codes, { 월드비전: 'W1' });
+}
+
+// 6-2) v52: 한글 수사 → 숫자 파싱 · 못 읽으면 null (조용한 0 저장 차단)
+{
+  const ko = SAMPLE('26.12.29 이도건').replace('2.세일즈: 2', '2.세일즈: 한 건');
+  const r = D.parseDailyReport(ko);
+  assert.equal(r.sales, 1, '세일즈: 한 건 → 1');
+  for (const [word, expected] of [['하나', 1], ['한', 1], ['두', 2], ['둘', 2], ['세', 3], ['셋', 3], ['네', 4], ['넷', 4], ['다섯', 5], ['여섯', 6], ['열', 10]]) {
+    const rr = D.parseDailyReport(SAMPLE('26.12.29 이도건').replace('2.세일즈: 2', '2.세일즈: ' + word + ' 건'));
+    assert.equal(rr.sales, expected, `세일즈: ${word} 건 → ${expected}`);
+  }
+  const none = D.parseDailyReport(SAMPLE('26.12.29 이도건').replace('2.세일즈: 2', '2.세일즈: 기록 없음'));
+  assert.equal(none.sales, null, '숫자가 없으면 0 이 아니라 null');
+  assert.deepEqual(D.dailyReportMissingFields({ ...none, contacts: 10, closes: 2, field_hours: 4, development_amount: 1 }).map(f => f.key), ['sales'], '확인 필요 필드 = 세일즈');
+  assert.equal(D.countNumber('세 건'), 3);
+  assert.equal(D.countNumber('네시간'), 4);
+  assert.equal(D.countNumber('네이버'), null, '단어 속 글자는 수사로 읽지 않는다');
 }
 
 // 7) 디바운스 상수 0.7초

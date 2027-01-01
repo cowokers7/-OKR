@@ -28,7 +28,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v51'"), 'sw.js team-okr-v51');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v52'"), 'sw.js team-okr-v52');
 assert.ok(main.includes("import './style-v45.css';"), 'v45 CSS 로드');
 assert.ok(existsSync('src/style-v45.css'), 'style-v45.css 존재');
 
@@ -186,7 +186,7 @@ assert.equal(b0.weekly[2].id, 'task:i1', '실행 과제 = 주간 퀘스트');
 assert.equal(b0.weekly[2].coin, 500, '실행 과제 +500P 기존 룰');
 assert.equal(b0.weekly[2].status, 'now');
 const k0 = b0.monthly.find((q) => q.id === 'monthly_kr');
-assert.equal(k0.title, '이도건 월 매출 85만원');
+assert.equal(k0.title, '이도건 월 개발 85만원');
 assert.equal(k0.coin, 3000, 'KR +3,000P 기존 룰');
 assert.equal(k0.bar.big, true, '굵은 게이지');
 assert.equal(k0.status, 'now');

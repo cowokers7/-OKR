@@ -39,11 +39,9 @@ function QuestCard({ q, viewingOther, onOpenRewardInbox }) {
               {q.bonus && <span className="bn">보너스</span>}
               <IconCoinP size={13} />+{formatPoints(q.coin)}P
             </span>
-          ) : (
-            <span className="v45q-reward is-soon">
-              {q.bonus && <span className="bn">보너스</span>}준비 중
-            </span>
-          )}
+          ) : q.bonus ? (
+            <span className="v45q-reward"><span className="bn">보너스</span></span>
+          ) : null}
         </div>
         <div className="v45q-sub">
           {q.dots ? (

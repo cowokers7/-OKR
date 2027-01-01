@@ -327,6 +327,8 @@ export interface V46DailyBoard {
   date: string; today?: string; name?: string; new_hire?: boolean;
   window?: { from: string; to: string; days: number };
   granted?: number; all_clear_done?: boolean;
+  /** v52: 주말(토·일 KST) 휴식 — 일간 미션 미발급 */
+  rest_day?: boolean;
   assignments: V46DailyAssignment[];
   loading?: boolean; error?: string; missing?: boolean;
 }
@@ -345,6 +347,7 @@ export function normalizeDailyBoard(raw: any): V46DailyBoard {
     window: p.window && typeof p.window === 'object' ? { from: String(p.window.from || ''), to: String(p.window.to || ''), days: Number(p.window.days) || 0 } : undefined,
     granted: Number(p.granted) || 0,
     all_clear_done: p.all_clear_done === true,
+    rest_day: p.rest_day === true,
     assignments: list.map((a: any) => ({
       slot: Number(a.slot) || 0,
       mission_key: String(a.mission_key || ''),
@@ -380,6 +383,9 @@ function dailyValueParts(a: V46DailyAssignment): { main: string; rest: string; e
 export interface V46DailyView {
   active: boolean; preview: boolean; date: string; name: string; newHire: boolean;
   windowDays: number; granted: number; allClearDone: boolean;
+  /** v52: 주말 휴식 카드 */ restDay: boolean;
+  /** v52: 필드 시간 목표 모드 — grow(+5%, 상한 4.0h) / hold(평균 4.0h 이상 지금 페이스 유지) */
+  fieldMode: 'grow' | 'hold' | '';
   quests: V46QuestCard[]; bonus: V46QuestCard; doneCount: number; total: number;
   totalPoints: number; totalDiamonds: number;
 }
@@ -416,8 +422,25 @@ export function buildDailyView(board: V46DailyBoard | null | undefined): V46Dail
   return {
     active: b.active, preview: b.preview, date: b.date, name: b.name || '', newHire: b.new_hire === true,
     windowDays: Number(b.window?.days) || 0, granted: Number(b.granted) || 0, allClearDone: bonus.status === 'done',
+    restDay: b.rest_day === true,
+    fieldMode: (() => {
+      const f = (b.assignments || []).find((a) => a.metric === 'field_hours');
+      const m = f && f.meta ? String(f.meta.mode || '') : '';
+      return m === 'hold' ? 'hold' : (f ? 'grow' : '');
+    })(),
     quests, bonus, doneCount, total: quests.length, totalPoints, totalDiamonds,
   };
+}
+
+/** v52: 주말 휴식 카드 — 다음 월요일 날짜 라벨 (예: 2027-01-09 → '1/11 (월)') */
+export function nextWeekdayMissionLabel(dateStr: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+  if (!m) return '월요일';
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const dow = d.getUTCDay();
+  const add = (8 - dow) % 7 || 7;
+  d.setUTCDate(d.getUTCDate() + add);
+  return v46DateLabel(d.toISOString().slice(0, 10));
 }
 
 /** 날짜 라벨: 2027-01-04 → '1/4 (월)' */

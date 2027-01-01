@@ -7,7 +7,7 @@ import {
 import {
   V46_DAILY_START, V46_PREVIEW_DATE, V46_TUTORIAL_TOTAL, V46_TUTORIAL_LOCKED_HINT,
   V48_TUT_CARD_TITLE,
-  isV46TutorialWindow, buildTutorialView, buildDailyView, v46DateLabel,
+  isV46TutorialWindow, buildTutorialView, buildDailyView, v46DateLabel, nextWeekdayMissionLabel,
 } from '../lib/v46';
 import { formatPoints } from '../lib/points';
 
@@ -123,7 +123,35 @@ function TutorialSummaryCard({ view, onStart, onReplay }) {
   );
 }
 
+function RestCard({ date }) {
+  const nextLabel = nextWeekdayMissionLabel(date);
+  return (
+    <div className="v52-rest-card" role="status" data-v52-rest-card="1">
+      <span className="v52-rest-ico" aria-hidden="true"><IconStar size={18} /></span>
+      <div className="v52-rest-main">
+        <b className="v52-rest-title">주말이에요. 편하게 쉬세요</b>
+        <span className="v52-rest-sub">토·일은 일간 미션이 쉬어가요. {nextLabel}에 새 미션이 열려요.</span>
+      </div>
+    </div>
+  );
+}
+
 function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox }) {
+  if (view.restDay) {
+    return (
+      <div className="v46-daily v52-rest" data-v46-daily="1" data-v52-rest="1" data-v52-rest-date={view.date || ''}>
+        <div className="v45q-cap">
+          <span className="v45q-cap-l"><IconCalendar size={13} /><span>{dateLabel}</span></span>
+          <span className="v45q-cap-r">주말 휴식</span>
+        </div>
+        <RestCard date={view.date} />
+        <div className="v45q-auto-note">
+          <IconRefresh size={14} />
+          <span>주말에 일지를 남기면 기록은 그대로 쌓여요</span>
+        </div>
+      </div>
+    );
+  }
   if (loading && !view.active) return <div className="v45q-banner">오늘의 맞춤 미션을 불러오고 있어요…</div>;
   if (error) return <div className="v45q-banner" role="status"><b>오늘의 미션을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.</b><span>{error}</span></div>;
   if (!view.active) {
@@ -140,7 +168,7 @@ function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox }
       <div className="v46-banner">
         <div className="v46-banner-l">
           <b>{name ? name + '님 ' : ''}오늘의 맞춤 미션</b>
-          <span>{dateLabel} · 최근 {days}근무일 평균보다 5%만 더 가면 돼요{view.newHire ? ' · 신입 금액 미션 제외' : ''}</span>
+          <span>{dateLabel} · {view.fieldMode === 'hold' ? ('최근 ' + days + '근무일 평균 페이스를 그대로 지키면 돼요') : <>최근 {days}근무일 평균보다 5%만 더 가면 돼요 · 최대 4.0h</>}{view.newHire ? ' · 신입 금액 미션 제외' : ''}</span>
         </div>
         <span className="v46-banner-r">자동으로 세어요</span>
       </div>
@@ -168,6 +196,20 @@ function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox }
 
 function PreviewTrack({ view, loading, error, date, members, memberId, admin, viewingOther, onPreviewMember, onOpenRewardInbox }) {
   const label = v46DateLabel(view.date || date);
+  if (view.restDay) {
+    return (
+      <div className="v46-daily v46-preview v52-rest" data-v46-preview="1" data-v52-rest="1" data-v52-rest-preview="1">
+        <div className="v46-banner is-preview">
+          <div className="v46-banner-l">
+            <b>{view.name ? view.name + '님 ' : ''}{label} 주말</b>
+            <span>미리보기 · 보상 없음</span>
+          </div>
+          <span className="v46-banner-r">휴식</span>
+        </div>
+        <RestCard date={view.date || date} />
+      </div>
+    );
+  }
   return (
     <div className="v46-daily v46-preview" data-v46-preview="1">
       <div className="v46-banner is-preview">

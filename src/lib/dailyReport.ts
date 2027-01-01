@@ -4,6 +4,22 @@
 
 export const DAILY_AI_DEBOUNCE_MS = 700;
 
+// v52: 한글 수사 → 숫자 (예: '세일즈: 한 건' → 1, '두 건' → 2). 숫자가 없으면 null(확인 필요)을 돌려 0으로 조용히 저장하지 않는다.
+const KO_COUNT: Record<string, number> = {
+  '하나': 1, '한': 1, '둘': 2, '두': 2, '셋': 3, '세': 3, '넷': 4, '네': 4, '다섯': 5,
+  '여섯': 6, '일곱': 7, '여덟': 8, '아홉': 9, '열': 10, '스물': 20,
+};
+const KO_COUNT_RE = /(?:^|[^가-힣])(하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|스물|한|두|세|네|열)(?=$|[^가-힣]|건|회|명|분|개|시간|가지|원|번)/;
+export function countNumber(v: unknown): number | null {
+  const raw = String(v ?? '').trim();
+  if (!raw) return null;
+  const arabic = raw.replace(/,/g, '.').match(/[0-9]+(?:\.[0-9]+)?/);
+  if (arabic) return Number(arabic[0]);
+  const m = raw.match(KO_COUNT_RE);
+  if (m && KO_COUNT[m[1]] !== undefined) return KO_COUNT[m[1]];
+  return null;
+}
+
 const DATE_RE = /(?:^|[^0-9])((?:19|20)?[0-9]{2})\s*[./-]\s*([0-9]{1,2})\s*[./-]\s*([0-9]{1,2})(?![0-9])/;
 const DATE_RE_GLOBAL = /(?<![0-9])((?:19|20)?[0-9]{2})\s*[./-]\s*([0-9]{1,2})\s*[./-]\s*([0-9]{1,2})(?![0-9])/g;
 
@@ -31,10 +47,7 @@ export function parseDailyReport(raw = '') {
     if (!line) return '';
     return stripNumber(line).slice(label.length).replace(/^\s*[:：]?\s*/, '').trim();
   };
-  const number = (v: unknown): number | null => {
-    const m = String(v ?? '').replace(/,/g, '.').match(/[0-9]+(?:\.[0-9]+)?/);
-    return m ? Number(m[0]) : null;
-  };
+  const number = (v: unknown): number | null => countNumber(v);
   const dm = normalized.match(DATE_RE);
   const reportDate = dm ? normalizeReportDate(dm[1], dm[2], dm[3]) : new Date().toLocaleDateString('en-CA');
   const dateLine = lines.find(x => DATE_RE.test(x)) || '';
@@ -73,7 +86,7 @@ export function parseDailyReport(raw = '') {
     report_date: reportDate, member_name: who, location: place, campaign: null,
     monthly_actual: monthlyActual, monthly_target: monthlyTarget,
     weekly_actual: weeklyActual, weekly_target: weeklyTarget,
-    sales: number(value('세일즈')) || 0, field_hours: number(value('필드시간')),
+    sales: number(value('세일즈')), field_hours: number(value('필드시간')),
     development_amount: number(value('개발액')), contacts, closes,
     good_point: value('잘된점'), improvement_point: improve,
     last_codes: codes,
@@ -96,8 +109,20 @@ export function normalizeDailyAiReport(value: Record<string, any>) {
   result.location = String(result.location || '').trim();
   result.good_point = String(result.good_point || '').trim();
   result.improvement_point = String(result.improvement_point || '').trim();
-  result.sales = result.sales ?? 0;
+  // v52: sales 를 0 으로 채워 넣지 않는다 — 못 읽으면 null(확인 필요)로 남겨 화면에서 경고한다.
   return result;
+}
+
+/** v52: "모두 읽었어요" 대신 확인 필요 필드를 강조하기 위한 누락 목록 */
+export function dailyReportMissingFields(report: Record<string, any> | null | undefined): Array<{ key: string; label: string }> {
+  if (!report) return [];
+  const out: Array<{ key: string; label: string }> = [];
+  if (!String(report.member_name || '').trim()) out.push({ key: 'member_name', label: '이름' });
+  for (const [key, label] of [['sales', '세일즈'], ['field_hours', '필드시간'], ['development_amount', '개발액'], ['contacts', '컨택'], ['closes', '클로즈']] as Array<[string, string]>) {
+    const v = report[key];
+    if (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) out.push({ key, label });
+  }
+  return out;
 }
 
 /** 원문 해시(FNV-1a 32bit) — 같은 원문으로 AI를 중복 호출하지 않기 위한 캐시 키 */
