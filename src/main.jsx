@@ -1,4 +1,4 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import{createRoot}from'react-dom/client';
 import{createClient}from'@supabase/supabase-js';
 import{Target,LayoutDashboard,Users,Settings,LogOut,Plus,ShieldCheck,RefreshCw,Menu,X,Trash2,Save,CheckCircle2,Check,Clock3,TrendingUp,Archive,Sparkles,Pencil,CalendarDays,UserRound,PlusCircle,Network,Upload,Coins,Store}from'lucide-react';
@@ -9,6 +9,7 @@ import './style-v46.css';
 import './style-v47.css';
 import './style-v48.css';
 import './style-v49.css';
+import './style-v51.css';
 import {calculateFieldTitles,selectRepresentativeTitle,pickNextTitle,isMonthlyCutoffTitle,titleDefById,titlesFromUnlockedIds,TITLE_DEFS} from './lib/titles';
 import {AVATARS,getAvatar,assignAvatars,resolveAvatarId,loadAvatarOverrides,recordAvatarOverride,resolveEquippedAvatarId,isAvatarSelectable} from './lib/avatars';
 import {computeMemberSeasonStats,computeSeasonStatsByMember,defaultSeasonStats,SEASON_EPOCH,getCurrentSeason,seasonStatsFromPublic} from './lib/season';
@@ -208,6 +209,10 @@ function App(){
  const [v48CloseSignal,setV48CloseSignal]=useState(0);
  const v48AdvTimerRef=useRef(null);
  const v48DoneTimerRef=useRef(null);
+ const v48PendingStepRef=useRef('');
+ // 🛡️ v51: 보상 수령 연출(RewardRevealModal)이 실제로 렌더 중이면 코치마크·미니 바·다음 단계 자동 전환을 닫힐 때까지 멈춘다
+ const revealModalOpen=revealQueue.some(e=>e&&(e.kind||e.avatarId));
+ const revealModalOpenRef=useRef(false);revealModalOpenRef.current=revealModalOpen;
  function v48ClearTimers(){if(v48AdvTimerRef.current){clearTimeout(v48AdvTimerRef.current);v48AdvTimerRef.current=null;}if(v48DoneTimerRef.current){clearTimeout(v48DoneTimerRef.current);v48DoneTimerRef.current=null;}}
  function v48ClearToast(){if(v47ToastTimerRef.current){clearTimeout(v47ToastTimerRef.current);v47ToastTimerRef.current=null;}setV47Toast(null);}
  const [v46TutLoaded,setV46TutLoaded]=useState(false);
@@ -1150,7 +1155,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   else if(key==='tut_reward_box'){Page('weekly');setRewardInboxOpen(true);}
   else if(key==='tut_titles'){Page('weekly');openTitleBook(session?.user?.id||v46Uid);}
   else if(key==='tut_character'||key==='tut_stats'||key==='tut_quotes'||key==='tut_upload'){Page('weekly');}
-  if(v48GuidedRef.current){v48GuidedRef.current={key};setV48Guided({key});}
+  if(v48GuidedRef.current){const gp=v48GuidedRef.current;const nxt=gp.practice?{key,practice:true}:{key};v48GuidedRef.current=nxt;setV48Guided(nxt);}
   setV47Guide({key,target:g.target,hint:g.hint,nonce:Date.now()});
   setV47Guide(prev=>prev?{...prev,gesture:g.gesture||'tap',step:tutorialStepOf(key),done:false,count:0,persist:true}:prev);
   // v50: 자동 완료 타이머 없음 — 각 단계는 사용자가 스포트라이트 타깃을 실제로 탭·드래그했을 때만 완료된다(훅훅 넘어감 0)
@@ -1159,6 +1164,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  // v48: 미니 바 ×(그만하기) — 예약된 자동 전환 취소 + 가이드 종료(화면은 그대로)
  function v48StopGuided(){
   v48ClearTimers();
+  v48PendingStepRef.current='';
   v48GuidedRef.current=null;
   setV48Guided(null);
   closeV47Guide();
@@ -1185,6 +1191,54 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   v48DismissWelcome();
   v48StartGuided('tut_character');
  }
+ // 🛡️ v51: 미션 → 일간 '첫 시작 튜토리얼 완료' 카드 [다시 보기] — 연습 모드(complete_tutorial_mission RPC 0건 · 보상 0 · 프론트 코치마크만 Step 1 → … → 8)
+ function v48StartPractice(){
+  if(viewingOther)return;
+  const first=V46_TUTORIAL_CORE_KEYS[0];
+  if(!first)return;
+  v48ClearTimers();
+  v48ClearToast();
+  v48PendingStepRef.current='';
+  setV47Celebrate(false);
+  v48GuidedRef.current={key:first,practice:true};
+  setV48Guided({key:first,practice:true});
+  v48EnterStep(first);
+ }
+ // 🛡️ v51: 연습 모드 단계 완료 — 서버 호출·보상 없이 프론트 상태로만 다음 단계로 이어 간다
+ function v48PracticeComplete(key){
+  const gp=v48GuidedRef.current;
+  if(!gp||!gp.practice||gp.key!==key||gp.done===key)return;
+  gp.done=key;
+  const idx=V46_TUTORIAL_CORE_KEYS.indexOf(key);
+  const targetKey=idx>=0?(V46_TUTORIAL_CORE_KEYS[idx+1]||''):'';
+  v48ClearTimers();
+  if(!targetKey){
+   try{closeDailyUpload();}catch{}
+   v48ClearToast();
+   v48PendingStepRef.current='';
+   v48GuidedRef.current=null;setV48Guided(null);
+   closeV47Guide();
+   showV47Toast('튜토리얼 다시 보기를 마쳤어요.');
+   return;
+  }
+  v48DoneTimerRef.current=setTimeout(()=>{
+   setV47Guide(g=>g&&g.key===key?{...g,done:true,nonce:Date.now(),persist:true}:g);
+   showV47Toast('완료 · 다음 단계로 넘어가요');
+  },V48_DONE_DELAY_MS);
+  v48AdvTimerRef.current=setTimeout(()=>{
+   if(!v48GuidedRef.current)return;
+   if(revealModalOpenRef.current){v48PendingStepRef.current=targetKey;return;}
+   v48EnterStep(targetKey);
+  },V48_ADVANCE_MS);
+ }
+ // 🛡️ v51: 보상 수령 연출이 닫히는 즉시 보류해 둔 다음 단계(Step 4 스탯 등)로 전환 — 연출 위에 코치마크가 겹치지 않는다(페인트 전 layout effect)
+ useLayoutEffect(()=>{
+  if(revealModalOpen){setV47Guide(g=>g&&g.key==='reward_claim_all'?null:g);return;}
+  const pending=v48PendingStepRef.current;
+  if(!pending)return;
+  v48PendingStepRef.current='';
+  if(v48GuidedRef.current)v48EnterStep(pending);
+ },[revealModalOpen]);
  // v48: 말풍선 3탭 카운터(1/3 → 2/3 → 3/3) 코치마크 말풍선에 실시간 반영
  function v48QuoteProgress(count){
   setV47Guide(g=>g&&g.key==='tut_quotes'?{...g,count:Math.min(3,Math.max(0,Number(count)||0))}:g);
@@ -1194,7 +1248,11 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   if(gg&&gg.key===key&&v46TutTriesRef.current<3){v46TutTriesRef.current+=1;try{loadV46Tutorial();}catch{}}
  }
  async function completeV46Tutorial(key){
-  if(!db||!v46Uid||viewingOther||!key)return;
+  if(viewingOther||!key)return;
+  // 🛡️ v51: 연습 모드에서는 complete_tutorial_mission RPC·보상 지급 없이 프론트 상태로만 다음 단계로 진행한다
+  const practiceGuided=v48GuidedRef.current;
+  if(practiceGuided&&practiceGuided.practice){if(practiceGuided.key===key)v48PracticeComplete(key);return;}
+  if(!db||!v46Uid)return;
   if(v46TutKeysRef.current.includes(key)){if(v46TutPendingRef.current===key)v46TutPendingRef.current='';return;}
   // v49: 이전 단계의 RPC·보상함 동기화가 끝나기 전에 다음 화면이 열려 호출이 버려지지 않도록, 바쁘면 대기열에 남겨 끝난 뒤 반드시 재시도한다.
   if(v46TutBusyRef.current){v46TutPendingRef.current=key;return;}
@@ -1234,6 +1292,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
      try{closeDailyUpload();}catch{}
      v48ClearTimers();
      v48ClearToast();
+     v48PendingStepRef.current='';
      v48GuidedRef.current=null;setV48Guided(null);
      closeV47Guide();
     }else if(inserted){
@@ -1244,11 +1303,20 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
       setV47Guide(g=>g&&g.key===key?{...g,done:true,nonce:Date.now(),persist:true}:g);
       showV47Toast(toastMsg,def.diamonds);
      },V48_DONE_DELAY_MS);
-     v48AdvTimerRef.current=setTimeout(()=>{if(v48GuidedRef.current)v48EnterStep(targetKey);},V48_ADVANCE_MS);
+     // v51: 보상 수령 연출(RewardRevealModal)이 열려 있으면 닫힐 때까지 다음 단계 전환·보상함 닫기를 보류한다(연출 위 코치마크 겹침 0)
+     v48AdvTimerRef.current=setTimeout(()=>{
+      if(!v48GuidedRef.current)return;
+      if(revealModalOpenRef.current){v48PendingStepRef.current=targetKey;return;}
+      v48EnterStep(targetKey);
+     },V48_ADVANCE_MS);
     }else{
      // v49: 서버에 이미 완료된 단계(inserted=false)라도 guidedMode면 잠시 뒤 다음 단계로 이어 간다(멈춤 0)
      const targetKey=nextTutorialKey(nextKeys);
-     if(targetKey){v48ClearTimers();v48AdvTimerRef.current=setTimeout(()=>{if(v48GuidedRef.current)v48EnterStep(targetKey);},V49_STEP_CONFIRM_MS);}
+     if(targetKey){v48ClearTimers();v48AdvTimerRef.current=setTimeout(()=>{
+      if(!v48GuidedRef.current)return;
+      if(revealModalOpenRef.current){v48PendingStepRef.current=targetKey;return;}
+      v48EnterStep(targetKey);
+     },V49_STEP_CONFIRM_MS);}
     }
    }else if(inserted){
     showV47Toast(toastMsg,def.diamonds);
@@ -1409,9 +1477,9 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  // v46 미리보기 대상 (관리자: 팀원 선택 / 일반: 본인) · 미리보기는 실지급 0건
  const v46PreviewMembers=admin?approvedTitleMembers.filter(m=>m.id!==v46Uid&&m.team_id).map(m=>({id:m.id,name:m.full_name||m.email||'팀원',teamName:teamNameOf(m.team_id)})).sort((a,b)=>String(a.teamName).localeCompare(String(b.teamName),'ko')||String(a.name).localeCompare(String(b.name),'ko')):[];
  const v46PreviewMemberId=admin?(v46PreviewMember||(v46PreviewMembers[0]&&v46PreviewMembers[0].id)||''):'';
- const v46Prop={todayKst:pToday,admin,viewingOther,dashMember,dashUserId,tutorialKeys:v46TutKeys,tutorialInbox:v46TutInbox,dailyBoard:v46Daily,dailyLoading:v46DailyLoading,dailyError:v46DailyError,dailyMissing:v46DailyMissing,initialPreviewDate:v46InitialPreviewDate,preview:v46Preview,previewMembers:v46PreviewMembers,previewMemberId:v46PreviewMemberId,onPreviewMember:id=>setV46PreviewMember(String(id||'')),onRequestPreview:requestV46Preview,onRefreshDaily:refreshV46Daily,tutorialPopKey:v47TutPopKey,onTutorialPopShown:()=>setV47TutPopKey([]),onTutorialGuide:startV47TutorialGuide,tutorialRemaining:v47TutRemaining,unseenDaily:v47UnseenDaily,missionBadge:v47MissionBadge,onDailySeen:markV47DailySeen};
+ const v46Prop={todayKst:pToday,admin,viewingOther,dashMember,dashUserId,tutorialKeys:v46TutKeys,tutorialInbox:v46TutInbox,dailyBoard:v46Daily,dailyLoading:v46DailyLoading,dailyError:v46DailyError,dailyMissing:v46DailyMissing,initialPreviewDate:v46InitialPreviewDate,preview:v46Preview,previewMembers:v46PreviewMembers,previewMemberId:v46PreviewMemberId,onPreviewMember:id=>setV46PreviewMember(String(id||'')),onRequestPreview:requestV46Preview,onRefreshDaily:refreshV46Daily,tutorialPopKey:v47TutPopKey,onTutorialPopShown:()=>setV47TutPopKey([]),onTutorialGuide:startV47TutorialGuide,tutorialRemaining:v47TutRemaining,unseenDaily:v47UnseenDaily,missionBadge:v47MissionBadge,onDailySeen:markV47DailySeen,onTutorialReplay:v48StartPractice};
  // ===== 🔗 v48: 연속 가이드 뷰 + 첫 접속 웰컴 카드 조건 =====
- const v48GuidedView=v48Guided?{key:v48Guided.key,step:tutorialStepOf(v48Guided.key),total:8,doneCount:V46_TUTORIAL_CORE_KEYS.filter(k=>v46TutKeys.includes(k)).length,hint:(V46_TUTORIAL_GUIDE[v48Guided.key]||{}).hint||'',barLabel:V49_GUIDED_LABELS[v48Guided.key]||''}:null;
+ const v48GuidedView=v48Guided?{key:v48Guided.key,step:tutorialStepOf(v48Guided.key),total:8,practice:!!v48Guided.practice,doneCount:v48Guided.practice?Math.max(0,tutorialStepOf(v48Guided.key)-1):V46_TUTORIAL_CORE_KEYS.filter(k=>v46TutKeys.includes(k)).length,hint:(V46_TUTORIAL_GUIDE[v48Guided.key]||{}).hint||'',barLabel:V49_GUIDED_LABELS[v48Guided.key]||''}:null;
  const v48DoneCount=v46TutKeys.filter(k=>V46_TUTORIAL_CORE_KEYS.includes(k)).length;
  const v48WelcomeOpen=!!(v46Uid&&!viewingOther&&v46TutLoaded&&!v48WelcomeDismissed&&!v48Guided&&v48DoneCount===0&&page==='weekly'&&!rewardInboxOpen&&!titleBookOpen&&!dailyReportModal&&!revealQueue.length&&!v47Celebrate&&!dailyReward&&!profileModalUserId&&!coinModal&&!monthlyGoalModal);
  // 🔒 점검 모드: 관리자(박동혁님) · 박동주님(dhj8701@naver.com, v50 예외 허용) 외 전체 접근 차단 (해제 시 이 블록 제거 또는 false)
@@ -1455,9 +1523,9 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  </div>}{dailyAiResult&&dailyAiDiffFields.length>0&&<div className="ai-fallback-notice"><b>AI와 기본 인식이 다른 부분이 있어요. 한 번만 확인해 주세요.</b><ul>{dailyAiDiffFields.map(field=><li key={field}><strong>{dailyAiFieldLabels[field]||field}</strong><span>인식값: {String(dailyAiResult[field])}</span><span>기존 인식값: {String(dailyReportPreview[field])}</span><span>원문과 맞춰 보고 맞는 값을 골라 주세요.</span></li>)}</ul></div>}{dailyAiError&&<small className="ai-fallback-notice">{dailyAiError}</small>}{dailyReportPreview&&<div className="report-parse-preview"><b>자동 인식 결과</b><div><span>보고일 <strong>{dailyReportPreview.report_date}</strong></span><span>이름 <strong>{dailyReportPreview.member_name||'미인식'}</strong></span><span>지역 <strong>{dailyReportPreview.location||'미인식'}</strong></span><span>월간목표 <strong>{dailyReportPreview.monthly_actual??'-'} / {dailyReportPreview.monthly_target??'-'}</strong></span><span>주간목표 <strong>{dailyReportPreview.weekly_actual??'-'} / {dailyReportPreview.weekly_target??'-'}</strong></span><span>세일즈 <strong>{dailyReportPreview.sales}</strong></span><span>필드시간 <strong>{dailyReportPreview.field_hours??'확인 필요'}시간</strong></span><span>개발액 <strong>{dailyReportPreview.development_amount??'확인 필요'}</strong></span><span>컨택 <strong>{dailyReportPreview.contacts??'확인 필요'}회</strong></span><span>클로즈 <strong>{dailyReportPreview.closes??'확인 필요'}회</strong></span><span>마지막 코드 <strong>{Object.keys(dailyReportPreview.last_codes||{}).length}개</strong></span></div><small className={dailyReportPreview.contacts===null||dailyReportPreview.closes===null||!dailyReportPreview.member_name?'preview-error':'preview-ok'}>{dailyReportPreview.contacts===null||dailyReportPreview.closes===null||!dailyReportPreview.member_name?'몇 군데는 못 읽었어요. 원문과 맞는지 잠깐 봐 주세요.':'모두 읽었어요. 저장해도 좋아요.'}</small></div>}<div className="report-form-actions"><button className="primary" disabled={!rawDailyReport.trim()}>{dailyAiBusy?"일지 읽는 중… (누르면 바로 등록)":editingPerformanceId?"수정 내용 저장":"일지 등록"}</button>{editingPerformanceId&&<button type="button" className="secondary" onClick={()=>{EditingPerformanceId(null);ProxyAuthorId("");RawDailyReport("");N("수정을 취소했어요.")}}>수정 취소</button>}</div></form><div className="performance-list"><b>최근에 남긴 일지</b>{!admin&&<small className="performance-list-scope">내가 남긴 일지만 보여요</small>}<div className="performance-list-items">{(admin?performanceReports:performanceReports.filter(r=>r.author_id===session.user.id)).map(r=><div className="performance-row" key={r.id}><div className="performance-row-identity"><b>{new Date(r.report_date+'T00:00:00').toLocaleDateString('ko-KR')} · {directoryMembers.find(m=>m.id===r.author_id)?.full_name||(r.author_id===session.user.id?profile?.full_name:'팀원')}</b><small>{r.location||r.campaign||'장소 미입력'}</small></div><div className="performance-row-side"><div className="performance-numbers"><span>세일즈 <b>{r.sales}</b></span><span>컨택 <b>{r.contacts??'-'}</b></span><span>클로즈 <b>{r.closes??'-'}</b></span></div>{(admin||r.author_id===session.user.id)&&<div className="performance-actions"><button type="button" className="performance-edit-btn icon-action" aria-label="일지 수정" title="수정" onClick={()=>startDailyReportEdit(r)}><Pencil size={14}/></button><button type="button" className="performance-delete-btn icon-action" aria-label="일지 삭제" title="삭제" onClick={()=>deleteDailyReport(r)}><Trash2 size={14}/></button></div>}</div></div>)}</div>{!(admin?performanceReports:performanceReports.filter(r=>r.author_id===session.user.id)).length&&<p className="growth-empty">아직 남긴 일지가 없어요. 오늘 첫 일지를 남겨 볼까요?</p>}</div></div></div></div>}{selectedPerformanceReport&&<div className="modal-bg" onClick={e=>e.stopPropagation()}><div className="modal performance-upload-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>일지 보기</h3><button type="button" onClick={()=>SelectedPerformanceReport(null)}><X/></button></div><div className="performance-panel"><div className="report-parse-preview"><b>{new Date(selectedPerformanceReport.report_date+'T00:00:00').toLocaleDateString('ko-KR')} · {directoryMembers.find(m=>m.id===selectedPerformanceReport.author_id)?.full_name||'팀원'}</b><div><span>캠페인 <strong>{selectedPerformanceReport.campaign||'-'}</strong></span><span>지역 <strong>{selectedPerformanceReport.location||'-'}</strong></span>{(()=>{const eff=progressForReport(selectedPerformanceReport);return <span>월간 목표 <strong>{eff?.actual??'-'}/{eff?.target??'-'}만원 ({eff?.ratePercent??0}%)</strong></span>})()}<span>주간 목표 <strong>{selectedPerformanceReport.weekly_actual??'-'} / {selectedPerformanceReport.weekly_target??'-'} ({rateFor(selectedPerformanceReport.weekly_actual,selectedPerformanceReport.weekly_target)}%)</strong></span><span>세일즈 <strong>{selectedPerformanceReport.sales??'-'}</strong></span><span>필드시간 <strong>{selectedPerformanceReport.field_hours??'-'}</strong></span><span>개발액 <strong>{selectedPerformanceReport.development_amount??'-'}</strong></span><span>컨택 <strong>{selectedPerformanceReport.contacts??'-'}</strong></span><span>클로즈 <strong>{selectedPerformanceReport.closes??'-'}</strong></span></div><p><b>잘된 점</b><br/>{selectedPerformanceReport.good_point||'-'}</p><p><b>개선점</b><br/>{selectedPerformanceReport.improvement_point||'-'}</p><p><b>마지막 코드</b><br/>{Object.entries(selectedPerformanceReport.last_codes||{}).map(([k,v])=>k+': '+v).join(' · ')||'-'}</p></div><div className="report-form-actions"><button type="button" className="secondary" onClick={()=>SelectedPerformanceReport(null)}>닫기</button>{(selectedPerformanceReport.author_id===session.user.id||admin)&&<button type="button" className="primary" onClick={()=>{const row=selectedPerformanceReport;SelectedPerformanceReport(null);startDailyReportEdit(row)}}>수정하기</button>}</div></div></div></div>}
 {profileModalUserId&&<MemberProfileModal open={!!profileModalUserId} member={profileModalMemberOf(profileModalUserId)} equipped={equippedDiamondsOf(diamondStore,profileModalUserId,profileModalMemberOf(profileModalUserId)?.avatarId)} onClose={()=>ProfileModalUserId('')} onViewCharacter={id=>{selectCharacterMember(id);Page('weekly');ProfileModalUserId('');}}/>}
 {dailyReward&&<DailyRewardModal open={!!dailyReward} data={dailyReward} onClose={()=>DailyReward(null)} onGoCharacter={()=>{if(dailyReward&&dailyReward.memberId)selectCharacterMember(dailyReward.memberId);DailyReward(null);Page('weekly');}}/>}
-{rewardInboxOpen&&<RewardInboxSheet open={rewardInboxOpen} items={rewardInbox} loading={rewardInboxLoading} ready={rewardInboxReady} reason={rewardInboxReason} busy={rewardClaimBusy} onClose={()=>setRewardInboxOpen(false)} onClaim={claimRewardInbox} onReveal={handleRevealCeremony} unlockLayerOpen={revealQueue.length>0} pointBalance={myPointBalance} diamondBalance={myDiamondBalance} onRewardInteract={()=>completeV46Tutorial('tut_reward_box')}/>}
+{rewardInboxOpen&&<RewardInboxSheet open={rewardInboxOpen} items={rewardInbox} loading={rewardInboxLoading} ready={rewardInboxReady} reason={rewardInboxReason} busy={rewardClaimBusy} onClose={()=>setRewardInboxOpen(false)} onClaim={(ids)=>{const pg=v48GuidedRef.current;if(pg&&pg.practice)return Promise.resolve({ok:true,claimed:0,points:0,diamonds:0,items:[],skipped:[]});return claimRewardInbox(ids);}} onReveal={handleRevealCeremony} unlockLayerOpen={revealQueue.length>0} pointBalance={myPointBalance} diamondBalance={myDiamondBalance} onRewardInteract={()=>completeV46Tutorial('tut_reward_box')}/>}
 {revealQueue.length>0&&<RewardRevealModal entries={revealQueue} onClose={()=>setRevealQueue([])} onViewCharacter={viewUnlockedCharacter}/>}
-{v48WelcomeOpen&&<div className="v48-welcome-bg" role="presentation" data-v48-welcome="1"><section className="v48-welcome" role="dialog" aria-modal="true" aria-label="앱 사용법 안내" title={V48_WELCOME_META} onClick={e=>e.stopPropagation()}><span className="v48-welcome-burst" aria-hidden="true"/><span className="v48-welcome-ico" aria-hidden="true"><V48IconStar size={26}/></span><h3>{V48_WELCOME_TITLE}</h3><p>{V48_WELCOME_SUB}</p><div className="v48-welcome-chips"><span className="v48-welcome-chip t"><V48IconBolt size={13}/>3분</span><span className="v48-welcome-chip p"><V48IconCoinP size={13}/>800P</span><span className="v48-welcome-chip d"><RewardIcon name="diamond" size={13}/>다이아 70</span></div><div className="v48-welcome-btns"><button type="button" className="v48-welcome-btn primary" data-v48-welcome-start="1" onClick={v48StartFromWelcome}>{V48_WELCOME_CTA}<V48IconArrowRight size={15}/></button><button type="button" className="v48-welcome-btn ghost" data-v48-welcome-later="1" onClick={v48DismissWelcome}>{V48_WELCOME_LATER}</button></div></section></div>}<TutorialOverlay guide={v47Guide} toast={v47Toast} celebrate={v47Celebrate?{title:'튜토리얼 끝!',sub:'800P · 다이아 70이 보상함에 있어요'}:null} guided={v48GuidedView} onStopGuided={v48StopGuided} onCloseGuide={closeV47Guide} onOpenRewardInbox={v48OpenRewardFromCelebrate} onCloseCelebrate={()=>setV47Celebrate(false)}/>
+{v48WelcomeOpen&&<div className="v48-welcome-bg" role="presentation" data-v48-welcome="1"><section className="v48-welcome" role="dialog" aria-modal="true" aria-label="앱 사용법 안내" title={V48_WELCOME_META} onClick={e=>e.stopPropagation()}><span className="v48-welcome-burst" aria-hidden="true"/><span className="v48-welcome-ico" aria-hidden="true"><V48IconStar size={26}/></span><h3>{V48_WELCOME_TITLE}</h3><p>{V48_WELCOME_SUB}</p><div className="v48-welcome-chips"><span className="v48-welcome-chip t"><V48IconBolt size={13}/>3분</span><span className="v48-welcome-chip p"><V48IconCoinP size={13}/>800P</span><span className="v48-welcome-chip d"><RewardIcon name="diamond" size={13}/>다이아 70</span></div><div className="v48-welcome-btns"><button type="button" className="v48-welcome-btn primary" data-v48-welcome-start="1" onClick={v48StartFromWelcome}>{V48_WELCOME_CTA}<V48IconArrowRight size={15}/></button><button type="button" className="v48-welcome-btn ghost" data-v48-welcome-later="1" onClick={v48DismissWelcome}>{V48_WELCOME_LATER}</button></div></section></div>}<TutorialOverlay guide={v47Guide} toast={v47Toast} paused={revealModalOpen} celebrate={v47Celebrate?{title:'튜토리얼 끝!',sub:'800P · 다이아 70이 보상함에 있어요'}:null} guided={v48GuidedView} onStopGuided={v48StopGuided} onCloseGuide={closeV47Guide} onOpenRewardInbox={v48OpenRewardFromCelebrate} onCloseCelebrate={()=>setV47Celebrate(false)}/>
 {confirmBox&&<div className="v49-confirm-bg" role="presentation" onClick={()=>closeConfirmBox(false)}><section className="v49-confirm" role="dialog" aria-modal="true" aria-label="확인" data-v49-confirm="1" onClick={e=>e.stopPropagation()}><p className="v49-confirm-msg">{confirmBox.message||''}</p><div className="v49-confirm-btns"><button type="button" className="v49-confirm-cancel" onClick={()=>closeConfirmBox(false)}>{confirmBox.cancelLabel||'취소'}</button><button type="button" className="v49-confirm-ok" onClick={()=>closeConfirmBox(true)}>{confirmBox.confirmLabel||'확인'}</button></div></section></div>}{signOutOpen&&<div className="v49-confirm-bg" role="presentation" onClick={()=>{setSignOutOpen(false);N('오늘도 수고했어요.');}}><section className="v49-confirm" role="dialog" aria-modal="true" aria-label="로그아웃 확인" data-v49-logout="1" onClick={e=>e.stopPropagation()}><span className="v49-confirm-ico" aria-hidden="true"><LogOut size={20}/></span><h3>잠깐 쉬어갈까요?</h3><p className="v49-confirm-msg">기록은 그대로 저장돼 있어요.</p><div className="v49-confirm-btns"><button type="button" className="v49-confirm-cancel" onClick={()=>{setSignOutOpen(false);N('오늘도 수고했어요.');}}>조금 더 볼게요</button><button type="button" className="v49-confirm-ok" onClick={()=>{setSignOutOpen(false);signOutNow();}}>로그아웃</button></div></section></div>}{' '}<PointsModal open={coinModal} onClose={()=>setCoinModal(false)} loading={pointsLoading} ready={pointReady} reason={pointsData.reason} ledger={pointsData.ledger.filter(r=>r.user_id===session?.user?.id)} balance={myPointBalance} name={profile?.full_name||'내'}/></div>
 }
 function DateRangePicker({start='',end='',onChange}){

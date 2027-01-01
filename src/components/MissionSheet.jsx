@@ -170,6 +170,7 @@ export default function MissionSheet({
           tutorialKeys={v46.tutorialKeys || []} tutorialInbox={v46.tutorialInbox || {}}
           tutorialPopKey={v46.tutorialPopKey || ''} onTutorialPopShown={v46.onTutorialPopShown}
           onTutorialGuide={v46.onTutorialGuide}
+          onTutorialReplay={v46.onTutorialReplay}
           tutorialRemaining={v46.tutorialRemaining || 0} unseenDaily={!!v46.unseenDaily}
           dailyBoard={v46.dailyBoard} dailyLoading={!!v46.dailyLoading} dailyError={v46.dailyError || ''} dailyMissing={!!v46.dailyMissing}
           initialPreviewDate={v46.initialPreviewDate || ''}

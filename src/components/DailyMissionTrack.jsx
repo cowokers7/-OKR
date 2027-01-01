@@ -94,9 +94,9 @@ function V46Card({ q, onOpenRewardInbox, pop = false, unlock = false }) {
 /**
  * v48 미션 → 일간 초간결 1장 요약 카드 — '첫 시작 튜토리얼 완료'
  *  · 8개 세부 카드·서브 토글 제거 · N / 8 진행중 · 총 800P · 다이아 70 + 시작하기 / 이어하기
- *  · 8/8 완료 시 초록 체크 '완료' 표시 · 클릭 한 번으로 논스탑 코치마크 체인 시작
+ *  · 8/8 완료 시 초록 체크 '완료' 표시 + v51 [다시 보기] 보조 버튼(연습 모드 · 서버 호출·보상 0)
  */
-function TutorialSummaryCard({ view, onStart }) {
+function TutorialSummaryCard({ view, onStart, onReplay }) {
   const complete = view.complete;
   const done = view.doneCount;
   const pct = view.progressPct;
@@ -112,7 +112,10 @@ function TutorialSummaryCard({ view, onStart }) {
         <div className="v48-tut-track" role="progressbar" aria-label="튜토리얼 완료 진행률" aria-valuemin="0" aria-valuemax="8" aria-valuenow={done}><i style={{ width: pct + '%' }} /></div>
       </div>
       {complete ? (
-        <span className="v48-tut-done" data-v48-tut-done="1"><IconCheck size={12} />완료</span>
+        <span className="v48-tut-side">
+          <span className="v48-tut-done" data-v48-tut-done="1"><IconCheck size={12} />완료</span>
+          <button type="button" className="v48-tut-replay" data-v51-tut-replay="1" onClick={() => onReplay && onReplay()} aria-label="튜토리얼 다시 보기"><IconRefresh size={11} />다시 보기</button>
+        </span>
       ) : (
         <button type="button" className="v48-tut-cta" data-v48-tut-cta="1" onClick={() => onStart && onStart()}>{done === 0 ? '시작하기' : '이어하기'}<IconArrowRight size={12} /></button>
       )}
@@ -227,7 +230,7 @@ function PreviewTrack({ view, loading, error, date, members, memberId, admin, vi
 export default function DailyMissionTrack({
   todayKst = '', admin = false, viewingOther = false, dashName = '', dashUserId = '',
   tutorialKeys = [], tutorialInbox = {}, tutorialPopKey = '', onTutorialPopShown, onTutorialGuide,
-  tutorialRemaining = 0, unseenDaily = false,
+  tutorialRemaining = 0, unseenDaily = false, onTutorialReplay,
   dailyBoard = null, dailyLoading = false, dailyError = '', dailyMissing = false,
   initialPreviewDate = '',
   preview = { date: '', memberId: '', loading: false, board: null, error: '' },
@@ -274,7 +277,7 @@ export default function DailyMissionTrack({
   return (
     <div className="v46m" data-v46-view={activeTab} data-v48-single-card="1" data-v47-mission-alert={unseenDaily ? 'new' : (tutLeft > 0 ? 'tutorial' : 'none')}>
       {!viewingOther && (
-        <TutorialSummaryCard view={tutorialView} onStart={() => onTutorialGuide && onTutorialGuide(tutorialView.activeKey || 'tut_character')} />
+        <TutorialSummaryCard view={tutorialView} onStart={() => onTutorialGuide && onTutorialGuide(tutorialView.activeKey || 'tut_character')} onReplay={onTutorialReplay} />
       )}
       {showPreview ? (
         <>

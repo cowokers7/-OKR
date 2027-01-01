@@ -32,7 +32,7 @@ const mig = read('supabase/migrations/202701010006_v47_p0_hardening.sql');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v50'"), 'sw.js team-okr-v50');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v51'"), 'sw.js team-okr-v51');
 assert.ok(main.includes("import './style-v47.css';"), 'v47 CSS 로드');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 유지');
 assert.ok(existsSync('src/style-v47.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v47 파일 존재');
@@ -141,7 +141,7 @@ for (const page of ["Page('okr')", "Page('shop')", "Page('weekly')", 'setRewardI
 }
 assert.ok(main.includes('openDailyUpload()') && character.includes('data-v47-guide="upload_fab"'), 'Step 8: + 일지 FAB 스포트라이트 → openDailyUpload()');
 assert.ok(main.includes("toastMsg='완료 · '") && main.includes('showV47Toast(toastMsg,def.diamonds)') && main.includes('setV47Celebrate(true)'), '단계 완료 미니 토스트 · 8/8 축하');
-assert.ok(main.includes('<TutorialOverlay guide={v47Guide} toast={v47Toast} celebrate={v47Celebrate?'), 'TutorialOverlay 렌더');
+assert.ok(main.includes('<TutorialOverlay guide={v47Guide} toast={v47Toast} paused={revealModalOpen} celebrate={v47Celebrate?'), 'TutorialOverlay 렌더');
 assert.ok(main.includes('data-v47-guide="store"') && main.includes('data-v47-guide-alt="titles"') && main.includes('data-v47-guide="upload"'), 'main: 스토어·도감·일지 가이드 타깃');
 assert.ok(read('src/components/TitleBookPanel.jsx').includes("data-v47-guide={idx === 0 ? 'titles' : undefined}"), 'TitleBookPanel: 첫 칭호 카드 guide=titles');
 assert.ok(character.includes('data-v47-guide="character"') && character.includes('data-v47-guide="stats"') && character.includes('data-v47-guide="quotes"'), 'CharacterTab 가이드 타깃');

@@ -126,10 +126,11 @@ function IconTapArrow() {
 }
 
 export default function TutorialOverlay({
-  guide, toast, celebrate, guided,
+  guide, toast, celebrate, guided, paused = false,
   onCloseGuide, onOpenRewardInbox, onCloseCelebrate, onStopGuided,
 }) {
-  const active = !!(guide && guide.target);
+  // v51: 보상 수령 연출(RewardRevealModal)이 열려 있으면 코치마크·하단 미니 바·토스트를 완전히 내린다(겹침 0)
+  const active = !paused && !!(guide && guide.target);
   const target = active ? guide.target : '';
   const nonce = guide && guide.nonce ? guide.nonce : 0;
   const rect = useTargetRect(target, nonce, active);
@@ -150,13 +151,13 @@ export default function TutorialOverlay({
   const [barBox, setBarBox] = useState(null);
   const [dockH, setDockH] = useState(0);
 
-  // 비가이드(일회성) 안내만 4.5초 자동 해제 — 연속 가이드·보상 스포트라이트는 동작/닫기까지 유지
+  // 비가이드(일회성) 안내만 4.5초 자동 해제 — 연속 가이드·보상 스포트라이트는 동작/닫기까지 유지(v51: 수령 연출 중에는 타이머도 멈춤)
   useEffect(() => {
-    if (!guide || !onCloseGuide) return undefined;
+    if (!guide || !onCloseGuide || paused) return undefined;
     if (guide.persist) return undefined;
     const t = window.setTimeout(() => onCloseGuide(), 4500);
     return () => window.clearTimeout(t);
-  }, [guide && guide.nonce, onCloseGuide, guide && guide.persist]);
+  }, [guide && guide.nonce, onCloseGuide, guide && guide.persist, paused]);
 
   // 말풍선 실제 높이 측정(넘침 0 · 위/아래 자동 배치)
   useLayoutEffect(() => {
@@ -186,6 +187,9 @@ export default function TutorialOverlay({
       }
     }
   }, [guidedSig, target, vw, vh, nonce, tipH, dockH]);
+
+  // v51: 수령 연출이 열려 있는 동안 DOM 0 — 코치마크·미니 바·토스트·축하 모달을 그리지 않는다(모든 훅 호출 뒤 조기 반환)
+  if (paused) return null;
 
   let hole = null;
   let tip = null;
@@ -327,7 +331,7 @@ export default function TutorialOverlay({
 
       {/* 하단 미니 진행 바 — 하단 도크·+ 버튼과 겹치지 않는 safe-zone */}
       {guided && (
-        <div ref={barRef} className="v48-guided" data-v48-guided="1" data-v48-guided-step={gStep} role="status" aria-live="polite" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + ' + (dockH ? dockH + 8 : 10) + 'px)' }}>
+        <div ref={barRef} className="v48-guided" data-v48-guided="1" data-v48-guided-practice={guided.practice ? '1' : '0'} data-v48-guided-step={gStep} role="status" aria-live="polite" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + ' + (dockH ? dockH + 8 : 10) + 'px)' }}>
           <div className="v48-guided-top">
             <span className="v48-guided-step"><IconBolt size={12} />Step {gStep} / {gTotal}</span>
             <span className="v48-guided-hint" data-v48-guided-label="1" title={guided.hint || ''}>{guided.barLabel || guided.hint || ''}</span>

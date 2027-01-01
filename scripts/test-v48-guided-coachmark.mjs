@@ -32,7 +32,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v50'"), 'sw.js team-okr-v50');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v51'"), 'sw.js team-okr-v51');
 assert.ok(main.includes("import './style-v48.css';"), 'v48 CSS 로드');
 assert.ok(main.includes("import './style-v47.css';") && main.includes("import './style-v46.css';"), '이전 CSS 유지');
 assert.ok(existsSync('src/style-v48.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v48 파일 존재');
@@ -84,7 +84,7 @@ assert.ok(main.includes('const [v48Guided,setV48Guided]=useState(null);') && mai
 assert.ok(main.includes('function v48StartGuided(key)') && main.includes('function v48EnterStep(key)'), '연속 체인 진입/이동 함수');
 assert.ok(main.includes("setV47Guide({key,target:g.target,hint:g.hint,nonce:Date.now()});"), '코치마크 상태 세팅');
 assert.ok(main.includes("gesture:g.gesture||'tap',step:tutorialStepOf(key),done:false,count:0,persist:true"), '제스처·단계·persist 세팅');
-assert.ok(main.includes('v48AdvTimerRef.current=setTimeout(()=>{if(v48GuidedRef.current)v48EnterStep(targetKey);},V48_ADVANCE_MS);'), '완료 피드백 후 자동 논스탑 전환');
+assert.ok(main.includes('v48AdvTimerRef.current=setTimeout(()=>{\n      if(!v48GuidedRef.current)return;\n      if(revealModalOpenRef.current){v48PendingStepRef.current=targetKey;return;}\n      v48EnterStep(targetKey);\n     },V48_ADVANCE_MS);'), '완료 피드백 후 자동 논스탑 전환(v51: 수령 연출 중 보류)');
 assert.ok(main.includes('const targetKey=nextTutorialKey(nextKeys);'), '이미 깬 단계 자동 스킵(nextTutorialKey)');
 assert.ok(main.includes('function v48StopGuided()') && main.includes('onStopGuided={v48StopGuided}'), '×(그만하기) 중단');
 assert.ok(main.includes('function v48OpenRewardFromCelebrate()') && main.includes("target:'reward_all'") && main.includes('hint:V48_REWARD_CHIP'), '축하 → 보상함 + [모두 받기] 코치마크');

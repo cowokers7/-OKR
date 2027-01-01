@@ -13,7 +13,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v50'"), 'sw.js team-okr-v50');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v51'"), 'sw.js team-okr-v51');
 assert.ok(main.includes("import './style-v49.css';") && existsSync('src/style-v49.css'), 'v49 CSS 로드 유지');
 assert.ok(!existsSync('supabase/migrations/202701010008_v50.sql'), 'v50 DB 마이그레이션 0건');
 assert.ok(v46.includes("export const V48_WELCOME_DISMISS_KEY = 'champions-tut-welcome-dismissed';"), '웰컴 숨김 키 그대로');
@@ -71,7 +71,7 @@ const characterTab = read('src/components/CharacterTab.jsx');
 assert.ok(!main.includes('v49AutoCompleteGuided') && !main.includes('v49RetryTimerRef') && !main.includes('v49UiRef'), 'v50: 자동 완료 함수·타이머·uiRef 제거');
 assert.ok(!main.includes("if(page==='okr')completeV46Tutorial") && !main.includes("else if(page==='shop')completeV46Tutorial"), 'v50: 페이지 열림만으로 자동 완료 0건');
 assert.ok(!main.includes('rewardInboxOpen)completeV46Tutorial') && !main.includes('titleBookOpen)completeV46Tutorial') && !main.includes('dailyReportModal)completeV46Tutorial'), 'v50: 시트 열림만으로 자동 완료 0건');
-assert.ok(main.includes('v48AdvTimerRef.current=setTimeout(()=>{if(v48GuidedRef.current)v48EnterStep(targetKey);},V48_ADVANCE_MS);'), '완료 후 1.2초 논스탑 자동 전환 유지');
+assert.ok(main.includes('v48AdvTimerRef.current=setTimeout(()=>{\n      if(!v48GuidedRef.current)return;\n      if(revealModalOpenRef.current){v48PendingStepRef.current=targetKey;return;}\n      v48EnterStep(targetKey);\n     },V48_ADVANCE_MS);'), '완료 후 1.2초 논스탑 자동 전환 유지(v51: 수령 연출 중 보류)');
 assert.ok(main.includes('if(v46TutBusyRef.current){v46TutPendingRef.current=key;return;}') && main.includes('const pend=v46TutPendingRef.current;') && main.includes('setTimeout(()=>{completeV46Tutorial(pend);},30);'), 'busy 대기열 재시도 유지(클릭이 씹히지 않음)');
 // 단계별 실제 클릭 훅 8종
 assert.ok(main.includes("onTutorialRotate={()=>completeV46Tutorial('tut_character')}") && characterTab.includes('if (onTutorialRotate) onTutorialRotate();'), 'tut_character: 실제 드래그 시');
