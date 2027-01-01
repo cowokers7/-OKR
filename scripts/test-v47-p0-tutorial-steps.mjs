@@ -16,6 +16,7 @@ for (const [name, entry] of Object.entries({ v46: 'src/lib/v46.ts', points: 'src
   outs[name] = pathToFileURL(outFile).href;
 }
 const V = await import(outs.v46);
+const V48LIB_TITLE = V.V48_TUT_CARD_TITLE;
 rmSync(outDir, { recursive: true, force: true });
 
 const main = read('src/main.jsx');
@@ -31,7 +32,7 @@ const mig = read('supabase/migrations/202701010006_v47_p0_hardening.sql');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v47'"), 'sw.js team-okr-v47');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v48'"), 'sw.js team-okr-v48');
 assert.ok(main.includes("import './style-v47.css';"), 'v47 CSS 로드');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 유지');
 assert.ok(existsSync('src/style-v47.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v47 파일 존재');
@@ -120,9 +121,10 @@ for (const k of V.V46_TUTORIAL_CORE_KEYS) {
   assert.equal(V.isDailyMissionUnseen({ active: false, date: '2027-01-04', assignments: [{ slot: 1 }] }, ''), false, '비활성(1/4 이전) → 배지 없음');
   assert.equal(V.isDailyMissionUnseen({ active: true, date: '2027-01-04', assignments: [] }, ''), false, '배정 0건 → 배지 없음');
   assert.equal(V.missionAlertCount(0, false), 0);
-  assert.equal(V.missionAlertCount(6, false), 6, '미완료 튜토리얼 6단계');
+  // v48: 과한 숫자 대신 (튜토리얼 미완료 ? 1 : 0) + (오늘 일간 미션 미확인 ? 1 : 0) → 최대 2
+  assert.equal(V.missionAlertCount(6, false), 1, '미완료 튜토리얼은 배지 1');
   assert.equal(V.missionAlertCount(0, true), 1, '새 일간 미션 1');
-  assert.equal(V.missionAlertCount(2, true), 3, '튜토리얼 2 + 새 미션 1');
+  assert.equal(V.missionAlertCount(2, true), 2, '튜토리얼 1 + 새 미션 1 = 2');
   assert.equal(V.V47_DAILY_SEEN_KEY, 'last_seen_daily_mission_date', 'localStorage 키');
 }
 
@@ -134,28 +136,33 @@ assert.ok(main.includes('missionBadge={v47MissionBadge}'), '로비 미션 버튼
 assert.ok(main.includes('onDailySeen:markV47DailySeen'), 'MissionSheet → 일간 탭 열람 시 seen');
 assert.ok(main.includes('const nextKey=nextTutorialKey(v46TutKeysRef.current);') && main.includes("if(nextKey&&key!==nextKey)return;"), '순차 단계 클라이언트 가드');
 assert.ok(main.includes('startV47TutorialGuide') && main.includes('setV47Guide({key,target:g.target,hint:g.hint,nonce:Date.now()})'), '가이드 딥링크 + 스포트라이트 상태');
-for (const page of ["Page('okr')", "Page('shop')", "Page('weekly')", 'setRewardInboxOpen(true)', 'openTitleBook(', 'openDailyUpload()']) {
+for (const page of ["Page('okr')", "Page('shop')", "Page('weekly')", 'setRewardInboxOpen(true)', 'openTitleBook(', 'closeDailyUpload()']) {
   assert.ok(main.slice(main.indexOf('function startV47TutorialGuide'), main.indexOf('async function completeV46Tutorial')).includes(page), '가이드 딥링크 이동: ' + page);
 }
-assert.ok(main.includes("showV47Toast('완료 · '") && main.includes('setV47Celebrate(true)'), '단계 완료 미니 토스트 · 8/8 축하');
+assert.ok(main.includes('openDailyUpload()') && character.includes('data-v47-guide="upload_fab"'), 'Step 8: + 일지 FAB 스포트라이트 → openDailyUpload()');
+assert.ok(main.includes("toastMsg='완료 · '") && main.includes('showV47Toast(toastMsg,def.diamonds)') && main.includes('setV47Celebrate(true)'), '단계 완료 미니 토스트 · 8/8 축하');
 assert.ok(main.includes('<TutorialOverlay guide={v47Guide} toast={v47Toast} celebrate={v47Celebrate?'), 'TutorialOverlay 렌더');
-assert.ok(main.includes('data-v47-guide="store"') && main.includes('data-v47-guide="titles"') && main.includes('data-v47-guide="upload"'), 'main: 스토어·도감·일지 가이드 타깃');
+assert.ok(main.includes('data-v47-guide="store"') && main.includes('data-v47-guide-alt="titles"') && main.includes('data-v47-guide="upload"'), 'main: 스토어·도감·일지 가이드 타깃');
+assert.ok(read('src/components/TitleBookPanel.jsx').includes("data-v47-guide={idx === 0 ? 'titles' : undefined}"), 'TitleBookPanel: 첫 칭호 카드 guide=titles');
 assert.ok(character.includes('data-v47-guide="character"') && character.includes('data-v47-guide="stats"') && character.includes('data-v47-guide="quotes"'), 'CharacterTab 가이드 타깃');
-assert.ok(goal.includes('data-v47-guide="goal"') && inbox.includes('data-v47-guide="reward_box"'), 'GoalBoard·RewardInbox 가이드 타깃');
+assert.ok(goal.includes("data-v47-guide={c.id === 'O1' ? 'goal' : undefined}") && inbox.includes("data-v47-guide={idx === 0 ? 'reward_box' : undefined}") && inbox.includes('data-v47-guide="reward_all"'), 'GoalBoard·RewardInbox 가이드 타깃');
 assert.ok(character.includes('data-v47-mission-badge') && character.includes('lobby-rail-badge v47-lobby-badge'), '로비 미션 버튼 빨간 배지');
 assert.ok(mission.includes('data-v47-badge={t.id === \'daily\' ? missionBadge : 0}') && mission.includes('v47-badge v47-tab-badge'), '미션 시트 일간 탭 빨간 배지');
 assert.ok(mission.includes('v46.onDailySeen()'), '일간 탭 열면 seen 처리');
 assert.ok(mission.includes('tutorialPopKey={v46.tutorialPopKey') && mission.includes('onTutorialGuide={v46.onTutorialGuide}'), 'MissionSheet → v47 프롭 전달');
-assert.ok(track.includes('data-v47-single-track="1"') && !track.includes('v46-days') && !track.includes('v46-day-hd') && !track.includes('Day '), '단일 세로 트랙 · Day 날짜 분할 헤더 제거');
-assert.ok(track.includes('첫 시작 튜토리얼') && track.includes('3분 만에 끝내고 800P · 다이아 70 받아 가요!'), '배너 문구');
+// v48: 미션 시트 일간 탭 = 초간결 1장 요약 카드(첫 시작 튜토리얼 완료) + 1/4 미리보기 인라인 — 8개 세부 카드·서브 토글 제거
+assert.ok(track.includes('data-v48-tut-card="1"') && track.includes('data-v48-tut-cta="1"') && track.includes('data-v48-tut-done="1"'), '요약 카드 1장(시작하기/이어하기·완료 체크)');
+assert.equal(V48LIB_TITLE, '첫 시작 튜토리얼 완료', '카드 제목 = v46 상수 첫 시작 튜토리얼 완료');
+assert.ok(track.includes("' / 8 진행중 · 총 '") && track.includes("'P · 다이아 '"), 'N / 8 진행중 · 총 800P · 다이아 70');
+assert.ok(track.includes('시작하기') && track.includes('이어하기'), '시작하기 / 이어하기 버튼');
+assert.ok(track.includes('1/4(월) 맞춤 미션 미리보기') && track.includes('실제 지급 없음'), '1/1~1/3: 1/4 맞춤 미션 미리보기 인라인(서브 토글 없음)');
+assert.ok(!track.includes('v46-seg-btn') && !track.includes('v47-prog-track') && !track.includes('v47-complete-banner'), '토글·8개 카드 트랙 제거');
+assert.ok(track.includes('onTutorialGuide && onTutorialGuide(tutorialView.activeKey'), '요약 카드 시작하기 → guidedMode 진입');
 assert.ok(track.includes('최근 {days}근무일 기준 +5%') && track.includes("' · 최근 ' + view.windowDays + '근무일 기준'"), '최근 N근무일 기준 문구');
 assert.ok(!track.includes('최근 14일 중'), '이전 "최근 14일 중 N일 기록 기준" 제거');
-assert.ok(track.includes('if (canGuide) onGuide(q.guideKey);') && track.includes('onGuide={onTutorialGuide}'), '활성 카드 탭 → 스포트라이트 가이드');
-assert.ok(track.includes('is-shake') && track.includes('이전 단계를 완료하면 열려요') === false, '잠김 카드 흔들림 안내');
-assert.ok(track.includes('is-unlock') && track.includes('is-pop'), '단계 전환·노드 팝 클래스');
-assert.ok(track.includes('v47-prog-track') && track.includes('role="progressbar"'), '진행률 바 0/8 → 8/8');
-assert.ok(track.includes('v47-complete-banner') && track.includes('보상함에서 받기'), '8/8 완주 배너 → 보상함');
-assert.ok(track.includes('v47-badge') && track.includes('data-v47-badge'), '일간 탭·튜토리얼 토글 빨간 배지');
+assert.ok(track.includes('v45q-rail') && track.includes('v45q-card') && track.includes('v45q-quests'), 'v45 2안 퀘스트 트랙 클래스 재사용(일간·미리보기)');
+assert.ok(!track.includes('Day ') && !track.includes('v46-days'), 'Day 날짜 분할 헤더 없음');
+assert.ok(mission.includes('v47-badge') && mission.includes("data-v47-badge={t.id === 'daily' ? missionBadge : 0}"), '미션 시트 일간 탭 빨간 배지(v48: 0/1/2)');
 assert.ok(!/\.rpc\(/.test(track) && !/\.rpc\(/.test(overlay) && !/\.rpc\(/.test(mission), 'UI 컴포넌트 직접 RPC 0');
 
 // ---------- 6) 순수 CSS/GPU 애니메이션 · reduced-motion · 320px ----------
@@ -166,4 +173,4 @@ assert.ok(overlay.includes('data-v47-spot={target}') && overlay.includes('4500')
 assert.ok(overlay.includes('data-v47-toast="1"') && overlay.includes('IconCheck'), '✓ 완료 미니 토스트');
 assert.ok(!/(from ['"](framer-motion|gsap|react-spring|animate))/.test(overlay + track), '외부 애니메이션 라이브러리 0');
 
-console.log('v47 P0 hardening + one-day tutorial + mission badge tests passed');
+console.log('v47 P0 hardening + tutorial summary card(v48) + mission badge tests passed');

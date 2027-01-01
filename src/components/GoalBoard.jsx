@@ -141,7 +141,7 @@ export default function GoalBoard({
   const o3Shared = sharedKrsOf(objectives, O3_OBJECTIVE_ID);
 
   return (
-    <div className="v45-screen" data-v45-page="okr" data-v47-guide="goal">
+    <div className="v45-screen" data-v45-page="okr" data-v47-guide-alt="goal">
       <header className="v45-hdr">
         <h1 className="v45-hdr-title">목표</h1>
         <span className="v45-chip-q1">2027 Q1</span>
@@ -150,6 +150,7 @@ export default function GoalBoard({
             <button
               key={c.id} type="button" role="tab" aria-selected={chapter === c.id}
               className={'v45-chap' + (chapter === c.id ? ' on' : '')}
+              data-v47-guide={c.id === 'O1' ? 'goal' : undefined}
               onClick={() => setChapter(c.id)}
             >{c.label}</button>
           ))}

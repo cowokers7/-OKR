@@ -1,0 +1,159 @@
+/* ==========================================================================
+   v48 — 온보딩 논스탑 체인 + 게임급 코치마크(컷아웃 딤 · 인라인 SVG 제스처 · 말풍선)
+        + 하단 미니 진행 바 + 첫 접속 웰컴 카드 + 미션 시트 1장 요약 카드
+        · 컷아웃: box-shadow 0 0 0 9999px rgba(12,24,58,.52) · pointer-events:none
+        · 애니메이션은 transform / opacity / box-shadow GPU 가속만 사용
+        · prefers-reduced-motion 존중 · 320px 클리핑 0
+   ========================================================================== */
+
+/* ---------- 코치마크 레이어 ---------- */
+.v48-coach-layer{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
+.v48-coach-hole{position:fixed;border-radius:20px;box-shadow:0 0 0 9999px rgba(12,24,58,.52);pointer-events:none;box-sizing:border-box}
+.v48-coach-hole.is-done{box-shadow:0 0 0 9999px rgba(12,24,58,.34)}
+.v48-coach-ring{position:fixed;border-radius:20px;border:3px solid #7DD3FC;box-shadow:0 0 0 3px rgba(125,211,252,.42),0 0 26px 8px rgba(56,189,248,.62),inset 0 0 22px rgba(191,232,255,.42);animation:v48-ring-pulse 1.25s ease-in-out infinite;pointer-events:none;box-sizing:border-box}
+.v48-coach-ring.is-done{border-color:#34D399;box-shadow:0 0 0 3px rgba(52,211,153,.5),0 0 26px 8px rgba(16,185,129,.6);animation:v48-ring-done .55s cubic-bezier(.34,1.56,.64,1)}
+
+/* ---------- 동작별 제스처 (타깃 중심 기준) ---------- */
+.v48-gest{position:fixed;width:0;height:0;pointer-events:none}
+.v48-gest > *{position:absolute}
+.v48-ripple{left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #7DD3FC;box-shadow:0 0 12px rgba(56,189,248,.7),inset 0 0 8px rgba(191,232,255,.65);opacity:0;animation:v48-ripple 1.32s cubic-bezier(.2,.6,.3,1) infinite}
+.v48-ripple.r2{animation-delay:.33s}
+.v48-ripple.r3{animation-delay:.66s}
+.v48-gest.is-multi .v48-ripple{animation-duration:.48s;border-color:#FDE047;box-shadow:0 0 12px rgba(253,224,71,.85),inset 0 0 8px rgba(254,240,138,.7)}
+.v48-gest.is-multi .v48-ripple.r2{animation-delay:.16s}
+.v48-gest.is-multi .v48-ripple.r3{animation-delay:.32s;animation-name:v48-ripple;animation-timing-function:cubic-bezier(.2,.6,.3,1);animation-iteration-count:infinite}
+.v48-tap-dot{left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF 0%,#BFE3FF 55%,#60A5FA 100%);border:2.5px solid #1D4ED8;box-shadow:0 2px 0 rgba(15,23,42,.35),0 0 16px rgba(96,165,250,.85);animation:v48-dot-pulse 1.32s ease-in-out infinite}
+.v48-gest.is-multi .v48-tap-dot{animation-duration:.48s}
+.v48-tap-arrow{left:-14px;top:-68px;width:28px;height:35px;filter:drop-shadow(0 3px 4px rgba(2,8,23,.55));transform-origin:50% 82%;animation:v48-tap-bounce 1.32s cubic-bezier(.34,1.56,.64,1) infinite}
+.v48-gest.is-multi .v48-tap-arrow{animation-duration:.48s}
+
+.v48-gest-tap.is-arrow-below .v48-tap-arrow{animation-name:v48-tap-bounce-up}
+.v48-gest-tap.is-multi.is-arrow-below .v48-tap-arrow{animation-duration:.48s}
+
+/* 드래그(Step 1 캐릭터 360°) — 좌우 왕복 스와이프 포인터 + 양방향 화살표 */
+.v48-drag-track{left:-37px;top:-74px;width:74px;height:24px;display:grid;place-items:center;filter:drop-shadow(0 2px 3px rgba(2,8,23,.55));animation:v48-drag-glow 1.7s ease-in-out infinite}
+.v48-drag-ptr{left:0;top:0;width:0;height:0;animation:v48-drag-swipe 1.7s cubic-bezier(.45,0,.55,1) infinite}
+.v48-drag-dot{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF 0%,#BFE3FF 55%,#60A5FA 100%);border:2.5px solid #1D4ED8;box-shadow:0 2px 0 rgba(15,23,42,.35),0 0 18px rgba(96,165,250,.85);box-sizing:border-box}
+.v48-drag-ghost{position:absolute;top:-5px;width:10px;height:10px;border-radius:50%;background:rgba(191,227,255,.85);box-shadow:0 0 8px rgba(125,211,252,.8)}
+.v48-drag-ghost.g1{left:-30px;animation:v48-ghost 1.7s ease-in-out infinite}
+.v48-drag-ghost.g2{left:20px;animation:v48-ghost 1.7s ease-in-out infinite reverse}
+
+/* 완료 체크 팝 */
+.v48-done-pop{position:fixed;display:grid;place-items:center;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:linear-gradient(180deg,#34D399 0%,#059669 100%);color:#fff;border:3px solid #ECFDF5;box-shadow:0 4px 0 rgba(6,78,59,.4),0 0 28px rgba(16,185,129,.85);animation:v48-done-pop .5s cubic-bezier(.34,1.56,.64,1);box-sizing:border-box}
+.v48-done-pop svg{stroke:#fff}
+
+/* ---------- 타깃 옆 1줄 말풍선 설명 ---------- */
+.v48-tip{position:fixed;display:flex;align-items:center;gap:7px;padding:9px 12px;border-radius:15px;background:#0B1B3F;color:#fff;border:1.5px solid #7DD3FC;box-shadow:0 8px 22px rgba(2,8,23,.5),inset 0 1px 0 rgba(255,255,255,.16);font-size:12.4px;font-weight:800;letter-spacing:-.25px;line-height:1.3;box-sizing:border-box;animation:v48-tip-in .34s cubic-bezier(.34,1.56,.64,1)}
+.v48-tip.is-done{border-color:#34D399;background:#064E3B}
+.v48-tip-ico{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#3B82F6 0%,#1D4ED8 100%);color:#fff}
+.v48-tip.is-done .v48-tip-ico{background:#10B981}
+.v48-tip-ico svg{stroke:#fff}
+.v48-tip-txt{min-width:0;flex:1;word-break:keep-all;overflow-wrap:anywhere}
+.v48-tip-count{flex:none;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:999px;background:#1E3A8A;border:1.5px solid #60A5FA;font-size:11.5px;font-weight:900;color:#E0F2FE;white-space:nowrap}
+.v48-tip-dots{display:inline-flex;gap:2.5px}
+.v48-tip-dots i{width:6px;height:6px;border-radius:50%;background:rgba(147,197,253,.4);transition:background .15s ease,box-shadow .15s ease}
+.v48-tip-dots i.on{background:#FDE047;box-shadow:0 0 6px rgba(253,224,71,.92)}
+.v48-tip-count b{font-size:12px;color:#fff;font-variant-numeric:tabular-nums}
+.v48-tip-caret{position:absolute;left:50%;width:11px;height:11px;background:#0B1B3F;border:1.5px solid #7DD3FC;transform:translateX(-50%) rotate(45deg);box-sizing:border-box}
+.v48-tip.is-above .v48-tip-caret{bottom:-6.5px;border-top:0;border-left:0}
+.v48-tip.is-below .v48-tip-caret{top:-6.5px;border-bottom:0;border-right:0}
+.v48-tip.is-done .v48-tip-caret{background:#064E3B;border-color:#34D399}
+
+/* ---------- 하단 미니 진행 바 (하단 도크·+ 버튼 위 safe-zone) ---------- */
+.v48-guided{position:fixed;left:50%;transform:translateX(-50%);width:min(344px,calc(100vw - 18px));z-index:2147482050;display:flex;flex-direction:column;gap:6px;padding:8px 10px 9px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(239,246,255,.98) 100%);border:2px solid #60A5FA;box-shadow:0 3px 0 rgba(15,23,42,.28),0 10px 24px rgba(2,8,23,.30);box-sizing:border-box;animation:v48-bar-in .28s cubic-bezier(.34,1.56,.64,1)}
+.v48-guided-top{display:flex;align-items:center;gap:6px;min-width:0}
+.v48-guided-step{flex:none;display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 8px;border-radius:999px;background:#1D4ED8;color:#fff;font-size:11px;font-weight:900;white-space:nowrap;letter-spacing:-.2px}
+.v48-guided-step svg{stroke:#fff}
+.v48-guided-hint{flex:1;min-width:0;font-size:11.6px;font-weight:800;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.25px}
+.v48-guided-stop{flex:none;display:inline-flex;align-items:center;gap:2px;height:26px!important;min-height:0!important;min-width:0!important;padding:0 8px;border-radius:999px;border:1.5px solid #CBD5E1;background:#fff;color:#475569;font-size:10.5px;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 1.5px 0 rgba(15,23,42,.14)}
+.v48-guided-stop svg{stroke:#475569}
+.v48-guided-track{height:7px;border-radius:999px;background:#DBEAFE;border:1px solid #BFDBFE;overflow:hidden}
+.v48-guided-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3B82F6 0%,#22C55E 100%);box-shadow:0 0 8px rgba(34,197,94,.5);transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+
+/* ---------- 첫 접속 웰컴 카드 ---------- */
+.v48-welcome-bg{position:fixed;inset:0;z-index:2147481900;display:grid;place-items:center;padding:18px;background:rgba(10,22,54,.56);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:v48-fade .22s ease-out}
+.v48-welcome{position:relative;width:min(330px,100%);padding:22px 18px 14px;border-radius:24px;background:linear-gradient(180deg,#FFFFFF 0%,#EFF6FF 100%);border:2.5px solid #93C5FD;box-shadow:0 6px 0 rgba(15,23,42,.24),0 24px 54px rgba(2,8,23,.42);text-align:center;animation:v48-welcome-in .58s cubic-bezier(.34,1.56,.64,1);overflow:hidden;box-sizing:border-box}
+.v48-welcome-burst{position:absolute;left:50%;top:52px;width:190px;height:190px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(253,224,71,.5) 0%,rgba(147,197,253,.26) 46%,rgba(147,197,253,0) 70%);animation:v48-burst 1.8s ease-out infinite;pointer-events:none}
+.v48-welcome-ico{position:relative;display:grid;place-items:center;width:56px;height:56px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(180deg,#FDE047 0%,#F59E0B 100%);color:#78350F;box-shadow:0 3px 0 rgba(120,53,15,.3),0 10px 22px rgba(245,158,11,.4)}
+.v48-welcome h3{position:relative;margin:0 0 4px;font-size:19px;font-weight:900;color:#0F172A;letter-spacing:-.5px}
+.v48-welcome p{position:relative;margin:0 0 12px;font-size:12.6px;font-weight:700;color:#475569;line-height:1.42;word-break:keep-all}
+.v48-welcome-chips{position:relative;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.v48-welcome-chip{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px;border-radius:999px;font-size:11.6px;font-weight:900;white-space:nowrap}
+.v48-welcome-chip.p{background:#EAF3FF;border:1.5px solid #93C5FD;color:#1D4ED8}
+.v48-welcome-chip.d{background:#E0F2FE;border:1.5px solid #7DD3FC;color:#0369A1}
+.v48-welcome-chip.t{background:#FFF7E6;border:1.5px solid #FCD34D;color:#92400E}
+.v48-welcome-btns{position:relative;display:flex;flex-direction:column;gap:7px}
+.v48-welcome-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;height:46px!important;min-height:0!important;border-radius:14px;font-size:14px;font-weight:900;letter-spacing:-.2px;cursor:pointer}
+.v48-welcome-btn.primary{background:linear-gradient(180deg,#3B82F6 0%,#2563EB 100%);color:#fff;border:2px solid #1D4ED8;box-shadow:0 3px 0 rgba(15,23,42,.28)}
+.v48-welcome-btn.ghost{height:36px!important;background:#fff;color:#64748B;border:1.5px solid #CBD5E1;font-size:12.5px;font-weight:800}
+
+/* ---------- 미션 → 일간: 초간결 1장 요약 카드 (첫 시작 튜토리얼 완료) ---------- */
+.v48-tut-card{margin-top:10px;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:18px;background:linear-gradient(180deg,#FFFFFF 0%,#F4F9FF 100%);border:2px solid #93C5FD;box-shadow:0 3px 0 rgba(15,23,42,.16),0 6px 14px rgba(2,8,23,.10);min-width:0}
+.v48-tut-card.is-done{border-color:#34D399;background:linear-gradient(180deg,#F0FDF4 0%,#DCFCE7 100%);box-shadow:0 3px 0 rgba(6,78,59,.18),0 6px 14px rgba(16,185,129,.14)}
+.v48-tut-ico{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#3B82F6 0%,#1D4ED8 100%);color:#fff;box-shadow:0 2.5px 0 rgba(15,23,42,.22)}
+.v48-tut-card.is-done .v48-tut-ico{background:linear-gradient(180deg,#34D399 0%,#059669 100%)}
+.v48-tut-ico svg{stroke:#fff}
+.v48-tut-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.v48-tut-top{display:flex;align-items:center;gap:6px;min-width:0}
+.v48-tut-state{flex:none;display:inline-flex;align-items:center;gap:2px;height:19px;padding:0 6px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:-.1px;white-space:nowrap}
+.v48-tut-state.now{background:#EAF3FF;border:1.5px solid #93C5FD;color:#1D4ED8}
+.v48-tut-state.done{background:#D1FAE5;border:1.5px solid #34D399;color:#065F46}
+.v48-tut-title{font-size:13.2px;font-weight:900;color:#0F172A;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.v48-tut-card.is-done .v48-tut-title{color:#065F46}
+.v48-tut-sub{font-size:11px;font-weight:800;color:#475569;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v48-tut-card.is-done .v48-tut-sub{color:#047857}
+.v48-tut-track{height:7px;border-radius:999px;background:#DBEAFE;border:1px solid #BFDBFE;overflow:hidden}
+.v48-tut-card.is-done .v48-tut-track{background:#A7F3D0;border-color:#6EE7B7}
+.v48-tut-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3B82F6 0%,#22C55E 100%);transition:width .6s cubic-bezier(.34,1.56,.64,1)}
+.v48-tut-cta{flex:none;display:inline-flex;align-items:center;gap:3px;height:34px!important;min-height:0!important;min-width:0!important;padding:0 11px;border-radius:999px;border:2px solid #1D4ED8;background:linear-gradient(180deg,#3B82F6 0%,#2563EB 100%);color:#fff;font-size:11.6px;font-weight:900;white-space:nowrap;cursor:pointer;box-shadow:0 2.5px 0 rgba(15,23,42,.24);letter-spacing:-.2px}
+.v48-tut-cta svg{stroke:#fff}
+.v48-tut-done{flex:none;display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 9px;border-radius:999px;background:#fff;border:1.5px solid #34D399;color:#047857;font-size:11.2px;font-weight:900;white-space:nowrap}
+.v48-tut-done svg{stroke:#059669}
+
+/* ---------- 1/4 미리보기 섹션 캡션 ---------- */
+.v48-prev-cap{margin-top:14px}
+.v48-prev-cap .v45q-cap-r{color:#475569}
+
+/* ---------- keyframes (transform / opacity / box-shadow GPU) ---------- */
+@keyframes v48-ring-pulse{0%,100%{box-shadow:0 0 0 3px rgba(125,211,252,.42),0 0 20px 4px rgba(56,189,248,.55),inset 0 0 16px rgba(191,232,255,.32)}50%{box-shadow:0 0 0 8px rgba(125,211,252,.16),0 0 34px 10px rgba(56,189,248,.78),inset 0 0 26px rgba(191,232,255,.5)}}
+@keyframes v48-ring-done{0%{transform:scale(.94)}55%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes v48-ripple{0%{opacity:.95;transform:scale(.36)}70%{opacity:.42}100%{opacity:0;transform:scale(1.9)}}
+@keyframes v48-dot-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
+@keyframes v48-tap-bounce{0%,100%{transform:translateY(-7px) scale(1)}50%{transform:translateY(5px) scale(1.05,.94)}}
+@keyframes v48-tap-bounce-up{0%,100%{transform:translateY(7px) rotate(180deg) scale(1)}50%{transform:translateY(-5px) rotate(180deg) scale(1.05,.94)}}
+@keyframes v48-drag-swipe{0%,100%{transform:translateX(calc(var(--v48-tx,40px) * -1))}50%{transform:translateX(var(--v48-tx,40px))}}
+@keyframes v48-drag-glow{0%,100%{opacity:.72;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes v48-ghost{0%,100%{opacity:.16;transform:scale(.7)}50%{opacity:.72;transform:scale(1)}}
+@keyframes v48-done-pop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.14)}100%{opacity:1;transform:scale(1)}}
+@keyframes v48-tip-in{0%{opacity:0;transform:translateY(6px) scale(.92)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes v48-bar-in{0%{opacity:0;transform:translate(-50%,14px) scale(.94)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes v48-fade{from{opacity:0}to{opacity:1}}
+@keyframes v48-welcome-in{0%{opacity:0;transform:scale(.72)}60%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes v48-burst{0%{opacity:.95;transform:translate(-50%,-50%) scale(.72)}100%{opacity:.25;transform:translate(-50%,-50%) scale(1.22)}}
+
+/* ---------- prefers-reduced-motion ---------- */
+@media (prefers-reduced-motion: reduce){
+  .v48-coach-layer *,.v48-coach-layer,.v48-guided,.v48-welcome-bg,.v48-welcome,.v48-tut-card,.v48-tut-track i{animation:none!important;transition:none!important}
+}
+
+/* ---------- 좁은 화면(320~359px) ---------- */
+@media(max-width:359px){
+  .v48-guided{padding:7px 8px 8px;border-radius:14px;width:calc(100vw - 12px)}
+  .v48-guided-step{font-size:10px;padding:0 6px;height:20px}
+  .v48-guided-hint{font-size:10.6px}
+  .v48-guided-stop{padding:0 6px;font-size:9.8px;height:24px!important}
+  .v48-tip{font-size:11.4px;padding:8px 10px;border-radius:13px;gap:6px}
+  .v48-tip-ico{width:20px;height:20px}
+  .v48-tut-card{padding:10px 9px;gap:8px}
+  .v48-tut-ico{width:36px;height:36px}
+  .v48-tut-title{font-size:12px}
+  .v48-tut-sub{font-size:10px}
+  .v48-tut-cta{padding:0 9px;font-size:10.8px;height:32px!important}
+  .v48-welcome{padding:20px 14px 12px}
+  .v48-welcome h3{font-size:17.5px}
+  .v48-welcome p{font-size:11.8px}
+  .v48-welcome-btn{font-size:13px}
+}
+
+/* 코치마크 진행 중에는 로비 말풍선을 잠시 숨겨 시선을 타깃 하나로 모은다 (Step 7 말풍선 단계에서는 다시 표시) */
+.v48-coaching .lobby-quote{display:none!important}

@@ -185,6 +185,8 @@ export default function CharacterTab({
   hasTodayReport = true, yesterdaySales = 0, todayKst = '', noticeVisible = false,
   // 🎓 v46 튜토리얼 미션 훅 (본인 캐릭터 화면에서만 동작 · 서버 기록은 main.jsx 가 처리)
   onTutorialRotate, onTutorialStats, onTutorialQuotes,
+  // v48 연속 가이드: main 이 시트를 강제로 닫을 때 쓰는 신호 + 말풍선 3탭 진행 카운터
+  closeSignal = 0, onTutorialQuoteProgress, quoteTapOnly = false,
 }) {
   const avatar = getAvatar(avatarId);
   const [memberSheet, setMemberSheet] = useState(false);
@@ -507,14 +509,18 @@ export default function CharacterTab({
       try { prev = Number(localStorage.getItem('champions-tut-quote-taps') || 0) || 0; } catch { prev = 0; }
       quoteTapRef.current = prev + 1;
       try { localStorage.setItem('champions-tut-quote-taps', String(quoteTapRef.current)); } catch { /* noop */ }
+      // v48: 코치마크 말풍선 카운터(1/3 → 2/3 → 3/3) 실시간 갱신
+      if (onTutorialQuoteProgress) onTutorialQuoteProgress(Math.min(3, quoteTapRef.current));
       if (quoteTapRef.current >= 3) {
         quoteTapDoneRef.current = true;
         try { localStorage.removeItem('champions-tut-quote-taps'); } catch { /* noop */ }
         if (onTutorialQuotes) onTutorialQuotes();
       }
+      // v48: 연속 가이드 Step 7 에서는 3탭 카운트만 — 다른 화면으로 튀지 않게 액션 이동을 잠시 막는다
+      if (quoteTapOnly) return;
     }
     if (typeof actionFn === 'function') actionFn();
-  }, [isSelf, onTutorialQuotes]);
+  }, [isSelf, onTutorialQuotes, onTutorialQuoteProgress, quoteTapOnly]);
   const handleQuoteActionTap = useCallback(() => handleQuoteTap(handleQuoteAction), [handleQuoteTap, handleQuoteAction]);
   const handleQuoteNextTap = useCallback(() => handleQuoteTap(() => advanceQuoteRef.current(true)), [handleQuoteTap]);
 
@@ -525,6 +531,14 @@ export default function CharacterTab({
     setStatSheet(true);
     if (isSelf && onTutorialStats) onTutorialStats();
   };
+
+  // v48 연속 가이드: main 의 closeSignal 이 올라가면 로비 위 내부 시트를 깔끔하게 닫는다
+  const closeSignalRef = useRef(closeSignal);
+  useEffect(() => {
+    if (closeSignalRef.current === closeSignal) return;
+    closeSignalRef.current = closeSignal;
+    setMemberSheet(false); setStatSheet(false); setPickerOpen(false); setSeasonOpen(false); setTitleOpen(false);
+  }, [closeSignal]);
 
   // 안드로이드 뒤로가기: 로비 위에 열린 내부 시트(팀원 로스터·스탯·캐릭터·시즌·대표 칭호)만 닫고 로비로 복귀
   const lobbySheetOpen = memberSheet || statSheet || pickerOpen || seasonOpen || titleOpen;
@@ -723,7 +737,7 @@ export default function CharacterTab({
           >
             {representative ? representative.emoji + ' ' + representative.name : '🌱 루키 플레이어'}
           </button>
-          {isSelf && <button type="button" className="lobby-log-btn" onClick={() => onOpenUpload && onOpenUpload()} aria-label="업무일지 등록"><b>+ 일지</b></button>}
+          {isSelf && <button type="button" className="lobby-log-btn" data-v47-guide="upload_fab" onClick={() => onOpenUpload && onOpenUpload()} aria-label="업무일지 등록"><b>+ 일지</b></button>}
         </div>
         <button type="button" className="char-xp-row lobby-xp-row" onClick={() => { setSeasonOpen(true); pushSheetHistory(); }} title="시즌 레벨 · 캐릭터 해금 로드" aria-label={ss.shortLabel + ' 시즌 XP ' + ss.currentInLevel + ' / ' + ss.stepXp + ' · 해금 로드 열기'} aria-haspopup="dialog">
           <span className="char-xp-track" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, ss.progressPct)) + '%' }} /></span>

@@ -56,11 +56,11 @@ export default function TitleBookPanel({
         </div>
       )}
       <div className="title-book-grid title-panel-grid">
-        {visible.map(t => {
+        {visible.map((t, idx) => {
           const st = stateOf(t);
           return (
             <div className={'title-book-card ' + (t.unlocked ? 'unlocked' : 'locked') + ' rarity-card-' + t.rarity.toLowerCase()} key={t.id}>
-              <button type="button" className="title-card-hit" onClick={() => setDetailId(t.id)} aria-haspopup="dialog" aria-label={t.name + ' 칭호 자세히 보기'}>
+              <button type="button" className="title-card-hit" data-v47-guide={idx === 0 ? 'titles' : undefined} onClick={() => setDetailId(t.id)} aria-haspopup="dialog" aria-label={t.name + ' 칭호 자세히 보기'}>
                 <div className="title-book-card-head">
                   <span className={'title-book-emoji ' + (t.unlocked ? t.tier : '')}>{t.icon}</span>
                   <div>

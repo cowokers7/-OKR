@@ -93,7 +93,7 @@ export default function RewardInboxSheet({
   const allBusy = localBusy === '__all__' || (busy && localBusy === '__all__');
   const sheet = (
     <div className="rib-bg" role="presentation" onClick={onClose}>
-      <section className="rib" role="dialog" aria-modal="true" aria-label="보상함" data-v47-guide="reward_box" onClick={(e) => e.stopPropagation()}>
+      <section className="rib" role="dialog" aria-modal="true" aria-label="보상함" data-v47-guide-alt="reward_box" onClick={(e) => e.stopPropagation()}>
         <header className="rib-head">
           <h2><span className="rib-head-gift" aria-hidden="true"><i><RewardIcon name="gift" size={22}/></i></span><span className="rib-head-title">보상함</span></h2>
           <button type="button" className="rib-close" onClick={onClose} aria-label="닫기"><X size={22}/></button>
@@ -109,8 +109,8 @@ export default function RewardInboxSheet({
           )}
           {!loading && ready && pending.length > 0 && (
             <div className="rib-list">
-              {pending.map(it => (
-                <article className={'rib-item cat-' + it.category} key={it.id} data-category={it.category} data-event-key={it.event_key}>
+              {pending.map((it, idx) => (
+                <article className={'rib-item cat-' + it.category} key={it.id} data-category={it.category} data-event-key={it.event_key} data-v47-guide={idx === 0 ? 'reward_box' : undefined}>
                   <ItemIcon item={it}/>
                   <div className="rib-item-main">
                     <b>{it.title}</b>
@@ -168,6 +168,7 @@ export default function RewardInboxSheet({
           <button
             type="button"
             className={'rib-all-btn' + (totals.count >= 2 ? ' is-hot' : '')}
+            data-v47-guide="reward_all"
             disabled={busy || !!localBusy || totals.count === 0}
             onClick={() => runClaim(null, '__all__')}
           >

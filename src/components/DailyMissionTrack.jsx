@@ -6,6 +6,7 @@ import {
 } from './V45Icons';
 import {
   V46_DAILY_START, V46_PREVIEW_DATE, V46_TUTORIAL_TOTAL, V46_TUTORIAL_LOCKED_HINT,
+  V48_TUT_CARD_TITLE,
   isV46TutorialWindow, buildTutorialView, buildDailyView, v46DateLabel,
 } from '../lib/v46';
 import { formatPoints } from '../lib/points';
@@ -42,37 +43,18 @@ function nodeIcon(q) {
   }
 }
 
-function V46Card({ q, onOpenRewardInbox, onGuide, pop = false, unlock = false }) {
+function V46Card({ q, onOpenRewardInbox, pop = false, unlock = false }) {
   const done = q.status === 'done';
   const locked = q.status === 'locked';
   const canInbox = done && q.inboxStatus === 'pending' && !!onOpenRewardInbox;
-  const canGuide = !done && !locked && !!q.guideKey && !!onGuide;
-  const [shaking, setShaking] = useState(false);
-  const shakeTimer = useRef(null);
-  useEffect(() => () => { if (shakeTimer.current) clearTimeout(shakeTimer.current); }, []);
-  const handleTap = () => {
-    if (locked) {
-      // 잠김 카드 — 부드러운 흔들림 안내 (탭 불가)
-      if (shakeTimer.current) clearTimeout(shakeTimer.current);
-      setShaking(true);
-      shakeTimer.current = setTimeout(() => setShaking(false), 520);
-      return;
-    }
-    if (canGuide) onGuide(q.guideKey);
-  };
   const cls = 'v45q-quest v46q v47q ' + q.status
     + (pop ? ' is-pop' : '') + (unlock ? ' is-unlock' : '')
-    + (canGuide ? ' is-tap' : '') + (locked ? ' is-locked' : '') + (shaking ? ' is-shake' : '');
+    + (locked ? ' is-locked' : '');
   return (
     <article
       className={cls}
       data-v46-quest={q.id} data-v46-status={q.status} data-v46-slot={q.slot || ''}
-      data-v47-step={q.step || ''} data-v47-guide-key={q.guideKey || ''} data-v47-locked={locked ? '1' : '0'}
-      onClick={(locked || canGuide) ? handleTap : undefined}
-      role={(locked || canGuide) ? 'button' : undefined}
-      tabIndex={(locked || canGuide) ? 0 : undefined}
-      onKeyDown={(locked || canGuide) ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleTap(); } } : undefined}
-      aria-disabled={locked ? 'true' : undefined}
+      data-v47-step={q.step || ''} data-v47-locked={locked ? '1' : '0'}
     >
       <div className="v45q-rail">
         <div className={'v45q-node ' + q.status + (pop ? ' is-pop' : '')}>{nodeIcon(q)}</div>
@@ -91,7 +73,6 @@ function V46Card({ q, onOpenRewardInbox, onGuide, pop = false, unlock = false })
         ) : (
           <div className="v45q-sub v46q-how">
             <span className="v46q-how-t">{q.valueMain}</span>
-            {canGuide && <span className="v47q-go">바로 가기<IconArrowRight size={11} /></span>}
           </div>
         )}
         {q.hint && <div className={'v46q-reason' + (locked ? ' is-locked' : '')}>{q.hint}</div>}
@@ -110,123 +91,32 @@ function V46Card({ q, onOpenRewardInbox, onGuide, pop = false, unlock = false })
   );
 }
 
-function Seg({ items, value, onChange }) {
+/**
+ * v48 미션 → 일간 초간결 1장 요약 카드 — '첫 시작 튜토리얼 완료'
+ *  · 8개 세부 카드·서브 토글 제거 · N / 8 진행중 · 총 800P · 다이아 70 + 시작하기 / 이어하기
+ *  · 8/8 완료 시 초록 체크 '완료' 표시 · 클릭 한 번으로 논스탑 코치마크 체인 시작
+ */
+function TutorialSummaryCard({ view, onStart }) {
+  const complete = view.complete;
+  const done = view.doneCount;
+  const pct = view.progressPct;
   return (
-    <div className="v46-seg" role="tablist" aria-label="일간 미션 보기">
-      {items.map((it) => (
-        <button
-          key={it.id} type="button" role="tab" aria-selected={value === it.id}
-          className={'v46-seg-btn' + (value === it.id ? ' on' : '') + (it.alert ? ' is-alert' : '') + (it.badge > 0 ? ' has-badge' : '')}
-          data-v47-seg={it.id} data-v47-badge={it.badge || 0}
-          onClick={() => onChange(it.id)}
-        >
-          <span className="v46-seg-label">{it.label}</span>
-          {it.badge > 0 && <i className="v47-badge" aria-label={'새 알림 ' + it.badge}>{it.badge > 99 ? '99+' : it.badge}</i>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function TutorialTrack({ view, onOpenRewardInbox, onTutorialGuide, popKey = '', onPopShown }) {
-  const popList = Array.isArray(popKey) ? popKey : (popKey ? [popKey] : []);
-  const popShownRef = useRef(onPopShown);
-  popShownRef.current = onPopShown;
-  const total = view.total || 8;
-  const pct = view.progressPct || 0;
-  const [popKeys, setPopKeys] = useState([]);
-  const [unlockKey, setUnlockKey] = useState('');
-  const prevActiveRef = useRef(view.activeKey);
-  const popTimer = useRef(null);
-  const unlockTimer = useRef(null);
-
-  // 단계 전환: 앞 단계를 완료하면 다음 단계가 자물쇠 풀리며 spring pop / glow
-  useEffect(() => {
-    const prev = prevActiveRef.current;
-    prevActiveRef.current = view.activeKey;
-    if (prev && view.activeKey && prev !== view.activeKey) {
-      setUnlockKey(view.activeKey);
-      if (unlockTimer.current) clearTimeout(unlockTimer.current);
-      unlockTimer.current = setTimeout(() => setUnlockKey(''), 950);
-    }
-  }, [view.activeKey]);
-  useEffect(() => () => { if (unlockTimer.current) clearTimeout(unlockTimer.current); if (popTimer.current) clearTimeout(popTimer.current); }, []);
-
-  // 완료된 단계 노드 팝 — main 이 마지막으로 완료된 키를 넘겨 주면(다른 화면에서 완료해 돌아온 경우도) 팝 재생
-  useEffect(() => {
-    if (!popList.length) return;
-    setPopKeys(popList);
-    if (popTimer.current) clearTimeout(popTimer.current);
-    popTimer.current = setTimeout(() => {
-      setPopKeys([]);
-      if (popShownRef.current) popShownRef.current();
-    }, 760);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [popKey]);
-
-  return (
-    <div className="v46-tut v47-tut" data-v46-tutorial="1" data-v47-single-track="1">
-      <div className="v46-banner v47-banner">
-        <div className="v46-banner-l">
-          <b>첫 시작 튜토리얼</b>
-          <span>3분 만에 끝내고 800P · 다이아 70 받아 가요!</span>
+    <article className={'v48-tut-card' + (complete ? ' is-done' : '')} data-v48-tut-card="1" data-v48-tut-state={complete ? 'done' : 'now'} data-v48-tut-progress={done}>
+      <span className="v48-tut-ico" aria-hidden="true">{complete ? <IconCheck size={21} /> : <IconStar size={19} />}</span>
+      <div className="v48-tut-main">
+        <div className="v48-tut-top">
+          <span className={'v48-tut-state ' + (complete ? 'done' : 'now')}>{complete ? '완료' : '진행중'}</span>
+          <b className="v48-tut-title">{V48_TUT_CARD_TITLE}</b>
         </div>
-        <span className="v46-banner-r">총 {formatPoints(V46_TUTORIAL_TOTAL.points)}P · 다이아 {V46_TUTORIAL_TOTAL.diamonds}</span>
+        <div className="v48-tut-sub" data-v48-tut-sub="1">{complete ? ('8 / 8 완료 · 총 ' + formatPoints(V46_TUTORIAL_TOTAL.points) + 'P · 다이아 ' + V46_TUTORIAL_TOTAL.diamonds) : (done + ' / 8 진행중 · 총 ' + formatPoints(V46_TUTORIAL_TOTAL.points) + 'P · 다이아 ' + V46_TUTORIAL_TOTAL.diamonds)}</div>
+        <div className="v48-tut-track" role="progressbar" aria-label="튜토리얼 완료 진행률" aria-valuemin="0" aria-valuemax="8" aria-valuenow={done}><i style={{ width: pct + '%' }} /></div>
       </div>
-
-      <div className={'v47-prog' + (view.complete ? ' is-complete' : '')} data-v47-progress={pct}>
-        <div className="v47-prog-top">
-          <span className="v47-prog-label">
-            <IconBolt size={13} />
-            {view.complete ? '튜토리얼 완주!' : 'Step ' + view.activeStep + ' / 8 · 순서대로 하나씩'}
-          </span>
-          <span className="v47-prog-count"><IconCheck size={11} />{view.doneCount} / {total} 완료</span>
-        </div>
-        <div className="v47-prog-track" role="progressbar" aria-label="튜토리얼 진행률" aria-valuemin="0" aria-valuemax={total} aria-valuenow={view.doneCount}>
-          <i style={{ width: pct + '%' }} />
-        </div>
-      </div>
-
-      <div className="v45q-quests v47-tut-quests" data-v47-track="single">
-        {view.quests.map((q) => (
-          <V46Card
-            key={q.id} q={q}
-            onOpenRewardInbox={onOpenRewardInbox}
-            onGuide={onTutorialGuide}
-            pop={popKeys.indexOf(q.key) >= 0}
-            unlock={unlockKey === q.key}
-          />
-        ))}
-      </div>
-
-      {view.complete && (
-        <div className="v47-complete-banner" role="status" data-v47-complete="1">
-          <span className="v47-complete-ico" aria-hidden="true"><IconStar size={16} /></span>
-          <div className="v47-complete-txt">
-            <b>튜토리얼 8단계 완주!</b>
-            <span>800P · 다이아 70이 보상함에 쌓였어요</span>
-          </div>
-          {onOpenRewardInbox && (
-            <button type="button" className="v47-complete-btn" onClick={() => onOpenRewardInbox()}>
-              보상함에서 받기<IconArrowRight size={12} />
-            </button>
-          )}
-        </div>
+      {complete ? (
+        <span className="v48-tut-done" data-v48-tut-done="1"><IconCheck size={12} />완료</span>
+      ) : (
+        <button type="button" className="v48-tut-cta" data-v48-tut-cta="1" onClick={() => onStart && onStart()}>{done === 0 ? '시작하기' : '이어하기'}<IconArrowRight size={12} /></button>
       )}
-
-      <div className="v45q-cap v47-cap-bonus">
-        <span className="v45q-cap-l"><IconStar size={13} /><span>올클리어 보너스</span></span>
-        <span className="v45q-cap-r"><IconCheck size={11} />{view.complete ? '달성' : '8단계 완료 시 자동'}</span>
-      </div>
-      <div className="v45q-quests">
-        <V46Card q={view.allClear} onOpenRewardInbox={onOpenRewardInbox} pop={popKeys.indexOf('tut_all_clear') >= 0} />
-      </div>
-
-      <div className="v45q-auto-note">
-        <IconRefresh size={14} />
-        <span>카드를 누르면 해당 화면으로 안내해요 · 직접 해 보면 <b>자동 체크</b>돼요</span>
-      </div>
-    </div>
+    </article>
   );
 }
 
@@ -328,8 +218,10 @@ function PreviewTrack({ view, loading, error, date, members, memberId, admin, vi
 }
 
 /**
- * v47 일간 탭 — 하루 완주 튜토리얼(단일 세로 트랙 · 순차 단계 해금 · 스포트라이트 가이드)
- *                 + 1/4~ 개인 맞춤 +5% 일간 미션 + 미리보기.
+ * v48 일간 탭 — 초간결 1장 요약 카드(첫 시작 튜토리얼 완료) + 1/4~ 개인 맞춤 +5% 일간 미션.
+ *  · 튜토리얼은 독립 원트(One-shot) 온보딩: 웰컴 카드/요약 카드 '시작하기 · 이어하기' 한 번으로
+ *    Step 1 → 8 → 축하 모달 → 보상함 [모두 받기] 논스탑 코치마크 체인(TutorialOverlay)이 진행된다.
+ *  · 1/1~1/3 기간에는 요약 카드 아래에 '1/4(월) 맞춤 미션 미리보기'가 서브 토글 없이 바로 보인다.
  * 모든 판정·지급은 서버 RPC(get_my_daily_missions · preview_daily_missions · complete_tutorial_mission)가 결정한다.
  */
 export default function DailyMissionTrack({
@@ -344,22 +236,19 @@ export default function DailyMissionTrack({
 }) {
   const tutorialWindow = isV46TutorialWindow(todayKst);
   const tutorialView = useMemo(() => buildTutorialView(tutorialKeys, tutorialInbox), [tutorialKeys, tutorialInbox]);
-  const [tab, setTab] = useState(() => {
-    if (viewingOther || initialPreviewDate) return 'preview';
-    return tutorialWindow ? 'tutorial' : 'daily';
-  });
-  const activeTab = viewingOther ? 'preview' : tab;
+  const activeTab = viewingOther ? 'preview' : (tutorialWindow ? 'tutorial' : 'daily');
   const previewDate = viewingOther
     ? (String(todayKst || '') >= V46_DAILY_START ? String(todayKst).slice(0, 10) : V46_PREVIEW_DATE)
     : (initialPreviewDate || (tutorialWindow ? V46_PREVIEW_DATE : String(todayKst || '').slice(0, 10)));
   const targetMember = viewingOther ? (dashUserId || '') : (admin ? (previewMemberId || '') : '');
+  const showPreview = viewingOther || tutorialWindow;
 
   useEffect(() => {
-    if (activeTab !== 'preview' || !onRequestPreview) return;
+    if (!showPreview || !onRequestPreview) return;
     if (preview.loading) return;
     if (preview.date === previewDate && preview.memberId === (targetMember || '') && (preview.board || preview.error)) return;
     onRequestPreview(previewDate, targetMember || '');
-  }, [activeTab, previewDate, targetMember, preview.loading, preview.date, preview.memberId, preview.board, preview.error, onRequestPreview]);
+  }, [showPreview, previewDate, targetMember, preview.loading, preview.date, preview.memberId, preview.board, preview.error, onRequestPreview]);
 
   useEffect(() => {
     if (activeTab !== 'daily' || viewingOther) return;
@@ -373,20 +262,6 @@ export default function DailyMissionTrack({
     ? Math.max(0, Number(tutorialRemaining))
     : Math.max(0, 8 - tutorialView.doneCount);
 
-  const segItems = useMemo(() => {
-    const out = [];
-    if (viewingOther) return out;
-    if (tutorialWindow) {
-      out.push({ id: 'tutorial', label: '튜토리얼', alert: !tutorialView.complete, badge: tutLeft });
-      out.push({ id: 'preview', label: '1/4 미리보기', badge: 0 });
-    } else {
-      out.push({ id: 'daily', label: '오늘의 미션', badge: unseenDaily ? 1 : 0 });
-      if (!tutorialView.complete) out.push({ id: 'tutorial', label: '튜토리얼 ' + tutorialView.doneCount + '/8', alert: true, badge: tutLeft });
-      if (admin) out.push({ id: 'preview', label: '팀원 미리보기', badge: 0 });
-    }
-    return out;
-  }, [viewingOther, tutorialWindow, tutorialView.complete, tutorialView.doneCount, tutLeft, unseenDaily, admin]);
-
   if (dailyMissing && !tutorialWindow && activeTab === 'daily') {
     return (
       <div className="v45q-empty">
@@ -397,27 +272,29 @@ export default function DailyMissionTrack({
   }
 
   return (
-    <div className="v46m" data-v46-view={activeTab} data-v47-mission-alert={unseenDaily ? 'new' : (tutLeft > 0 ? 'tutorial' : 'none')}>
-      {segItems.length > 1 && <Seg items={segItems} value={activeTab} onChange={setTab} />}
-      {activeTab === 'tutorial' && (
-        <TutorialTrack
-          view={tutorialView} onOpenRewardInbox={onOpenRewardInbox}
-          onTutorialGuide={onTutorialGuide}
-          popKey={tutorialPopKey} onPopShown={onTutorialPopShown}
-        />
+    <div className="v46m" data-v46-view={activeTab} data-v48-single-card="1" data-v47-mission-alert={unseenDaily ? 'new' : (tutLeft > 0 ? 'tutorial' : 'none')}>
+      {!viewingOther && (
+        <TutorialSummaryCard view={tutorialView} onStart={() => onTutorialGuide && onTutorialGuide(tutorialView.activeKey || 'tut_character')} />
       )}
-      {activeTab === 'daily' && (
+      {showPreview ? (
+        <>
+          {!viewingOther && (
+            <div className="v45q-cap v48-prev-cap">
+              <span className="v45q-cap-l"><IconCalendar size={13} /><span>1/4(월) 맞춤 미션 미리보기</span></span>
+              <span className="v45q-cap-r">실제 지급 없음</span>
+            </div>
+          )}
+          <PreviewTrack
+            view={previewView} loading={preview.loading} error={preview.error} date={previewDate}
+            members={previewMembers} memberId={admin ? (previewMemberId || '') : ''} admin={admin} viewingOther={viewingOther}
+            onPreviewMember={onPreviewMember} onOpenRewardInbox={onOpenRewardInbox}
+          />
+        </>
+      ) : (
         <DailyTrack
           view={dailyView} loading={dailyLoading} error={dailyError}
           name={dailyView.name || dashName} dateLabel={v46DateLabel(dailyView.date || todayKst)}
           onOpenRewardInbox={onOpenRewardInbox}
-        />
-      )}
-      {activeTab === 'preview' && (
-        <PreviewTrack
-          view={previewView} loading={preview.loading} error={preview.error} date={previewDate}
-          members={previewMembers} memberId={admin ? (previewMemberId || '') : ''} admin={admin} viewingOther={viewingOther}
-          onPreviewMember={onPreviewMember} onOpenRewardInbox={onOpenRewardInbox}
         />
       )}
     </div>

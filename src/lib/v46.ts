@@ -44,16 +44,19 @@ export const V46_TUTORIAL_BANNER_SUB = '3분 만에 끝내고 800P · 다이아 
 export const V46_TUTORIAL_LOCKED_HINT = '이전 단계를 완료하면 열려요';
 
 /** 스포트라이트 가이드 — 튜토리얼 카드 탭 시 이동할 화면과 하이라이트 대상(data-v47-guide) */
-export interface V46TutorialGuideDef { target: string; hint: string }
+/** v48: 실제 버튼·카드에 코치마크를 조준한다(target) · 없을 때는 [data-v47-guide-alt] 로 폴백 */
+/**      gesture: drag(좌우 스와이프) · tap(화살표+리플) · multi(3번 연타 리플+카운터) */
+export type V48GuideGesture = 'drag' | 'tap' | 'multi';
+export interface V46TutorialGuideDef { target: string; hint: string; gesture?: V48GuideGesture }
 export const V46_TUTORIAL_GUIDE: Record<string, V46TutorialGuideDef> = {
-  tut_character: { target: 'character', hint: '캐릭터를 좌우로 돌려 보세요' },
-  tut_goal: { target: 'goal', hint: '목표 화면에서 O1 보드와 팀원 보드를 확인해 보세요' },
-  tut_reward_box: { target: 'reward_box', hint: '보상함에서 받을 보상을 확인해 보세요' },
-  tut_stats: { target: 'stats', hint: '스탯 버튼을 눌러 강점과 보완 팁을 확인해 보세요' },
-  tut_store: { target: 'store', hint: '스토어에서 포인트·다이아 보상을 둘러보세요' },
-  tut_titles: { target: 'titles', hint: '도감에서 다음에 받을 칭호를 확인해 보세요' },
-  tut_quotes: { target: 'quotes', hint: '로비 말풍선을 3번 탭해 오늘의 팁을 보세요' },
-  tut_upload: { target: 'upload', hint: '+ 일지 버튼을 눌러 업무일지 작성법을 미리 보세요' },
+  tut_character: { target: 'character', hint: '캐릭터를 좌우로 돌려 보세요', gesture: 'drag' },
+  tut_goal: { target: 'goal', hint: '여기를 눌러 O1 목표 보드를 확인해 보세요!', gesture: 'tap' },
+  tut_reward_box: { target: 'reward_box', hint: '여기를 눌러 받을 보상을 확인해 보세요!', gesture: 'tap' },
+  tut_stats: { target: 'stats', hint: '여기를 눌러 강점과 보완 팁을 확인해 보세요!', gesture: 'tap' },
+  tut_store: { target: 'store', hint: '여기를 눌러 포인트·다이아 보상을 둘러보세요!', gesture: 'tap' },
+  tut_titles: { target: 'titles', hint: '여기를 눌러 다음에 받을 칭호를 확인해 보세요!', gesture: 'tap' },
+  tut_quotes: { target: 'quotes', hint: '말풍선을 3번 톡톡 눌러 오늘의 팁을 보세요!', gesture: 'multi' },
+  tut_upload: { target: 'upload_fab', hint: '여기를 눌러 + 일지 작성법을 미리 보세요!', gesture: 'tap' },
 };
 
 export const V46_TUTORIAL_CORE_KEYS = V46_TUTORIAL_MISSIONS.map((m) => m.key);
@@ -62,6 +65,18 @@ export const V46_TUTORIAL_TOTAL = { points: 800, diamonds: 70 };
 
 /** v47: 미션 빨간 알림 배지 — 마지막으로 확인한 일간 미션 날짜(localStorage) */
 export const V47_DAILY_SEEN_KEY = 'last_seen_daily_mission_date';
+/** v48: 첫 접속 자동 온보딩 웰컴 카드 '나중에' 저장 키 · 연속 가이드 완료 피드백(ms) */
+export const V48_WELCOME_DISMISS_KEY = 'champions-tut-welcome-dismissed';
+export const V48_ADVANCE_MS = 1200;
+export const V48_DONE_DELAY_MS = 450;
+export const V48_WELCOME_TITLE = '첫 시작 튜토리얼';
+export const V48_WELCOME_SUB = '3분 만에 끝내고 800P + 다이아 70 받아 가요!';
+export const V48_WELCOME_CTA = '튜토리얼 시작하기';
+export const V48_WELCOME_META = '3분 · 800P + 다이아 70';
+export const V48_WELCOME_LATER = '나중에';
+export const V48_TUT_CARD_TITLE = '첫 시작 튜토리얼 완료';
+export const V48_GUIDE_MULTI_TOTAL = 3;
+export const V48_REWARD_CHIP = '여기를 눌러 한 번에 받아요!';
 
 export function tutorialEventKey(uid: string, key: string): string {
   return 'tutorial:' + String(uid || '') + ':' + String(key || '');
@@ -280,7 +295,8 @@ export function isDailyMissionUnseen(
 }
 
 export function missionAlertCount(remainingTutorial: number, unseenDaily: boolean): number {
-  const t = Math.max(0, Math.floor(Number(remainingTutorial) || 0));
+  // v48: 미션 빨간 배지 = (튜토리얼 미완료 ? 1 : 0) + (오늘 일간 미션 미확인 ? 1 : 0) → 최대 2
+  const t = Math.max(0, Math.floor(Number(remainingTutorial) || 0)) > 0 ? 1 : 0;
   return t + (unseenDaily ? 1 : 0);
 }
 
