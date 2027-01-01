@@ -13,7 +13,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v53'"), 'sw.js team-okr-v53');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v54'"), 'sw.js team-okr-v54');
 assert.ok(main.includes("import './style-v49.css';") && existsSync('src/style-v49.css'), 'v49 CSS 로드 유지');
 assert.ok(!existsSync('supabase/migrations/202701010008_v50.sql'), 'v50 DB 마이그레이션 0건');
 assert.ok(v46.includes("export const V48_WELCOME_DISMISS_KEY = 'champions-tut-welcome-dismissed';"), '웰컴 숨김 키 그대로');

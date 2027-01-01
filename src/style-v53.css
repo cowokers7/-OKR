@@ -1,23 +1,9 @@
-/* v53 — 딥 로열블루 오프너 · 주말 [오늘 나가요] 보너스 · 보상 받기 즉각 피드백 (신규 유니코드 이모지 0건) */
+/* v53 — 주말 [오늘 나가요] 보너스 · 보상 받기 즉각 피드백 · v54 오프너(딥 로열블루 바탕 + 흰 글자) (신규 유니코드 이모지 0건) */
 
-/* ===== 1) 인앱 오프너: 딥 로열블루 방사형 글로우 + 골드 워드마크 + 미세 링 shimmer ===== */
-.app-opener.v53-opener{background:radial-gradient(120% 90% at 50% 28%,#1e4ed8 0%,#12358f 38%,#0b215c 70%,#07173f 100%);color:#fff}
-.v53-opener-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.v53-opener-glow{position:absolute;left:50%;top:44%;width:min(92vw,420px);height:min(92vw,420px);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(125,184,255,.36) 0%,rgba(59,130,246,.16) 42%,rgba(11,33,92,0) 70%);filter:blur(2px);animation:v53Glow 2.4s ease-in-out infinite}
-.v53-opener-ring{position:absolute;left:50%;top:44%;border-radius:50%;border:1.5px solid rgba(246,205,86,.44);transform:translate(-50%,-50%);opacity:0;animation:v53Ring 2.8s cubic-bezier(.22,.61,.36,1) infinite}
-.v53-opener-ring.r1{width:176px;height:176px;animation-delay:.04s}
-.v53-opener-ring.r2{width:252px;height:252px;border-color:rgba(255,232,152,.28);animation-delay:.5s}
-.v53-opener-ring.r3{width:338px;height:338px;border-color:rgba(125,184,255,.22);animation-delay:.96s}
-@keyframes v53Ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.86)}22%{opacity:.9}70%{opacity:.24}100%{opacity:0;transform:translate(-50%,-50%) scale(1.16)}}
-@keyframes v53Glow{0%,100%{opacity:.84}50%{opacity:1}}
-.app-opener.v53-opener .opener-brand.opener-v53-brand{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;animation:opener-brand-in .5s ease-out .12s both;color:#ffe9a3;font-family:inherit;transform:none}
-.opener-v53-emblem{display:grid;place-items:center;width:104px;height:104px;border-radius:30px;background:linear-gradient(160deg,rgba(30,78,216,.55),rgba(7,23,63,.55));border:1.5px solid rgba(246,205,86,.52);box-shadow:0 14px 36px rgba(2,11,42,.55),inset 0 1px 0 rgba(255,255,255,.2);animation:v53EmblemIn .55s cubic-bezier(.2,.9,.3,1.2) .12s both}
-.opener-v53-emblem svg{display:block;filter:drop-shadow(0 6px 10px rgba(2,11,42,.5))}
-.opener-v53-word{font-size:23px;font-weight:900;letter-spacing:.06em;color:#ffe9a3;background:linear-gradient(180deg,#fff6c9 0%,#f7cf5a 55%,#d99a1c 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap;padding:0 4px}
-.opener-v53-word em{font-style:normal;letter-spacing:.14em}
-@keyframes v53EmblemIn{0%{opacity:0;transform:translateY(10px) scale(.86)}100%{opacity:1;transform:translateY(0) scale(1)}}
-.app-opener.v53-opener .opener-greeting{top:calc(50% + 104px);color:rgba(219,234,254,.94);font-size:14px;font-weight:700;letter-spacing:-.01em;animation:opener-brand-in .4s ease-out .42s both}
-@media(prefers-reduced-motion:reduce){.v53-opener-ring{animation:none;opacity:.25}.v53-opener-glow{animation:none}.app-opener.v53-opener .opener-brand.opener-v53-brand,.opener-v53-emblem{animation:none;opacity:1}.app-opener.v53-opener .opener-greeting{animation:none;opacity:1}}
+/* ===== 1) 인앱 오프너: v52 텍스트 전용 구조·배치 그대로 + v53 딥 로열블루 바탕 유지 + 글자색만 흰색 ===== */
+.app-opener{background:radial-gradient(120% 90% at 50% 28%,#1e4ed8 0%,#12358f 38%,#0b215c 70%,#07173f 100%);color:#ffffff}
+.app-opener .opener-brand{color:#ffffff}
+.app-opener .opener-greeting{color:rgba(255,255,255,.86)}
 
 /* ===== 2) 주말 [오늘 나가요] 자율 보너스 모드 ===== */
 .v53-optin-row{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px;min-width:0}
@@ -40,7 +26,4 @@
 @media(max-width:359px){
   .v53-weekend-optin{min-height:38px;font-size:13px;padding:0 13px}
   .v53-weekend-optin-hint{font-size:11px}
-  .opener-v53-emblem{width:94px;height:94px;border-radius:26px}
-  .opener-v53-word{font-size:21px}
-  .app-opener.v53-opener .opener-greeting{top:calc(50% + 96px);font-size:13px}
 }
