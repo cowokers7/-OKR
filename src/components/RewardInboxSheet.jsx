@@ -35,7 +35,7 @@ function RewardChips({ item }) {
 /** 보상함 v31 — v26 정중앙 미니멀 구조 유지 + 게임급 비주얼 (단일 리스트 · 개별 받기 · 풀폭 모두 받기 · 커스텀 SVG 아이콘) */
 export default function RewardInboxSheet({
   open, items = [], loading = false, ready = true, reason = '', busy = false,
-  onClose, onClaim, onReveal, onUnlock, unlockLayerOpen = false,
+  onClose, onClaim, onReveal, onUnlock, unlockLayerOpen = false, onRewardInteract,
 }) {
   const [localBusy, setLocalBusy] = useState('');
   const [note, setNote] = useState('');
@@ -99,7 +99,8 @@ export default function RewardInboxSheet({
           <button type="button" className="rib-close" onClick={onClose} aria-label="닫기"><X size={22}/></button>
         </header>
 
-        <div className="rib-body">
+        {/* v50: 튜토리얼 Step3 은 보상함이 열렸다는 것만으로 완료하지 않고, 항목·받기·확인 영역을 실제로 눌렀을 때만 완료한다 */}
+        <div className="rib-body" onClick={() => { if (onRewardInteract) onRewardInteract(); }}>
           {loading && <div className="rib-note">보상함을 불러오고 있어요…</div>}
           {!loading && !ready && (
             <div className="rib-setup" role="status">
@@ -164,7 +165,7 @@ export default function RewardInboxSheet({
 
         {note && <div className="rib-note is-warn" role="status">{note}</div>}
 
-        <footer className="rib-foot">
+        <footer className="rib-foot" onClick={() => { if (onRewardInteract) onRewardInteract(); }}>
           <button
             type="button"
             className={'rib-all-btn' + (totals.count >= 2 ? ' is-hot' : '')}

@@ -50,4 +50,43 @@ assert.ok(overlay.includes("style={{ top: arrowTop + 'px', left: arrowLeft + 'px
 assert.ok(overlay.indexOf('if (bottomZone) {') < overlay.indexOf("else if (tipAbove || barBlock || topZone) { arrowCls = ' is-arrow-below'; arrowTop = 20; }"), '하단 분기가 is-arrow-below 보다 먼저');
 assert.ok(overlay.includes('let bottomZone = false;'), 'bottomZone 선언');
 
-console.log('v50 welcome re-show(sessionStorage) + Step7/8 coachmark polish tests passed');
+// ---------- 5) 로비 말풍선: 미션 배지(확인할 미션) ↔ 보상함 배지(받을 보상) 분리 ----------
+const quotes = read('src/lib/characterQuotes.ts');
+const character = read('src/components/CharacterTab.jsx');
+assert.ok(quotes.includes("export type QuoteAction = 'missions' | 'rewards' | 'upload' | 'okr' | null;"), 'QuoteAction rewards 추가');
+assert.ok(quotes.includes("text: '확인할 미션이 ' + missionBadge + '개 있어요.'") && quotes.includes("action: 'missions',"), '미션 배지 = 확인할 미션 안내');
+assert.ok(!quotes.includes("text: '받을 보상이 ' + missionBadge"), '미션 배지를 받을 보상으로 안내하던 문구 0건');
+assert.ok(quotes.includes("id: 'data-reward'") && quotes.includes("text: '받을 보상이 ' + rewardInboxBadge + '개 있어요.'") && quotes.includes("action: 'rewards',"), '보상함 배지 = 받을 보상 말풍선 분리');
+assert.ok(quotes.includes('rewardInboxBadge?: number;'), 'QuoteInput rewardInboxBadge');
+assert.ok(character.includes('rewardInboxBadge: Number(rewardInboxBadge) || 0,') && character.includes('mp.ratePercent, missionBadge, rewardInboxBadge, hasTodayReport'), 'CharacterTab 보상함 배지 전달');
+assert.ok(character.includes("else if (action === 'rewards') onOpenRewardInbox && onOpenRewardInbox();") && character.includes('quote, onOpenMissions, onOpenRewardInbox, onOpenUpload, onOpenOkr'), "'받을 보상' 말풍선 클릭 → 보상함 이동");
+const quotesSafe = quotes.replace(/export const FORBIDDEN_WORDS = \[[^\]]*\];/, '');
+for (const w of BANNED) assert.ok(!quotesSafe.includes(w), 'characterQuotes 금지어 0건: ' + w);
+
+// ---------- 6) v50: 튜토리얼 단계는 실제 탭·드래그 시에만 완료(자동으로 훅훅 넘어감 0) · 1.2초 논스탑 전환 유지 ----------
+const inboxSheet = read('src/components/RewardInboxSheet.jsx');
+const titleBook = read('src/components/TitleBookPanel.jsx');
+const goalBoard = read('src/components/GoalBoard.jsx');
+const characterTab = read('src/components/CharacterTab.jsx');
+assert.ok(!main.includes('v49AutoCompleteGuided') && !main.includes('v49RetryTimerRef') && !main.includes('v49UiRef'), 'v50: 자동 완료 함수·타이머·uiRef 제거');
+assert.ok(!main.includes("if(page==='okr')completeV46Tutorial") && !main.includes("else if(page==='shop')completeV46Tutorial"), 'v50: 페이지 열림만으로 자동 완료 0건');
+assert.ok(!main.includes('rewardInboxOpen)completeV46Tutorial') && !main.includes('titleBookOpen)completeV46Tutorial') && !main.includes('dailyReportModal)completeV46Tutorial'), 'v50: 시트 열림만으로 자동 완료 0건');
+assert.ok(main.includes('v48AdvTimerRef.current=setTimeout(()=>{if(v48GuidedRef.current)v48EnterStep(targetKey);},V48_ADVANCE_MS);'), '완료 후 1.2초 논스탑 자동 전환 유지');
+assert.ok(main.includes('if(v46TutBusyRef.current){v46TutPendingRef.current=key;return;}') && main.includes('const pend=v46TutPendingRef.current;') && main.includes('setTimeout(()=>{completeV46Tutorial(pend);},30);'), 'busy 대기열 재시도 유지(클릭이 씹히지 않음)');
+// 단계별 실제 클릭 훅 8종
+assert.ok(main.includes("onTutorialRotate={()=>completeV46Tutorial('tut_character')}") && characterTab.includes('if (onTutorialRotate) onTutorialRotate();'), 'tut_character: 실제 드래그 시');
+assert.ok(main.includes("onGoalInteract={()=>completeV46Tutorial('tut_goal')}") && goalBoard.includes("if (c.id === 'O1' && onGoalInteract) onGoalInteract();") && goalBoard.includes('onPick={() => { if (onGoalInteract) onGoalInteract(); }}'), 'tut_goal: O1 탭·O1 카드 실제 클릭 시');
+assert.ok(main.includes("onRewardInteract={()=>completeV46Tutorial('tut_reward_box')}") && inboxSheet.includes('onRewardInteract') && inboxSheet.includes('onClick={() => { if (onRewardInteract) onRewardInteract(); }}'), 'tut_reward_box: 보상함 항목·받기·확인 영역 실제 클릭 시');
+assert.ok(!inboxSheet.includes('completeV46Tutorial') && inboxSheet.includes('<div className="rib-body" onClick=') && inboxSheet.includes('<footer className="rib-foot" onClick='), 'tut_reward_box: 열림만으로 완료 0(본문·푸터 클릭만)');
+assert.ok(main.includes("onTutorialStats={()=>completeV46Tutorial('tut_stats')}") && characterTab.includes('if (isSelf && onTutorialStats) onTutorialStats();'), 'tut_stats: 스탯 버튼 실제 클릭 시');
+assert.ok(main.includes("if(v48GuidedRef.current&&v48GuidedRef.current.key==='tut_store')completeV46Tutorial('tut_store');") && main.includes('data-v47-guide-alt="store" onClick='), 'tut_store: 스토어 탭·상품 실제 클릭 시');
+assert.ok(main.includes("onTitleInteract={()=>completeV46Tutorial('tut_titles')}") && titleBook.includes('if (onTitleInteract) onTitleInteract();') && titleBook.includes('onClick={() => { setDetailId(t.id); if (onTitleInteract) onTitleInteract(); }}'), 'tut_titles: 칭호 도감 카드 실제 클릭 시');
+assert.ok(main.includes("onTutorialQuotes={()=>completeV46Tutorial('tut_quotes')}") && characterTab.includes('if (onTutorialQuotes) onTutorialQuotes();'), 'tut_quotes: 말풍선 3탭 시');
+assert.ok(main.includes("openDailyUpload();completeV46Tutorial('tut_upload');") && characterTab.includes('data-v47-guide="upload_fab" onClick={() => onOpenUpload && onOpenUpload()}'), 'tut_upload: + 일지 버튼 실제 클릭 시');
+
+// ---------- 7) 점검 모드 예외: 관리자 + 박동주님(fed717e4-…)만 통과 · 나머지 팀원 차단 ----------
+assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 UID');
+assert.ok(main.includes('if(MAINTENANCE_LOCK_NON_ADMIN&&!admin&&session?.user?.id!==MAINTENANCE_LOCK_UID_ALLOW){'), '점검 통과 = admin 또는 박동주님 UID');
+assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
+
+console.log('v50 welcome re-show(sessionStorage) + Step7/8 coachmark polish + mission/reward quote split + click-only tutorial + maintenance exception tests passed');

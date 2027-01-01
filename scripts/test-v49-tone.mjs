@@ -168,20 +168,20 @@ assert.ok(v46.includes("tut_goal: '목표 화면 확인'") && v46.includes("tut_
 assert.ok(v46.includes('export const V49_STEP_CONFIRM_MS = 650;'), 'v49 화면 기반 단계 0.65초 자동 확인 상수');
 assert.ok(main.includes('V49_GUIDED_LABELS,V49_STEP_CONFIRM_MS') && main.includes("barLabel:V49_GUIDED_LABELS[v48Guided.key]||''"), 'guided 뷰 barLabel 전달');
 assert.ok(overlay.includes('guided.barLabel || guided.hint') && overlay.includes('data-v48-guided-label="1"') && overlay.includes('title={guided.hint || \'\'}'), '미니 바 짧은 라벨 · 전체 힌트는 title');
-// 데드락 방지: busy로 버려진 완료 요청 대기열 재시도 + 키 반영 즉시 busy 해제 + 0.65초 확인 + guided 페이지/시트 재확인
+// 데드락 방지: busy로 버려진 완료 요청 대기열 재시도 + 키 반영 즉시 busy 해제 (v50: 자동 완료 타이머는 제거 · 실제 클릭 시에만 완료)
 assert.ok(main.includes('const v46TutPendingRef=useRef(\'\');'), 'v49 완료 요청 대기열 ref');
 assert.ok(main.includes('if(v46TutBusyRef.current){v46TutPendingRef.current=key;return;}'), 'busy 중 완료 요청은 버리지 않고 대기');
 assert.ok(main.includes('if(v46TutBusyRef.current===key)v46TutBusyRef.current=\'\';\n   v46TutTriesRef.current=0;'), '키 반영 즉시 busy 해제(보상함 동기화 대기로 다음 단계 막힘 0)');
-assert.ok(main.includes('v49RetryTimerRef.current=setTimeout(()=>{v49RetryTimerRef.current=null;v49AutoCompleteGuided();},V49_STEP_CONFIRM_MS);'), '단계 진입 0.65초 뒤 현재 화면 확인 자동 완료');
-assert.ok(main.includes('function v49AutoCompleteGuided(){') && main.includes("if(k==='tut_goal'&&s.page==='okr')completeV46Tutorial('tut_goal');") && main.includes("else if(k==='tut_store'&&s.page==='shop')completeV46Tutorial('tut_store');") && main.includes("else if(k==='tut_reward_box'&&s.rewardInboxOpen)completeV46Tutorial('tut_reward_box');") && main.includes("else if(k==='tut_titles'&&s.titleBookOpen)completeV46Tutorial('tut_titles');") && main.includes("else if(k==='tut_upload'&&s.dailyReportModal)completeV46Tutorial('tut_upload');"), 'v49 화면 기반 5단계(목표·스토어·보상함·도감·일지) 자동 확인');
-assert.ok(main.includes('v49UiRef.current={page,rewardInboxOpen,titleBookOpen,dailyReportModal};'), 'v49 현재 화면 상태 ref');
-assert.ok(main.includes("if(!v48Guided||!v46Uid||viewingOther)return;\n  v49AutoCompleteGuided();\n },[v48Guided,v46Uid,viewingOther]);"), 'v49 guided 단계 변경 시 즉시 확인 effect');
+assert.ok(!main.includes('v49AutoCompleteGuided') && !main.includes('v49RetryTimerRef') && !main.includes('v49UiRef'), 'v50: 자동 완료 함수·타이머·uiRef 제거(실제 탭·드래그 시에만 완료)');
+assert.ok(!main.includes("if(k==='tut_goal'&&s.page==='okr')") && !main.includes("else if(k==='tut_store'&&s.page==='shop')") && !main.includes("else if(k==='tut_reward_box'&&s.rewardInboxOpen)"), 'v50: 화면 열림만으로 자동 완료 0건');
+assert.ok(!main.includes("if(page==='okr')completeV46Tutorial") && !main.includes("else if(page==='shop')completeV46Tutorial") && !main.includes('rewardInboxOpen)completeV46Tutorial') && !main.includes('titleBookOpen)completeV46Tutorial') && !main.includes('dailyReportModal)completeV46Tutorial'), 'v50: 페이지/시트 오픈 effect 자동 완료 제거');
+assert.ok(main.includes("onRewardInteract={()=>completeV46Tutorial('tut_reward_box')}") && main.includes("onTitleInteract={()=>completeV46Tutorial('tut_titles')}") && main.includes("key==='tut_store')completeV46Tutorial('tut_store')") && main.includes("openDailyUpload();completeV46Tutorial('tut_upload');"), 'v50: 보상함·도감카드·스토어·+일지 실제 클릭 훅');
 assert.ok(main.includes('const pend=v46TutPendingRef.current;') && main.includes('if(pend){v46TutPendingRef.current=\'\';if(v46TutTriesRef.current<6){v46TutTriesRef.current+=1;setTimeout(()=>{completeV46Tutorial(pend);},30);}}'), 'v49 finally에서 대기열 재시도(최대 6회)');
 assert.ok(main.includes("else if(inserted){") && main.includes('// v49: 서버에 이미 완료된 단계(inserted=false)라도 guidedMode면 잠시 뒤 다음 단계로 이어 간다(멈춤 0)'), 'v49 inserted=false여도 guided 다음 단계 진행');
 assert.ok(main.includes('function v49RecoverGuidedStep(key){') && main.includes("if(nextKey&&key!==nextKey)return;"), 'v49 순서 불일치 시 상태 재로드 복구 · 기존 순차 가드 유지');
 // O1 탭·목표 카드 클릭 훅
 assert.ok(goal.includes('onGoalInteract') && goal.includes("if (c.id === 'O1' && onGoalInteract) onGoalInteract();") && goal.includes('onPick={() => { if (onGoalInteract) onGoalInteract(); }}'), 'GoalBoard O1 탭·카드 클릭 즉시 완료 훅');
-assert.ok(main.includes("onGoalInteract={()=>{v49AutoCompleteGuided();completeV46Tutorial('tut_goal');}}"), 'GoalBoard onGoalInteract 연결');
+assert.ok(main.includes("onGoalInteract={()=>completeV46Tutorial('tut_goal')}"), 'GoalBoard onGoalInteract 연결(v50: 실제 O1 클릭 시 완료)');
 // 코치마크 점 반투명·모서리 + 최상단 화살표 아래 배치 + 말풍선 간격
 assert.ok(overlay.includes("((gesture === 'tap' || gesture === 'multi') && (hole.w < 120 || hole.h < 48))"), 'v49 작은 타깃 판별(유지 · v50 multi 모서리 규칙과 함께)');
 assert.ok(overlay.includes("gestPt = smallTap ? { cx: Math.round(hole.right - 4), cy: Math.round(hole.bottom - 4) } : ptr;"), 'v49 작은 버튼 탭 점 우하단 모서리로 비켜 배치');

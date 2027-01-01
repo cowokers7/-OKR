@@ -73,7 +73,7 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v50'"), true,
   // 실데이터 대사도 v49 담백한 톤
   const c = Q.buildQuoteCandidates({ avatarId: 'lion', isSelf: true, now: new Date('2026-12-31T19:30:00+09:00'), missionBadge: 3, hasTodayReport: false, yesterdaySales: 4, monthlyRatePercent: 85 });
   const byId = Object.fromEntries(c.map((x) => [x.id, x.text]));
-  assert.ok(byId['data-mission'].includes('받을 보상이 3개 있어요.'), '미션 대사 톤');
+  assert.ok(byId['data-mission'].includes('확인할 미션이 3개 있어요.'), '미션 대사 톤(v50: 미션은 확인할 미션으로 안내)');
   assert.ok(byId['data-journal'].includes('오늘 일지 남기고 하루 마무리해요.'), '저녁 일지 대사 자연스러운 톤');
   assert.ok(byId['data-sales'].includes('어제 4건 팔았어요. 오늘도 이 페이스로 가요.'), '어제 세일즈 대사 자연스러운 톤');
   assert.ok(!byId['data-sales'].includes('평균을 이기'), '어제 세일즈 대사에 "평균을 이기" 0건');

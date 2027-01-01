@@ -90,7 +90,7 @@ assert.ok(main.includes('function v48StopGuided()') && main.includes('onStopGuid
 assert.ok(main.includes('function v48OpenRewardFromCelebrate()') && main.includes("target:'reward_all'") && main.includes('hint:V48_REWARD_CHIP'), '축하 → 보상함 + [모두 받기] 코치마크');
 assert.ok(main.includes('onOpenRewardInbox={v48OpenRewardFromCelebrate}'), '축하 모달 CTA → 보상함 스포트라이트');
 assert.ok(main.includes("g&&g.key==='reward_claim_all'?null:g"), '보상 수령 시작/보상함 닫기 시 코치마크 해제');
-assert.ok(main.includes("dailyReportModal)completeV46Tutorial('tut_upload');") && main.includes('try{closeDailyUpload();}catch{}'), 'Step 8: + 일지 열면 즉시 완주 정리');
+assert.ok(main.includes("openDailyUpload();completeV46Tutorial('tut_upload');") && main.includes('try{closeDailyUpload();}catch{}'), 'Step 8: + 일지 클릭 시 완주 정리');
 assert.ok(main.includes('if(payload.all_clear_inserted)setV47Celebrate(true);'), '8/8 축하 모달 즉시 노출');
 assert.ok(main.includes('const v48WelcomeOpen=!!(') && main.includes('v48DoneCount===0') && main.includes('!v48WelcomeDismissed') && main.includes('v46TutLoaded'), '첫 접속 웰컴 카드 조건(0/8 · 미보류)');
 assert.ok(main.includes('data-v48-welcome="1"') && main.includes('data-v48-welcome-start="1"') && main.includes('data-v48-welcome-later="1"'), '웰컴 카드 마크업');

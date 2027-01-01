@@ -17,7 +17,7 @@ const IDS = ['shiba', 'lion', 'panda', 'fox', 'wolf', 'bear', 'owl', 'eagle', 't
 const FORBIDDEN = ['대구', '지사', '배율', '가중', '인게임', '회사 비용', '원가'];
 // 타인 화면(!isSelf)에서 절대 나오면 안 되는 넛지·금액·건수·액션 표현
 const OTHERS_BANNED = [/보상/, /일지/, /XP/, /월간 목표/, /쌓였/, /받아요/, /\d/, /%/];
-const SENSITIVE_ACTION = new Set(['missions', 'upload', 'okr']);
+const SENSITIVE_ACTION = new Set(['missions', 'rewards', 'upload', 'okr']);
 
 const kst = (iso) => new Date(iso);
 
@@ -44,7 +44,7 @@ allTexts.push(Q.RETURNING_GREETING, ...Object.values(Q.WEEKDAY_GREETINGS));
 for (const id of IDS) {
   for (const item of Q.buildQuoteCandidates({
     avatarId: id, isSelf: true, now: kst('2026-12-31T19:30:00+09:00'),
-    missionBadge: 7, hasTodayReport: false, yesterdaySales: 5, monthlyRatePercent: 87,
+    missionBadge: 7, rewardInboxBadge: 2, hasTodayReport: false, yesterdaySales: 5, monthlyRatePercent: 87,
     memberName: '박동혁', returningDays: 5,
   })) allTexts.push(item.text);
 }
@@ -90,7 +90,7 @@ const baseSelf = { avatarId: 'lion', isSelf: true, hasTodayReport: true, yesterd
   assert.equal(c[0].text, '좋은 아침이에요. 오늘도 가볍게 시작해요.');
   // 2번째부터 데이터: 미션 → (10시) 어제 세일즈 → 월간 목표 → 일지
   assert.equal(c[1].id, 'data-mission');
-  assert.equal(c[1].text, '받을 보상이 3개 있어요.');
+  assert.equal(c[1].text, '확인할 미션이 3개 있어요.');
   assert.equal(c[1].action, 'missions');
   assert.equal(c[2].id, 'data-sales');
   assert.equal(c[2].text, '어제 4건 팔았어요. 오늘도 이 페이스로 가요.');
@@ -125,6 +125,31 @@ const baseSelf = { avatarId: 'lion', isSelf: true, hasTodayReport: true, yesterd
   // 어제 2건이면 세일즈 대사 없음
   const c3 = Q.buildQuoteCandidates({ ...baseSelf, now: kst('2026-12-31T10:00:00+09:00'), yesterdaySales: 2 });
   assert.ok(!c3.some((x) => x.id === 'data-sales'));
+}
+
+// 4-a) v50: 미션 배지 = '확인할 미션'(미션으로 이동) · 보상함 배지 = '받을 보상'(보상함으로 분리 연결)
+{
+  const c = Q.buildQuoteCandidates({ ...baseSelf, now: kst('2026-12-31T10:00:00+09:00'), missionBadge: 2, rewardInboxBadge: 4 });
+  assert.equal(c[0].source, 'greeting');
+  assert.equal(c[1].id, 'data-mission');
+  assert.equal(c[1].text, '확인할 미션이 2개 있어요.');
+  assert.equal(c[1].action, 'missions');
+  assert.ok(!c[1].text.includes('보상'), '미션 배지를 받을 보상으로 안내 0건');
+  assert.equal(c[2].id, 'data-reward');
+  assert.equal(c[2].text, '받을 보상이 4개 있어요.');
+  assert.equal(c[2].action, 'rewards');
+  // 보상함 배지 0이면 '받을 보상' 대사 없음
+  const noReward = Q.buildQuoteCandidates({ ...baseSelf, now: kst('2026-12-31T10:00:00+09:00'), missionBadge: 2, rewardInboxBadge: 0 });
+  assert.ok(!noReward.some((x) => x.id === 'data-reward'));
+  assert.ok(!noReward.some((x) => /받을 보상/.test(x.text)), '보상함 배지 0 이면 받을 보상 대사 0건');
+  // 미션 배지 0이면 미션 대사 없음 · 보상만 있으면 첫 데이터 대사가 보상함
+  const noMission = Q.buildQuoteCandidates({ ...baseSelf, now: kst('2026-12-31T10:00:00+09:00'), missionBadge: 0, rewardInboxBadge: 4 });
+  assert.ok(!noMission.some((x) => x.id === 'data-mission'));
+  assert.equal(noMission[1].id, 'data-reward');
+  assert.equal(noMission[1].action, 'rewards');
+  // 타인 화면(!isSelf)에는 보상함 대사도 0건
+  const other = Q.buildQuoteCandidates({ avatarId: 'lion', isSelf: false, now: kst('2026-12-31T10:00:00+09:00'), missionBadge: 2, rewardInboxBadge: 4 });
+  assert.ok(!other.some((x) => x.id === 'data-reward' || x.id === 'data-mission'));
 }
 
 // 4-b) 요일(월/금/주말) · 재방문(3일+) · 시간대 6구간 인사

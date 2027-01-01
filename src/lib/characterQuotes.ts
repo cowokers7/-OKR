@@ -2,10 +2,10 @@
 // - v49: 로비 진입 첫 말풍선은 항상 시간대(6구간 KST 05–08/08–11/11–14/14–18/18–22/22–05) ·
 //        요일(월/금/주말) · 재방문(3일 이상) 인사. 미션/일지 데이터 넛지는 말풍선을 탭한 뒤 2~3번째부터 순환한다.
 // - 기본 대사: 동물 성격별 5개씩 (밝고 자연스러운 1줄 존댓말 · 금지어 0건)
-// - 실데이터 대사: 본인(isSelf)일 때만! 미션 보상 → 오늘 일지(17시 이후 우선) → 어제 세일즈 3건+ → 월간 목표 80~99%
+// - 실데이터 대사: 본인(isSelf)일 때만! 확인할 미션 → 받을 보상(보상함) → 오늘 일지(17시 이후 우선) → 어제 세일즈 3건+ → 월간 목표 80~99%
 // - 타인 캐릭터 구경 중(!isSelf)에는 그 동물의 성격별 일반 인사만 노출 (보상·일지 넛지·금액·건수 0건)
 
-export type QuoteAction = 'missions' | 'upload' | 'okr' | null;
+export type QuoteAction = 'missions' | 'rewards' | 'upload' | 'okr' | null;
 export type QuoteSource = 'data' | 'greeting';
 export type TimeBucket = 'early' | 'morning' | 'lunch' | 'afternoon' | 'evening' | 'night';
 
@@ -21,8 +21,10 @@ export interface QuoteInput {
   avatarId: string;
   isSelf: boolean;
   now?: Date;
-  /** 본인 화면: 받을 보상 개수 (미션 배지) */
+  /** 본인 화면: 확인할 미션 개수 (미션 배지) */
   missionBadge?: number;
+  /** 본인 화면: 받을 보상 개수 (보상함 배지 · v50) */
+  rewardInboxBadge?: number;
   /** 본인 화면: 오늘 업무일지 작성 여부 */
   hasTodayReport?: boolean;
   /** 본인 화면: 어제 세일즈 건수 */
@@ -188,7 +190,7 @@ function avatarIdOf(avatarId: string): string {
 /**
  * 현재 상태로 만들 수 있는 말풍선 후보 목록 (우선순위 순).
  * - 타인(!isSelf): 그 동물 성격별 기본 인사만.
- * - 본인(isSelf): [첫인사(재방문 → 요일 → 시간대)] → 데이터 대사(미션 → [17시+ 일지] → 어제 세일즈 → 월간 목표 → [17시 전 일지])
+ * - 본인(isSelf): [첫인사(재방문 → 요일 → 시간대)] → 데이터 대사(확인할 미션 → 받을 보상 → [17시+ 일지] → 어제 세일즈 → 월간 목표 → [17시 전 일지])
  *   → 나머지 인사 변형 → 기본 대사.
  *   → 진입 첫 말풍선은 항상 인사(source:'greeting'), 데이터 넛지는 탭 후 2~3번째부터 순환한다.
  */
@@ -208,15 +210,26 @@ export function buildQuoteCandidates(input: QuoteInput): CharacterQuote[] {
   const bucket = timeBucketOf(now);
   const data: CharacterQuote[] = [];
   const missionBadge = Math.max(0, Math.floor(Number(input.missionBadge) || 0));
+  const rewardInboxBadge = Math.max(0, Math.floor(Number(input.rewardInboxBadge) || 0));
   const yesterdaySales = Math.max(0, Math.floor(Number(input.yesterdaySales) || 0));
   const pct = Number.isFinite(Number(input.monthlyRatePercent)) && input.monthlyRatePercent !== null ? Number(input.monthlyRatePercent) : null;
   const journalMissing = input.hasTodayReport === false;
 
+  // v50: missionBadge 는 '미션' 배지이므로 미션 확인으로 안내하고, 보상함 배지(rewardInboxBadge)는 따로 '받을 보상'으로 분리한다
   if (missionBadge > 0) {
     data.push({
       id: 'data-mission',
-      text: '받을 보상이 ' + missionBadge + '개 있어요.',
+      text: '확인할 미션이 ' + missionBadge + '개 있어요.',
       action: 'missions',
+      source: 'data',
+      avatarId: id,
+    });
+  }
+  if (rewardInboxBadge > 0) {
+    data.push({
+      id: 'data-reward',
+      text: '받을 보상이 ' + rewardInboxBadge + '개 있어요.',
+      action: 'rewards',
       source: 'data',
       avatarId: id,
     });

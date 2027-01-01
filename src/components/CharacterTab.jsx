@@ -277,6 +277,7 @@ export default function CharacterTab({
     if (quoteLeaveRef.current) { clearTimeout(quoteLeaveRef.current); quoteLeaveRef.current = 0; }
     if (quoteSwapRef.current) { clearTimeout(quoteSwapRef.current); quoteSwapRef.current = 0; }
   }, []);
+  // v50: 미션 배지(확인할 미션)와 보상함 배지(받을 보상)를 분리해 말풍선 문구·이동을 정확히 연결한다
   const makeQuote = useCallback((previousId, seed) => {
     const monthlyPct = (isSelf && selectedGrowthMonth && String(selectedGrowthMonth) === quoteTodayKst.slice(0, 7))
       ? Number(mp.ratePercent) : null;
@@ -285,6 +286,7 @@ export default function CharacterTab({
       isSelf: !!isSelf,
       now: new Date(),
       missionBadge: Number(missionBadge) || 0,
+      rewardInboxBadge: Number(rewardInboxBadge) || 0,
       hasTodayReport: !!hasTodayReport,
       yesterdaySales: Number(yesterdaySales) || 0,
       monthlyRatePercent: Number.isFinite(monthlyPct) ? monthlyPct : null,
@@ -293,7 +295,7 @@ export default function CharacterTab({
       previousId: previousId || '',
       seed,
     });
-  }, [avatar.id, isSelf, selectedGrowthMonth, quoteTodayKst, mp.ratePercent, missionBadge, hasTodayReport, yesterdaySales, profileName, returningDays]);
+  }, [avatar.id, isSelf, selectedGrowthMonth, quoteTodayKst, mp.ratePercent, missionBadge, rewardInboxBadge, hasTodayReport, yesterdaySales, profileName, returningDays]);
   const showQuote = useCallback((opts = {}) => {
     clearQuoteTimers();
     const prev = opts.fresh ? '' : quoteLastIdRef.current;
@@ -516,9 +518,11 @@ export default function CharacterTab({
     const action = quote && quote.action;
     advanceQuoteRef.current(true);
     if (action === 'missions') onOpenMissions && onOpenMissions();
+    // v50: '받을 보상' 말풍선은 보상함으로 이동(미션 알림과 분리)
+    else if (action === 'rewards') onOpenRewardInbox && onOpenRewardInbox();
     else if (action === 'upload') onOpenUpload && onOpenUpload();
     else if (action === 'okr') onOpenOkr && onOpenOkr();
-  }, [quote, onOpenMissions, onOpenUpload, onOpenOkr]);
+  }, [quote, onOpenMissions, onOpenRewardInbox, onOpenUpload, onOpenOkr]);
   // v46 튜토리얼: 로비 말풍선을 3번 탭하면 팁을 읽은 것으로 기록
   // v47: 액션형 말풍선이 다른 화면으로 이동해도 탭 횟수가 이어지도록 localStorage 에 저장(완료 시 정리)
   const quoteTapRef = useRef(0);

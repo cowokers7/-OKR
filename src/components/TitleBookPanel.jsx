@@ -8,7 +8,7 @@ const FILTERS = ['전체', '월간', '평생', '획득', '미획득'];
 export default function TitleBookPanel({
   members, canBrowse, memberId, onSelectMember, memberName, titles, selectedMonth, todayMonth,
   isSelf, equippedId, onEquip, pointsReady, pointsReason, settings, titleRewards, claimedKeys, baselineIds,
-  onClaimTitle, claimBusy, onOpenRewardInbox,
+  onClaimTitle, claimBusy, onOpenRewardInbox, onTitleInteract,
   previewMode = false, previewIds = [], previewClaimed = [],
 }) {
   const [filter, setFilter] = useState('전체');
@@ -60,7 +60,7 @@ export default function TitleBookPanel({
           const st = stateOf(t);
           return (
             <div className={'title-book-card ' + (t.unlocked ? 'unlocked' : 'locked') + ' rarity-card-' + t.rarity.toLowerCase()} key={t.id}>
-              <button type="button" className="title-card-hit" data-v47-guide={idx === 0 ? 'titles' : undefined} onClick={() => setDetailId(t.id)} aria-haspopup="dialog" aria-label={t.name + ' 칭호 자세히 보기'}>
+              <button type="button" className="title-card-hit" data-v47-guide={idx === 0 ? 'titles' : undefined} onClick={() => { setDetailId(t.id); if (onTitleInteract) onTitleInteract(); }} aria-haspopup="dialog" aria-label={t.name + ' 칭호 자세히 보기'}>
                 <div className="title-book-card-head">
                   <span className={'title-book-emoji ' + (t.unlocked ? t.tier : '')}>{t.icon}</span>
                   <div>
