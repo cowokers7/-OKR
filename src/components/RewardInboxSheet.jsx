@@ -38,12 +38,13 @@ export default function RewardInboxSheet({
   onClose, onClaim, onReveal, onUnlock, unlockLayerOpen = false, onRewardInteract,
 }) {
   const [localBusy, setLocalBusy] = useState('');
+  const [pressKey, setPressKey] = useState('');
   const [note, setNote] = useState('');
   const [showClaimed, setShowClaimed] = useState(false);
   const noteTimer = useRef(0);
 
   useEffect(() => {
-    if (open) { setNote(''); setLocalBusy(''); setShowClaimed(false); }
+    if (open) { setNote(''); setLocalBusy(''); setPressKey(''); setShowClaimed(false); }
     return () => { if (noteTimer.current) clearTimeout(noteTimer.current); };
   }, [open]);
 
@@ -85,6 +86,7 @@ export default function RewardInboxSheet({
       }
     } finally {
       setLocalBusy('');
+      setPressKey('');
     }
   };
 
@@ -118,8 +120,12 @@ export default function RewardInboxSheet({
                     <RewardChips item={it}/>
                   </div>
                   <button
-                    type="button" className="rib-item-claim"
+                    type="button" className={'rib-item-claim' + (pressKey === it.id ? ' is-pressing' : '') + (localBusy === it.id ? ' is-busy' : '')}
                     disabled={busy || !!localBusy}
+                    onPointerDown={() => setPressKey(it.id)}
+                    onPointerUp={() => setPressKey('')}
+                    onPointerLeave={() => setPressKey('')}
+                    onPointerCancel={() => setPressKey('')}
                     onClick={() => runClaim([it.id], it.id)}
                   >
                     {localBusy === it.id ? '받는 중…' : '받기'}
@@ -168,9 +174,13 @@ export default function RewardInboxSheet({
         <footer className="rib-foot" onClick={() => { if (onRewardInteract) onRewardInteract(); }}>
           <button
             type="button"
-            className={'rib-all-btn' + (totals.count >= 2 ? ' is-hot' : '')}
+            className={'rib-all-btn' + (totals.count >= 2 ? ' is-hot' : '') + (pressKey === '__all__' ? ' is-pressing' : '') + (allBusy ? ' is-busy' : '')}
             data-v47-guide="reward_all"
             disabled={busy || !!localBusy || totals.count === 0}
+            onPointerDown={() => setPressKey('__all__')}
+            onPointerUp={() => setPressKey('')}
+            onPointerLeave={() => setPressKey('')}
+            onPointerCancel={() => setPressKey('')}
             onClick={() => runClaim(null, '__all__')}
           >
             <span className="rib-all-shine" aria-hidden="true"/>

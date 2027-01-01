@@ -28,7 +28,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v52'"), 'sw.js team-okr-v52');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v53'"), 'sw.js team-okr-v53');
 assert.ok(main.includes("import './style-v45.css';"), 'v45 CSS 로드');
 assert.ok(existsSync('src/style-v45.css'), 'style-v45.css 존재');
 
@@ -147,18 +147,18 @@ assert.deepEqual(o2m.nodes.map((n) => n.done), [true, false, false]);
 // ---------- 7) 퀘스트 보드 픽스처 ----------
 const UID = 'u-lee';
 const objectives = [
-  { id: V.O1_OBJECTIVE_ID, title: '매출 체급 올리기', key_results: [
+  { id: '1b51c5b1-bb85-4f5f-b36f-d946c3018be3', title: '매출 체급 올리기', key_results: [
     { id: 'c1', title: '월 누적 원금 개발 900만 원', target_value: 900, unit: '만원', is_shared: true, owner_id: 'admin' },
     { id: 'p1', title: '[이도건] 월 개발 85만원', target_value: 85, unit: '만원', is_shared: false, owner_id: UID, current_value: 0, auto: true, auto_pending: true, auto_metric: 'dev_sum', initiatives: [
       { id: 'i1', title: '매일 오프닝 멘트 점검', status: 'planned', assigned_to: UID, due_date: null, reward_points: null },
     ] },
   ] },
-  { id: V.O2_OBJECTIVE_ID, key_results: [
+  { id: 'f1947a9c-118a-4af6-8789-9b2de4437e6d', key_results: [
     { id: 'z1', title: '지점 평균 제로율 24.4% → 15% 이하', target_value: 15, unit: '%', is_shared: true, baseline_value: 24.4, current_value: 0, measurement_direction: 'lower', auto: true, auto_pending: true },
     { id: 'q1', title: '즉탈·비고율 2.8% → 1% 미만', target_value: 1, unit: '%', is_shared: true, baseline_value: 2.8, current_value: 2.8, measurement_direction: 'lower' },
     { id: 'a1', title: '건당 평균 개발액 18,500원 → 22,000원', target_value: 22000, unit: '원', is_shared: true, current_value: 0, auto: true, auto_pending: true },
   ] },
-  { id: V.O3_OBJECTIVE_ID, key_results: [
+  { id: 'bf5ea046-a8bc-4e62-a974-6c720f6574ea', key_results: [
     { id: 'r1', title: '업무일지 등록률 100%', target_value: 100, unit: '%', is_shared: true, current_value: 0, auto: true, auto_pending: false },
     { id: 'r2', title: '출퇴근·일지 당일 작성률 100%', target_value: 100, unit: '%', is_shared: true, current_value: 97 },
   ] },

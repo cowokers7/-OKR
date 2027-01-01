@@ -7,6 +7,8 @@ import {
 import {
   V46_DAILY_START, V46_PREVIEW_DATE, V46_TUTORIAL_TOTAL, V46_TUTORIAL_LOCKED_HINT,
   V48_TUT_CARD_TITLE,
+  V53_WEEKEND_OPTIN_LABEL, V53_WEEKEND_OPTIN_BUSY, V53_WEEKEND_OPTIN_HINT,
+  V53_WEEKEND_BONUS_TITLE, V53_WEEKEND_BONUS_SUB,
   isV46TutorialWindow, buildTutorialView, buildDailyView, v46DateLabel, nextWeekdayMissionLabel,
 } from '../lib/v46';
 import { formatPoints } from '../lib/points';
@@ -123,7 +125,7 @@ function TutorialSummaryCard({ view, onStart, onReplay }) {
   );
 }
 
-function RestCard({ date }) {
+function RestCard({ date, canOptIn = false, onOptIn, busy = false }) {
   const nextLabel = nextWeekdayMissionLabel(date);
   return (
     <div className="v52-rest-card" role="status" data-v52-rest-card="1">
@@ -131,12 +133,23 @@ function RestCard({ date }) {
       <div className="v52-rest-main">
         <b className="v52-rest-title">주말이에요. 편하게 쉬세요</b>
         <span className="v52-rest-sub">토·일은 일간 미션이 쉬어가요. {nextLabel}에 새 미션이 열려요.</span>
+        {canOptIn && (
+          <div className="v53-optin-row">
+            <button
+              type="button" className="v53-weekend-optin" data-v53-weekend-optin="1"
+              disabled={busy} onClick={() => onOptIn && onOptIn()}
+            >
+              {busy ? V53_WEEKEND_OPTIN_BUSY : V53_WEEKEND_OPTIN_LABEL}<IconArrowRight size={13} />
+            </button>
+            <small className="v53-weekend-optin-hint">{V53_WEEKEND_OPTIN_HINT}</small>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox }) {
+function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox, onOptInWeekend, optInBusy }) {
   if (view.restDay) {
     return (
       <div className="v46-daily v52-rest" data-v46-daily="1" data-v52-rest="1" data-v52-rest-date={view.date || ''}>
@@ -144,7 +157,7 @@ function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox }
           <span className="v45q-cap-l"><IconCalendar size={13} /><span>{dateLabel}</span></span>
           <span className="v45q-cap-r">주말 휴식</span>
         </div>
-        <RestCard date={view.date} />
+        <RestCard date={view.date} canOptIn={!!onOptInWeekend} onOptIn={onOptInWeekend} busy={!!optInBusy} />
         <div className="v45q-auto-note">
           <IconRefresh size={14} />
           <span>주말에 일지를 남기면 기록은 그대로 쌓여요</span>
@@ -163,32 +176,35 @@ function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox }
     );
   }
   const days = view.windowDays || 14;
+  const weekend = !!view.weekendBonus;
   return (
-    <div className="v46-daily" data-v46-daily="1">
-      <div className="v46-banner">
+    <div className={'v46-daily' + (weekend ? ' v53-weekend-bonus' : '')} data-v46-daily="1" data-v53-weekend-bonus={weekend ? '1' : undefined}>
+      <div className={'v46-banner' + (weekend ? ' v53-weekend-banner' : '')}>
         <div className="v46-banner-l">
-          <b>{name ? name + '님 ' : ''}오늘의 맞춤 미션</b>
-          <span>{dateLabel} · {view.fieldMode === 'hold' ? ('최근 ' + days + '근무일 평균 페이스를 그대로 지키면 돼요') : <>최근 {days}근무일 평균보다 5%만 더 가면 돼요 · 최대 4.0h</>}{view.newHire ? ' · 신입 금액 미션 제외' : ''}</span>
+          <b>{weekend ? ((name ? name + '님 ' : '') + V53_WEEKEND_BONUS_TITLE) : ((name ? name + '님 ' : '') + '오늘의 맞춤 미션')}</b>
+          <span>{weekend
+            ? (dateLabel + ' · ' + V53_WEEKEND_BONUS_SUB)
+            : <>{dateLabel} · {view.fieldMode === 'hold' ? ('최근 ' + days + '근무일 평균 페이스를 그대로 지키면 돼요') : <>최근 {days}근무일 평균보다 5%만 더 가면 돼요 · 최대 4.0h</>}{view.newHire ? ' · 신입 금액 미션 제외' : ''}</>}</span>
         </div>
         <span className="v46-banner-r">자동으로 세어요</span>
       </div>
       <div className="v45q-cap">
-        <span className="v45q-cap-l"><IconBolt size={14} /><span>오늘의 퀘스트</span></span>
+        <span className="v45q-cap-l"><IconBolt size={14} /><span>{weekend ? '오늘의 주말 보너스' : '오늘의 퀘스트'}</span></span>
         <span className="v45q-cap-r"><IconCheck size={11} />{view.doneCount} / {view.total} 완료</span>
       </div>
       <div className="v45q-quests">
         {view.quests.map((q) => <V46Card key={q.id} q={q} onOpenRewardInbox={onOpenRewardInbox} />)}
       </div>
       <div className="v45q-cap">
-        <span className="v45q-cap-l"><IconStar size={13} /><span>오늘 3개 다 달성하면 보너스</span></span>
-        <span className="v45q-cap-r"><IconCheck size={11} />{view.allClearDone ? '달성' : '3개 모두 달성하면 받아요'}</span>
+        <span className="v45q-cap-l"><IconStar size={13} /><span>{weekend ? '주말 보너스 2개 다 달성하면 보너스' : '오늘 3개 다 달성하면 보너스'}</span></span>
+        <span className="v45q-cap-r"><IconCheck size={11} />{view.allClearDone ? '달성' : (weekend ? '2개 모두 달성하면 받아요' : '3개 모두 달성하면 받아요')}</span>
       </div>
       <div className="v45q-quests">
         <V46Card q={view.bonus} onOpenRewardInbox={onOpenRewardInbox} />
       </div>
       <div className="v45q-auto-note">
         <IconRefresh size={14} />
-        <span>일지 실적으로 <b>자동으로 세요</b> · 못 해도 불이익 없어요</span>
+        <span>{weekend ? '오늘 나가기로 했어요 · 일지 실적으로 ' : '일지 실적으로 '}<b>자동으로 세요</b> · 못 해도 불이익 없어요</span>
       </div>
     </div>
   );
@@ -278,7 +294,9 @@ export default function DailyMissionTrack({
   preview = { date: '', memberId: '', loading: false, board: null, error: '' },
   previewMembers = [], previewMemberId = '',
   onPreviewMember, onRequestPreview, onRefreshDaily, onOpenRewardInbox,
+  onOptInWeekend,
 }) {
+  const [optInBusy, setOptInBusy] = useState(false);
   const tutorialWindow = isV46TutorialWindow(todayKst);
   const tutorialView = useMemo(() => buildTutorialView(tutorialKeys, tutorialInbox), [tutorialKeys, tutorialInbox]);
   const activeTab = viewingOther ? 'preview' : (tutorialWindow ? 'tutorial' : 'daily');
@@ -340,6 +358,12 @@ export default function DailyMissionTrack({
           view={dailyView} loading={dailyLoading} error={dailyError}
           name={dailyView.name || dashName} dateLabel={v46DateLabel(dailyView.date || todayKst)}
           onOpenRewardInbox={onOpenRewardInbox}
+          optInBusy={optInBusy}
+          onOptInWeekend={onOptInWeekend ? async () => {
+            if (optInBusy) return;
+            setOptInBusy(true);
+            try { await onOptInWeekend(); } finally { setOptInBusy(false); }
+          } : undefined}
         />
       )}
     </div>

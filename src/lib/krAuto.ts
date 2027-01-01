@@ -68,13 +68,13 @@ function monthEnd(ym: string): string {
   return `${y}-${String(m).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 
-/** 목표/KR 기간 안에서 오늘(KST)이 속한(또는 시작 전이면 첫) 월을 고른다. 이전 달 폴백 없음. */
+/** 목표/KR 기간 안에서 오늘(KST)이 속한(또는 시작 전이면 첫) 월을 고른다. 이전 달 폴백 없음.
+ *  v53 B4: end_date 클램프 제거 — 분기가 끝난 뒤에도 끝 달(예: 2027-03)에 가두면 새 분기 목표를 만들기 전까지
+ *  값이 영원히 멈춘다. 시작 전이면 시작 월, 그 외에는 항상 현재 KST 월로 평가한다. */
 export function resolveEvalMonth(start: string, end: string, today: string): string {
   const sm = start ? start.slice(0, 7) : today.slice(0, 7);
-  const em = end ? end.slice(0, 7) : sm;
   const tm = today.slice(0, 7);
   if (tm < sm) return sm;
-  if (tm > em) return em;
   return tm;
 }
 

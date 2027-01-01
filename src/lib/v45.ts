@@ -5,9 +5,69 @@
 //           신규 퀘스트(주간 페이스·빅 데이·제로일·지점 돌파)는 지급 룰이 아직 없으므로 soon(준비중)로 표시만 한다.
 import { detectAutoMetric, countWeekdays } from './krAuto';
 
-export const O1_OBJECTIVE_ID = '1b51c5b1-bb85-4f5f-b36f-d946c3018be3';
-export const O2_OBJECTIVE_ID = 'f1947a9c-118a-4af6-8789-9b2de4437e6d';
-export const O3_OBJECTIVE_ID = 'bf5ea046-a8bc-4e62-a974-6c720f6574ea';
+// v53 B4: O1·O2·O3 고정 UUID 하드코딩 제거 — 현재 KST 분기(YYYY-QN) 또는 최신 활성 목표의
+// 코드·제목·KR 패턴으로 동적 매칭한다 (4/1·7/1·10/1·해 넘김에도 새 목표를 바로 인식).
+const KST_MS = 9 * 3600 * 1000;
+/** KST 기준 분기 코드 — 예: 2027-01-15 → '2027-Q1' */
+export function kstQuarterOf(now: Date = new Date()): string {
+  const kst = new Date(now.getTime() + KST_MS);
+  const y = kst.getUTCFullYear(), m = kst.getUTCMonth() + 1;
+  return `${y}-Q${Math.floor((m - 1) / 3) + 1}`;
+}
+/** KST 기준 분기 시작일 — 예: '2027-Q2' → '2027-04-01' */
+export function quarterStartDate(quarter: string): string {
+  const m = /^(\d{4})-Q([1-4])$/.exec(String(quarter || ''));
+  if (!m) return kstTodayOf(new Date()).slice(0, 7) + '-01';
+  const month = (Number(m[2]) - 1) * 3 + 1;
+  return `${m[1]}-${String(month).padStart(2, '0')}-01`;
+}
+function createdAsc(list: any[]): any[] {
+  return [...list].sort((a, b) => String(a?.created_at || '').localeCompare(String(b?.created_at || '')) || String(a?.id || '').localeCompare(String(b?.id || '')));
+}
+/** 현재 분기(또는 최신 활성 분기)의 목표 목록 — 분기 전환 후 새 목표를 우선한다 */
+export function activeQuarterObjectives(objectives: any[], now: Date = new Date()): any[] {
+  const today = kstTodayOf(now);
+  const q = kstQuarterOf(now);
+  const all = (objectives || []).filter(Boolean);
+  const live = all.filter((o) => o.objective_status !== 'completed');
+  const pool = live.length ? live : all;
+  const cur = pool.filter((o) => String(o.period || '') === q);
+  if (cur.length) return createdAsc(cur);
+  const dated = pool.filter((o) => {
+    const s = String(o.start_date || '').slice(0, 10), e = String(o.end_date || '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) && /^\d{4}-\d{2}-\d{2}$/.test(e) && s <= today && today <= e;
+  });
+  if (dated.length) return createdAsc(dated);
+  const latest = pool.reduce((mx, o) => { const p = String(o.period || o.start_date || ''); return p > mx ? p : mx; }, '');
+  const latestList = latest ? pool.filter((o) => String(o.period || o.start_date || '') === latest) : [];
+  return createdAsc(latestList.length ? latestList : pool);
+}
+export interface CoreObjectives { o1: any | null; o2: any | null; o3: any | null; list: any[] }
+/** 현재 분기 목표들 중 O1(매출·월 개발)·O2(건당·퀄리티)·O3(누락 제로·등록률)를 코드/제목/KR 패턴으로 찾는다 */
+export function resolveCoreObjectives(objectives: any[], now: Date = new Date()): CoreObjectives {
+  const list = activeQuarterObjectives(objectives, now);
+  const krs = (o: any) => (Array.isArray(o?.key_results) ? o.key_results : []);
+  const shared = (k: any) => k && (k.is_shared === true || k.is_common === true);
+  const o1 = list.find((o) => krs(o).some((k: any) => shared(k) && detectAutoMetric(k) === 'branch_monthly_dev'))
+    || list.find((o) => krs(o).some((k: any) => k && k.owner_id && !shared(k) && detectAutoMetric(k) === 'dev_sum'))
+    || list.find((o) => /매출|체급|월\s*개발|성장/.test(String(o.title || '')))
+    || list[0] || null;
+  const o3 = list.find((o) => o !== o1 && krs(o).some((k: any) => detectAutoMetric(k) === 'report_registration' || /누락|등록률/.test(String(k.title || ''))))
+    || list.find((o) => o !== o1 && /누락|운영\s*체계|제로/.test(String(o.title || '')))
+    || null;
+  const o2 = list.find((o) => o !== o1 && o !== o3 && krs(o).some((k: any) => { const m = detectAutoMetric(k); return m === 'branch_zero_rate' || m === 'branch_avg_dev_won'; }))
+    || list.find((o) => o !== o1 && o !== o3 && /건당|어마운트|퀄리티|품질/.test(String(o.title || '')))
+    || list.find((o) => o !== o1 && o !== o3)
+    || null;
+  return { o1, o2, o3, list };
+}
+export function objectiveByCode(objectives: any[], code: 'O1' | 'O2' | 'O3', now: Date = new Date()): any | null {
+  const core = resolveCoreObjectives(objectives, now);
+  return code === 'O1' ? core.o1 : code === 'O2' ? core.o2 : core.o3;
+}
+export function sharedKrsOfObjective(objective: any): any[] {
+  return (Array.isArray(objective?.key_results) ? objective.key_results : []).filter((k: any) => k && (k.is_shared === true || k.is_common === true));
+}
 
 export interface BranchMonthRow {
   ym: string; report_count: number; dev_sum: number; sales_sum: number; zero_count: number;
@@ -55,16 +115,21 @@ export function krsOf(objectives: any[], id: string): any[] {
 export function sharedKrsOf(objectives: any[], id: string): any[] {
   return krsOf(objectives, id).filter((k) => k && (k.is_shared === true || k.is_common === true));
 }
-export function findO1CommonKr(objectives: any[]): any | null {
-  return krsOf(objectives, O1_OBJECTIVE_ID).find(
+export function findO1CommonKr(objectives: any[], now: Date = new Date()): any | null {
+  const o1 = resolveCoreObjectives(objectives, now).o1;
+  return krsOfObjective(o1).find(
     (k) => k && (k.is_shared === true || k.is_common === true) && detectAutoMetric(k) === 'branch_monthly_dev'
   ) || null;
 }
-export function findO1PersonalKr(objectives: any[], uid: string): any | null {
+export function findO1PersonalKr(objectives: any[], uid: string, now: Date = new Date()): any | null {
   if (!uid) return null;
-  return krsOf(objectives, O1_OBJECTIVE_ID).find(
+  const o1 = resolveCoreObjectives(objectives, now).o1;
+  return krsOfObjective(o1).find(
     (k) => k && k.owner_id === uid && k.is_shared !== true && k.is_common !== true && detectAutoMetric(k) === 'dev_sum'
   ) || null;
+}
+function krsOfObjective(o: any): any[] {
+  return Array.isArray(o?.key_results) ? o.key_results : [];
 }
 
 export function monthRowOf(summary: BranchSummaryLike | null | undefined, ym: string): BranchMonthRow {
@@ -106,13 +171,14 @@ export function o2Milestone(avgWon: number) {
   };
 }
 
-export function o2Summary(branchSummary: BranchSummaryLike | null | undefined, ym: string, objectives: any[]) {
+export function o2Summary(branchSummary: BranchSummaryLike | null | undefined, ym: string, objectives: any[], now: Date = new Date()) {
   const row = monthRowOf(branchSummary, ym);
   const pending = row.report_count === 0;
   const avgWon = !pending && row.sales_sum > 0 ? Math.round((row.dev_sum * 10000) / row.sales_sum) : 0;
   const zeroRate = pending ? 0 : round1((row.zero_count / row.report_count) * 100);
+  const o2Krs = krsOfObjective(resolveCoreObjectives(objectives, now).o2);
 
-  const zkr = krsOf(objectives, O2_OBJECTIVE_ID).find(
+  const zkr = o2Krs.find(
     (k) => k && k.is_shared === true && detectAutoMetric(k) === 'branch_zero_rate'
   ) || null;
   const zeroTarget = zkr ? num(zkr.target_value) : 15;
@@ -123,7 +189,7 @@ export function o2Summary(branchSummary: BranchSummaryLike | null | undefined, y
     else if (zeroBaseline > zeroTarget) zeroPct = clampPct(((zeroBaseline - zeroRate) / (zeroBaseline - zeroTarget)) * 100);
   }
 
-  const qkr = krsOf(objectives, O2_OBJECTIVE_ID).find(
+  const qkr = o2Krs.find(
     (k) => k && k.is_shared === true && detectAutoMetric(k) === null && /즉탈|비고/.test(String(k.title || ''))
   ) || null;
   const qTarget = qkr ? num(qkr.target_value) : 1;
@@ -144,12 +210,15 @@ export function o3Summary(
   branchSummary: BranchSummaryLike | null | undefined,
   today: string,
   startDate: string,
-  objectives: any[]
+  objectives: any[],
+  now: Date = new Date()
 ) {
   const ym = today.slice(0, 7);
   const row = monthRowOf(branchSummary, ym);
+  const o3 = resolveCoreObjectives(objectives, now).o3;
+  const pstart0 = String(startDate || o3?.start_date || '').slice(0, 10);
   const eligible = num(branchSummary?.eligible_count) || 10;
-  const pstart = startDate || ym + '-01';
+  const pstart = pstart0 || ym + '-01';
   const weekdays = /^\d{4}-\d{2}-\d{2}$/.test(today) && today >= pstart ? countWeekdays(pstart, today) : [];
   const dayMap = new Map<string, number>();
   for (const d of (branchSummary?.days || [])) {

@@ -1,17 +1,21 @@
 import {getEffectiveMonthlyProgress} from './monthly';
 import {detectAutoMetric} from './krAuto';
-import {O1_OBJECTIVE_ID} from './v45';
+import {kstQuarterOf} from './v45';
 /** v52: 순위형 월간 칭호 — 월 마감 전 · 지점 보고일 10일 미만이면 '집계 중'으로 미해금 (SQL private.v52_rank_title_locked 와 동일) */
 export const RANK_MONTHLY_TITLE_IDS = ['ace', 'field_king'];
 export const RANK_MONTHLY_MIN_BRANCH_DAYS = 10;
 export function isRankMonthlyTitle(id: string | null | undefined): boolean {
   return RANK_MONTHLY_TITLE_IDS.includes(String(id || ''));
 }
-/** 팀이 정한 개인 월 목표(만원) — O1 개인 '월 개발 N만원' KR 의 target_value. 없으면 null(자동 산출 폴백) */
-export function personalMonthlyTargetOf(uid: string, keyResults: any[]): number | null {
+/** 팀이 정한 개인 월 목표(만원) — 현재 분기(또는 최신 활성 분기)의 개인 '월 개발 N만원' KR target_value. 없으면 null(자동 산출 폴백) */
+export function personalMonthlyTargetOf(uid: string, keyResults: any[], now: Date = new Date()): number | null {
   if (!uid) return null;
+  const q = kstQuarterOf(now);
   const list = (keyResults || []).filter(k => k && k.owner_id === uid && k.is_shared !== true && k.is_common !== true && detectAutoMetric(k) === 'dev_sum');
-  const kr = list.find(k => k.objective && k.objective.id === O1_OBJECTIVE_ID) || list.find(k => !k.objective) || null;
+  const inQuarter = list.filter(k => k.objective && String(k.objective.period || '') === q);
+  const kr = inQuarter[0] || list.find(k => !k.objective)
+    || [...list].sort((a, b) => String(b.objective?.start_date || b.objective?.period || '').localeCompare(String(a.objective?.start_date || a.objective?.period || '')))[0]
+    || null;
   const v = kr ? Number(kr.target_value) : NaN;
   return Number.isFinite(v) && v > 0 ? v : null;
 }

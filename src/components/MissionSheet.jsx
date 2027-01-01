@@ -174,7 +174,7 @@ export default function MissionSheet({
           initialPreviewDate={v46.initialPreviewDate || ''}
           preview={v46.preview} previewMembers={v46.previewMembers || []} previewMemberId={v46.previewMemberId || ''}
           onPreviewMember={v46.onPreviewMember} onRequestPreview={v46.onRequestPreview} onRefreshDaily={v46.onRefreshDaily}
-          onOpenRewardInbox={onOpenRewardInbox}
+          onOpenRewardInbox={onOpenRewardInbox} onOptInWeekend={v46.onOptInWeekend}
         />
       ) : (
         <>

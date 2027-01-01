@@ -148,6 +148,21 @@ export function getTitleRewardPoints(titleId: string | null | undefined, rarity:
   return titleRewardPoints(rarity, settings);
 }
 
+/**
+ * v53 #4: 반복 월간 칭호 재도전 보너스 — 기본값의 25%, 최소 250P, 기본값 상한.
+ * DB public.point_title_repeat_amount(integer) 와 완전히 동일한 규칙(JS·SQL 일치).
+ */
+export function titleRepeatPoints(base: number): number {
+  const b = Math.max(0, Math.round(Number(base) || 0));
+  return Math.min(b, Math.max(250, Math.round(b * 0.25)));
+}
+
+/** 같은 월간 칭호를 처음(또는 평생 첫 달성)이면 100%, 반복 달이면 재도전 보너스 25% */
+export function titleAwardPoints(base: number, isRepeat: boolean): number {
+  const b = Math.max(0, Math.round(Number(base) || 0));
+  return isRepeat ? titleRepeatPoints(b) : b;
+}
+
 export function formatPoints(value: any): string {
   const n = Number(value);
   if (!Number.isFinite(n)) return '0';

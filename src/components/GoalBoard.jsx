@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
-  O2_OBJECTIVE_ID, O3_OBJECTIVE_ID, objectiveById, sharedKrsOf, findO1CommonKr,
-  kstTodayOf, monthRowOf, o1Milestone, o2Milestone, o2Summary, o3Summary, fmtMan, clampPct, num,
+  resolveCoreObjectives, sharedKrsOfObjective, findO1CommonKr,
+  kstTodayOf, kstQuarterOf, monthRowOf, o1Milestone, o2Milestone, o2Summary, o3Summary, fmtMan, clampPct, num,
 } from '../lib/v45';
 import {
   IconClose, IconRefresh, IconCheck, IconStar, IconUsers, IconLock, IconCoinP, IconBolt,
@@ -124,16 +124,18 @@ export default function GoalBoard({
   const ym = today.slice(0, 7);
   const monthNum = Number(ym.slice(5, 7)) || 1;
 
+  const core = useMemo(() => resolveCoreObjectives(objectives, nowDate), [objectives, nowDate]);
+
   const calc = useMemo(() => {
-    const o3obj = objectiveById(objectives, O3_OBJECTIVE_ID);
-    const commonKr = findO1CommonKr(objectives);
+    const o3obj = core.o3;
+    const commonKr = findO1CommonKr(objectives, nowDate);
     const branchRow = monthRowOf(branchSummary, ym);
     const o1 = o1Milestone(branchRow.dev_sum, commonKr ? num(commonKr.target_value) : 900);
-    const o2s = o2Summary(branchSummary, ym, objectives);
+    const o2s = o2Summary(branchSummary, ym, objectives, nowDate);
     const o2 = o2Milestone(o2s.avgWon);
-    const o3s = o3Summary(branchSummary, today, o3obj?.start_date || (ym + '-01'), objectives);
+    const o3s = o3Summary(branchSummary, today, o3obj?.start_date || (ym + '-01'), objectives, nowDate);
     return { o1, o2, o2s, o3: o3s };
-  }, [objectives, branchSummary, ym, today]);
+  }, [objectives, branchSummary, ym, today, nowDate, core]);
 
   const board = useMemo(() => {
     const rosterById = Object.fromEntries((publicRoster || []).map((r) => [r && r.user_id, r]));
@@ -153,14 +155,14 @@ export default function GoalBoard({
     return list.sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct) || String(a.name).localeCompare(String(b.name), 'ko'));
   }, [o1PctRows, publicRoster]);
 
-  const o2Shared = sharedKrsOf(objectives, O2_OBJECTIVE_ID);
-  const o3Shared = sharedKrsOf(objectives, O3_OBJECTIVE_ID);
+  const o2Shared = sharedKrsOfObjective(core.o2);
+  const o3Shared = sharedKrsOfObjective(core.o3);
 
   return (
     <div className="v45-screen" data-v45-page="okr" data-v47-guide-alt="goal">
       <header className="v45-hdr">
         <h1 className="v45-hdr-title">목표</h1>
-        <span className="v45-chip-q1">2027 Q1</span>
+        <span className="v45-chip-q1">{kstQuarterOf(nowDate).replace('-', ' ')}</span>
         <nav className="v45-chapters" role="tablist" aria-label="목표 챕터">
           {CHAPTERS.map((c) => (
             <button

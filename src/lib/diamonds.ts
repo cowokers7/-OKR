@@ -563,6 +563,33 @@ export function toggleDiamondItem(
 }
 
 /**
+ * v53 B2: DB 꾸미기 저장소 이관.
+ * - userHasLocalCosmetics: 기기 localStorage 에 유료 구매/장착 내역이 있는지 (최초 1회 이관 대상)
+ * - mergeDbUserCosmetics: DB(get_my_cosmetics) 응답을 로컬 diamondStore 형태로 병합 (해당 사용자만 DB 정본으로 교체)
+ */
+export function userHasLocalCosmetics(st: UserDiamondStore | null | undefined): boolean {
+  if (!st) return false;
+  const owned = Array.isArray(st.owned) ? st.owned : [];
+  if (owned.some(id => STORE_ITEM_MAP[id] && STORE_ITEM_MAP[id].price > 0)) return true;
+  const eq = st.equipped && typeof st.equipped === 'object' ? Object.values(st.equipped).filter(Boolean) : [];
+  const skins = st.equippedSkinsBySpecies && typeof st.equippedSkinsBySpecies === 'object' ? Object.values(st.equippedSkinsBySpecies).filter(Boolean) : [];
+  return eq.length > 0 || skins.length > 0;
+}
+
+export function mergeDbUserCosmetics(state: DiamondStoreState, uid: string | null | undefined, raw: any): DiamondStoreState {
+  if (!uid || !raw || typeof raw !== 'object') return normalizeDiamondStore(state);
+  const prev = normalizeDiamondStore(state);
+  const user = normalizeUserStore({
+    owned: Array.isArray(raw.owned) ? raw.owned : [],
+    equipped: raw.equipped && typeof raw.equipped === 'object' ? raw.equipped : {},
+    equippedSkinsBySpecies: raw.equippedSkins && typeof raw.equippedSkins === 'object'
+      ? raw.equippedSkins
+      : (raw.equippedSkinsBySpecies && typeof raw.equippedSkinsBySpecies === 'object' ? raw.equippedSkinsBySpecies : {}),
+  });
+  return { ...prev, version: 1, users: { ...prev.users, [uid]: user } };
+}
+
+/**
  * 🎁 v23 보상함 전용: DB(reward_inbox 수령 완료)에서 받은 꾸미기 아이템을 보유 목록에 합친다.
  * - 장착은 사용자가 스토어에서 직접 한다(자동 장착 없음).
  * - 이미 보유 중이면 changed:false 로 그대로 둔다.

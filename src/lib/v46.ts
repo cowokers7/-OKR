@@ -89,6 +89,12 @@ export const V48_WELCOME_LATER = '나중에 볼게요';
 export const V48_TUT_CARD_TITLE = '첫 시작 튜토리얼 완료';
 export const V48_GUIDE_MULTI_TOTAL = 3;
 export const V48_REWARD_CHIP = '누르면 받을 보상을 한 번에 받아요';
+// v53 #6: 주말 [오늘 나가요] 자율 보너스 모드 — 기본은 휴식 카드, 누른 사람만 보너스 3종 오픈
+export const V53_WEEKEND_OPTIN_LABEL = '오늘 나가요';
+export const V53_WEEKEND_OPTIN_BUSY = '여는 중…';
+export const V53_WEEKEND_OPTIN_HINT = '나가면 주말 보너스 3종(+150P · +300P · 다이아 10)이 열려요';
+export const V53_WEEKEND_BONUS_TITLE = '주말 보너스 미션';
+export const V53_WEEKEND_BONUS_SUB = '주말 출석 +150P · 1건+ +300P · 올클리어 다이아 +10';
 
 export function tutorialEventKey(uid: string, key: string): string {
   return 'tutorial:' + String(uid || '') + ':' + String(key || '');
@@ -329,6 +335,9 @@ export interface V46DailyBoard {
   granted?: number; all_clear_done?: boolean;
   /** v52: 주말(토·일 KST) 휴식 — 일간 미션 미발급 */
   rest_day?: boolean;
+  /** v53: 주말 [오늘 나가요] opt-in 여부 · 주말 보너스 3종 보드 여부 */
+  weekend_optin?: boolean;
+  weekend_bonus?: boolean;
   assignments: V46DailyAssignment[];
   loading?: boolean; error?: string; missing?: boolean;
 }
@@ -348,6 +357,8 @@ export function normalizeDailyBoard(raw: any): V46DailyBoard {
     granted: Number(p.granted) || 0,
     all_clear_done: p.all_clear_done === true,
     rest_day: p.rest_day === true,
+    weekend_optin: p.weekend_optin === true,
+    weekend_bonus: p.weekend_bonus === true,
     assignments: list.map((a: any) => ({
       slot: Number(a.slot) || 0,
       mission_key: String(a.mission_key || ''),
@@ -384,6 +395,7 @@ export interface V46DailyView {
   active: boolean; preview: boolean; date: string; name: string; newHire: boolean;
   windowDays: number; granted: number; allClearDone: boolean;
   /** v52: 주말 휴식 카드 */ restDay: boolean;
+  /** v53 #6: 주말 [오늘 나가요] 보너스 모드 */ weekendBonus: boolean;
   /** v52: 필드 시간 목표 모드 — grow(+5%, 상한 4.0h) / hold(평균 4.0h 이상 지금 페이스 유지) */
   fieldMode: 'grow' | 'hold' | '';
   quests: V46QuestCard[]; bonus: V46QuestCard; doneCount: number; total: number;
@@ -423,6 +435,7 @@ export function buildDailyView(board: V46DailyBoard | null | undefined): V46Dail
     active: b.active, preview: b.preview, date: b.date, name: b.name || '', newHire: b.new_hire === true,
     windowDays: Number(b.window?.days) || 0, granted: Number(b.granted) || 0, allClearDone: bonus.status === 'done',
     restDay: b.rest_day === true,
+    weekendBonus: b.rest_day !== true && b.weekend_bonus === true,
     fieldMode: (() => {
       const f = (b.assignments || []).find((a) => a.metric === 'field_hours');
       const m = f && f.meta ? String(f.meta.mode || '') : '';

@@ -227,12 +227,123 @@ export function claimSummaryText(result: any): string {
   return parts.join(' · ');
 }
 
+// ===== v53 B1: 보상함 200행 컷 제거 =====
+//  · pending 은 개수 제한 없이 1,000행 단위 페이지네이션으로 전량 조회(옛 미수령 보상 유실 차단)
+//  · claimed 이력은 최근 N건만 가볍게 조회 · 누적 수령 합계/건수는 서버 집계 RPC(get_reward_inbox_summary)가 정본
+//    (앱 표시 다이아·포인트 누락 0 · tutorial 상태 · 일일 지급일 · 보상함 꾸미기 아이템도 서버가 내려준다)
+
+export const REWARD_INBOX_PENDING_PAGE = 1000;
+export const REWARD_INBOX_CLAIMED_RECENT = 50;
+export const REWARD_INBOX_PENDING_MAX = 20000;
+
+export interface RewardInboxSummary {
+  pending: { count: number; points: number; diamonds: number };
+  claimed: { count: number; points: number; diamonds: number };
+  tutorial: Record<string, 'pending' | 'claimed'>;
+  daily_paid_dates: string[];
+  claimed_item_ids: string[];
+}
+
+function summaryBucket(raw: any): { count: number; points: number; diamonds: number } {
+  const b = raw && typeof raw === 'object' ? raw : {};
+  return {
+    count: Math.max(0, Math.round(Number(b.count) || 0)),
+    points: Math.max(0, Math.round(Number(b.points) || 0)),
+    diamonds: Math.max(0, Math.round(Number(b.diamonds) || 0)),
+  };
+}
+
+/** get_reward_inbox_summary() 응답 정규화 (이상값 0 · 문자열 배열 안전 변환) */
+export function normalizeRewardInboxSummary(raw: any): RewardInboxSummary {
+  const p = Array.isArray(raw) ? (raw[0] || {}) : (raw || {});
+  const tutorial: Record<string, 'pending' | 'claimed'> = {};
+  if (p.tutorial && typeof p.tutorial === 'object' && !Array.isArray(p.tutorial)) {
+    for (const [k, v] of Object.entries(p.tutorial)) {
+      if (k) tutorial[String(k)] = v === 'claimed' ? 'claimed' : 'pending';
+    }
+  }
+  const dates = Array.isArray(p.daily_paid_dates) ? p.daily_paid_dates.map(String).filter((d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
+  const itemIds = Array.isArray(p.claimed_item_ids) ? p.claimed_item_ids.map(String).filter(Boolean) : [];
+  return {
+    pending: summaryBucket(p.pending),
+    claimed: summaryBucket(p.claimed),
+    tutorial,
+    daily_paid_dates: [...new Set(dates)],
+    claimed_item_ids: [...new Set(itemIds)],
+  };
+}
+
+/**
+ * pending 보상 전량 조회 — Supabase Data API 1,000행 상한을 넘어도 페이지네이션으로 끝까지 읽는다.
+ * (응답이 페이지 크기보다 작을 때까지 반복 · id 중복 제거)
+ */
+export async function fetchPendingRewardInbox(
+  db: any,
+  uid: string,
+  pageSize: number = REWARD_INBOX_PENDING_PAGE,
+): Promise<{ data: any[]; error: any }> {
+  if (!db || !uid) return { data: [], error: null };
+  const size = Math.max(1, Math.min(1000, Math.floor(Number(pageSize) || REWARD_INBOX_PENDING_PAGE)));
+  const all: any[] = [];
+  const seen = new Set<string>();
+  for (let from = 0; from < REWARD_INBOX_PENDING_MAX; from += size) {
+    const res = await db
+      .from('reward_inbox')
+      .select('*')
+      .eq('user_id', uid)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + size - 1);
+    if (res?.error) return { data: all, error: res.error };
+    const rows = Array.isArray(res?.data) ? res.data : [];
+    for (const r of rows) {
+      const id = String(r?.id || '');
+      if (id && !seen.has(id)) { seen.add(id); all.push(r); }
+    }
+    if (rows.length < size) break;
+  }
+  return { data: all, error: null };
+}
+
+/** 최근 수령(claimed) 이력만 가볍게 — 누적 합계는 summary RPC 가 계산한다 */
+export async function fetchRecentClaimedRewardInbox(
+  db: any,
+  uid: string,
+  limit: number = REWARD_INBOX_CLAIMED_RECENT,
+): Promise<{ data: any[]; error: any }> {
+  if (!db || !uid) return { data: [], error: null };
+  const n = Math.max(1, Math.min(500, Math.floor(Number(limit) || REWARD_INBOX_CLAIMED_RECENT)));
+  const res = await db
+    .from('reward_inbox')
+    .select('*')
+    .eq('user_id', uid)
+    .eq('status', 'claimed')
+    .order('claimed_at', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(n);
+  if (res?.error) return { data: [], error: res.error };
+  return { data: Array.isArray(res?.data) ? res.data : [], error: null };
+}
+
+/** 서버 집계 RPC — pending/claimed 합계·건수 + tutorial 상태 + 일일 지급일 + 보상함 꾸미기 아이템 */
+export async function fetchRewardInboxSummary(db: any): Promise<{ data: RewardInboxSummary | null; error: any }> {
+  if (!db || typeof db.rpc !== 'function') return { data: null, error: null };
+  try {
+    const res = await db.rpc('get_reward_inbox_summary');
+    if (res?.error) return { data: null, error: res.error };
+    return { data: normalizeRewardInboxSummary(res?.data), error: null };
+  } catch (error) {
+    return { data: null, error };
+  }
+}
+
 /** 보상함 테이블/RPC 미적용 오류인지 (마이그레이션 전 안전 폴백) */
 export function isMissingRewardInboxError(err: any): boolean {
   const code = String(err?.code || '');
   const msg = String(err?.message || err || '');
   return ['PGRST202', 'PGRST205', '42883', '42P01', '42703', 'PGRST204'].includes(code)
-    || /reward_inbox|reward_inbox_sync|claim_reward_inbox|Could not find the function/i.test(msg);
+    || /reward_inbox|reward_inbox_sync|claim_reward_inbox|get_reward_inbox_summary|Could not find the function/i.test(msg);
 }
 
 /** 보상함 탭 필터 */
