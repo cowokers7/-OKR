@@ -40,7 +40,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v61'"), 'sw.js team-okr-v61');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v62'"), 'sw.js team-okr-v62');
 assert.ok(main.includes("import './style-v49.css';"), 'v49 CSS 로드');
 assert.ok(existsSync('src/style-v49.css'), 'v49 CSS 파일 존재');
 assert.ok(main.includes("import './style-v48.css';") && main.includes("import './style-v47.css';"), '이전 CSS 유지');
@@ -103,7 +103,7 @@ for (const line of ['이번 달은 아직 0%예요. 일지를 남기면 여기�
   assert.ok(goal.includes(line), '목표 상태 문구: ' + line);
 }
 assert.ok(goal.includes("'팀원 ' + board.length + '명 진행률'") && !goal.includes('팀원 10명'), '목표 보드 인원 동적');
-assert.ok(goal.includes('진척률만 함께 봐요 · 금액은 서로 보지 않아요') && !goal.includes('금액 비공개 · %만'), '목표 보드 비공개 문구');
+assert.ok(goal.includes('달성률 기준') && !goal.includes('진척률만 함께 봐요') && !goal.includes('금액 비공개 · %만'), 'v62: 목표 보드 캡션 달성률 기준');
 assert.ok(goal.includes('일지에서 자동 집계') && goal.includes('낮을수록 좋아요. 오늘 한 건을 정확히 마무리하는 것부터 챙겨요.'), 'GoalBoard 배지·O2 안내');
 
 // ---------- 4) 내부 문구(마이그레이션 경로·raw 오류) 팀원 노출 0건 ----------

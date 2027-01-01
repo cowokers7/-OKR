@@ -53,9 +53,10 @@ export const AMBIENT_META: Record<string, AmbientMeta> = {
   summer_sunbeam: { layers: 2, far: 0, mid: 15, near: 6, dur: 15 },
   // EPIC — 입체 회전 + 전경 보케
   autumn_leaves: { layers: 3, far: 6, mid: 10, near: 4, dur: 13 },
-  first_snow: { layers: 3, far: 18, mid: 13, near: 7, dur: 14 },
-  // LEGEND — 로비 전체 분위기 체인지
-  winter_snowfall: { layers: 3, far: 22, mid: 16, near: 9, dur: 12 },
+  // v62: 첫눈 보케 = 작고 성긴 투명 첫눈(사선 살랑) · 배경 색감 변화 0
+  first_snow: { layers: 3, far: 4, mid: 6, near: 2, dur: 18 },
+  // LEGEND — 로비 전체 분위기 체인지 (v62: 함박눈 밀도 ~2배 · 느리고 입체적)
+  winter_snowfall: { layers: 3, far: 24, mid: 20, near: 6, dur: 16 },
   gold_confetti: { layers: 3, far: 12, mid: 16, near: 6, dur: 9 },
 };
 

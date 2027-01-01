@@ -78,20 +78,32 @@ export default function AmbientWeatherLayer({ item, variant = 'lobby', part = 'a
         kind: r(i, 10) > 0.5 ? 'maple' : 'ginkgo', hue: i % 4,
       }));
     } else if (art === 'first_snow' || art === 'winter_snowfall') {
-      const mkSnow = (count, sMin, sMax, durA, durB, opMin) => make(count, (i, r) => ({
-        size: fx(sMin + r(i, 1) * (sMax - sMin), 1), x: fx(2 + r(i, 2) * 96, 1), y: fx(-22 + r(i, 3) * 24, 1),
-        op: fx(opMin + r(i, 4) * (0.95 - opMin)), dur: fx(durA + r(i, 5) * (durB - durA), 1), delay: fx(-r(i, 6) * 18, 1),
-        dx: fx(-50 + r(i, 7) * 100, 0), sw: fx(12 + r(i, 8) * 24, 0), blur: fx(r(i, 9) * 0.8, 1),
-      }));
       const winter = art === 'winter_snowfall';
-      far = mkSnow(meta.far, winter ? 2 : 2.2, winter ? 4.6 : 4.4, winter ? 9 : 11, winter ? 16 : 18, 0.5);
-      mid = mkSnow(meta.mid, winter ? 5 : 5, winter ? 10.5 : 9.5, winter ? 8 : 10, winter ? 14 : 16, 0.58);
-      near = make(meta.near, (i, r) => ({
-        size: fx((winter ? 26 : 22) + r(i, 1) * (winter ? 30 : 24), 0),
-        x: i % 2 ? fx(2 + r(i, 2) * 26, 1) : fx(70 + r(i, 2) * 26, 1), y: fx(-14 + r(i, 3) * 56, 1),
-        op: fx(0.3 + r(i, 4) * 0.24), dur: fx((winter ? 10 : 12) + r(i, 5) * 7, 1), delay: fx(-r(i, 6) * 14, 1),
-        sw: fx(16 + r(i, 7) * 16, 0), dx: fx(-30 + r(i, 8) * 60, 0),
+      const mkSnow = (count, sMin, sMax, durA, durB, opMin, opMax, dxMin, dxMax, swMax, blurMax) => make(count, (i, r) => ({
+        size: fx(sMin + r(i, 1) * (sMax - sMin), 1), x: fx(2 + r(i, 2) * 96, 1), y: fx(-26 + r(i, 3) * 26, 1),
+        op: fx(opMin + r(i, 4) * (opMax - opMin)), dur: fx(durA + r(i, 5) * (durB - durA), 1), delay: fx(-r(i, 6) * 22, 1),
+        dx: fx(dxMin + r(i, 7) * (dxMax - dxMin), 0), sw: fx(6 + r(i, 8) * swMax, 0), blur: fx(r(i, 9) * blurMax, 1),
       }));
+      if (!winter) {
+        // v62 EPIC 첫눈 보케 — 가볍고 작고 성긴 첫눈이 투명하게 사선으로 살랑 (화면 색감 변화 0)
+        far = mkSnow(meta.far, 1.8, 3.2, 16, 24, 0.34, 0.58, -110, -60, 10, 0.5);
+        mid = mkSnow(meta.mid, 3.2, 5.2, 11, 17, 0.5, 0.82, -90, -45, 14, 0.6);
+        near = make(meta.near, (i, r) => ({
+          size: fx(10 + r(i, 1) * 8, 0), x: fx(6 + r(i, 2) * 88, 1), y: fx(-20 + r(i, 3) * 60, 1),
+          op: fx(0.12 + r(i, 4) * 0.14), dur: fx(16 + r(i, 5) * 8, 1), delay: fx(-r(i, 6) * 24, 1),
+          sw: fx(8 + r(i, 7) * 10, 0), dx: fx(-80 + r(i, 8) * 44, 0),
+        }));
+      } else {
+        // v62 LEGEND 설경 함박눈 — 크고 폭신한 함박눈 · 느리게 · 3D 흔들림 (로비 전체 겨울)
+        far = mkSnow(meta.far, 3.4, 6.2, 15, 25, 0.6, 0.88, -60, 40, 34, 0.8);
+        mid = mkSnow(meta.mid, 9.0, 17.0, 11, 19, 0.78, 1.0, -80, 50, 50, 1.0);
+        near = make(meta.near, (i, r) => ({
+          size: fx(40 + r(i, 1) * 30, 0),
+          x: i % 2 ? fx(4 + r(i, 2) * 24, 1) : fx(72 + r(i, 2) * 24, 1), y: fx(-16 + r(i, 3) * 52, 1),
+          op: fx(0.4 + r(i, 4) * 0.24), dur: fx(14 + r(i, 5) * 8, 1), delay: fx(-r(i, 6) * 18, 1),
+          sw: fx(24 + r(i, 7) * 20, 0), dx: fx(-46 + r(i, 8) * 70, 0),
+        }));
+      }
     } else if (art === 'gold_confetti') {
       const mkConf = (count, scaleA, scaleB, durA, durB, opMin) => make(count, (i, r) => ({
         k: fx(scaleA + r(i, 1) * (scaleB - scaleA), 2), x: fx(2 + r(i, 2) * 96, 1), y: fx(-24 + r(i, 3) * 16, 1),
@@ -117,7 +129,9 @@ export default function AmbientWeatherLayer({ item, variant = 'lobby', part = 'a
   const showBack = part === 'back' || part === 'all';
   const showFront = part === 'front' || part === 'all';
   const hasAtmosBack = ['summer_sunbeam', 'autumn_leaves', 'winter_snowfall', 'gold_confetti', 'spring_rain', 'cherry_petals'].includes(art);
-  const hasAtmosFront = ['winter_snowfall', 'first_snow', 'gold_confetti', 'autumn_leaves'].includes(art);
+  // v62: first_snow 는 대기광 레이어 없음 (배경 색감 그대로) · winter_snowfall 만 전경 서리·눈안개
+  const hasAtmosFront = ['winter_snowfall', 'gold_confetti', 'autumn_leaves'].includes(art);
+  const isWinterScene = art === 'winter_snowfall';
 
   const renderField = (layer, list) => (list.length ? (
     <span className={'amb-field amb-' + layer} key={layer}>
@@ -157,14 +171,14 @@ export default function AmbientWeatherLayer({ item, variant = 'lobby', part = 'a
         if (art === 'first_snow' || art === 'winter_snowfall') {
           if (layer === 'near') {
             return (
-              <i key={p.k} className="amb-p bokeh" style={{
+              <i key={p.k} className={'amb-p bokeh' + (isWinterScene ? ' is-fluffy' : ' is-tiny')} style={{
                 left: p.x + '%', top: p.y + '%', width: p.size + 'px', height: p.size + 'px',
                 '--op': p.op, '--dur': p.dur + 's', '--delay': p.delay + 's', '--dx': p.dx + 'px', '--sw': p.sw + 'px',
               }} />
             );
           }
           return (
-            <i key={p.k} className={'amb-p snow' + (layer === 'far' ? ' is-far' : '')} style={{
+            <i key={p.k} className={'amb-p snow' + (layer === 'far' ? ' is-far' : '') + (isWinterScene ? ' is-flaky' : ' is-first')} style={{
               left: p.x + '%', top: p.y + '%', width: p.size + 'px', height: p.size + 'px', '--op': p.op,
               '--dur': p.dur + 's', '--delay': p.delay + 's', '--dx': p.dx + 'px',
               '--sw': p.sw + 'px', '--blur': p.blur + 'px',
@@ -207,9 +221,12 @@ export default function AmbientWeatherLayer({ item, variant = 'lobby', part = 'a
       aria-hidden="true"
     >
       {showBack && hasAtmosBack && <i className="amb-atmos amb-atmos-back" />}
+      {showBack && isWinterScene && <i className="amb-winter-mist amb-winter-mist-top" />}
       {showBack && renderField('far', memo.far)}
       {showBack && renderField('mid', memo.mid)}
+      {showBack && isWinterScene && <i className="amb-winter-mist amb-winter-mist-ground" />}
       {showFront && renderField('near', memo.near)}
+      {showFront && isWinterScene && <i className="amb-winter-mist amb-winter-mist-ground is-front" />}
       {showFront && hasAtmosFront && <i className="amb-atmos amb-atmos-front" />}
     </span>
   );

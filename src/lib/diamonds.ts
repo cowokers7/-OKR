@@ -80,10 +80,11 @@ export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'ambient' | 'tap_
 /** v60 활성 카탈로그 25종 — 배경 9(기본 무료 1 + 유료 8) · 날씨효과 8 · 탭이펙트 8 */
 export const DIAMOND_ITEMS: DiamondItem[] = [
   // ===== 현실·모던 배경 9종 (v60 · `public/bg/{id}.webp` 9:16 사진) =====
+  // v62: 무료 기본 = 소프트 그레이 스튜디오(호리존 사진) · 기존 모던 로열 스튜디오는 bg_studio_royal(COMMON 300💎)로 맞교환 (버리는 사진 0)
   // 무료 기본 1 (COMMON)
-  { id: 'bg_default', slot: 'bg', art: 'default', name: '모던 로열 스튜디오', price: 0, rarity: 'COMMON', image: '/bg/bg_default.webp', desc: '큰 창으로 자연광이 드는 깨끗한 로열 블루 로비' },
+  { id: 'bg_default', slot: 'bg', art: 'default', name: '소프트 그레이 스튜디오', price: 0, rarity: 'COMMON', image: '/bg/bg_default.webp', desc: '부드러운 그레이 호리존이 있는 단정한 사진 스튜디오' },
   // COMMON 2 (250~350💎)
-  { id: 'bg_studio_gray', slot: 'bg', art: 'studio_gray', name: '소프트 그레이 스튜디오', price: 300, rarity: 'COMMON', image: '/bg/bg_studio_gray.webp', desc: '부드러운 그레이 호리존이 있는 단정한 사진 스튜디오' },
+  { id: 'bg_studio_royal', slot: 'bg', art: 'studio_royal', name: '모던 로열 스튜디오', price: 300, rarity: 'COMMON', image: '/bg/bg_studio_royal.webp', desc: '큰 창으로 자연광이 드는 깨끗한 로열 블루 로비' },
   { id: 'bg_ivory_lounge', slot: 'bg', art: 'ivory_lounge', name: '미니멀 아이보리 라운지', price: 350, rarity: 'COMMON', image: '/bg/bg_ivory_lounge.webp', desc: '아이보리 회벽과 창가 햇살이 머무는 조용한 라운지' },
   // RARE 2 (600~800💎)
   { id: 'bg_seongsu_cafe', slot: 'bg', art: 'seongsu_cafe', name: '성수 브릭 카페', price: 650, rarity: 'RARE', image: '/bg/bg_seongsu_cafe.webp', desc: '붉은 벽돌과 초록 식물이 어우러진 성수동 카페' },
@@ -104,9 +105,9 @@ export const DIAMOND_ITEMS: DiamondItem[] = [
   { id: 'amb_summer_sunbeam', slot: 'ambient', art: 'summer_sunbeam', name: '여름 햇살 윤슬', price: 650, rarity: 'RARE', desc: '사선 햇살과 따뜻하게 부유하는 골드 입자' },
   // EPIC 2 (1,000~1,200💎) — 입체 회전 + 전경 보케
   { id: 'amb_autumn_leaves', slot: 'ambient', art: 'autumn_leaves', name: '가을 단풍·은행잎', price: 1050, rarity: 'EPIC', desc: '붉은 단풍과 노란 은행잎이 회전하며 낙하해요' },
-  { id: 'amb_first_snow', slot: 'ambient', art: 'first_snow', name: '첫눈 보케', price: 1200, rarity: 'EPIC', desc: '원근감 있는 눈송이와 전경 아웃포커싱 보케' },
+  { id: 'amb_first_snow', slot: 'ambient', art: 'first_snow', name: '첫눈 보케', price: 1200, rarity: 'EPIC', desc: '작고 성긴 첫눈이 투명하게 사선으로 살랑 흘러내려요' },
   // LEGEND 2 (1,900~2,400💎) — 로비 전체 분위기 체인지
-  { id: 'amb_winter_snowfall', slot: 'ambient', art: 'winter_snowfall', name: '설경 함박눈', price: 2000, rarity: 'LEGEND', desc: '다층 함박눈과 겨울 안개광, 차분한 푸른 비네트' },
+  { id: 'amb_winter_snowfall', slot: 'ambient', art: 'winter_snowfall', name: '설경 함박눈', price: 2000, rarity: 'LEGEND', desc: '큼직한 함박눈과 겨울 안개광, 서리 비네트, 발밑 눈안개로 로비가 겨울로 바뀌어요' },
   { id: 'amb_gold_confetti', slot: 'ambient', art: 'gold_confetti', name: '골드 컨페티 샤워', price: 2400, rarity: 'LEGEND', desc: '회전하며 쏟아지는 골드·샴페인·아이보리 컨페티' },
 
   // ===== 절제된 탭 이펙트 8종 (v60 · slot 'tap_fx' · 등급별 정확히 2종) =====
@@ -253,7 +254,7 @@ export function isActiveDiamondItem(itemId: unknown): boolean {
 
 export const DIAMOND_DEFAULTS: Record<DiamondSlot, string> = {
   skin: '',
-  bg: 'bg_default', // v60: 무료 기본 = 현실 모던 로열 스튜디오 사진
+  bg: 'bg_default', // v62: 무료 기본 = 소프트 그레이 스튜디오 호리존 사진
   ambient: '', // v60: 기본 날씨효과 없음 (미장착)
   tap_fx: '', // 기본 탭 이펙트 없음 (미장착)
   aura: '', // v60: 오라 비활성

@@ -33,7 +33,7 @@ const rarity = (id) => D.DIAMOND_ITEM_MAP[id].rarity;
 const item = (id) => D.DIAMOND_ITEM_MAP[id];
 // 배경 가격·등급
 assert.equal(price('bg_default'), 0); assert.equal(rarity('bg_default'), 'COMMON');
-assert.equal(price('bg_studio_gray'), 300); assert.equal(rarity('bg_studio_gray'), 'COMMON');
+assert.equal(price('bg_studio_royal'), 300); assert.equal(rarity('bg_studio_royal'), 'COMMON');
 assert.equal(price('bg_ivory_lounge'), 350); assert.equal(rarity('bg_ivory_lounge'), 'COMMON');
 assert.equal(price('bg_seongsu_cafe'), 650); assert.equal(rarity('bg_seongsu_cafe'), 'RARE');
 assert.equal(price('bg_cherry_blossom'), 800); assert.equal(rarity('bg_cherry_blossom'), 'RARE');
@@ -71,7 +71,7 @@ for (const [slot, free] of [['bg', 1], ['ambient', 0], ['tap_fx', 0]]) {
 for (const it of D.DIAMOND_ITEMS.filter((x) => x.slot === 'bg')) {
   assert.equal(it.image, '/bg/' + it.id + '.webp', '배경 이미지 경로 ' + it.id);
 }
-for (const id of ['bg_default','bg_studio_gray','bg_ivory_lounge','bg_seongsu_cafe','bg_cherry_blossom','bg_hangang_sunset','bg_seoul_rooftop','bg_award_stage','bg_paris_terrace']) {
+for (const id of ['bg_default','bg_studio_royal','bg_ivory_lounge','bg_seongsu_cafe','bg_cherry_blossom','bg_hangang_sunset','bg_seoul_rooftop','bg_award_stage','bg_paris_terrace']) {
   assert.ok(D.DIAMOND_ITEM_MAP[id], '활성 배경 존재 ' + id);
 }
 for (const it of D.DIAMOND_ITEMS) assert.ok(['COMMON','RARE','EPIC','LEGEND'].includes(it.rarity), it.id + ' rarity');
@@ -249,7 +249,7 @@ assert.equal(D.calcDiamondEarnings({ reportDays: 300, contacts: 12000, closes: 9
 // 7) 슬롯당 정확히 1개 장착 — 같은 슬롯 연속 구매·장착 시 중복 장착 0
 const slotsOf = (store, uid) => store.users[uid].equipped;
 let q = D.emptyDiamondStore();
-const seqBuy = ['bg_studio_gray', 'bg_seongsu_cafe', 'bg_seoul_rooftop', 'amb_soft_dust', 'amb_cherry_petals', 'amb_autumn_leaves', 'tap_fx_white_pop', 'tap_fx_soft_spark', 'tap_fx_gold_foil'];
+const seqBuy = ['bg_studio_royal', 'bg_seongsu_cafe', 'bg_seoul_rooftop', 'amb_soft_dust', 'amb_cherry_petals', 'amb_autumn_leaves', 'tap_fx_white_pop', 'tap_fx_soft_spark', 'tap_fx_gold_foil'];
 for (const id of seqBuy) {
   const res = D.buyDiamondItem(q, 'u9', id, 100000);
   assert.equal(res.ok, true, id);
@@ -275,9 +275,9 @@ assert.equal(eqItems.bg.id, 'bg_seoul_rooftop');
 assert.equal(eqItems.ambient.id, 'amb_autumn_leaves');
 assert.equal(eqItems.tap_fx.id, 'tap_fx_gold_foil');
 // 같은 슬롯 다른 아이템으로 equip 교체 → 슬롯당 1개 유지
-let eqRes = D.equipDiamondItem(q, 'u9', 'bg_studio_gray');
+let eqRes = D.equipDiamondItem(q, 'u9', 'bg_studio_royal');
 assert.equal(eqRes.ok, true); q = eqRes.state;
-assert.equal(slotsOf(q, 'u9').bg, 'bg_studio_gray');
+assert.equal(slotsOf(q, 'u9').bg, 'bg_studio_royal');
 assert.equal(Object.keys(slotsOf(q, 'u9')).length, 3);
 eqRes = D.equipDiamondItem(q, 'u9', 'amb_first_snow');
 assert.equal(eqRes.ok, false, '미보유 ambient 장착 불가');
@@ -291,7 +291,7 @@ assert.equal(D.equipDiamondItem(q, 'u9', 'aura_gold').ok, false, 'v60: 오라 �
 assert.equal(D.equipDiamondItem(q, 'u9', 'bg_default').ok, true);
 assert.equal(Object.keys(slotsOf(D.equipDiamondItem(q, 'u9', 'bg_default').state, 'u9')).length, 3);
 // 다른 사용자 격리
-assert.equal(D.equipDiamondItem(q, 'u1', 'bg_studio_gray').ok, false);
+assert.equal(D.equipDiamondItem(q, 'u1', 'bg_studio_royal').ok, false);
 
 // 오염된 저장 상태(배열·별칭 키 theme/weather·레거시 aura/companion/bg) 정규화 → 슬롯당 1개
 const legacyBadgeIds = [['badge','crown'].join('_'), ['badge','bolt'].join('_'), ['badge','wings'].join('_')];
@@ -299,10 +299,10 @@ const dirty = {
   version: 1,
   users: {
     u9: {
-      owned: ['bg_cyan', 'bg_studio_gray', 'aura_gold', 'companion_star', 'frame_gold', 'particle_gold', ...legacyBadgeIds, 'amb_first_snow', 'bg_studio_gray'],
+      owned: ['bg_cyan', 'bg_studio_royal', 'aura_gold', 'companion_star', 'frame_gold', 'particle_gold', ...legacyBadgeIds, 'amb_first_snow', 'bg_studio_royal'],
       equipped: {
         theme: 'bg_seongsu_cafe',
-        bg: ['bg_seoul_rooftop', 'bg_studio_gray'],
+        bg: ['bg_seoul_rooftop', 'bg_studio_royal'],
         weather: ['amb_soft_dust', 'amb_first_snow'],
         ambient: 'amb_first_snow',
         aura: 'aura_gold',
@@ -318,7 +318,7 @@ const dirty = {
 };
 const cleaned = D.normalizeDiamondStore(dirty);
 const ceq = slotsOf(cleaned, 'u9');
-assert.equal(ceq.bg, 'bg_studio_gray'); // 본키 bg 우선 · 배열의 마지막 유효값
+assert.equal(ceq.bg, 'bg_studio_royal'); // 본키 bg 우선 · 배열의 마지막 유효값
 assert.equal(ceq.ambient, 'amb_first_snow'); // 본키 weather 별칭에서도 유효값
 assert.equal(ceq.aura, undefined); // v60: 오라 비활성 → 장착값 제거
 assert.equal(ceq.companion, undefined); // v60: 동반자 비활성 → 제거
@@ -334,7 +334,7 @@ assert.equal(cleaned.users.u9.owned.includes('frame_gold'), false, 'v57: 프레�
 assert.equal(cleaned.users.u9.owned.includes('bg_cyan'), false);
 assert.equal(new Set(cleaned.users.u9.owned).size, cleaned.users.u9.owned.length);
 // 정규화 함수는 배열/별칭을 그대로 1개로 접는다 (비활성 bg_navy·bg_rainy_city 제외)
-assert.deepEqual(D.normalizeEquipped({ bg: ['bg_navy', 'bg_cherry_blossom', 'bg_studio_gray'], theme: 'bg_cyan', weather: ['amb_spring_rain', 'amb_none'] }), { bg: 'bg_studio_gray', ambient: 'amb_spring_rain' });
+assert.deepEqual(D.normalizeEquipped({ bg: ['bg_navy', 'bg_cherry_blossom', 'bg_studio_royal'], theme: 'bg_cyan', weather: ['amb_spring_rain', 'amb_none'] }), { bg: 'bg_studio_royal', ambient: 'amb_spring_rain' });
 
 // 8) 구 버전 localStorage 상태(bg_navy·오라·동반자·구 탭이펙트) 안전 처리 — 에러 없이 기본 배경으로 대체
 const legacyStore = { version: 1, users: { u1: { owned: ['bg_cyan', 'aura_gold', 'companion_star', legacyBadgeIds[0]], equipped: { bg: 'bg_space_station', aura: 'aura_gold', companion: 'companion_star', tap_fx: 'tap_fx_solar_comet', badge: legacyBadgeIds[0] } } } };

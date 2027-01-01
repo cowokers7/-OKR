@@ -15,7 +15,7 @@ const indexHtml = read('index.html');
 const sql = read('supabase/migrations/202701010008_v53_architecture_and_weekend.sql');
 
 // ---------- 0) sw 캐시 이름 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v61'") && !sw.includes('team-okr-v53'), 'sw.js team-okr-v61');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v62'") && !sw.includes('team-okr-v53'), 'sw.js team-okr-v62');
 assert.ok(sw.includes("'/icon-192.png?v=6'") && sw.includes("'/icon-512.png?v=6'") && sw.includes("'/apple-touch-icon.png?v=6'"), 'v54 포우 아이콘 프리캐시');
 
 // ---------- 1) 오프너 JSX (v55 4종 시간대 이미지 + 실시간 골드 게이지로 교체 · v53 장식은 여전히 0) ----------
@@ -50,7 +50,7 @@ assert.ok(iBase > -1 && i53 > iBase, 'style-v53.css 가 style.css 뒤에 로드�
 // ---------- 3) 절대 건드리지 말 것 (v53 기능·점검 ON·DB 0건) ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.equal(readdirSync('supabase/migrations').length, 30, '마이그레이션 30개(v60 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 31, '마이그레이션 31개(v60·v62 각 1개 추가)');
 assert.ok(sql.includes('title_earn_history') && sql.includes('reward_inbox'), 'v53 마이그레이션 유지');
 assert.ok(main.includes('fetchPendingRewardInbox') && main.includes('migrateMyCosmetics') && main.includes('buildRewardCandidates'), 'v53 보상함·꾸미기 DB 이관 코드 유지');
 assert.ok(css53.includes('.v53-weekend-optin{') && read('src/components/DailyMissionTrack.jsx').includes('v53-weekend-optin'), 'v53 주말 [오늘 나가요] 보너스 유지');
@@ -98,4 +98,4 @@ for (const w of BANNED) {
   assert.ok(!openerBlock.includes(w), 'v54 오프너 금지어 0건: ' + w);
 }
 
-console.log('✓ v54 tests passed: 3안 포우 아이콘 5종(#133382) · v55 오프너 게이지 · sw team-okr-v61');
+console.log('✓ v54 tests passed: 3안 포우 아이콘 5종(#133382) · v55 오프너 게이지 · sw team-okr-v62');

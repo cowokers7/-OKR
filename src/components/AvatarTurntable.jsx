@@ -9,6 +9,10 @@ const HINT_KEY = 'champions-avatar-turn-hint-v1';
 
 const wrapFrame = (f) => ((Math.round(f) % FRAMES) + FRAMES) % FRAMES;
 
+// v62 ④: 이미 로드된 시트 URL 기억 — 스토어 → 로비 리마운트 때 첫 프레임부터 시트 스프라이트로 바로 그린다
+//   (front → sprite 교체 프레임 · 페이드 크로스오버 잔상 0 · 스토어 열기/닫기 캐릭터 크기 0px 흔들림)
+const LOADED_SHEETS = new Set();
+
 /**
  * 6×4 스프라이트 시트(24프레임) 기반 0ms 실시간 좌우 스와이프 360° 턴테이블.
  * - touch-action: pan-y → 안드로이드 세로 스크롤을 전혀 방해하지 않는다.
@@ -34,7 +38,7 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
   // 스킨 360° 시트는 별도 힌트 키 → 아바타 힌트를 이미 닫았어도 스킨에서는 한 번 다시 보여준다
   const hintStorageKey = hintKey || (isSkinSheet ? HINT_KEY + '-skin' : HINT_KEY);
   const [frame, setFrame] = useState(0);
-  const [sheetReady, setSheetReady] = useState(false);
+  const [sheetReady, setSheetReady] = useState(() => LOADED_SHEETS.has(sheetUrl));
   const [motionPaused, setMotionPaused] = useState(false); // 드래그·관성 회전 중 아이들 모션 정지
   const [tapBounce, setTapBounce] = useState(false);         // 가벼운 탭 → 통통 바운스
   const pausedRef = useRef(false);
@@ -79,15 +83,16 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
     if (nf !== frameRef.current) { frameRef.current = nf; setFrame(nf); }
   }, []);
 
-  // 시트 프리로드
+  // 시트 프리로드 — 이미 한 번 로드한 시트는 리마운트 즉시 준비 상태(시트 스프라이트 첫 프레임부터 표시)
   useEffect(() => {
+    if (LOADED_SHEETS.has(sheetUrl)) { setSheetReady(true); return undefined; }
     let alive = true;
     setSheetReady(false);
     const img = new Image();
     img.decoding = 'async';
-    img.onload = () => { if (alive) setSheetReady(true); };
+    img.onload = () => { LOADED_SHEETS.add(sheetUrl); if (alive) setSheetReady(true); };
     img.src = sheetUrl;
-    if (img.complete && img.naturalWidth) setSheetReady(true);
+    if (img.complete && img.naturalWidth) { LOADED_SHEETS.add(sheetUrl); setSheetReady(true); }
     return () => { alive = false; img.onload = null; };
   }, [sheetUrl]);
 

@@ -28,7 +28,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v61'"), 'sw.js team-okr-v61');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v62'"), 'sw.js team-okr-v62');
 assert.ok(main.includes("import './style-v45.css';"), 'v45 CSS 로드');
 assert.ok(existsSync('src/style-v45.css'), 'style-v45.css 존재');
 
@@ -46,7 +46,7 @@ for (const [name, src] of [['GoalBoard', goal], ['MissionSheet', mission], ['V45
 assert.ok(goal.includes('IconCoinP') && mission.includes('IconCoinP'), '골드 P 코인 배지 = 인라인 SVG');
 assert.ok(goal.includes('v45-ms-track') && goal.includes('v45-team-grid'), '목표 탭 마일스톤 트랙 + 10명 보드');
 assert.ok(goal.includes("chapter === 'O1'") && goal.includes("chapter === 'O2'") && goal.includes("chapter === 'O3'"), 'O1/O2/O3 3챕터');
-assert.ok(goal.includes('진척률만 함께 봐요 · 금액은 서로 보지 않아요'), '보드 캡션 금액 비공개 문구');
+assert.ok(goal.includes('달성률 기준') && !goal.includes('진척률만 함께 봐요'), 'v62: 보드 캡션 = 달성률 기준 (방어적 문구 삭제)');
 assert.ok(goal.includes("'팀원 ' + board.length + '명 진행률'") && !goal.includes('팀원 10명 진행률'), 'v49 목표 보드 인원 동적');
 assert.ok(goal.includes('goalStatusLine') && goal.includes('이번 달은 아직 0%예요'), 'v49 목표 상태 1줄');
 

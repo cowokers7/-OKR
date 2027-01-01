@@ -1,14 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Search, Check, Lock, LogOut } from 'lucide-react';
 import AvatarTurntable from './AvatarTurntable';
-import AvatarPickerModal from './AvatarPickerModal';
 import SeasonRoadmapModal from './SeasonRoadmapModal';
 import TitleDetailModal from './TitleDetailModal';
 import AmbientWeatherLayer from './AmbientWeatherLayer';
 import TapFxOverlay from './TapFxOverlay';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
-import { skinFit, fitVars } from '../lib/charScale';
+import { skinFit, fitVars, CHAR_SCALE_TARGET } from '../lib/charScale';
 import { formatDiamonds, compactNumber } from '../lib/diamonds';
 import { pickCharacterQuote, kstDateOf, LAST_VISIT_KEY } from '../lib/characterQuotes';
 
@@ -104,7 +103,7 @@ function tierOf(v) { return v == null ? '' : v >= 90 ? 'ace' : v >= 80 ? 'platin
 const suffix = (id, prefix) => String(id || '').replace(new RegExp('^' + prefix + '_'), '');
 // 아레나 배경 → 하단 글래스·레일·알약 색감 톤 (blue 기본 로열 블루 · gold VIP 골드 · warm 노을/용암/불꽃 · cool 사이버/얼음/우주/스타디움/비)
 const ARENA_TONES = {
-  default: 'blue', studio_gray: 'blue', ivory_lounge: 'blue', cherry_blossom: 'blue',
+  default: 'blue', studio_royal: 'blue', ivory_lounge: 'blue', cherry_blossom: 'blue',
   seongsu_cafe: 'blue', hangang_sunset: 'blue', paris_terrace: 'blue',
   seoul_rooftop: 'cool', award_stage: 'gold',
 };
@@ -184,7 +183,7 @@ export default function CharacterTab({
   pointBalance = 0, pointsLoading = false, missionBadge = 0,
   rewardInboxBadge = 0, onOpenRewardInbox,
   onOpenPoints, onOpenDiamonds, onOpenStore, onOpenMissions, onOpenNews, onOpenOkr, onOpenAdmin, onOpenUpload,
-  onSignOut,
+  onOpenCloset, onOpenWeekly, onSignOut,
   // 💬 실데이터 말풍선용 (본인 화면에서만 사용)
   hasTodayReport = true, yesterdaySales = 0, todayKst = '', noticeVisible = false,
   // 🎓 v46 튜토리얼 미션 훅 (본인 캐릭터 화면에서만 동작 · 서버 기록은 main.jsx 가 처리)
@@ -197,7 +196,6 @@ export default function CharacterTab({
   const avatar = getAvatar(avatarId);
   const [memberSheet, setMemberSheet] = useState(false);
   const [statSheet, setStatSheet] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [seasonOpen, setSeasonOpen] = useState(false);
   const [titleOpen, setTitleOpen] = useState(false);
   const [activeStat, setActiveStat] = useState(0);
@@ -351,12 +349,18 @@ export default function CharacterTab({
   const lobbyRootRef = useRef(null);
   const lobbyTopRef = useRef(null);
   const lobbyBottomRef = useRef(null);
-  useEffect(() => {
+  // v62 ⑩: 말풍선을 타이(호랑이) 기준 키로 커진 캐릭터의 '귀 위 가까이'로 내려 앉힌다.
+  //   꼬리 끝(말풍선 아래로 약 9px) 과 귀 꼭대기(발바닥 기준선 v61 정규화 top 0.29742) 사이 여백 = 18px (16~24px 밴드)
+  //   · 화면 폭·높이·safe-area 가 달라도 char-avatar-wrap 실측 + CHAR_SCALE_TARGET.top 로 계산한다
+  //   · 측정은 페인트 전(useLayoutEffect)에 끝내 말풍선이 먼저 그려졌다 내려오는 점프 0
+  useLayoutEffect(() => {
     const root = lobbyRootRef.current;
     const topEl = lobbyTopRef.current;
     const bottomEl = lobbyBottomRef.current;
     if (!root || !topEl || !bottomEl) return undefined;
     const GAP = 9;
+    const QUOTE_EAR_GAP = 18;
+    const QUOTE_TAIL_PX = 9;
     const measure = () => {
       const rootRect = root.getBoundingClientRect();
       if (!rootRect.height) return;
@@ -374,8 +378,17 @@ export default function CharacterTab({
       //      (상단 HUD 알약 · 말풍선 · 4변 둥근 프레임 · 캐릭터 머리가 서로 겹치지 않게)
       //      등장/전환 애니메이션(translate·scale)에 흔들리지 않도록 변환 전 레이아웃 좌표(offsetTop/Height)로 잰다.
       const bubbleEl = root.querySelector('.lobby-quote');
+      const wrapEl = root.querySelector('.char-avatar-wrap');
       if (bubbleEl) {
         const bh = bubbleEl.offsetHeight;
+        const hudBottom = topRect.bottom - rootRect.top;
+        if (wrapEl && bh > 0) {
+          const wr = wrapEl.getBoundingClientRect();
+          const earTop = wr.top - rootRect.top + CHAR_SCALE_TARGET.top * wr.height;
+          const want = Math.round(earTop - QUOTE_EAR_GAP - QUOTE_TAIL_PX - bh);
+          const minTop = Math.round(hudBottom + 6);
+          root.style.setProperty('--lobby-quote-top', Math.max(minTop, want) + 'px');
+        }
         if (bh > 0) topSafe = Math.max(topSafe, bubbleEl.offsetTop + bh - sat);
       } else {
         const noticeEl = root.parentElement && root.parentElement.querySelector('.notice-bar');
@@ -391,14 +404,14 @@ export default function CharacterTab({
     measure();
     const raf = requestAnimationFrame(measure);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    if (ro) { ro.observe(root); ro.observe(topEl); ro.observe(bottomEl); }
+    if (ro) { ro.observe(root); ro.observe(topEl); ro.observe(bottomEl); const wrapEl = root.querySelector('.char-avatar-wrap'); if (wrapEl) ro.observe(wrapEl); }
     window.addEventListener('resize', measure);
     return () => {
       cancelAnimationFrame(raf);
       if (ro) ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [quote && quote.key, noticeVisible, publicMode, isSelf, selectedMemberId]);
+  }, [quote && quote.key, noticeVisible, publicMode, isSelf, selectedMemberId, avatarId]);
   // v58: 캐릭터를 톡 누른 실제 탭 좌표(clientX, clientY)에 장착한 탭 이펙트를 터뜨린다
   const [tapFx, setTapFx] = useState(null);
   const tapFxSeqRef = useRef(0);
@@ -576,11 +589,11 @@ export default function CharacterTab({
   useEffect(() => {
     if (closeSignalRef.current === closeSignal) return;
     closeSignalRef.current = closeSignal;
-    setMemberSheet(false); setStatSheet(false); setPickerOpen(false); setSeasonOpen(false); setTitleOpen(false);
+    setMemberSheet(false); setStatSheet(false); setSeasonOpen(false); setTitleOpen(false);
   }, [closeSignal]);
 
   // 안드로이드 뒤로가기: 로비 위에 열린 내부 시트(팀원 로스터·스탯·캐릭터·시즌·대표 칭호)만 닫고 로비로 복귀
-  const lobbySheetOpen = memberSheet || statSheet || pickerOpen || seasonOpen || titleOpen;
+  const lobbySheetOpen = memberSheet || statSheet || seasonOpen || titleOpen;
   // ===== v44: 말풍선 자동 순환 타이머 — 드래그·시트/모달·백그라운드 탭·상단 알림 중에는 일시정지 =====
   // 대사가 바뀌거나(탭·전환) 일시정지가 풀리면 항상 7.5초를 새로 센다.
   const quotePaused = lobbySheetOpen || docHidden || lobbyDragging || noticeVisible;
@@ -598,13 +611,12 @@ export default function CharacterTab({
     const onPop = () => {
       if (statSheet) setStatSheet(false);
       if (memberSheet) setMemberSheet(false);
-      if (pickerOpen) setPickerOpen(false);
       if (seasonOpen) setSeasonOpen(false);
       if (titleOpen) setTitleOpen(false);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [statSheet, memberSheet, pickerOpen, seasonOpen, titleOpen]);
+  }, [statSheet, memberSheet, seasonOpen, titleOpen]);
   useEffect(() => {
     if (!lobbySheetOpen) {
       try {
@@ -754,7 +766,7 @@ export default function CharacterTab({
       <nav className="lobby-rail lobby-rail-left" aria-label="내 정보 메뉴">
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenTitleBook && onOpenTitleBook()} aria-label="칭호 도감 열기"><span className="lobby-rail-ico" aria-hidden="true">🏆</span><span className="lobby-rail-lbl">도감</span></button>
         {!publicMode && <button type="button" className="lobby-rail-btn" data-v47-guide="stats" data-v47-guide-action="stats" onClick={openStatSheet} aria-label="스탯 보기"><span className="lobby-rail-ico" aria-hidden="true">📊</span><span className="lobby-rail-lbl">스탯</span></button>}
-        {isSelf && <button type="button" className="lobby-rail-btn" onClick={() => { setPickerOpen(true); pushSheetHistory(); }} aria-label="캐릭터 변경"><span className="lobby-rail-ico" aria-hidden="true">✨</span><span className="lobby-rail-lbl">캐릭터</span></button>}
+        {isSelf && <button type="button" className="lobby-rail-btn" onClick={() => { if (onOpenCloset) onOpenCloset(); }} aria-label="캐릭터 · 보관함 열기"><span className="lobby-rail-ico" aria-hidden="true">✨</span><span className="lobby-rail-lbl">캐릭터</span></button>}
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenOkr && onOpenOkr()} aria-label="목표 열기"><span className="lobby-rail-ico" aria-hidden="true">🎯</span><span className="lobby-rail-lbl">목표</span></button>
       </nav>
       <nav className="lobby-rail lobby-rail-right" aria-label="게임 메뉴">
@@ -798,7 +810,7 @@ export default function CharacterTab({
           </div>
         ) : (
           <div className="char-gauges lobby-gauges">
-            <button type="button" className="char-gauge char-gauge-monthly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} title={(selectedGrowthMonth ? selectedGrowthMonth + ' 기준 ' : '') + '월간 목표 산출 근거 보기'}>
+            <button type="button" className="char-gauge char-gauge-monthly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} aria-haspopup="dialog" title="월간 목표 보기">
               <div className="char-gauge-head">
                 <span className="char-gauge-label">{monthlyGaugeLabel}</span>
                 <b className="char-gauge-value">{mp.actual ?? 0}/{mp.target ?? '-'}만원 · {mp.ratePercent ?? 0}%</b>
@@ -806,7 +818,7 @@ export default function CharacterTab({
               <div className={'char-gauge-track' + (Number(mp.ratePercent || 0) >= 100 ? ' is-complete' : '')}><i style={{ width: Math.max(0, Math.min(100, Number(mp.ratePercent || 0))) + '%' }}/></div>
             </button>
             {wp ? (
-              <button type="button" className="char-gauge char-gauge-weekly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} title="월간 목표 산출 근거 보기">
+              <button type="button" className="char-gauge char-gauge-weekly" onClick={() => onOpenWeekly && onOpenWeekly()} aria-haspopup="dialog" title="이번 주 목표 보기">
                 <div className="char-gauge-head">
                   <span className="char-gauge-label">{weeklyGaugeLabel}</span>
                   <b className="char-gauge-value">{wp.actual}/{wp.weeklyTarget}만원 · {wp.pct}%</b>
@@ -814,26 +826,14 @@ export default function CharacterTab({
                 <div className={'char-gauge-track' + (wp.pct >= 100 ? ' is-complete' : '')}><i style={{ width: Math.max(0, Math.min(100, wp.pct)) + '%' }}/></div>
               </button>
             ) : (
-              <div className="char-gauge char-gauge-weekly is-empty">
+              <button type="button" className="char-gauge char-gauge-weekly is-empty" onClick={() => onOpenWeekly && onOpenWeekly()} aria-haspopup="dialog" title="이번 주 목표 보기">
                 <div className="char-gauge-head"><span className="char-gauge-label">{weeklyGaugeLabel}</span><b className="char-gauge-value">이번 주 첫 기록을 기다려요</b></div>
                 <div className="char-gauge-track"><i style={{ width: '0%' }}/></div>
-              </div>
+              </button>
             )}
           </div>
         )}
       </footer>
-
-      <AvatarPickerModal
-        open={pickerOpen}
-        currentId={avatar.id}
-        memberName={displayName}
-        seasonStats={ss}
-        maxLevelEver={ss.maxLevelEver}
-        isAdmin={isAdmin}
-        shortLabel={ss.shortLabel}
-        onClose={() => setPickerOpen(false)}
-        onPick={(id) => { const res = onPickAvatar ? onPickAvatar(id) : undefined; if (res !== false) setPickerOpen(false); }}
-      />
 
       <SeasonRoadmapModal
         open={seasonOpen}
@@ -971,7 +971,7 @@ export default function CharacterTab({
               <div className="char-stat-basis">
                 <div className="char-stat-basis-head"><b>월간 목표 산출 근거</b><span>{mp.targetStageLabel || '첫 일지 기다리는 중'}</span></div>
                 <p>{mp.targetDetail || mp.targetBasis || '첫 업무일지를 남기면 다음 달 목표를 계산해요.'}</p>
-                <button type="button" className="char-stat-link" onClick={() => { setStatSheet(false); if (onOpenGoalBasis) onOpenGoalBasis(); }}>산출 근거 자세히 보기 →</button>
+                <button type="button" className="char-stat-link" onClick={() => { setStatSheet(false); if (onOpenGoalBasis) onOpenGoalBasis(); }}>월간 목표 보기 →</button>
               </div>
               <div className="char-stat-titles">
                 <div className="char-stat-basis-head"><b>보유 칭호 {unlockedTitles.length} / {(titles || []).length}</b><button type="button" className="char-stat-link" onClick={() => { setStatSheet(false); if (onOpenTitleBook) onOpenTitleBook(); }}>칭호 도감 →</button></div>

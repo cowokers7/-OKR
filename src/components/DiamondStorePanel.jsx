@@ -61,9 +61,13 @@ export function ItemPreview({ item, avatar }) {
  */
 export default function DiamondStorePanel({
   state, uid, avatarId, earnings, balance, onBuy, onToggle, onEquip, onSkipEquip, isAdmin = false, seasonLevel = 1, maxLevelEver = 1,
-  freeItemIds = [],
+  freeItemIds = [], initialCat = '',
 }) {
   const [cat, setCat] = useState('skin');
+  // v62: 보관함에서 [스토어 구경하기] 로 들어오면 그 슬롯 탭(배경·날씨효과·탭이펙트)을 바로 열어 준다
+  useEffect(() => {
+    if (initialCat && DIAMOND_STORE_TABS.some((t) => t.slot === initialCat)) setCat(initialCat);
+  }, [initialCat]);
   const [speciesFilter, setSpeciesFilter] = useState('all');
   const [confirm, setConfirm] = useState(null); // { kind: 'buy' | 'equip', itemId }
   const [fx, setFx] = useState(null); // { id, kind: 'buy' | 'equip' | 'off', key }

@@ -116,7 +116,7 @@ function KrCard({ k }) {
 
 /** v45 목표 탭 — 우리 지점 전광판 (O1 매출 · O2 퀄리티 · O3 운영) */
 export default function GoalBoard({
-  objectives = [], branchSummary = null, publicRoster = [], o1PctRows = [], userId = '', now = null, onClose, onGoalInteract,
+  objectives = [], branchSummary = null, publicRoster = [], o1PctRows = [], userId = '', now = null, onClose, onGoalInteract, onMemberClick,
 }) {
   const [chapter, setChapter] = useState('O1');
   const nowDate = now || new Date();
@@ -188,19 +188,28 @@ export default function GoalBoard({
           />
           <div className="v45-team-cap">
             <span className="v45-team-cap-l"><IconUsers size={14} /><span>{'팀원 ' + board.length + '명 진행률'}</span></span>
-            <span className="v45-team-cap-r"><IconLock size={11} />진척률만 함께 봐요 · 금액은 서로 보지 않아요</span>
+            <span className="v45-team-cap-r"><IconUsers size={11} />달성률 기준</span>
           </div>
           <div className="v45-team-grid" data-v45-team-grid="true">
             {board.map((m) => {
               const me = m.id === userId;
               return (
-                <div key={m.id} className={'v45-mem' + (me ? ' me' : '')} data-user-id={m.id} data-pct={m.pct === null ? '' : String(m.pct)}>
-                  <div className="v45-mem-top">
+                <button
+                  type="button"
+                  key={m.id}
+                  className={'v45-mem' + (me ? ' me' : '')}
+                  data-user-id={m.id}
+                  data-pct={m.pct === null ? '' : String(m.pct)}
+                  aria-haspopup="dialog"
+                  aria-label={m.name + ' 프로필 보기' + (m.pct === null ? '' : ' · 달성률 ' + m.pct + '%')}
+                  onClick={() => { if (onMemberClick) onMemberClick(m.id); if (onGoalInteract) onGoalInteract(); }}
+                >
+                  <span className="v45-mem-top">
                     <span className="v45-mem-name">{m.name}{me && <span className="v45-tag-na">나</span>}</span>
                     <span className="v45-mem-pct">{m.pct === null ? '—' : m.pct + '%'}</span>
-                  </div>
-                  <div className="v45-mem-bar"><i style={{ width: (m.pct === null ? 0 : Math.min(100, m.pct)) + '%' }} /></div>
-                </div>
+                  </span>
+                  <span className="v45-mem-bar"><i style={{ width: (m.pct === null ? 0 : Math.min(100, m.pct)) + '%' }} /></span>
+                </button>
               );
             })}
             {!board.length && <p className="v45-empty">팀원 진척률을 불러오고 있어요…</p>}
