@@ -32,7 +32,7 @@ const mig = read('supabase/migrations/202701010006_v47_p0_hardening.sql');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v48'"), 'sw.js team-okr-v48');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v49'"), 'sw.js team-okr-v49');
 assert.ok(main.includes("import './style-v47.css';"), 'v47 CSS 로드');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 유지');
 assert.ok(existsSync('src/style-v47.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v47 파일 존재');
@@ -71,7 +71,7 @@ assert.ok(!/grant\s+insert/i.test(mig), 'tutorial_mission_progress INSERT 권한
 assert.ok(mig.includes('개발액') === false || true);
 
 // ---------- 3) 튜토리얼 — 하루 완주 · 단일 트랙 · 순차 단계 ----------
-assert.equal(V.V46_TUTORIAL_BANNER, '첫 시작 튜토리얼 · 3분 만에 끝내고 800P · 다이아 70 받아 가요!', '배너 문구');
+assert.equal(V.V46_TUTORIAL_BANNER, '첫 시작 튜토리얼 · 3분이면 사용법을 다 볼 수 있어요', '배너 문구');
 assert.equal(V.V46_TUTORIAL_MISSIONS.length, 8, '튜토리얼 8종');
 assert.deepEqual(V.V46_TUTORIAL_MISSIONS.map((m) => m.step), [1, 2, 3, 4, 5, 6, 7, 8], 'Step 1~8 순서');
 assert.equal(V.V46_TUTORIAL_MISSIONS.reduce((s, m) => s + m.points, 0), 800, '8종 합계 800P');
@@ -94,14 +94,14 @@ for (const k of V.V46_TUTORIAL_CORE_KEYS) {
   assert.equal(v0.progressPct, 0);
   assert.equal(v0.quests[0].status, 'now');
   assert.equal(v0.quests[0].guideKey, 'tut_character');
-  assert.ok(v0.quests.slice(1).every((q) => q.status === 'locked' && q.statusLabel === '잠김' && !q.guideKey), '이후 단계 잠김');
+  assert.ok(v0.quests.slice(1).every((q) => q.status === 'locked' && q.statusLabel === '아직 차례 전' && !q.guideKey), '이후 단계 잠김');
   assert.equal(v0.allClear.status, 'locked');
 
   const v3 = V.buildTutorialView(['tut_character', 'tut_goal', 'tut_reward_box']);
   assert.equal(v3.doneCount, 3);
   assert.equal(v3.activeKey, 'tut_stats', '완료 3개 → Step 4 활성');
   assert.equal(v3.quests[3].status, 'now');
-  assert.ok(v3.quests.slice(0, 3).every((q) => q.status === 'done' && q.statusLabel === '완료' && q.note === '보상함에서 받기'));
+  assert.ok(v3.quests.slice(0, 3).every((q) => q.status === 'done' && q.statusLabel === '완료' && q.note === '받으러 가기'));
   assert.equal(v3.progressPct, 38);
 
   const v8 = V.buildTutorialView([...V.V46_TUTORIAL_CORE_KEYS]);
@@ -155,10 +155,10 @@ assert.ok(track.includes('data-v48-tut-card="1"') && track.includes('data-v48-tu
 assert.equal(V48LIB_TITLE, '첫 시작 튜토리얼 완료', '카드 제목 = v46 상수 첫 시작 튜토리얼 완료');
 assert.ok(track.includes("' / 8 진행중 · 총 '") && track.includes("'P · 다이아 '"), 'N / 8 진행중 · 총 800P · 다이아 70');
 assert.ok(track.includes('시작하기') && track.includes('이어하기'), '시작하기 / 이어하기 버튼');
-assert.ok(track.includes('1/4(월) 맞춤 미션 미리보기') && track.includes('실제 지급 없음'), '1/1~1/3: 1/4 맞춤 미션 미리보기 인라인(서브 토글 없음)');
+assert.ok(track.includes('1/4(월) 맞춤 미션 미리보기') && track.includes('보상 없음'), '1/1~1/3: 1/4 맞춤 미션 미리보기 인라인(서브 토글 없음)');
 assert.ok(!track.includes('v46-seg-btn') && !track.includes('v47-prog-track') && !track.includes('v47-complete-banner'), '토글·8개 카드 트랙 제거');
 assert.ok(track.includes('onTutorialGuide && onTutorialGuide(tutorialView.activeKey'), '요약 카드 시작하기 → guidedMode 진입');
-assert.ok(track.includes('최근 {days}근무일 기준 +5%') && track.includes("' · 최근 ' + view.windowDays + '근무일 기준'"), '최근 N근무일 기준 문구');
+assert.ok(track.includes('최근 {days}근무일 평균보다 5%만 더 가면 돼요') && track.includes("' · 최근 ' + view.windowDays + '근무일 기준'"), '최근 N근무일 기준 문구');
 assert.ok(!track.includes('최근 14일 중'), '이전 "최근 14일 중 N일 기록 기준" 제거');
 assert.ok(track.includes('v45q-rail') && track.includes('v45q-card') && track.includes('v45q-quests'), 'v45 2안 퀘스트 트랙 클래스 재사용(일간·미리보기)');
 assert.ok(!track.includes('Day ') && !track.includes('v46-days'), 'Day 날짜 분할 헤더 없음');

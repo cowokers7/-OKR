@@ -28,7 +28,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v48'"), 'sw.js team-okr-v48');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v49'"), 'sw.js team-okr-v49');
 assert.ok(main.includes("import './style-v45.css';"), 'v45 CSS 로드');
 assert.ok(existsSync('src/style-v45.css'), 'style-v45.css 존재');
 
@@ -46,7 +46,9 @@ for (const [name, src] of [['GoalBoard', goal], ['MissionSheet', mission], ['V45
 assert.ok(goal.includes('IconCoinP') && mission.includes('IconCoinP'), '골드 P 코인 배지 = 인라인 SVG');
 assert.ok(goal.includes('v45-ms-track') && goal.includes('v45-team-grid'), '목표 탭 마일스톤 트랙 + 10명 보드');
 assert.ok(goal.includes("chapter === 'O1'") && goal.includes("chapter === 'O2'") && goal.includes("chapter === 'O3'"), 'O1/O2/O3 3챕터');
-assert.ok(goal.includes('금액 비공개 · %만'), '보드 캡션 금액 비공개 문구');
+assert.ok(goal.includes('진척률만 함께 봐요 · 금액은 서로 보지 않아요'), '보드 캡션 금액 비공개 문구');
+assert.ok(goal.includes("'팀원 ' + board.length + '명 진행률'") && !goal.includes('팀원 10명 진행률'), 'v49 목표 보드 인원 동적');
+assert.ok(goal.includes('goalStatusLine') && goal.includes('이번 달은 아직 0%예요'), 'v49 목표 상태 1줄');
 
 // ---------- 2) 비공개 숫자 원칙(목표 탭 10명 보드) ----------
 // GoalBoard 는 개인 일지·금액 원본(performanceReports/members)을 아예 받지 않는다.
@@ -195,13 +197,14 @@ const big0 = b0.monthly.find((q) => q.id === 'monthly_bigday');
 assert.equal(big0.title, '빅 데이(하루 3건+) 3회');
 assert.equal(big0.valueRest, ' / 3회');
 const zero0 = b0.monthly.find((q) => q.id === 'monthly_zero');
-assert.equal(zero0.title, '제로일 3일 이하 유지');
+assert.equal(zero0.title, '0건인 날 3일 이하로 지키기');
 assert.deepEqual(zero0.dots, { on: 0, total: 3 });
-assert.equal(zero0.valueMain, '현재 0일');
-assert.equal(zero0.hint, '한도 3일 이하');
+assert.equal(zero0.valueMain, '지금 0일');
+assert.equal(zero0.hint, '0건인 날도 있어요. 다음 날 한 건이면 다시 이어서 가요.');
 const br0 = b0.monthly.find((q) => q.id === 'monthly_branch');
-assert.equal(br0.title, '지점 900만원 돌파');
-assert.equal(br0.status, 'locked', '미돌파 = 잠김');
+assert.equal(br0.title, '우리 지점 900만원 돌파');
+assert.equal(br0.status, 'locked', '미돌파 = 차례 전');
+assert.equal(br0.statusLabel, '진행 중');
 assert.equal(br0.bonus, true);
 assert.equal(br0.soon, true, '보너스 지급 룰 미구현 → 준비중');
 assert.equal(br0.valueMain, '0% 진행 중');
@@ -251,7 +254,7 @@ const big1 = b1.monthly.find((q) => q.id === 'monthly_bigday');
 assert.equal(big1.valueMain, '1', '빅 데이 1회');
 assert.equal(big1.bar.pct, 33);
 const zero1 = b1.monthly.find((q) => q.id === 'monthly_zero');
-assert.equal(zero1.valueMain, '현재 1일');
+assert.equal(zero1.valueMain, '지금 1일');
 assert.deepEqual(zero1.dots, { on: 1, total: 3 });
 const br1 = b1.monthly.find((q) => q.id === 'monthly_branch');
 assert.equal(br1.valueMain, '68% 진행 중');
@@ -280,7 +283,7 @@ assert.equal(t2.valueMain, '100%');
 const b3 = V.buildQuestBoard({ uid: UID, name: '이도건', today: '2027-01-20', reports: todayReports, objectives: objDone, branchSummary: sumProg, settings, missions: [] });
 const t3 = b3.weekly.find((q) => q.id === 'task:i1');
 assert.equal(t3.inbox, false);
-assert.equal(t3.note, '수령 완료');
+assert.equal(t3.note, '받았어요');
 
 // 7-4) 900만 돌파 + 지급 룰 밖 숫자 안전성
 const sumDone = { eligible_count: 10, months: [{ ym: '2027-01', report_count: 40, dev_sum: 905, sales_sum: 600, zero_count: 0 }], days: dayRows };

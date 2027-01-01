@@ -55,7 +55,7 @@ export default function TitleDetailModal({
           <TitleClaimAction title={title} isSelf={isSelf} unlocked={title.unlocked} st={st} pts={pts}
             claimBusy={claimBusy} onClaimTitle={onClaimTitle} onOpenRewardInbox={onOpenRewardInbox}
             previewable={previewClaimable} previewClaimed={previewClaimed}
-            excludedText="2026-12-31 기준 이미 보유"/>
+            excludedText="2026년까지 모은 칭호"/>
         </div>
         {title.unlocked && isSelf && (
           <button type="button" className="title-equip-btn title-detail-equip" onClick={() => onEquip(title.id)}>{representative && representative.id === title.id ? '대표 칭호 장착됨' : '대표 칭호로 장착'}</button>
@@ -69,25 +69,25 @@ export default function TitleDetailModal({
 /** 칭호 보상 상태/버튼 — 도감 카드·상세 팝업 공용 (v42 #5: 실제 수령은 보상함으로 일원화 · preview 만 메모리 연출) */
 export function TitleClaimAction({
   title, isSelf, unlocked, st, pts, claimBusy, onClaimTitle, onOpenRewardInbox,
-  previewable = false, previewClaimed = false, excludedText = '2026-12-31 기준 이미 보유',
+  previewable = false, previewClaimed = false, excludedText = '2026년까지 모은 칭호',
 }) {
   if (!isSelf) return null;
   if (previewable) {
-    if (previewClaimed) return <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>;
+    if (previewClaimed) return <span className="title-claim-state done"><Check size={12}/> 받았어요</span>;
     const pKey = PREVIEW_TITLE_KEY(title.id);
     return <button type="button" className="title-claim-btn reward-claim-btn" disabled={claimBusy === pKey} onClick={e => onClaimTitle(title, e)}>보상 받기 <b>+{formatPoints(pts)}P</b></button>;
   }
   if (!unlocked) return null;
-  if (st.claimed) return <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>;
+  if (st.claimed) return <span className="title-claim-state done"><Check size={12}/> 받았어요</span>;
   if (st.excluded) return <span className="title-claim-state muted">{excludedText}</span>;
-  if (st.canClaim) return <button type="button" className="title-claim-btn reward-claim-btn" onClick={e => { e.stopPropagation(); onOpenRewardInbox && onOpenRewardInbox(); }} aria-label={title.name + ' 보상 보상함에서 받기'}>보상함 ▸</button>;
+  if (st.canClaim) return <button type="button" className="title-claim-btn reward-claim-btn" onClick={e => { e.stopPropagation(); onOpenRewardInbox && onOpenRewardInbox(); }} aria-label={title.name + ' 보상, 보상함에서 받기'}>보상함 ▸</button>;
   return <span className="title-claim-state muted">{st.reason || '대기'}</span>;
 }
 
 export function RewardBadge({ title, settings, titleRewards }) {
   const pts = getTitleRewardPoints(title?.id, title?.rarity, settings, titleRewards);
   return (
-    <span className={'title-reward-badge r-' + String(title?.rarity || 'NORMAL').toLowerCase()} title={'해금 보상 ' + formatPoints(pts) + 'P'}>
+    <span className={'title-reward-badge r-' + String(title?.rarity || 'NORMAL').toLowerCase()} title={'칭호 보상 ' + formatPoints(pts) + 'P'}>
       <Coins size={11}/> +{formatPoints(pts)}P
     </span>
   );

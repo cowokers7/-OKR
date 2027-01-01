@@ -211,13 +211,13 @@ export function pointErrorMessage(err: any): string {
   const code = String(err?.code || '');
   const raw = String(err?.message || err || '').trim();
   if (code === 'PGRST202' || code === 'PGRST205' || code === '42883' || code === '42P01') {
-    return '포인트·샵 DB 준비 중입니다 (마이그레이션 적용 필요)';
+    return '지금 준비 중이에요. 잠시 뒤 다시 확인해 주세요.';
   }
-  if (code === 'PT409' || code === '23505' || /이미 받은 포인트/.test(raw)) return '이미 받은 포인트입니다.';
-  if (code === 'PT403') return raw || '아직 달성하지 않은 칭호입니다.';
-  if (code === '42501' || /permission denied/.test(raw)) return '권한이 없습니다.';
-  if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) return '네트워크 연결을 확인한 뒤 다시 시도해 주세요.';
-  return raw || '처리하지 못했습니다.';
+  if (code === 'PT409' || code === '23505' || /이미 받은 포인트/.test(raw)) return '이미 받았어요.';
+  if (code === 'PT403') return /[가-힣]/.test(raw) ? raw : '아직 받지 않은 칭호예요.';
+  if (code === '42501' || /permission denied/.test(raw)) return '권한이 없어요.';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) return '연결이 끊겼어요. 연결된 뒤 다시 시도해 주세요.';
+  return /[가-힣]/.test(raw) && !/failed|error|exception|denied/i.test(raw) ? raw : '잠시 문제가 생겼어요. 다시 시도해 주세요.';
 }
 
 /** 칭호 보상 받기 가능 여부 (도감 카드 공용) */
@@ -241,11 +241,11 @@ export function titleRewardState(params: {
   const claimedAlready = claimed.has(eventKey);
   let excluded = false;
   let reason = '';
-  if (!title?.unlocked) { reason = '미해금'; }
-  else if (!isSelf) { reason = '본인만 받기'; }
-  else if (!epochOk) { reason = `${POINTS_EPOCH} 시작`; }
-  else if (scope === 'lifetime' && baseline.has(title.id)) { excluded = true; reason = '2026-12-31 기보유'; }
-  else if (scope === 'monthly' && (month < POINTS_MONTH_EPOCH || month > todayMonth)) { reason = month < POINTS_MONTH_EPOCH ? '2027-01부터' : '아직 지나지 않은 달'; }
+  if (!title?.unlocked) { reason = '아직 도전 중'; }
+  else if (!isSelf) { reason = '내 화면에서만 받을 수 있어요'; }
+  else if (!epochOk) { reason = '1월 1일부터 받을 수 있어요'; }
+  else if (scope === 'lifetime' && baseline.has(title.id)) { excluded = true; reason = '2026년까지 모은 칭호'; }
+  else if (scope === 'monthly' && (month < POINTS_MONTH_EPOCH || month > todayMonth)) { reason = month < POINTS_MONTH_EPOCH ? '1월부터 받을 수 있어요' : '아직 오지 않은 달이에요'; }
   const canClaim = !!title?.unlocked && isSelf && epochOk && !excluded && !claimedAlready && (scope === 'lifetime' || (month >= POINTS_MONTH_EPOCH && month <= todayMonth));
   return { eventKey, claimed: claimedAlready, excluded, canClaim, reason, scope, month: scope === 'monthly' ? month : null };
 }
@@ -320,8 +320,8 @@ export function buildMissions(input: {
     const claimable = epochOk && completed && !beforeEpoch && reward > 0;
     let waitLabel = '';
     if (!epochOk) waitLabel = waitEpoch;
-    else if (completed && beforeEpoch) waitLabel = '2027-01-01 이전 완료';
-    else if (completed && reward <= 0) waitLabel = '지급 0P';
+    else if (completed && beforeEpoch) waitLabel = '1월 1일 전에 완료';
+    else if (completed && reward <= 0) waitLabel = '받을 포인트 없음';
     else if (!completed) waitLabel = i.status === 'in_progress' ? '진행 중' : '예정';
     out.push({
       key: eventKey, kind: 'task', categoryLabel: '실행 과제', eventKey,
@@ -343,8 +343,8 @@ export function buildMissions(input: {
     const claimable = epochOk && achieved && reward > 0;
     let waitLabel = '';
     if (!epochOk) waitLabel = waitEpoch;
-    else if (achieved && reward <= 0) waitLabel = '지급 0P';
-    else if (!achieved) waitLabel = k.pending ? '집계 대기' : `${progressNum}%`;
+    else if (achieved && reward <= 0) waitLabel = '받을 포인트 없음';
+    else if (!achieved) waitLabel = k.pending ? '실적 집계 중' : `${progressNum}%`;
     out.push({
       key: eventKey, kind: 'kr', categoryLabel: 'KR 달성', eventKey,
       title: k.title || '핵심 결과',
@@ -404,7 +404,7 @@ export const EMPTY_POINTS_DATA: PointsData = {
 /** 포인트·샵 관련 테이블만 조회(부분 갱신). 테이블이 아직 없으면 ready:false 로 안전 폴백. */
 export async function fetchPointsData(db: any): Promise<PointsData> {
   const base: PointsData = { ready: false, loading: false, reason: '', settings: null, ledger: [], balances: [], items: [], shopMinPrice: null, orders: [], baseline: [], titleRewards: {} };
-  if (!db) return { ...base, reason: 'Supabase 연결 없음' };
+  if (!db) return { ...base, reason: '지금 연결할 수 없어요' };
   try {
     // 상품은 전체 배열을 내려받지 않는다(1만 개 대응) — 싼 순 50행만 받아 '살 수 있는 최저가'만 계산한다.
     const [s, l, b, mp, o, bl] = await Promise.all([
@@ -419,7 +419,7 @@ export async function fetchPointsData(db: any): Promise<PointsData> {
     if (firstErr) {
       const code = String(firstErr.code || '');
       const missing = ['PGRST205', '42P01', '42703', '42883', 'PGRST202', 'PGRST200'].includes(code);
-      return { ...base, reason: missing ? '' : String(firstErr.message || code || '포인트·샵 DB 준비 중') };
+      return { ...base, reason: missing ? '' : '지금 준비 중이에요. 잠시 뒤 다시 확인해 주세요.' };
     }
     let titleRewards: Record<string, number> = {};
     try {
@@ -451,7 +451,7 @@ export async function fetchPointsData(db: any): Promise<PointsData> {
       titleRewards,
     };
   } catch (e: any) {
-    return { ...base, reason: String(e?.message || '알 수 없는 오류') };
+    return { ...base, reason: '잠시 문제가 생겼어요. 다시 시도해 주세요.' };
   }
 }
 
@@ -598,7 +598,7 @@ export async function fetchShopItemsPage(db: any, params: ShopItemsPageParams = 
   const affordableOnly = !!params.affordableOnly;
   const balance = Math.max(0, Math.floor(Number(params.balance) || 0));
   const empty: ShopItemsPageResult = { items: [], total: 0, page, pageSize, hasMore: false, fallback: false };
-  if (!db) return { ...empty, reason: 'Supabase 연결 없음' };
+  if (!db) return { ...empty, reason: '지금 연결할 수 없어요' };
 
   if (search && typeof db.rpc === 'function') {
     const rpcSort = sort === 'low' ? 'price_asc' : sort === 'high' ? 'price_desc' : 'relevance';

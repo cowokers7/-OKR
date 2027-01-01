@@ -79,7 +79,7 @@ export default function RewardInboxSheet({
           }
         }
       } else if (res && Array.isArray(res.skipped) && res.skipped.length) {
-        setNote(String(res.skipped[0].reason || '아직 받을 수 없는 보상이에요.'));
+        setNote(String(res.skipped[0].reason || '아직은 받을 수 없어요. 조건이 채워지면 보상함에 올라와요.'));
         if (noteTimer.current) clearTimeout(noteTimer.current);
         noteTimer.current = setTimeout(() => setNote(''), 3200);
       }
@@ -100,11 +100,11 @@ export default function RewardInboxSheet({
         </header>
 
         <div className="rib-body">
-          {loading && <div className="rib-note">보상함을 불러오는 중…</div>}
+          {loading && <div className="rib-note">보상함을 불러오고 있어요…</div>}
           {!loading && !ready && (
             <div className="rib-setup" role="status">
-              <b>보상함 DB 준비 중입니다</b>
-              <span>{reason || 'supabase/migrations/202612310002_reward_inbox.sql 을 적용하면 보상함이 열립니다.'}</span>
+              <b>지금 준비 중이에요</b>
+              <span>보상함을 정리하고 있어요. 잠시 뒤 다시 열어 주세요.</span>
             </div>
           )}
           {!loading && ready && pending.length > 0 && (
@@ -131,8 +131,8 @@ export default function RewardInboxSheet({
             <div className="rib-empty">
               <span className="rib-empty-stars" aria-hidden="true"><i/><i/><i/><i/><i/><i/></span>
               <span className="rib-empty-ico" aria-hidden="true"><RewardIcon name="gift" size={58}/></span>
-              <b>{claimed.length > 0 ? '받을 보상을 모두 받았어요!' : '지금은 받을 보상이 없어요.'}</b>
-              <small>새 보상이 생기면 여기에 쌓여요.</small>
+              <b>{claimed.length > 0 ? '받을 보상을 모두 받았어요!' : '아직 받을 보상이 없어요.'}</b>
+              <small>일지를 쓰거나 칭호를 받으면 여기에 모여요.</small>
             </div>
           )}
           {!loading && ready && claimed.length > 0 && (
@@ -142,7 +142,7 @@ export default function RewardInboxSheet({
                 aria-expanded={showClaimed}
                 onClick={() => setShowClaimed(v => !v)}
               >
-                최근 내역 {claimed.length} <span aria-hidden="true">▾</span>
+                최근 받은 보상 {claimed.length} <span aria-hidden="true">▾</span>
               </button>
               {showClaimed && (
                 <section className="rib-claimed" aria-label="최근 받은 보상">
@@ -153,7 +153,7 @@ export default function RewardInboxSheet({
                         <b>{it.title}</b>
                         <RewardChips item={it}/>
                       </div>
-                      <span className="rib-claimed-chip">완료</span>
+                      <span className="rib-claimed-chip">받음</span>
                     </div>
                   ))}
                 </section>

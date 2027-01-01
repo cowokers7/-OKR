@@ -9,8 +9,8 @@ import { formatDiamonds } from '../lib/diamonds';
 // - unlock   : v27 그대로 (딥 로열 블루 스포트라이트 · 회전 빛줄기 · HD front_cut · 공식 이름 · 보너스 다이아 분리)
 // - points   : 골드 스포트라이트 · 회전 빛줄기 · 코인 반짝임 · 큰 +N P 카운트업(~0.6s)
 // - diamonds : 시안/아이스 스포트라이트 · 크리스탈 반짝임 · 큰 +N 다이아 카운트업
-// - frame    : 퍼플/로열블루 스포트라이트 · 아이템 아이콘/배지 · 획득!
-// - bundle   : 총합 리워드 카드(+N P · +N 다이아 · N건 수령!) — 모두 받기 마지막 한 방
+// - frame    : 퍼플/로열블루 스포트라이트 · 아이템 아이콘/배지 · '아이템을 받았어요.'
+// - bundle   : 총합 리워드 카드(+N P · +N 다이아 · N개 받았어요) — 모두 받기 마지막 한 방
 // - purchase : 스토어 구매 완료!(스킨 HD 정면 이미지 / 꾸미기 프리뷰 + 바로 장착)
 // - order    : 포인트 스토어 실물 상품 신청 완료!(상품 이미지 + 확인)
 // 순수 CSS 60fps · 추가 에셋 0KB · Escape/배경 클릭(1.2초 후) · reduced-motion 존중
@@ -89,7 +89,7 @@ function UnlockStage({ entry, total, safeIdx, isLast, animKey, onClose, onViewCh
       className="cu-stage"
       role="dialog"
       aria-modal="true"
-      aria-label={`${name} 캐릭터 해금`}
+      aria-label={`${name} 캐릭터를 얻었어요`}
       onClick={(e) => e.stopPropagation()}
     >
       <div className="cu-top">
@@ -118,6 +118,7 @@ function UnlockStage({ entry, total, safeIdx, isLast, animKey, onClose, onViewCh
 
       <div className="cu-info" key={'in' + animKey} aria-live="polite">
         <h2 className="cu-name"><span className="cu-name-head" aria-hidden="true">{entry.avatarId ? <img src={avatarHeadUrl(entry.avatarId)} alt="" draggable="false" decoding="async"/> : <RewardIcon name="unlock" size={30}/>}</span>{name}</h2>
+        <p className="cu-say" data-cu-say="1">{name} 캐릭터를 얻었어요.</p>
         <div className="cu-meta">
           <span className="cu-level">Lv.{level} 해금</span>
           {diamonds > 0 && <span className="cu-chip bonus">보너스 <RewardIcon name="diamond" size={14}/> +{formatDiamonds(diamonds)}</span>}
@@ -151,19 +152,19 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
 
   const count = Math.max(1, Math.round(Number(entry.count) || 1));
 
-  let badgePill = '획득!';
-  let badgeTxt = '보상 획득';
-  let aria = '보상 획득';
-  if (kind === 'points') { badgePill = '획득!'; badgeTxt = '포인트 보상'; aria = `포인트 ${formatPoints(targetPts)} P 획득`; }
-  else if (kind === 'diamonds') { badgePill = '획득!'; badgeTxt = '다이아 보상'; aria = `다이아 ${formatDiamonds(targetDia)} 획득`; }
-  else if (kind === 'frame') { badgePill = '획득!'; badgeTxt = '아이템 보상'; aria = `${entry.itemName || entry.title || '아이템'} 획득`; }
+  let badgePill = '받았어요';
+  let badgeTxt = '보상';
+  let aria = '보상을 받았어요';
+  if (kind === 'points') { badgePill = '받았어요'; badgeTxt = '포인트 보상'; aria = `포인트 ${formatPoints(targetPts)} P를 받았어요`; }
+  else if (kind === 'diamonds') { badgePill = '받았어요'; badgeTxt = '다이아 보상'; aria = `다이아 ${formatDiamonds(targetDia)}개를 받았어요`; }
+  else if (kind === 'frame') { badgePill = '받았어요'; badgeTxt = '아이템 보상'; aria = `${entry.itemName || entry.title || '아이템'}을 받았어요`; }
   else if (kind === 'bundle') {
-    badgePill = count > 1 ? '완료!' : '획득!';
-    badgeTxt = count > 1 ? '모두 받기' : '보상 획득';
-    aria = `보상 ${count}건 수령`;
+    badgePill = '받았어요';
+    badgeTxt = count > 1 ? '모두 받기' : '보상';
+    aria = `보상 ${count}개를 받았어요`;
   }
-  else if (isPurchase) { badgePill = '구매 완료!'; badgeTxt = entry.slotLabel || '스토어'; aria = `${entry.itemName || '아이템'} 구매 완료`; }
-  else if (isOrder) { badgePill = '신청 완료!'; badgeTxt = '포인트 스토어'; aria = `${entry.itemName || '상품'} 신청 완료`; }
+  else if (isPurchase) { badgePill = '구매 완료'; badgeTxt = entry.slotLabel || '스토어'; aria = `${entry.itemName || '아이템'} 구매 완료. 지금 장착해 볼 수 있어요.`; }
+  else if (isOrder) { badgePill = '신청 완료'; badgeTxt = '포인트 스토어'; aria = `${entry.itemName || '상품'} 신청 완료. 확인되는 대로 보내드려요.`; }
 
   const primary = !isLast
     ? { label: '다음', run: goNext, ico: '▸' }
@@ -252,17 +253,19 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
           <>
             <b className="rv-amount rv-amount-pts">+{formatPoints(ptsShown)} P</b>
             {entry.title && <span className="rv-name">{entry.title}</span>}
+            <span className="rv-say" data-rv-say="1">{formatPoints(targetPts)} P 받았어요.</span>
           </>
         )}
         {kind === 'diamonds' && (
           <>
             <b className="rv-amount rv-amount-dia">+{formatDiamonds(diaShown)}<RewardIcon name="diamond" size={34}/></b>
             {entry.title && <span className="rv-name">{entry.title}</span>}
+            <span className="rv-say" data-rv-say="1">다이아 {formatDiamonds(targetDia)}개 받았어요.</span>
           </>
         )}
         {kind === 'frame' && (
           <>
-            <b className="rv-pop">획득!</b>
+            <b className="rv-pop">아이템을 받았어요.</b>
             {(entry.itemName || entry.title) && <span className="rv-name">{entry.itemName || entry.title}</span>}
             {(targetPts > 0 || targetDia > 0) && (
               <div className="rv-meta">
@@ -280,13 +283,14 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
               {targetDia > 0 && <b className="rv-amt-dia">+{formatDiamonds(diaShown)}<RewardIcon name="diamond" size={34}/></b>}
               {targetPts === 0 && targetDia === 0 && <b className="rv-amt-gift"><RewardIcon name="gift" size={44}/></b>}
             </div>
-            <span className="rv-count">{count}건 수령!</span>
+            <span className="rv-count">{count}개 받았어요</span>
           </>
         )}
         {isPurchase && (
           <>
-            <b className="rv-pop rv-pop-purchase">구매 완료!</b>
+            <b className="rv-pop rv-pop-purchase">구매 완료</b>
             {entry.itemName && <span className="rv-name">{entry.itemName}</span>}
+            <span className="rv-say" data-rv-say="1">지금 장착해 볼 수 있어요.</span>
             <div className="rv-meta">
               {entry.rarityLabel && <span className={'rv-rarity rarity-' + String(entry.rarity || 'common').toLowerCase()}>{entry.rarityLabel}</span>}
               {Number(entry.price) > 0 && <span className="cu-chip bonus"><RewardIcon name="diamond" size={14}/> -{formatDiamonds(entry.price)}</span>}
@@ -295,8 +299,9 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
         )}
         {isOrder && (
           <>
-            <b className="rv-pop rv-pop-order">신청 완료!</b>
+            <b className="rv-pop rv-pop-order">신청 완료</b>
             {entry.itemName && <span className="rv-name">{entry.itemName}</span>}
+            <span className="rv-say" data-rv-say="1">확인되는 대로 보내드려요.</span>
             <div className="rv-meta">
               {Number(entry.price) > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> -{formatPoints(entry.price)} P</span>}
               {Number.isFinite(Number(entry.balanceAfter)) && <span className="cu-chip bonus">잔액 {formatPoints(entry.balanceAfter)} P</span>}

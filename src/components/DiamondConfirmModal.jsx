@@ -5,8 +5,8 @@ import { DIAMOND_RARITY_LABEL } from '../lib/diamonds';
 
 /**
  * 💎 다이아 스토어 구매 / 장착 확인 팝업
- * - 구매: "구매하시겠습니까?" — 미리보기 + 이름 + 가격 💎 + 구매 후 잔여 💎 + [취소] [구매]
- * - 장착: "장착하시겠습니까?" — 미리보기 + 이름 + [취소] [장착]
+ * - 구매: "이 아이템 살까요?" — 미리보기 + 이름 + 가격 💎 + 구매 후 잔여 💎 + [취소] [구매]
+ * - 장착: "지금 장착할까요?" — 미리보기 + 이름 + [취소] [장착]
  * - 포인트 스토어의 기존 확인창은 그대로 두고, 다이아 스토어에서만 사용한다.
  */
 export default function DiamondConfirmModal({ open, kind = 'buy', item, balance = 0, preview = null, onCancel, onConfirm }) {
@@ -22,7 +22,7 @@ export default function DiamondConfirmModal({ open, kind = 'buy', item, balance 
   const rarity = String(item.rarity || 'COMMON').toLowerCase();
   const price = Number(item.price) || 0;
   const remain = Math.max(0, Math.round(Number(balance) || 0) - price);
-  const title = isBuy ? '구매하시겠습니까?' : '장착하시겠습니까?';
+  const title = isBuy ? '이 아이템 살까요?' : '지금 장착할까요?';
 
   const modal = (
     <div className="diamond-confirm-bg" role="presentation" onClick={onCancel}>

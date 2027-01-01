@@ -266,7 +266,7 @@ export function calculateMonthlyTarget(
   const detail =
     prevMonthDev > 0
       ? `직전 ${monthsUsed}개월 평균 ${formatManwon(average)}만원 (<60만) → ${prevWithMonth} ${formatManwon(prevMonthDev)}만 + 10만 = ${formatManwon(prevMonthDev + 10)}만 → 10만 단위 반올림 = ${target}만원`
-      : `직전 ${monthsUsed}개월 평균 ${formatManwon(average)}만원 (<60만) → 직전 기록 없음 → 바닥 ${target}만원`;
+      : `직전 ${monthsUsed}개월 평균 ${formatManwon(average)}만원 (<60만) → 직전 기록이 없어 기본 목표 ${target}만원으로 계산했어요`;
   return {
     target,
     basis,

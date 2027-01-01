@@ -267,7 +267,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
     {
       id: 'daily_report',
       status: doneToday ? 'done' : 'now',
-      statusLabel: doneToday ? '완료' : '진행중',
+      statusLabel: doneToday ? '완료' : '진행 중',
       title: '오늘 업무일지 등록',
       coin: dailyPoints,
       soon: false,
@@ -279,7 +279,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       valueEm: doneToday ? ' (100%)' : ' (0%)',
       hint: doneToday ? '' : '오늘 1건',
       inbox: doneToday,
-      note: doneToday ? '보상함에서 받기' : '',
+      note: doneToday ? '받으러 가기' : '',
     },
   ];
 
@@ -295,7 +295,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
     weekly.push({
       id: 'weekly_pace',
       status: done ? 'done' : 'now',
-      statusLabel: done ? '완료' : '진행중',
+      statusLabel: done ? '완료' : '진행 중',
       title: '주간 페이스 달성',
       coin: null,
       soon: true,
@@ -305,7 +305,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       valueMain: fmtMan(weekActual),
       valueRest: ' / ' + fmtMan(weeklyTarget) + '만',
       valueEm: ' (' + pctRaw + '%)',
-      hint: '월 목표 ÷ 4',
+      hint: '월 목표를 4등분한 이번 주 몫이에요',
       inbox: false,
       note: '',
     });
@@ -314,7 +314,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
   weekly.push({
     id: 'weekly_bigday',
     status: wBig >= 1 ? 'done' : 'now',
-    statusLabel: wBig >= 1 ? '완료' : '진행중',
+    statusLabel: wBig >= 1 ? '완료' : '진행 중',
     title: '이번 주 빅 데이 도전',
     coin: null,
     soon: true,
@@ -340,7 +340,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
     return {
       id: 'task:' + i.id,
       status: completed ? 'done' : 'now',
-      statusLabel: completed ? '완료' : '진행중',
+      statusLabel: completed ? '완료' : '진행 중',
       title: String(i.title || '실행 과제'),
       coin: reward > 0 ? reward : null,
       soon: false,
@@ -352,7 +352,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       valueEm: '',
       hint: completed ? '' : (due ? '마감 ' + due : ''),
       inbox: claimable,
-      note: completed ? (claimable ? '보상함에서 받기' : '수령 완료') : '',
+      note: completed ? (claimable ? '받으러 가기' : '받았어요') : '',
     };
   };
   const tasks: QuestView[] = [];
@@ -380,7 +380,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
     monthly.push({
       id: 'monthly_kr',
       status: done ? 'done' : 'now',
-      statusLabel: done ? '완료' : '진행중',
+      statusLabel: done ? '완료' : '진행 중',
       title: name + ' 월 매출 ' + fmtMan(target) + '만원',
       coin: reward > 0 ? reward : null,
       soon: false,
@@ -392,14 +392,14 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       valueEm: ' (' + pctRaw + '%)',
       hint: '',
       inbox: done,
-      note: done ? '보상함에서 받기' : '',
+      note: done ? '받으러 가기' : '',
     });
   }
   const mBig = bigDayCount(monthSalesDays);
   monthly.push({
     id: 'monthly_bigday',
     status: mBig >= 3 ? 'done' : 'now',
-    statusLabel: mBig >= 3 ? '완료' : '진행중',
+    statusLabel: mBig >= 3 ? '완료' : '진행 중',
     title: '빅 데이(하루 3건+) 3회',
     coin: null,
     soon: true,
@@ -418,17 +418,17 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
   monthly.push({
     id: 'monthly_zero',
     status: zeroOver ? 'over' : 'now',
-    statusLabel: zeroOver ? '초과' : '진행중',
-    title: '제로일 3일 이하 유지',
+    statusLabel: zeroOver ? '4일째' : '진행 중',
+    title: '0건인 날 3일 이하로 지키기',
     coin: null,
     soon: true,
     bonus: false,
     bar: null,
     dots: { on: Math.min(zeroDays, 3), total: 3 },
-    valueMain: '현재 ' + zeroDays + '일',
+    valueMain: '지금 ' + zeroDays + '일',
     valueRest: '',
     valueEm: '',
-    hint: '한도 3일 이하',
+    hint: zeroOver ? '4일째 · 내일 한 건이면 다시 기준 안으로' : '0건인 날도 있어요. 다음 날 한 건이면 다시 이어서 가요.',
     inbox: false,
     note: '',
   });
@@ -440,8 +440,8 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
   monthly.push({
     id: 'monthly_branch',
     status: branchDone ? 'done' : 'locked',
-    statusLabel: branchDone ? '달성' : '잠김',
-    title: '지점 ' + fmtMan(branchTarget) + '만원 돌파',
+    statusLabel: branchDone ? '달성' : '진행 중',
+    title: '우리 지점 ' + fmtMan(branchTarget) + '만원 돌파',
     coin: null,
     soon: true,
     bonus: true,

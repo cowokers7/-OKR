@@ -34,8 +34,8 @@ export default function TitleBookPanel({
     <div className="title-panel">
       <div className="title-panel-head">
         <div>
-          <h3>{memberName || '현장'} 님의 현장 칭호</h3>
-          <p>해금 <b>{unlocked}</b> / {list.length} · 월간 {monthlyAll.filter(t => t.unlocked).length}/{monthlyAll.length} · 평생 {lifeAll.filter(t => t.unlocked).length}/{lifeAll.length}</p>
+          <h3>{memberName || '내'}님의 칭호 도감</h3>
+          <p>모은 칭호 <b>{unlocked}</b> / {list.length} · 월간 {monthlyAll.filter(t => t.unlocked).length}/{monthlyAll.length} · 평생 {lifeAll.filter(t => t.unlocked).length}/{lifeAll.length}</p>
         </div>
         {canBrowse && (
           <label className="title-panel-member">
@@ -51,8 +51,8 @@ export default function TitleBookPanel({
       </div>
       {!pointsReady && (
         <div className="points-setup-banner compact" role="status">
-          <b>포인트·샵 DB 준비 중입니다 (마이그레이션 적용 필요)</b>
-          <span>{pointsReason || '칭호 보상 적립은 마이그레이션 적용 후 열립니다.'}</span>
+          <b>지금 준비 중이에요</b>
+          <span>잠시 뒤 다시 확인해 주세요.</span>
         </div>
       )}
       <div className="title-book-grid title-panel-grid">
@@ -82,13 +82,13 @@ export default function TitleBookPanel({
                   pts={getTitleRewardPoints(t.id, t.rarity, settings, titleRewards)}
                   claimBusy={claimBusy} onClaimTitle={onClaimTitle} onOpenRewardInbox={onOpenRewardInbox}
                   previewable={previewableOf(t)} previewClaimed={previewClaimed.includes(PREVIEW_TITLE_KEY(t.id))}
-                  excludedText="2026-12-31 기보유"/>
+                  excludedText="2026년까지 모은 칭호"/>
               </div>
             </div>
           );
         })}
       </div>
-      {!visible.length && <p className="weekly-empty">조건에 맞는 칭호가 없습니다.</p>}
+      {!visible.length && <p className="weekly-empty">조건에 맞는 칭호가 없어요. 필터를 바꿔 보세요.</p>}
 
       {detail && (
         <TitleDetailModal

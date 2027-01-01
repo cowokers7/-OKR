@@ -8,7 +8,7 @@ import TitleDetailModal from './TitleDetailModal';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
 import { formatDiamonds, compactNumber } from '../lib/diamonds';
 import FrameCorners from './FrameCorners';
-import { pickCharacterQuote, kstDateOf } from '../lib/characterQuotes';
+import { pickCharacterQuote, kstDateOf, LAST_VISIT_KEY } from '../lib/characterQuotes';
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const sum = (list, key) => list.reduce((a, r) => a + n(r[key]), 0);
@@ -19,7 +19,7 @@ const TIP = {
   돌파력: '마주치면 먼저 활짝 웃고 눈을 맞추며 인사해요. 인사는 짧게 끝내고, 한 분이 끝나면 쉬지 말고 바로 다음 분께 말을 걸어요.',
   마무리: '망설이는 분께는 "저도 그랬어요, 다들 그랬어요, 이렇게 하신 분도 있어요" 순서로 공감한 뒤 가볍게 한 번 더 물어봐요. 확실히 거절하시면 웃으며 마무리하고요.',
   화력: '핵심은 짧고 쉽게 전해요. 첫 출금 안내부터 정기 후원·소식지까지 차분히 챙기고, 다음 단계는 상대가 편하게 고를 수 있게 여지를 남겨요.',
-  지구력: '준비물과 동선, 목표를 미리 챙겨 두면 제시간에 바로 시작할 수 있어요. 99℃ 물은 끓지 않으니 마지막 한 끗까지 최선을 다해요.',
+  지구력: '준비물과 동선, 목표를 미리 챙겨 두면 제시간에 바로 시작할 수 있어요. 99℃ 물은 끓지 않아요. 마무리까지 챙겨요.',
   안정감: '거절은 나에 대한 평가가 아니에요. 많이 시도할수록 결과는 확률대로 따라온다는 평균의 법칙을 믿고, 어제의 나보다 한 걸음씩 앞서가요.',
   효율성: '상권·행사장·거리마다 동선 짜는 법이 달라요. 사람 없는 길과 쉬는 시간을 줄이고, 상대 말투와 속도에 맞춰 말하면 같은 시간에 더 많이 통해요.',
 };
@@ -27,7 +27,7 @@ const TIP = {
 function tipFor(name, value) {
   if (value == null) return '업무일지에 관련 기록이 쌓이면 이 축이 열려요.';
   if (value >= 90) return '최상위 구간이에요! 지금 페이스를 지키면서 잘 통한 첫 마디는 적어 두고 연습해 봐요.';
-  if (value >= 80) return '한 끗만 더 올리면 ACE(90) 구간이에요. ' + TIP[name];
+  if (value >= 80) return '90점(ACE)까지 조금만 더 올리면 돼요. ' + TIP[name];
   return TIP[name];
 }
 
@@ -47,48 +47,48 @@ function statsFor(list) {
     {
       name: '돌파력',
       value: perHour != null ? score(perHour, 8) : null,
-      detail: perHour != null ? '시간당 ' + perHour.toFixed(1) + '명' : '컨택·필드시간 기록 없음',
-      actual: perHour != null ? '시간당 컨택 ' + perHour.toFixed(1) + '명 (컨택 ' + contacts.toLocaleString('ko-KR') + ' · 필드 ' + hours.toFixed(1) + '시간)' : '컨택·필드시간 기록 없음',
+      detail: perHour != null ? '시간당 ' + perHour.toFixed(1) + '명' : '아직 첫 기록 전',
+      actual: perHour != null ? '시간당 컨택 ' + perHour.toFixed(1) + '명 (컨택 ' + contacts.toLocaleString('ko-KR') + ' · 필드 ' + hours.toFixed(1) + '시간)' : '아직 첫 기록 전',
       formula: '40 + min(시간당 컨택 ÷ 8, 1) × 59',
       tip: tipFor('돌파력', perHour != null ? score(perHour, 8) : null),
     },
     {
       name: '마무리',
       value: closeRate != null ? score(closeRate, 0.5) : null,
-      detail: closeRate != null ? '클로즈율 ' + (closeRate * 100).toFixed(1) + '%' : '컨택 기록 없음',
-      actual: closeRate != null ? '클로즈율 ' + (closeRate * 100).toFixed(1) + '% (클로즈 ' + closes.toLocaleString('ko-KR') + ' / 컨택 ' + contacts.toLocaleString('ko-KR') + ')' : '컨택 기록 없음',
+      detail: closeRate != null ? '클로즈율 ' + (closeRate * 100).toFixed(1) + '%' : '아직 첫 기록 전',
+      actual: closeRate != null ? '클로즈율 ' + (closeRate * 100).toFixed(1) + '% (클로즈 ' + closes.toLocaleString('ko-KR') + ' / 컨택 ' + contacts.toLocaleString('ko-KR') + ')' : '아직 첫 기록 전',
       formula: '40 + min(클로즈율 ÷ 50%, 1) × 59',
       tip: tipFor('마무리', closeRate != null ? score(closeRate, 0.5) : null),
     },
     {
       name: '화력',
       value: perSale != null ? score(perSale, 2.5) : null,
-      detail: perSale != null ? '건당 ' + Math.round(perSale * 10000).toLocaleString('ko-KR') + '원' : '세일즈 기록 없음',
-      actual: perSale != null ? '건당 평균 개발액 ' + Math.round(perSale * 10000).toLocaleString('ko-KR') + '원 (세일즈 ' + devSales.toLocaleString('ko-KR') + '건 · 개발 ' + dev.toFixed(1) + '만원)' : '세일즈 기록 없음',
+      detail: perSale != null ? '건당 ' + Math.round(perSale * 10000).toLocaleString('ko-KR') + '원' : '아직 첫 기록 전',
+      actual: perSale != null ? '건당 평균 개발액 ' + Math.round(perSale * 10000).toLocaleString('ko-KR') + '원 (세일즈 ' + devSales.toLocaleString('ko-KR') + '건 · 개발 ' + dev.toFixed(1) + '만원)' : '아직 첫 기록 전',
       formula: '40 + min(건당 개발액 ÷ 2.5만원, 1) × 59',
       tip: tipFor('화력', perSale != null ? score(perSale, 2.5) : null),
     },
     {
       name: '지구력',
       value: days > 0 ? Math.min(99, Math.round(40 + Math.min(80, hours) / 80 * 35 + Math.min(20, days) / 20 * 24)) : null,
-      detail: days > 0 ? hours.toFixed(1) + '시간 · ' + days + '일' : '출근 기록 없음',
-      actual: days > 0 ? '필드 ' + hours.toFixed(1) + '시간 · 출근 ' + days + '일' : '출근 기록 없음',
+      detail: days > 0 ? hours.toFixed(1) + '시간 · ' + days + '일' : '아직 첫 기록 전',
+      actual: days > 0 ? '필드 ' + hours.toFixed(1) + '시간 · 출근 ' + days + '일' : '아직 첫 기록 전',
       formula: '40 + min(시간 ÷ 80, 1) × 35 + min(출근일 ÷ 20, 1) × 24',
       tip: tipFor('지구력', days > 0 ? Math.min(99, Math.round(40 + Math.min(80, hours) / 80 * 35 + Math.min(20, days) / 20 * 24)) : null),
     },
     {
       name: '안정감',
       value: zeroDef != null ? score(zeroDef, 1) : null,
-      detail: zeroDef != null ? '제로 방어 ' + (zeroDef * 100).toFixed(0) + '%' : '출근 기록 없음',
-      actual: zeroDef != null ? '제로 방어 ' + (zeroDef * 100).toFixed(0) + '% (세일즈 있는 날 ' + positive + ' / 출근 ' + days + '일)' : '출근 기록 없음',
+      detail: zeroDef != null ? '제로 방어 ' + (zeroDef * 100).toFixed(0) + '%' : '아직 첫 기록 전',
+      actual: zeroDef != null ? '제로 방어 ' + (zeroDef * 100).toFixed(0) + '% (세일즈 있는 날 ' + positive + ' / 출근 ' + days + '일)' : '아직 첫 기록 전',
       formula: '40 + min(제로 방어율 ÷ 100%, 1) × 59',
       tip: tipFor('안정감', zeroDef != null ? score(zeroDef, 1) : null),
     },
     {
       name: '효율성',
       value: perHourDev != null ? score(perHourDev, 10) : null,
-      detail: perHourDev != null ? '시간당 ' + Math.round(perHourDev * 10000).toLocaleString('ko-KR') + '원' : '개발액·필드시간 기록 없음',
-      actual: perHourDev != null ? '시간당 개발액 ' + Math.round(perHourDev * 10000).toLocaleString('ko-KR') + '원 (개발 ' + dev.toFixed(1) + '만원 ÷ ' + hours.toFixed(1) + '시간)' : '개발액·필드시간 기록 없음',
+      detail: perHourDev != null ? '시간당 ' + Math.round(perHourDev * 10000).toLocaleString('ko-KR') + '원' : '아직 첫 기록 전',
+      actual: perHourDev != null ? '시간당 개발액 ' + Math.round(perHourDev * 10000).toLocaleString('ko-KR') + '원 (개발 ' + dev.toFixed(1) + '만원 ÷ ' + hours.toFixed(1) + '시간)' : '아직 첫 기록 전',
       formula: '40 + min(시간당 개발액 ÷ 10만원, 1) × 59',
       tip: tipFor('효율성', perHourDev != null ? score(perHourDev, 10) : null),
     },
@@ -153,7 +153,7 @@ function HexRadar({ stats, activeIndex, onSelect }) {
               className={'hex-vertex' + (active ? ' is-active' : '') + (s.value == null ? ' is-empty' : '')}
               cx={px} cy={py} r={active ? 6.5 : 4.5}
               role="button" tabIndex={0}
-              aria-label={s.name + ' ' + (s.value ?? '기록 없음')}
+              aria-label={s.name + ' ' + (s.value ?? '아직 기록 없음')}
               onClick={() => onSelect(i)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(i); } }}
             />
@@ -197,6 +197,24 @@ export default function CharacterTab({
   const [activeStat, setActiveStat] = useState(0);
   const [query, setQuery] = useState('');
   const ss = seasonStats || { seasonLabel: '2027 Q1', shortLabel: 'Q1', xp: 0, level: 1, currentInLevel: 0, stepXp: 175, progressPct: 0, maxed: false, maxLevelEver: 1 };
+  // v49: 재방문(3일 이상 미접속) 첫인사 — 마지막 접속일은 KST 날짜로 localStorage 에 남긴다
+  const returningRef = useRef(null);
+  if (returningRef.current === null) {
+    let rd = 0;
+    try {
+      if (isSelf) {
+        const t = todayKst || kstDateOf(new Date());
+        const last = localStorage.getItem(LAST_VISIT_KEY) || '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(last) && last < t) {
+          const diff = Math.round((Date.parse(t + 'T00:00:00Z') - Date.parse(last + 'T00:00:00Z')) / 86400000);
+          if (diff >= 3) rd = diff;
+        }
+        localStorage.setItem(LAST_VISIT_KEY, t);
+      }
+    } catch { rd = 0; }
+    returningRef.current = rd;
+  }
+  const returningDays = returningRef.current;
 
   const selected = members.find((m) => m.id === selectedMemberId) || null;
   const displayName = (selected && selected.name) || memberName || profileName || 'PLAYER';
@@ -236,7 +254,7 @@ export default function CharacterTab({
 
   const rookieTitle = {
     id: 'rookie_player', name: '루키 플레이어', icon: '🌱', emoji: '🌱', scope: 'lifetime', rarity: 'NORMAL', tier: 'normal',
-    condition: '아직 대표 칭호가 없어요', flavor: '첫 칭호를 획득하면 여기에 대표 칭호가 표시돼요.',
+    condition: '아직 대표 칭호가 없어요', flavor: '첫 칭호가 아직 비어 있어요. 하나만 해금하면 이 자리에 걸려요.',
     unlocked: false, progress: 0, hint: '칭호 도감에서 도전할 칭호를 확인해 보세요.',
   };
   const detailTitle = representative || rookieTitle;
@@ -270,10 +288,12 @@ export default function CharacterTab({
       hasTodayReport: !!hasTodayReport,
       yesterdaySales: Number(yesterdaySales) || 0,
       monthlyRatePercent: Number.isFinite(monthlyPct) ? monthlyPct : null,
+      memberName: isSelf ? (profileName || '') : '',
+      returningDays: isSelf ? returningDays : 0,
       previousId: previousId || '',
       seed,
     });
-  }, [avatar.id, isSelf, selectedGrowthMonth, quoteTodayKst, mp.ratePercent, missionBadge, hasTodayReport, yesterdaySales]);
+  }, [avatar.id, isSelf, selectedGrowthMonth, quoteTodayKst, mp.ratePercent, missionBadge, hasTodayReport, yesterdaySales, profileName, returningDays]);
   const showQuote = useCallback((opts = {}) => {
     clearQuoteTimers();
     const prev = opts.fresh ? '' : quoteLastIdRef.current;
@@ -746,7 +766,7 @@ export default function CharacterTab({
         {publicMode ? (
           <div className="char-public-mode" role="note">
             <Lock size={12} aria-hidden="true"/>
-            <span><b>공개 프로필 모드</b> · 캐릭터 · 칭호 · 시즌 레벨만 표시돼요</span>
+            <span>캐릭터와 칭호만 보여요 · 금액은 서로 보지 않아요</span>
           </div>
         ) : (
           <div className="char-gauges lobby-gauges">
@@ -767,7 +787,7 @@ export default function CharacterTab({
               </button>
             ) : (
               <div className="char-gauge char-gauge-weekly is-empty">
-                <div className="char-gauge-head"><span className="char-gauge-label">{weeklyGaugeLabel}</span><b className="char-gauge-value">기록 없음</b></div>
+                <div className="char-gauge-head"><span className="char-gauge-label">{weeklyGaugeLabel}</span><b className="char-gauge-value">이번 주 첫 기록을 기다려요</b></div>
                 <div className="char-gauge-track"><i style={{ width: '0%' }}/></div>
               </div>
             )}
@@ -849,7 +869,7 @@ export default function CharacterTab({
                   </button>
                 );
               })}
-              {!filteredMembers.length && <p className="char-sheet-empty">검색 결과가 없어요.</p>}
+              {!filteredMembers.length && <p className="char-sheet-empty">찾는 팀원이 없어요. 이름이나 팀을 다시 확인해 주세요.</p>}
             </div>
             {onSignOut && (
               <div className="char-sheet-foot">
@@ -872,8 +892,8 @@ export default function CharacterTab({
             <div className="char-sheet-scroll char-stat-scroll v3-sheet-body">
               {availableMonths && availableMonths.length > 0 && (
                 <label className="char-stat-month">
-                  <span>조회 월</span>
-                  <select value={selectedGrowthMonth} onChange={(e) => onSelectMonth && onSelectMonth(e.target.value)} aria-label="조회 월 선택">
+                  <span>기준 월</span>
+                  <select value={selectedGrowthMonth} onChange={(e) => onSelectMonth && onSelectMonth(e.target.value)} aria-label="기준 월 선택">
                     {availableMonths.map((m) => <option key={m} value={m}>{m.replace('-', '년 ')}월</option>)}
                   </select>
                 </label>
@@ -886,7 +906,7 @@ export default function CharacterTab({
 
               <div className="stat-hex-card">
                 <div className="stat-hex-top">
-                  <span className="stat-hex-kicker">FIFA · 6축 레이더</span>
+                  <span className="stat-hex-kicker">6축 밸런스 레이더</span>
                   <span className="stat-hex-ovr">OVR <b>{ovr ?? '—'}</b></span>
                 </div>
                 <HexRadar stats={stats} activeIndex={activeStat} onSelect={setActiveStat} />
@@ -896,8 +916,8 @@ export default function CharacterTab({
                       <span className="stat-hex-name">{activeStatObj.name}</span>
                       <b className="stat-hex-score">{activeStatObj.value ?? '—'}<small>점</small></b>
                     </div>
-                    <div className="stat-hex-row"><small>계산 공식</small><code>{activeStatObj.formula}</code></div>
-                    <div className="stat-hex-row"><small>내 실측</small><b>{activeStatObj.actual}</b></div>
+                    <div className="stat-hex-row"><small>어떻게 계산했나요</small><code>{activeStatObj.formula}</code></div>
+                    <div className="stat-hex-row"><small>이번 달 내 숫자</small><b>{activeStatObj.actual}</b></div>
                     <p className="stat-hex-tip">💡 {activeStatObj.tip}</p>
                   </div>
                 )}
@@ -918,8 +938,8 @@ export default function CharacterTab({
               </div>
 
               <div className="char-stat-basis">
-                <div className="char-stat-basis-head"><b>월간 목표 산출 근거</b><span>{mp.targetStageLabel || '산출 전'}</span></div>
-                <p>{mp.targetDetail || mp.targetBasis || '업무일지 기록이 없어 목표를 계산할 수 없습니다.'}</p>
+                <div className="char-stat-basis-head"><b>월간 목표 산출 근거</b><span>{mp.targetStageLabel || '첫 일지 기다리는 중'}</span></div>
+                <p>{mp.targetDetail || mp.targetBasis || '첫 업무일지를 남기면 다음 달 목표를 계산해요.'}</p>
                 <button type="button" className="char-stat-link" onClick={() => { setStatSheet(false); if (onOpenGoalBasis) onOpenGoalBasis(); }}>산출 근거 자세히 보기 →</button>
               </div>
               <div className="char-stat-titles">
@@ -928,9 +948,9 @@ export default function CharacterTab({
                   <div className="char-stat-title-pills">
                     {unlockedTitles.map((t) => <span key={t.id} className={'field-title-pill ' + t.tier}>{t.emoji} {t.name}</span>)}
                   </div>
-                ) : <p className="char-sheet-empty">아직 획득한 칭호가 없어요.</p>}
+                ) : <p className="char-sheet-empty">아직 받은 칭호가 없어요.</p>}
               </div>
-              <p className="char-stat-note">💎 다이아 {formatDiamonds(diamondBalance || 0)} · 꾸미기 아이템은 스토어 {'>'} 💎 다이아에서 구매·장착할 수 있어요.</p>
+              <p className="char-stat-note">💎 다이아 {formatDiamonds(diamondBalance || 0)} · 꾸미기 아이템은 스토어 {'>'} 💎 다이아에서 사고 입을 수 있어요.</p>
             </div>
           </section>
         </div>

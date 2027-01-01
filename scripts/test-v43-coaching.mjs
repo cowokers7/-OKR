@@ -26,7 +26,7 @@ const OLD_TONE = ['무조건 Yes', '9번의 Yes', '가정하기', '26세 이상'
 // 0) 불변 조건: 점검 모드 ON 유지 · sw v43
 const main = read('src/main.jsx');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v48'"), true, 'sw.js team-okr-v48');
+assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v49'"), true, 'sw.js team-okr-v49');
 
 // 1) 로비 말풍선 — BM academy 핵심 포인트를 성격별 1줄에 녹이고, 타인 화면 안전 규칙 유지
 {
@@ -60,19 +60,24 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v48'"), true,
       }
     }
   }
-  // 시간대 인사에도 현장 코칭 한 줄 + 23자 이하
-  for (const b of Object.keys(Q.TIME_GREETINGS)) for (const l of Q.TIME_GREETINGS[b]) assert.ok(l.length <= 23, '시간대 인사 23자 이하: ' + l);
-  assert.ok(Q.TIME_GREETINGS.morning.some((l) => l.includes('웃으며') && l.includes('눈')), '아침 첫인사(웃으며 눈 마주치기)');
-  assert.ok(Q.TIME_GREETINGS.afternoon.some((l) => l.includes('말투') && l.includes('속도')), '오후 말투·속도 맞추기 인사');
-  assert.ok(Q.TIME_GREETINGS.evening.some((l) => l.includes('좋은 인상')), '저녁 마지막 인상 인사');
-  // 실데이터 대사도 새 톤
+  // v49 시간대(6구간) 인사 — 2줄 말풍선 기준 28자 안팎 유지, 오글·과장 표현 금지
+  for (const b of Object.keys(Q.TIME_GREETINGS)) for (const l of Q.TIME_GREETINGS[b]) assert.ok(l.replace('{name}', '박동혁').length <= 30, '시간대 인사 30자 이하: ' + l);
+  assert.ok(Q.TIME_GREETINGS.early[0].includes('이른 아침이에요'), '이른 아침 인사');
+  assert.ok(Q.TIME_GREETINGS.morning[0].includes('좋은 아침이에요') && Q.TIME_GREETINGS.morning[0].includes('{name}'), '아침 인사(이름 포함)');
+  assert.ok(Q.TIME_GREETINGS.lunch[0].includes('점심때예요'), '점심 인사');
+  assert.ok(Q.TIME_GREETINGS.afternoon[0].includes('오후예요'), '오후 인사');
+  assert.ok(Q.TIME_GREETINGS.evening[0].includes('오늘 하루도 수고 많았어요'), '저녁 인사');
+  assert.ok(Q.TIME_GREETINGS.night[0].includes('늦은 시간이에요'), '늦은 밤 인사');
+  assert.ok(Q.WEEKDAY_GREETINGS.monday.includes('월요일이에요') && Q.WEEKDAY_GREETINGS.friday.includes('금요일이에요') && Q.WEEKDAY_GREETINGS.weekend.includes('주말이에요'), '요일 인사(월/금/주말)');
+  assert.ok(Q.RETURNING_GREETING.includes('오랜만이에요'), '재방문 인사');
+  // 실데이터 대사도 v49 담백한 톤
   const c = Q.buildQuoteCandidates({ avatarId: 'lion', isSelf: true, now: new Date('2026-12-31T19:30:00+09:00'), missionBadge: 3, hasTodayReport: false, yesterdaySales: 4, monthlyRatePercent: 85 });
   const byId = Object.fromEntries(c.map((x) => [x.id, x.text]));
-  assert.ok(byId['data-mission'].includes('눌러서 챙겨요'), '미션 대사 톤');
-  assert.ok(byId['data-journal'].includes('내일 페이스 잡아요'), '저녁 일지 대사 자연스러운 톤');
-  assert.ok(byId['data-sales'].includes('이 페이스 그대로 가요'), '어제 세일즈 대사 자연스러운 톤');
+  assert.ok(byId['data-mission'].includes('받을 보상이 3개 있어요.'), '미션 대사 톤');
+  assert.ok(byId['data-journal'].includes('오늘 일지 남기고 하루 마무리해요.'), '저녁 일지 대사 자연스러운 톤');
+  assert.ok(byId['data-sales'].includes('어제 4건 팔았어요. 오늘도 이 페이스로 가요.'), '어제 세일즈 대사 자연스러운 톤');
   assert.ok(!byId['data-sales'].includes('평균을 이기'), '어제 세일즈 대사에 "평균을 이기" 0건');
-  assert.ok(byId['data-monthly'].includes('한 끗 남았어요'), '월간 목표 대사 톤');
+  assert.ok(byId['data-monthly'].includes('월간 목표 85%예요. 남은 기간 동안 조금씩 채워요.'), '월간 목표 대사 톤');
   for (const item of c) assert.ok(item.text.length <= 40, '데이터 대사 과도하게 길지 않음: ' + item.text);
   for (const w of [...FORBIDDEN, ...OLD_TONE]) {
     for (const item of c) assert.ok(!item.text.includes(w), '데이터 대사 금지·구식 표현 "' + w + '": ' + item.text);
@@ -82,7 +87,7 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v48'"), true,
 // 2) 캐릭터 스탯 시트 코칭 팁 — 6축 모두 BM academy 현장 행동으로 교체
 {
   const charTab = read('src/components/CharacterTab.jsx');
-  for (const kw of ['먼저 활짝 웃고 눈을 맞추며 인사해요', '저도 그랬어요, 다들 그랬어요, 이렇게 하신 분도 있어요', '첫 출금 안내', '99℃ 물은 끓지 않으니', '평균의 법칙', '상권·행사장·거리', '사람 없는 길과 쉬는 시간', '상대 말투와 속도'] ) {
+  for (const kw of ['먼저 활짝 웃고 눈을 맞추며 인사해요', '저도 그랬어요, 다들 그랬어요, 이렇게 하신 분도 있어요', '첫 출금 안내', '99℃ 물은 끓지 않아요', '평균의 법칙', '상권·행사장·거리', '사람 없는 길과 쉬는 시간', '상대 말투와 속도'] ) {
     assert.ok(charTab.includes(kw), 'CharacterTab 코칭 팁 자연스러운 현장 한국어 반영: ' + kw);
   }
   for (const old of ['고단가 사업·기관', '주 5일 리듬을 지켜보세요', '세일즈가 없던 날 다음 날 1건을 꼭 만들어 보세요', '웃음·눈맞춤·열정', '데드존·데드타임', '선택권을 존중해', 'YES에', 'Yes에']) {
@@ -114,7 +119,7 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v48'"), true,
     for (const w of [...FORBIDDEN, ...OLD_TONE, '고단가']) assert.ok(!t.flavor.includes(w), t.id + ' 금지·구식 표현 "' + w + '"');
   }
   const joined = flavors.join('\n');
-  for (const kw of ['첫 출금', '데드타임', '평균의 법칙', '꾸준', '어제의 나', '공감', '선택', '웃']) {
+  for (const kw of ['첫 출금', '데드타임', '평균의 법칙', '꾸준', '공감', '선택', '웃']) {
     assert.ok(joined.includes(kw), '칭호 설명문에 현장 코칭 포인트(자연스러운 말): ' + kw);
   }
   for (const old of ['첫 3초 웃음·눈맞춤·열정', '선택권 존중', '평균을 이기', '끝판왕', '변명은 필요 없죠']) {
@@ -130,7 +135,7 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v48'"), true,
     for (const w of [...FORBIDDEN, ...OLD_TONE]) assert.ok(!a.desc.includes(w), a.id + ' 설명문 금지·구식 표현 "' + w + '"');
   }
   const joined = A.AVATARS.map((a) => a.desc).join('\n');
-  for (const kw of ['눈빛', '마무리', '후속 연락', '꾸준히 페이스', '어제의 나', '구역 유형', '확률', '첫눈에 활짝 웃고']) {
+  for (const kw of ['눈빛', '마무리', '후속 연락', '꾸준히 페이스', '한 걸음씩', '구역 유형', '확률', '첫눈에 활짝 웃고']) {
     assert.ok(joined.includes(kw), '캐릭터 설명문 자연스러운 현장 요소: ' + kw);
   }
   for (const old of ['기회의 신호', '평균의 법칙으로 이기', '첫눈 웃음·눈맞춤·열정']) assert.equal(joined.includes(old), false, 'v44: 어색한 캐릭터 설명 제거: ' + old);

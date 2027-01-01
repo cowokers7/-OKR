@@ -93,7 +93,7 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
         </div>
 
         <button type="button" className="mpm-go" onClick={() => { if (onViewCharacter) onViewCharacter(member.id); if (onClose) onClose(); }}>
-          캐릭터 크게 보기 <ChevronRight size={16} aria-hidden="true"/>
+          캐릭터 보러 가기 <ChevronRight size={16} aria-hidden="true"/>
         </button>
       </section>
     </div>

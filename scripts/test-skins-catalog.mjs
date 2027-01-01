@@ -150,7 +150,7 @@ assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
 // 2-c) v32: sw.js — 캐시 v32 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v48'"), 'sw.js CACHE_NAME team-okr-v48');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v49'"), 'sw.js CACHE_NAME team-okr-v49');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
@@ -180,7 +180,7 @@ let st = D.emptyDiamondStore();
 // 잠긴 종(루비 Lv.10)은 Lv.1에서 구매 불가
 let r = D.purchaseDiamondItem(st, 'u1', 'skin_fox_01', 100000, { maxLevelEver: 1 });
 assert.equal(r.ok, false);
-assert.match(r.message, /Lv\.10 해금 필요/);
+assert.match(r.message, /Lv\.10에서 루비 캐릭터가 열려요/);
 // 해금된 포우 스킨 구매 → 보유 + 포우에 바로 장착
 r = D.purchaseDiamondItem(st, 'u1', 'skin_panda_03', 100000, { maxLevelEver: 1 });
 assert.equal(r.ok, true);
@@ -302,7 +302,7 @@ assert.equal(mainSrc.includes('{maxLevelEver:viewerMaxLevel}'), false, 'v40 일�
   assert.equal(lockedSkins.length, 80, 'v40 일반 Lv.1 잠금 스킨 80벌 유지');
   const blocked = D.purchaseDiamondItem(adm, 'u1', 'skin_lion_01', 100000, { maxLevelEver: 1 });
   assert.equal(blocked.ok, false, 'v40 일반 Lv.1 사자 스킨 구매 차단 유지');
-  assert.match(blocked.message, /Lv\.100 해금 필요/);
+  assert.match(blocked.message, /Lv\.100에서 레오 캐릭터가 열려요/);
 }
 
 console.log('skins catalog tests passed: 100 skins · 200 webp · 100 sheet360 (10종) · sw v40 · unlock/equip · admin full unlock · 2D badge 0 · forbidden 0');

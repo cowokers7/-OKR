@@ -41,7 +41,7 @@ function QuestCard({ q, viewingOther, onOpenRewardInbox }) {
             </span>
           ) : (
             <span className="v45q-reward is-soon">
-              {q.bonus && <span className="bn">보너스</span>}준비중
+              {q.bonus && <span className="bn">보너스</span>}준비 중
             </span>
           )}
         </div>
@@ -139,8 +139,8 @@ export default function MissionSheet({
           type="button" className="v45q-sum-btn"
           onClick={() => (inboxCount > 0 && onOpenRewardInbox ? onOpenRewardInbox() : onOpenPoints && onOpenPoints())}
         >
-          <span>보상함 대기</span>
-          <b>{inboxCount}개 · +{formatPoints(inboxPoints)}P</b>
+          <span>보상함</span>
+          <b>{inboxCount > 0 ? inboxCount + '개 · +' + formatPoints(inboxPoints) + 'P' : '아직 받을 보상이 없어요'}</b>
         </button>
         <button type="button" className="v45q-sum-btn" onClick={() => onOpenPoints && onOpenPoints()}>
           <span>내 포인트</span>
@@ -148,17 +148,17 @@ export default function MissionSheet({
         </button>
       </div>
 
-      {pointsLoading && <div className="v45q-banner">포인트 정보 불러오는 중…</div>}
+      {pointsLoading && <div className="v45q-banner">포인트 정보를 불러오고 있어요…</div>}
       {!pointsLoading && !pointsReady && (
         <div className="v45q-banner" role="status">
-          <b>포인트 준비 중입니다</b>
-          <span>{pointsReason || '포인트 정보를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.'}</span>
+          <b>포인트 준비 중이에요</b>
+          <span>잠시 뒤 다시 확인해 주세요.</span>
         </div>
       )}
       {!pointsLoading && pointsReady && !epochOk && (
         <div className="v45q-banner" role="status">
-          <b>포인트 적립은 {POINTS_EPOCH} 00:00 (KST)부터 시작됩니다</b>
-          <span>{daysToEpoch > 0 ? 'D-' + daysToEpoch + ' · ' : ''}완료한 퀘스트도 그날부터 신규 적립으로 받을 수 있어요.</span>
+          <b>1월 1일 0시부터 포인트가 쌓여요</b>
+          <span>오늘 한 것도 그날부터 받을 수 있어요.</span>
         </div>
       )}
 
@@ -191,7 +191,7 @@ export default function MissionSheet({
             {!list.length && (
               <div className="v45q-empty">
                 <b>아직 이 기간의 퀘스트가 없어요.</b>
-                <span>업무일지를 올리면 자동으로 퀘스트가 채워집니다.</span>
+                <span>오늘 일지를 남기면 퀘스트가 채워져요.</span>
                 {onGoOkr && <button type="button" className="v45q-empty-btn" onClick={onGoOkr}>목표 보기</button>}
               </div>
             )}
@@ -199,7 +199,7 @@ export default function MissionSheet({
 
           <div className="v45q-auto-note">
             <IconRefresh size={14} />
-            <span>모든 퀘스트는 업무일지 등록 시 <b>자동 체크</b>돼요</span>
+            <span>일지만 올리면 퀘스트는 <b>저절로</b> 채워져요. 따로 체크할 건 없어요.</span>
           </div>
         </>
       )}

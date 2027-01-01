@@ -22,17 +22,17 @@ export default function PointsModal({ open, onClose, loading, ready, reason, led
         <div className="coin-balance-hero">
           <span>보유 포인트</span>
           <b>🪙 {ready ? formatPoints(balance) : '—'}<small>P</small></b>
-          <em>1P = 1원 · 2027-01-01부터 적립</em>
+          <em>1P = 1원 · 1월 1일부터 쌓여요</em>
         </div>
-        {loading && <p className="coin-empty">불러오는 중…</p>}
+        {loading && <p className="coin-empty">포인트 내역을 불러오고 있어요…</p>}
         {!loading && !ready && (
           <div className="points-setup-banner compact" role="status">
-            <b>포인트·샵 DB 준비 중입니다 (마이그레이션 적용 필요)</b>
-            <span>{reason || '관리자가 Supabase SQL Editor에서 포인트 마이그레이션을 실행하면 내역이 열립니다.'}</span>
+            <b>지금 준비 중이에요</b>
+            <span>잠시 뒤 다시 확인해 주세요.</span>
           </div>
         )}
         {!loading && ready && rows.length === 0 && (
-          <p className="coin-empty">아직 포인트 내역이 없습니다.<br/>업무일지를 올리고, 실행 과제를 완료하고, 칭호를 해금하면 포인트가 쌓여요.</p>
+          <p className="coin-empty">아직 내역이 없어요.<br/>첫 일지를 남기면 100P부터 쌓여요.</p>
         )}
         {!loading && ready && rows.length > 0 && (
           <div className="coin-ledger-list">

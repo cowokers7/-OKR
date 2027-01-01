@@ -58,12 +58,12 @@ export const REWARD_CATEGORY_ORDER: RewardCategory[] = ['title', 'kr', 'levelup'
 export const REWARD_CATEGORY_META: Record<RewardCategory, { label: string; icon: string; empty: string }> = {
   title: { label: '칭호 보상', icon: 'trophy', empty: '아직 받을 칭호 보상이 없어요.' },
   kr: { label: 'KR · 과제 보상', icon: 'target', empty: '아직 받을 KR · 실행 과제 보상이 없어요.' },
-  levelup: { label: '레벨업 보상', icon: 'bolt', empty: '시즌 레벨을 올리면 다이아 · 해금 보상이 여기에 쌓여요.' },
+  levelup: { label: '레벨업 보상', icon: 'bolt', empty: '레벨을 올리면 다이아와 해금 보상이 여기에 모여요.' },
   special: { label: '특수 보상', icon: 'sparkle', empty: '특수 · 이벤트 보상이 오면 여기에 보여요.' },
 };
 
 export const REWARD_CATEGORY_TABS: RewardCategoryDef[] = [
-  { key: 'all', label: '전체', icon: 'gift', empty: '지금은 받을 보상이 없어요.' },
+  { key: 'all', label: '전체', icon: 'gift', empty: '아직 받을 보상이 없어요.' },
   ...REWARD_CATEGORY_ORDER.map(k => ({ key: k, label: REWARD_CATEGORY_META[k].label, icon: REWARD_CATEGORY_META[k].icon, empty: REWARD_CATEGORY_META[k].empty })),
 ];
 
@@ -164,7 +164,7 @@ export function normalizeInboxRow(row: any): RewardInboxItem {
       const av = getAvatar(raw);
       out.item_id = raw;
       out.item_name = av.name;
-      out.title = `${av.name} 캐릭터 해금!`;
+      out.title = `${av.name} 캐릭터를 얻었어요`;
     }
   }
   return out;
@@ -222,7 +222,7 @@ export function claimSummaryText(result: any): string {
   if (dia > 0) parts.push('+' + formatDiamonds(dia) + ' 💎');
   if (!parts.length) {
     const n = Math.max(0, Number(result?.claimed) || 0);
-    return n > 0 ? n + '개 보상을 받았어요!' : '받을 보상이 없어요';
+    return n > 0 ? n + '개 받았어요!' : '받을 보상이 없어요';
   }
   return parts.join(' · ');
 }
@@ -295,7 +295,7 @@ export function extractUnlockRewards(beforeItems: RewardInboxItem[], claimResult
       points: Math.max(0, Math.round(Number(r?.points ?? src.points) || 0)),
       diamonds: Math.max(0, Math.round(Number(r?.diamonds ?? src.diamonds) || 0)),
       itemName: av.name,
-      title: `${av.name} 캐릭터 해금!`,
+      title: `${av.name} 캐릭터를 얻었어요`,
       icon: rewardIconKey(src.icon, 'unlock'),
     });
   }

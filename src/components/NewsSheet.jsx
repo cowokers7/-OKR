@@ -5,7 +5,7 @@ import HomeFeed from './HomeFeed';
 export default function NewsSheet({ feed = [], onFeedSelect }) {
   return (
     <div className="news-sheet">
-      <p className="news-sheet-lead">팀원들의 최근 업무일지·칭호·시즌 소식이에요. 이름을 누르면 미니 프로필이 열립니다.</p>
+      <p className="news-sheet-lead">동료들의 최근 소식이에요. 이름을 누르면 프로필이 열려요.</p>
       <HomeFeed items={feed} onSelect={onFeedSelect} />
     </div>
   );

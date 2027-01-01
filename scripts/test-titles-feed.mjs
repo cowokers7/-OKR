@@ -119,10 +119,10 @@ const titlesOf = (rows, nowIso = '2026-12-31T09:00:00+09:00', month = '2026-12',
   for (const it of otherItems) {
     assert.ok(!/만원/.test(it.text), `타인 소식에 '만원' 금지: ${it.text}`);
     assert.ok(!/63\/50/.test(it.text), `타인 소식에 금액 비율 금지: ${it.text}`);
-    assert.ok(!/\d+\s*건 대박/.test(it.text), `타인 소식에 원시 건수 금지: ${it.text}`);
+    assert.ok(!/\d+\s*건 (대박|팔았어요)/.test(it.text), `타인 소식에 원시 건수 금지: ${it.text}`);
   }
-  assert.ok(otherItems.some(it => it.kind === 'monthly' && it.text === '월간 목표 돌파!'), '타인 월간 목표 소식은 금액 없는 문구');
-  assert.ok(otherItems.some(it => it.kind === 'bigday' && it.text === '하루 3건 이상 대박!'), '타인 하루 대박 소식은 원시 건수 없음');
+  assert.ok(otherItems.some(it => it.kind === 'monthly' && it.text === '월간 목표 달성!'), '타인 월간 목표 소식은 금액 없는 문구');
+  assert.ok(otherItems.some(it => it.kind === 'bigday' && it.text === '하루 3건 이상 판매!'), '타인 하루 대박 소식은 원시 건수 없음');
   // 본인 항목은 금액 유지
   assert.ok(masked.some(it => it.userId === 'u1' && it.kind === 'monthly' && /만원/.test(it.text)), '본인 월간 목표 소식은 금액 유지');
   // 관리자는 타인 금액 유지

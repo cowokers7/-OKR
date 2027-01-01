@@ -23,14 +23,14 @@ export interface V46TutorialDef {
 
 /** 첫 시작 튜토리얼 — 순차 단계별 해금(Step 1 → … → 8 → 올클리어), 서버 스펙(private.v46_tutorial_spec)과 1:1 */
 export const V46_TUTORIAL_MISSIONS: V46TutorialDef[] = [
-  { key: 'tut_character', step: 1, day: 1, title: '캐릭터 360° 돌려보기', action: '캐릭터 화면에서 좌우로 돌려보기', points: 100, diamonds: 0, icon: 'unlock' },
-  { key: 'tut_goal', step: 2, day: 1, title: '목표 열어 O1 보드 확인', action: '목표 화면 열기', points: 100, diamonds: 0, icon: 'target' },
-  { key: 'tut_reward_box', step: 3, day: 1, title: '보상함 열어 첫 보상 확인', action: '보상함 열기', points: 100, diamonds: 20, icon: 'gift' },
-  { key: 'tut_stats', step: 4, day: 2, title: '스탯 열어 강점·보완 팁 확인', action: '캐릭터 화면에서 스탯 열기', points: 100, diamonds: 0, icon: 'bolt' },
-  { key: 'tut_store', step: 5, day: 2, title: '스토어 구경 · 포인트·다이아 확인', action: '스토어 열기', points: 100, diamonds: 0, icon: 'coin' },
-  { key: 'tut_titles', step: 6, day: 2, title: '도감 열어 다음 칭호 1개 확인', action: '칭호 도감 열기', points: 100, diamonds: 0, icon: 'trophy' },
-  { key: 'tut_quotes', step: 7, day: 3, title: '로비 말풍선 3번 탭해 팁 보기', action: '로비 말풍선을 3번 탭하기', points: 100, diamonds: 0, icon: 'sparkle' },
-  { key: 'tut_upload', step: 8, day: 3, title: '+ 일지 창 열어 작성법 미리 보기', action: '+ 일지 버튼 누르기', points: 100, diamonds: 0, icon: 'check' },
+  { key: 'tut_character', step: 1, day: 1, title: '캐릭터 돌려보기', action: '캐릭터 화면에서 좌우로 돌려보기', points: 100, diamonds: 0, icon: 'unlock' },
+  { key: 'tut_goal', step: 2, day: 1, title: '우리 지점 목표 보기', action: '목표 화면 열기', points: 100, diamonds: 0, icon: 'target' },
+  { key: 'tut_reward_box', step: 3, day: 1, title: '보상함 열어보기', action: '보상함 열기', points: 100, diamonds: 20, icon: 'gift' },
+  { key: 'tut_stats', step: 4, day: 2, title: '내 강점·보완 팁 보기', action: '캐릭터 화면에서 스탯 열기', points: 100, diamonds: 0, icon: 'bolt' },
+  { key: 'tut_store', step: 5, day: 2, title: '스토어 구경하기', action: '스토어 열기', points: 100, diamonds: 0, icon: 'coin' },
+  { key: 'tut_titles', step: 6, day: 2, title: '도감에서 다음 칭호 보기', action: '칭호 도감 열기', points: 100, diamonds: 0, icon: 'trophy' },
+  { key: 'tut_quotes', step: 7, day: 3, title: '말풍선 팁 보기', action: '로비 말풍선을 3번 탭하기', points: 100, diamonds: 0, icon: 'sparkle' },
+  { key: 'tut_upload', step: 8, day: 3, title: '+ 일지 창 미리 보기', action: '+ 일지 버튼 누르기', points: 100, diamonds: 0, icon: 'check' },
 ];
 
 export const V46_TUTORIAL_ALL_CLEAR: V46TutorialDef = {
@@ -38,9 +38,9 @@ export const V46_TUTORIAL_ALL_CLEAR: V46TutorialDef = {
 };
 
 /** 상단 배너 문구 — 하루 완주(3분) 안내 */
-export const V46_TUTORIAL_BANNER = '첫 시작 튜토리얼 · 3분 만에 끝내고 800P · 다이아 70 받아 가요!';
+export const V46_TUTORIAL_BANNER = '첫 시작 튜토리얼 · 3분이면 사용법을 다 볼 수 있어요';
 export const V46_TUTORIAL_BANNER_MAIN = '첫 시작 튜토리얼';
-export const V46_TUTORIAL_BANNER_SUB = '3분 만에 끝내고 800P · 다이아 70 받아 가요!';
+export const V46_TUTORIAL_BANNER_SUB = '3분이면 다 볼 수 있고, 800P와 다이아 70을 받아요';
 export const V46_TUTORIAL_LOCKED_HINT = '이전 단계를 완료하면 열려요';
 
 /** 스포트라이트 가이드 — 튜토리얼 카드 탭 시 이동할 화면과 하이라이트 대상(data-v47-guide) */
@@ -49,14 +49,14 @@ export const V46_TUTORIAL_LOCKED_HINT = '이전 단계를 완료하면 열려요
 export type V48GuideGesture = 'drag' | 'tap' | 'multi';
 export interface V46TutorialGuideDef { target: string; hint: string; gesture?: V48GuideGesture }
 export const V46_TUTORIAL_GUIDE: Record<string, V46TutorialGuideDef> = {
-  tut_character: { target: 'character', hint: '캐릭터를 좌우로 돌려 보세요', gesture: 'drag' },
-  tut_goal: { target: 'goal', hint: '여기를 눌러 O1 목표 보드를 확인해 보세요!', gesture: 'tap' },
-  tut_reward_box: { target: 'reward_box', hint: '여기를 눌러 받을 보상을 확인해 보세요!', gesture: 'tap' },
-  tut_stats: { target: 'stats', hint: '여기를 눌러 강점과 보완 팁을 확인해 보세요!', gesture: 'tap' },
-  tut_store: { target: 'store', hint: '여기를 눌러 포인트·다이아 보상을 둘러보세요!', gesture: 'tap' },
-  tut_titles: { target: 'titles', hint: '여기를 눌러 다음에 받을 칭호를 확인해 보세요!', gesture: 'tap' },
-  tut_quotes: { target: 'quotes', hint: '말풍선을 3번 톡톡 눌러 오늘의 팁을 보세요!', gesture: 'multi' },
-  tut_upload: { target: 'upload_fab', hint: '여기를 눌러 + 일지 작성법을 미리 보세요!', gesture: 'tap' },
+  tut_character: { target: 'character', hint: '캐릭터를 좌우로 돌려보세요', gesture: 'drag' },
+  tut_goal: { target: 'goal', hint: '여기를 누르면 우리 지점 목표가 펼쳐져요', gesture: 'tap' },
+  tut_reward_box: { target: 'reward_box', hint: '여기를 누르면 받을 보상이 보여요', gesture: 'tap' },
+  tut_stats: { target: 'stats', hint: '내 강점과 보완 팁이 여기 있어요', gesture: 'tap' },
+  tut_store: { target: 'store', hint: '여기를 누르면 스토어가 열려요', gesture: 'tap' },
+  tut_titles: { target: 'titles', hint: '여기를 누르면 도감이 열려요', gesture: 'tap' },
+  tut_quotes: { target: 'quotes', hint: '말풍선을 세 번 누르면 오늘의 팁이 보여요', gesture: 'multi' },
+  tut_upload: { target: 'upload_fab', hint: '여기를 누르면 + 일지 창이 열려요', gesture: 'tap' },
 };
 
 export const V46_TUTORIAL_CORE_KEYS = V46_TUTORIAL_MISSIONS.map((m) => m.key);
@@ -69,14 +69,26 @@ export const V47_DAILY_SEEN_KEY = 'last_seen_daily_mission_date';
 export const V48_WELCOME_DISMISS_KEY = 'champions-tut-welcome-dismissed';
 export const V48_ADVANCE_MS = 1200;
 export const V48_DONE_DELAY_MS = 450;
-export const V48_WELCOME_TITLE = '첫 시작 튜토리얼';
-export const V48_WELCOME_SUB = '3분 만에 끝내고 800P + 다이아 70 받아 가요!';
-export const V48_WELCOME_CTA = '튜토리얼 시작하기';
+// v49: 하단 미니 바 전용 짧은 액션 라벨(390/320 모두 말줄임 0) + 화면 기반 단계 자동 확인 지연
+export const V49_GUIDED_LABELS: Record<string, string> = {
+  tut_character: '캐릭터 돌려보기',
+  tut_goal: '목표 화면 확인',
+  tut_reward_box: '보상함 열기',
+  tut_stats: '스탯 보기',
+  tut_store: '스토어 열기',
+  tut_titles: '칭호 도감 열기',
+  tut_quotes: '말풍선 3번 탭',
+  tut_upload: '+ 일지 열기',
+};
+export const V49_STEP_CONFIRM_MS = 650;
+export const V48_WELCOME_TITLE = '처음이시죠? 반가워요!';
+export const V48_WELCOME_SUB = '3분이면 앱 사용법을 다 볼 수 있어요. 다 마치면 800P와 다이아 70을 보상함에서 받아요.';
+export const V48_WELCOME_CTA = '둘러보기 시작';
 export const V48_WELCOME_META = '3분 · 800P + 다이아 70';
-export const V48_WELCOME_LATER = '나중에';
+export const V48_WELCOME_LATER = '나중에 볼게요';
 export const V48_TUT_CARD_TITLE = '첫 시작 튜토리얼 완료';
 export const V48_GUIDE_MULTI_TOTAL = 3;
-export const V48_REWARD_CHIP = '여기를 눌러 한 번에 받아요!';
+export const V48_REWARD_CHIP = '누르면 받을 보상을 한 번에 받아요';
 
 export function tutorialEventKey(uid: string, key: string): string {
   return 'tutorial:' + String(uid || '') + ':' + String(key || '');
@@ -242,11 +254,11 @@ export function buildTutorialView(progressKeys: string[], inboxStatus: Record<st
     const ib = inboxStatus[def.key] || '';
     const guide = V46_TUTORIAL_GUIDE[def.key];
     return {
-      id: def.key, key: def.key, step: def.step, status, statusLabel: done ? '완료' : locked ? '잠김' : '진행중',
+      id: def.key, key: def.key, step: def.step, status, statusLabel: done ? '완료' : locked ? '아직 차례 전' : '진행 중',
       title: def.title, valueMain: def.action, valueRest: '', valueEm: '', pct: done ? 100 : 0, bar: false,
       hint: locked ? V46_TUTORIAL_LOCKED_HINT : (guide ? guide.hint : ''),
       rewardPoints: def.points, rewardDiamonds: def.diamonds, bonus,
-      inboxStatus: done ? (ib || 'pending') : '', note: done ? (ib === 'claimed' ? '수령 완료' : '보상함에서 받기') : '',
+      inboxStatus: done ? (ib || 'pending') : '', note: done ? (ib === 'claimed' ? '받았어요' : '받으러 가기') : '',
       icon: def.icon, locked, guideTarget: guide ? guide.target : '', guideKey: done || locked ? '' : def.key,
     };
   };
@@ -258,13 +270,13 @@ export function buildTutorialView(progressKeys: string[], inboxStatus: Record<st
   const allClear = {
     ...cardOf(V46_TUTORIAL_ALL_CLEAR, true),
     status: (allDone ? 'done' : 'locked') as V46TutorialStatus,
-    statusLabel: allDone ? '완료' : '잠김',
+    statusLabel: allDone ? '완료' : '아직 차례 전',
     locked: !allDone, guideTarget: '', guideKey: '',
-    hint: allDone ? '' : '8개 튜토리얼을 모두 완료하면 열려요',
+    hint: allDone ? '' : '8개를 모두 마치면 열려요',
     bar: true, pct: Math.round((doneCount / 8) * 100),
     valueMain: doneCount + ' / 8개', valueRest: '', valueEm: allDone ? ' (100%)' : ' (' + Math.round((doneCount / 8) * 100) + '%)',
     inboxStatus: allDone ? (allInbox || 'pending') : '',
-    note: allDone ? (allInbox === 'claimed' ? '수령 완료' : '보상함에서 받기') : '',
+    note: allDone ? (allInbox === 'claimed' ? '받았어요' : '받으러 가기') : '',
     doneCount, total: 8,
   };
   return {
@@ -382,11 +394,11 @@ export function buildDailyView(board: V46DailyBoard | null | undefined): V46Dail
     const inboxStatus: 'pending' | 'claimed' | '' = a.achieved ? (a.inbox_status || (a.slot === 1 ? '' : 'pending')) : '';
     const card: V46QuestCard = {
       id: a.mission_key || ('slot' + a.slot), slot: a.slot, key: a.mission_key,
-      status: a.achieved ? 'done' : 'now', statusLabel: a.achieved ? '완료' : '진행중',
+      status: a.achieved ? 'done' : 'now', statusLabel: a.achieved ? '완료' : '진행 중',
       title: a.title, valueMain: v.main, valueRest: v.rest, valueEm: v.em, pct: a.achieved ? 100 : a.pct, bar: true,
       hint: a.reason, rewardPoints: a.reward_points, rewardDiamonds: a.reward_diamonds,
       bonus: a.slot === 4, inboxStatus,
-      note: a.achieved ? (inboxStatus === 'claimed' ? '수령 완료' : (inboxStatus === 'pending' ? '보상함에서 받기' : '오늘 일지 보상 지급 완료')) : '',
+      note: a.achieved ? (inboxStatus === 'claimed' ? '받았어요' : (inboxStatus === 'pending' ? '받으러 가기' : '오늘 일지 보상 받았어요')) : '',
       icon: (a.meta && (a.meta.icon as V46RewardIconKey)) || (a.slot === 1 ? 'check' : a.slot === 2 ? 'bolt' : a.slot === 3 ? 'target' : 'sparkle'),
     };
     if (a.slot === 4) bonus = card;
@@ -395,9 +407,9 @@ export function buildDailyView(board: V46DailyBoard | null | undefined): V46Dail
   }
   if (!bonus) {
     bonus = {
-      id: 'all_clear', slot: 4, status: 'now', statusLabel: '진행중', title: '일간 미션 올클리어 보너스',
+      id: 'all_clear', slot: 4, status: 'now', statusLabel: '진행 중', title: '오늘 3개 다 달성하면 보너스',
       valueMain: doneCount + ' / 3개', valueRest: '', valueEm: '', pct: Math.round((doneCount / 3) * 100), bar: true,
-      hint: '오늘 미션 3종을 모두 달성하면 자동 적립', rewardPoints: 100, rewardDiamonds: 5, bonus: true,
+      hint: '3개 모두 달성하면 자동으로 받아요', rewardPoints: 100, rewardDiamonds: 5, bonus: true,
       inboxStatus: '', note: '', icon: 'sparkle',
     };
   }

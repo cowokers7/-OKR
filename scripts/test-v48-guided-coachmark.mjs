@@ -32,7 +32,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v48'"), 'sw.js team-okr-v48');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v49'"), 'sw.js team-okr-v49');
 assert.ok(main.includes("import './style-v48.css';"), 'v48 CSS 로드');
 assert.ok(main.includes("import './style-v47.css';") && main.includes("import './style-v46.css';"), '이전 CSS 유지');
 assert.ok(existsSync('src/style-v48.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v48 파일 존재');
@@ -61,15 +61,16 @@ for (const k of ['tut_goal', 'tut_reward_box', 'tut_stats', 'tut_store', 'tut_ti
 assert.equal(V.V46_TUTORIAL_GUIDE.tut_upload.target, 'upload_fab', 'Step 8 = + 일지 FAB 타깃');
 assert.equal(V.V46_TUTORIAL_GUIDE.tut_quotes.target, 'quotes');
 assert.equal(V.V46_TUTORIAL_GUIDE.tut_stats.target, 'stats');
-assert.ok(V.V46_TUTORIAL_GUIDE.tut_goal.hint.includes('O1'), 'Step 2 힌트 O1');
-assert.ok(V.V48_REWARD_CHIP === '여기를 눌러 한 번에 받아요!', '보상함 [모두 받기] 안내 칩 문구');
+assert.ok(V.V46_TUTORIAL_GUIDE.tut_goal.hint.includes('우리 지점 목표'), 'Step 2 힌트 우리 지점 목표');
+assert.ok(V.V48_REWARD_CHIP === '누르면 받을 보상을 한 번에 받아요', '보상함 [모두 받기] 안내 칩 문구');
 assert.ok(V.V48_ADVANCE_MS >= 900 && V.V48_ADVANCE_MS <= 1200, '자동 전환 피드백 0.9~1.2초');
 assert.ok(V.V48_DONE_DELAY_MS >= 300 && V.V48_DONE_DELAY_MS < V.V48_ADVANCE_MS, '완료 체크 팝은 피드백 후반에');
 assert.equal(V.V48_TUT_CARD_TITLE, '첫 시작 튜토리얼 완료');
-assert.equal(V.V48_WELCOME_CTA, '튜토리얼 시작하기');
-assert.equal(V.V48_WELCOME_LATER, '나중에');
+assert.equal(V.V48_WELCOME_CTA, '둘러보기 시작');
+assert.equal(V.V48_WELCOME_LATER, '나중에 볼게요');
 assert.equal(V.V48_WELCOME_DISMISS_KEY, 'champions-tut-welcome-dismissed');
 assert.ok(V.V48_WELCOME_META.includes('3분') && V.V48_WELCOME_META.includes('800P') && V.V48_WELCOME_META.includes('다이아 70'), '웰컴 메타 문구');
+assert.ok(V.V48_WELCOME_TITLE.includes('반가워요') && V.V48_WELCOME_SUB.includes('보상함에서 받아요'), 'v49 웰컴 문구');
 
 // ---------- 3) 미션 빨간 배지 = 1 또는 2 ----------
 assert.equal(V.missionAlertCount(0, false), 0);
@@ -126,7 +127,7 @@ assert.ok(overlay.includes("gesture === 'drag'") && overlay.includes("gesture ==
 assert.ok(overlay.includes('v48-ripple') && overlay.includes('v48-tap-arrow') && overlay.includes('v48-drag-track') && overlay.includes('v48-drag-ptr'), '리플·화살표·스와이프 포인터');
 assert.ok(overlay.includes('data-v48-counter={count}') && overlay.includes('{count}/3') && overlay.includes('v48-tip-dots'), '3탭 카운터 1/3 → 2/3 → 3/3');
 assert.ok(overlay.includes('v48-tip') && overlay.includes('is-above') && overlay.includes('is-below') && overlay.includes('v48-tip-caret'), '타깃 옆 1줄 말풍선(위/아래 자동)');
-assert.ok(overlay.includes('data-v48-guided="1"') && overlay.includes('Step {gStep} / {gTotal}') && overlay.includes('그만하기') && overlay.includes('role="progressbar"'), '하단 미니 진행 바(Step N/8·그만하기)');
+assert.ok(overlay.includes('data-v48-guided="1"') && overlay.includes('Step {gStep} / {gTotal}') && overlay.includes('잠깐 멈추기') && overlay.includes('role="progressbar"'), '하단 미니 진행 바(Step N/8·그만하기)');
 assert.ok(overlay.includes('dockH ? dockH + 8 : 10'), '도크 위 safe-zone 위치');
 assert.ok(overlay.includes('data-v47-spot={target}') && overlay.includes('v47-celebrate') && overlay.includes('4500'), '기존 스포트라이트 속성·축하 모달 호환');
 assert.ok(overlay.includes('보상 받기') && overlay.includes('data-v48-celebrate-cta="1"'), '축하 모달 보상 받기 CTA');

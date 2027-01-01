@@ -444,7 +444,7 @@ export interface DiamondActionOptions {
 function skinLockFailure(state: DiamondStoreState, item: DiamondItem, opts?: DiamondActionOptions): DiamondActionResult | null {
   if (item.slot !== 'skin') return null;
   if (opts && opts.maxLevelEver != null && !isSkinUnlocked(item.id, opts.maxLevelEver)) {
-    return { ok: false, message: '🔒 Lv.' + (item.unlockLevel || 1) + ' 해금 필요 — ' + item.speciesName + ' 캐릭터를 먼저 해금해 주세요.', state, item };
+    return { ok: false, message: 'Lv.' + (item.unlockLevel || 1) + '에서 ' + item.speciesName + ' 캐릭터가 열려요.', state, item };
   }
   return null;
 }
@@ -505,7 +505,7 @@ export function purchaseDiamondItem(
   if (locked) return locked;
   if (isDiamondOwned(state, uid, itemId)) return { ok: false, message: '이미 보유한 아이템이에요.', state, item };
   const balance = diamondBalanceOf(state, uid, earnedTotal);
-  if (item.price > balance) return { ok: false, message: '다이아가 부족해요. 보유 ' + formatDiamonds(balance) + '💎 · 필요 ' + formatDiamonds(item.price) + '💎', state, item };
+  if (item.price > balance) return { ok: false, message: formatDiamonds(item.price - balance) + '💎 더 있으면 살 수 있어요. 보유 ' + formatDiamonds(balance) + '💎 · 필요 ' + formatDiamonds(item.price) + '💎', state, item };
   const next = withUser(state, uid, st => {
     equipInStore(st, item);
     return st;

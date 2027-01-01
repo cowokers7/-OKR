@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Zap, Lock } from 'lucide-react';
 import { avatarHeadUrl } from '../lib/avatars';
 import RewardIcon from './RewardIcon';
+import { kstHourOf } from '../lib/characterQuotes';
 
 const fmt = (v) => Math.max(0, Math.round(Number(v) || 0)).toLocaleString('ko-KR');
 
@@ -53,6 +54,15 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
   const dia = data.diamonds || {};
   const pts = data.points || {};
   const unlocked = data.unlockedAvatars || [];
+  // v49: 하루 마감 인사 1줄 — 0건인 날 / 22시 이후 / 평시
+  const salesCount = Math.max(0, Math.round(Number(data.salesCount ?? xp.salesCount ?? 0)));
+  const hourKst = Number.isFinite(Number(data.hourKst)) ? Number(data.hourKst) : kstHourOf(new Date());
+  const nameRaw = String(data.memberName || '').replace(/님$/, '') || '플레이어';
+  const closingLine = salesCount <= 0
+    ? '오늘은 세일즈가 없었어요. 내일 한 건이면 충분해요.'
+    : hourKst >= 22
+      ? '오늘은 여기까지예요. 일찍 쉬세요.'
+      : '오늘 일지 남겼어요. 수고 많았어요, ' + nameRaw + '님.';
 
   const modal = (
     <div className="drw-bg" role="presentation" onClick={onClose}>
@@ -66,6 +76,7 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
           </div>
           <button type="button" className="drw-close" onClick={onClose} aria-label="닫기"><X size={18}/></button>
         </div>
+        <p className="drw-greeting" data-drw-greeting="1">{closingLine}</p>
 
         {data.levelUp && (
           <div className="drw-levelup" role="status">
@@ -84,7 +95,7 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
           </div>
           <div className="drw-xp-meta">
             <span>{sea.maxed ? 'MAX' : 'XP ' + fmt(sea.afterInLevel) + ' / ' + fmt(sea.stepXp || 175)}</span>
-            <span>{xp.applied === false ? '2027-01-01 시즌부터 적립' : '업무일지에서 자동 적립'}</span>
+            <span>{xp.applied === false ? '1월 1일부터 쌓여요' : '업무일지에서 자동 적립'}</span>
           </div>
           <div className="drw-xp-break">
             <span>출근 <b>+{fmt(xp.attendance)}</b></span>
@@ -99,12 +110,12 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
               {unlocked.map((a) => (
                 <div className="drw-unlock-card" key={a.id}>
                   <span className="drw-unlock-thumb"><img src={a.headUrl || avatarHeadUrl(a.id)} alt="" loading="lazy" decoding="async" draggable="false"/></span>
-                  <span className="drw-unlock-main"><b><RewardIcon name="unlock" size={15}/> {a.name} 해금!</b><small>Lv.{a.unlockLevel} 달성 · 영구 소장</small></span>
+                  <span className="drw-unlock-main"><b><RewardIcon name="unlock" size={15}/> {a.name} 해금!</b><small>Lv.{a.unlockLevel} 달성 · 계속 써요</small></span>
                 </div>
               ))}
             </div>
             <button type="button" className="drw-go" onClick={() => { if (onGoCharacter) onGoCharacter(); if (onClose) onClose(); }}>
-              캐릭터 보러가기 →
+              캐릭터 보러 가기 →
             </button>
           </section>
         )}
@@ -116,7 +127,7 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
               <b>+{fmt(dia.total)} 다이아</b>
               <small>
                 {dia.applied === false
-                  ? '2027-01-01부터 적립'
+                  ? '1월 1일부터 쌓여요'
                   : '출근 +' + fmt(dia.attendance) + ' · 컨택 +' + fmt(dia.contacts) + ' · 클로즈 +' + fmt(dia.closes)}
               </small>
             </div>
@@ -125,12 +136,12 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
             <span className="drw-reward-icon">{pts.eligible ? <RewardIcon name="coin" size={19}/> : <Lock size={15} aria-hidden="true"/>}</span>
             <div>
               <b>+{fmt(pts.amount)}P</b>
-              <small>{pts.eligible ? '업무일지 등록 포인트 · 홈에서 받기' : '2027-01-01부터 적립되는 신규 포인트'}</small>
+              <small>{pts.eligible ? '업무일지 등록 포인트 · 보상함에서 받기' : '1월 1일부터 쌓이는 포인트예요'}</small>
             </div>
           </div>
         </div>
 
-        <button type="button" className="drw-confirm" onClick={onClose}>확인</button>
+        <button type="button" className="drw-confirm" onClick={onClose}>닫기</button>
       </section>
     </div>
   );

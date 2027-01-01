@@ -31,7 +31,7 @@ export default function HomeFeed({ items = [], onSelect }) {
           ))}
         </ul>
       ) : (
-        <p className="home-feed-empty">아직 새 소식이 없어요. 업무일지를 올리거나 칭호를 해금하면 여기에 표시됩니다.</p>
+        <p className="home-feed-empty">아직 새 소식이 없어요. 첫 일지나 칭호 소식이 생기면 여기에 올라와요.</p>
       )}
     </section>
   );

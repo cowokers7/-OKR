@@ -28,7 +28,7 @@ const mig = read('supabase/migrations/202701010005_v46_tutorial_and_dynamic_dail
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v48'"), 'sw.js team-okr-v48');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v49'"), 'sw.js team-okr-v49');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 로드');
 assert.ok(existsSync('src/style-v46.css') && existsSync('src/components/DailyMissionTrack.jsx') && existsSync('src/lib/v46.ts'), 'v46 파일 존재');
 
@@ -110,7 +110,7 @@ assert.equal(V.isMissingV46Error({ code: '23505', message: 'duplicate key' }), f
   assert.equal(v0.activeStep, 1);
   assert.equal(v0.progressPct, 0);
   assert.equal(v0.quests[0].status, 'now');
-  assert.ok(v0.quests.slice(1).every((q) => q.status === 'locked' && q.statusLabel === '잠김' && q.locked && q.hint === V.V46_TUTORIAL_LOCKED_HINT), 'Step 2~8 잠김');
+  assert.ok(v0.quests.slice(1).every((q) => q.status === 'locked' && q.statusLabel === '아직 차례 전' && q.locked && q.hint === V.V46_TUTORIAL_LOCKED_HINT), 'Step 2~8 잠김');
   assert.equal(v0.allClear.status, 'locked', '8/8 전 올클리어 잠김');
   assert.equal(v0.allClear.rewardDiamonds, 50);
   assert.equal(v0.lockedCount, 7);
@@ -131,17 +131,17 @@ assert.equal(V.isMissingV46Error({ code: '23505', message: 'duplicate key' }), f
   assert.equal(v2.progressPct, 100);
   assert.equal(v2.allClear.status, 'done');
   assert.equal(v2.allClear.inboxStatus, 'pending');
-  assert.equal(v2.allClear.note, '보상함에서 받기');
+  assert.equal(v2.allClear.note, '받으러 가기');
   assert.equal(v2.allClear.pct, 100);
   const rb = v2.quests.find((q) => q.key === 'tut_reward_box');
   assert.equal(rb.status, 'done');
   assert.equal(rb.inboxStatus, 'claimed');
-  assert.equal(rb.note, '수령 완료', '이미 수령한 보상은 수령 완료 표시');
+  assert.equal(rb.note, '받았어요', '이미 수령한 보상은 받았어요 표시');
   assert.equal(rb.rewardPoints, 100);
   assert.equal(rb.rewardDiamonds, 20);
   const nc = v2.quests.find((q) => q.key === 'tut_character');
   assert.equal(nc.inboxStatus, 'pending');
-  assert.equal(nc.note, '보상함에서 받기');
+  assert.equal(nc.note, '받으러 가기');
   assert.equal(v2.activeKey, '');
 }
 
@@ -218,11 +218,11 @@ const doneBoard = {
   const [q1, q2, q3] = v.quests;
   assert.equal(q1.status, 'done');
   assert.equal(q1.inboxStatus, 'pending');
-  assert.equal(q1.note, '보상함에서 받기');
+  assert.equal(q1.note, '받으러 가기');
   assert.equal(q1.valueMain, '1건');
   assert.ok(q1.valueEm.includes('100%'));
   assert.equal(q2.inboxStatus, 'claimed');
-  assert.equal(q2.note, '수령 완료');
+  assert.equal(q2.note, '받았어요');
   assert.equal(q2.valueMain, '35명');
   assert.equal(q3.title, '오늘 1건+ 유지');
   assert.equal(q3.valueMain, '2건');
@@ -236,7 +236,7 @@ const doneBoard = {
   legacy.granted = 3;
   const lv = V.buildDailyView(V.normalizeDailyBoard(legacy));
   assert.equal(lv.quests[0].inboxStatus, '');
-  assert.equal(lv.quests[0].note, '오늘 일지 보상 지급 완료');
+  assert.equal(lv.quests[0].note, '오늘 일지 보상 받았어요');
 
   // 슬롯4 누락(비활성 보드) → 기본 보너스 카드로 안전 표시
   const vEmpty = V.buildDailyView(V.normalizeDailyBoard({ ok: true, active: false, preview: false, date: '', assignments: [] }));
@@ -265,7 +265,7 @@ assert.ok(mission.includes('questBoard[tab]') && mission.includes('QuestCard'), 
 assert.ok(mission.includes('보상함으로'), '보상함 일원화 문구 유지');
 assert.ok(!/\.rpc\(|claim_reward_inbox|reward_inbox_sync/.test(mission) && !/\.rpc\(/.test(track), 'MissionSheet·DailyMissionTrack 은 직접 RPC 를 호출하지 않는다');
 assert.ok(track.includes('보상함으로') && track.includes('onOpenRewardInbox'), 'v46 카드도 보상함으로 → 연결');
-assert.ok(track.includes('미리보기 · 실제 지급 없음'), '미리보기 실지급 없음 안내');
+assert.ok(track.includes('미리보기 · 보상 없음'), '미리보기 보상 없음 안내');
 assert.ok(track.includes('v46-members') && track.includes('onPreviewMember'), '관리자 팀원 미리보기 칩');
 assert.ok(track.includes('v45q-rail') && track.includes('v45q-card'), 'v45 2안 퀘스트 트랙 클래스 재사용');
 assert.ok(character.includes('onTutorialRotate') && character.includes('onTutorialStats') && character.includes('onTutorialQuotes'), 'CharacterTab 튜토리얼 props');

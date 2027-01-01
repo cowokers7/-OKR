@@ -9,7 +9,7 @@ import RewardIcon from './RewardIcon';
  *  - 오프스크린·하단 도크에 가려진 타깃은 scrollIntoView(smooth, center) 로 먼저 보이게 한 뒤 조준.
  *  - 동작별 인라인 SVG 애니메이션: drag(좌우 ↔ 스와이프 포인터) · tap(통통 화살표 + 동심원 리플) · multi(톡-톡-톡 리플 + 1/3→2/3→3/3 카운터).
  *  - 타깃 옆 1줄 말풍선 설명(위/아래 여유 공간에 자동 부착 · 320px 클리핑 0 · 가이드 바/HUD 회피).
- *  - 하단 미니 진행 바(Step N / 8 · 현재 할 일 1줄 · 그만하기) — 하단 도크·+ 버튼과 겹치지 않는 safe-zone.
+ *  - 하단 미니 진행 바(Step N / 8 · 현재 할 일 1줄 · 잠깐 멈추기) — 하단 도크·+ 버튼과 겹치지 않는 safe-zone.
  *  - 단계 완료 미니 토스트(완료 · +100P) · 8/8 완주 축하 모달(보상 받기 → 보상함).
  *  - prefers-reduced-motion 존중은 style-v48.css 에서 처리.
  */
@@ -190,6 +190,9 @@ export default function TutorialOverlay({
   let hole = null;
   let tip = null;
   let ptr = null;
+  let gestPt = null;
+  let smallTap = false;
+  let topZone = false;
   if (active && rect && guide) {
     const pad = 6;
     const hLeft = Math.max(0, rect.x - pad);
@@ -198,8 +201,12 @@ export default function TutorialOverlay({
     const hBottom = Math.min(vh, rect.y + rect.h + pad);
     hole = { left: hLeft, top: hTop, w: Math.max(0, hRight - hLeft), h: Math.max(0, hBottom - hTop), right: hRight, bottom: hBottom };
     ptr = { cx: Math.round(hLeft + hole.w / 2), cy: Math.round(hTop + hole.h / 2) };
+    // v49: 작은 버튼은 탭 점을 우하단 가장자리로 살짝 비켜 글자 가독성 확보 · 최상단 타깃(top<90)은 화살표를 위 대신 아래에 둔다
+    smallTap = (gesture === 'tap' || gesture === 'multi') && (hole.w < 120 || hole.h < 48);
+    gestPt = smallTap ? { cx: Math.round(hole.right - 4), cy: Math.round(hole.bottom - 4) } : ptr;
+    topZone = hole.top < 90;
     if (hint) {
-      const gap = 10;
+      const gap = (gesture === 'tap' || gesture === 'multi') && topZone ? Math.max(10, Math.ceil((gestPt || ptr).cy + 77 - hole.bottom + 14)) : 10;
       const above = hole.top - 8;
       const below = vh - hole.bottom - 8;
       let placeAbove = above >= tipH + gap && above >= below;
@@ -237,11 +244,13 @@ export default function TutorialOverlay({
   // 탭 화살표 위치: 말풍선이 위에 있거나 가이드 바·화면 상단에 가리면 아래(위쪽을 가리킴) / 꼭대기 타깃은 화면 안으로 클램프
   let arrowCls = '';
   let arrowTop = -68;
-  if (ptr && (gesture === 'tap' || gesture === 'multi')) {
+  const gp = gestPt || ptr;
+  if (gp && (gesture === 'tap' || gesture === 'multi')) {
     const tipAbove = !!(tip && tip.above);
-    const barBlock = !!(guided && barBox && ptr.cy > barBox.top - 20 && ptr.cy - 70 < barBox.bottom);
-    if (tipAbove || barBlock) { arrowCls = ' is-arrow-below'; arrowTop = 20; }
-    else if (ptr.cy - 70 < 4) { arrowCls = ' is-arrow-top'; arrowTop = -(ptr.cy - 14); }
+    const barBlock = !!(guided && barBox && gp.cy > barBox.top - 20 && gp.cy - 70 < barBox.bottom);
+    // v49: 최상단 타깃은 상단 칩과 겹치지 않도록 화살표를 아래(위쪽을 가리킴)에 둔다
+    if (tipAbove || barBlock || topZone) { arrowCls = ' is-arrow-below'; arrowTop = 20; }
+    else if (gp.cy - 70 < 4) { arrowCls = ' is-arrow-top'; arrowTop = -(gp.cy - 14); }
   }
 
   const toastText = toast && toast.text ? String(toast.text) : '';
@@ -265,14 +274,14 @@ export default function TutorialOverlay({
             </div>
           )}
           {gesture === 'tap' && !done && (
-            <div className={'v48-gest v48-gest-tap' + arrowCls} style={{ left: ptr.cx, top: ptr.cy }} aria-hidden="true">
+            <div className={'v48-gest v48-gest-tap' + arrowCls + (smallTap ? ' is-corner' : '')} style={{ left: gp.cx, top: gp.cy }} data-v48-tap-anchor={smallTap ? 'corner' : 'center'} aria-hidden="true">
               <span className="v48-ripple r1" /><span className="v48-ripple r2" /><span className="v48-ripple r3" />
               <span className="v48-tap-dot" />
               <span className="v48-tap-arrow" style={{ top: arrowTop + 'px' }}><IconTapArrow /></span>
             </div>
           )}
           {gesture === 'multi' && !done && (
-            <div className={'v48-gest v48-gest-tap is-multi' + arrowCls} style={{ left: ptr.cx, top: ptr.cy }} aria-hidden="true">
+            <div className={'v48-gest v48-gest-tap is-multi' + arrowCls + (smallTap ? ' is-corner' : '')} style={{ left: gp.cx, top: gp.cy }} data-v48-tap-anchor={smallTap ? 'corner' : 'center'} aria-hidden="true">
               <span className="v48-ripple r1" /><span className="v48-ripple r2" /><span className="v48-ripple r3" />
               <span className="v48-tap-dot" />
               <span className="v48-tap-arrow" style={{ top: arrowTop + 'px' }}><IconTapArrow /></span>
@@ -304,8 +313,8 @@ export default function TutorialOverlay({
         <div ref={barRef} className="v48-guided" data-v48-guided="1" data-v48-guided-step={gStep} role="status" aria-live="polite" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + ' + (dockH ? dockH + 8 : 10) + 'px)' }}>
           <div className="v48-guided-top">
             <span className="v48-guided-step"><IconBolt size={12} />Step {gStep} / {gTotal}</span>
-            <span className="v48-guided-hint">{guided.hint || ''}</span>
-            <button type="button" className="v48-guided-stop" onClick={() => onStopGuided && onStopGuided()} aria-label="그만하기"><IconClose size={13} /><span>그만하기</span></button>
+            <span className="v48-guided-hint" data-v48-guided-label="1" title={guided.hint || ''}>{guided.barLabel || guided.hint || ''}</span>
+            <button type="button" className="v48-guided-stop" onClick={() => onStopGuided && onStopGuided()} aria-label="잠깐 멈추기"><IconClose size={13} /><span>잠깐 멈추기</span></button>
           </div>
           <div className="v48-guided-track" role="progressbar" aria-label="튜토리얼 진행률" aria-valuemin="0" aria-valuemax={gTotal} aria-valuenow={gDone}>
             <i style={{ width: Math.max(0, Math.min(100, Math.round((gDone / gTotal) * 100))) + '%' }} />
@@ -323,14 +332,14 @@ export default function TutorialOverlay({
 
       {celebrate && (
         <div className="v47-celebrate-bg" role="presentation" onClick={() => onCloseCelebrate && onCloseCelebrate()}>
-          <section className="v47-celebrate" role="dialog" aria-modal="true" aria-label="튜토리얼 완주" onClick={(e) => e.stopPropagation()} data-v47-celebrate="1">
+          <section className="v47-celebrate" role="dialog" aria-modal="true" aria-label="튜토리얼 끝" onClick={(e) => e.stopPropagation()} data-v47-celebrate="1">
             <span className="v47-celebrate-burst" aria-hidden="true" />
             <span className="v47-celebrate-spark s1" aria-hidden="true" />
             <span className="v47-celebrate-spark s2" aria-hidden="true" />
             <span className="v47-celebrate-spark s3" aria-hidden="true" />
             <span className="v47-celebrate-ico" aria-hidden="true"><IconStar size={26} /></span>
-            <h3>{celebrate.title || '튜토리얼 완주!'}</h3>
-            <p>{celebrate.sub || '800P · 다이아 70이 보상함에 쌓였어요'}</p>
+            <h3>{celebrate.title || '튜토리얼 끝!'}</h3>
+            <p>{celebrate.sub || '800P · 다이아 70이 보상함에 있어요'}</p>
             <div className="v47-celebrate-chips">
               <span className="v47-celebrate-chip p"><IconBolt size={13} />800P</span>
               <span className="v47-celebrate-chip d"><RewardIcon name="diamond" size={13} />다이아 70</span>

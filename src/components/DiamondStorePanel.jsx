@@ -111,7 +111,7 @@ export default function DiamondStorePanel({
       price: item.price,
       imageUrl: isSkin ? (item.image || item.thumb || '') : '',
       preview: isSkin ? null : <ItemPreview item={item} avatar={avatar}/>,
-      title: '구매 완료!',
+      title: '구매 완료',
       points: 0, diamonds: 0,
     };
   }
@@ -164,8 +164,8 @@ export default function DiamondStorePanel({
         </div>
         <p className="diamond-balance-note">
           {isAdmin
-            ? '관리자 테스트 계정 · 테스트용 전체 해금 중(10종·100벌) · 캐릭터를 꾸미는 전용 재화예요'
-            : '2027-01-01부터 본인 업무일지·신규 칭호·시즌 레벨 실적으로 자동 적립돼요 · 캐릭터를 꾸미는 전용 재화예요'}
+            ? '관리자 테스트 계정 · 테스트용 전체 해금 중(10종·100벌)'
+            : '일지·칭호·시즌 레벨 실적에 따라 다이아가 쌓여요. 캐릭터 꾸미는 데 써요.'}
         </p>
       </section>
 
@@ -190,7 +190,7 @@ export default function DiamondStorePanel({
                   aria-disabled="true"
                   data-species={sp.id}
                   data-unlocked="false"
-                  title={sp.name + ' 캐릭터 Lv.' + sp.unlockLevel + ' 해금 필요'}
+                  title={sp.name + ' 캐릭터는 Lv.' + sp.unlockLevel + '에서 열려요'}
                 >{sp.name} <em>🔒 Lv.{sp.unlockLevel}</em></button>
               );
             }
@@ -223,7 +223,7 @@ export default function DiamondStorePanel({
           const rarity = String(item.rarity || 'COMMON').toLowerCase();
           let label;
           let mode;
-          if (skinLocked) { label = '🔒 Lv.' + item.unlockLevel + ' 해금 필요'; mode = 'unlock-locked'; }
+          if (skinLocked) { label = '🔒 Lv.' + item.unlockLevel + ' 해금'; mode = 'unlock-locked'; }
           else if (isEquipped) { label = '장착 중'; mode = 'equipped'; }
           else if (owned) { label = '장착'; mode = 'equip'; }
           else { label = '구매 (' + formatDiamonds(item.price) + '💎)'; mode = affordable ? 'buy' : 'locked'; }
@@ -265,7 +265,7 @@ export default function DiamondStorePanel({
               {isSkin ? (
                 <div className="skin-thumb">
                   <img className="skin-thumb-img" src={item.thumb} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
-                  {skinLocked && <span className="skin-lock-overlay">🔒 Lv.{item.unlockLevel} 해금 필요</span>}
+                  {skinLocked && <span className="skin-lock-overlay">🔒 Lv.{item.unlockLevel} 해금</span>}
                   {isEquipped && <span className="skin-eq-ribbon">장착 중</span>}
                   {item.hasSheet360 && <span className="skin-360-badge" title="360° 회전 스킨" aria-label="360° 회전 스킨">360°</span>}
                 </div>
@@ -286,7 +286,7 @@ export default function DiamondStorePanel({
                 type="button"
                 className={'diamond-card-btn is-' + mode}
                 disabled={disabled}
-                title={mode === 'locked' ? '다이아 ' + formatDiamonds(item.price - balance) + '💎 부족' : mode === 'unlock-locked' ? item.speciesName + ' 캐릭터 Lv.' + item.unlockLevel + ' 해금 필요' : undefined}
+                title={mode === 'locked' ? formatDiamonds(item.price - balance) + '💎 더 있으면 살 수 있어요' : mode === 'unlock-locked' ? item.speciesName + ' 캐릭터는 Lv.' + item.unlockLevel + '에서 열려요' : undefined}
                 onClick={() => requestAction(item, mode)}
               >
                 {label}
@@ -295,7 +295,7 @@ export default function DiamondStorePanel({
           );
         })}
       </div>
-      <p className="diamond-store-foot">스킨은 동물마다 1벌씩 따로 기억돼요 · 배경·프레임·오라·이펙트는 슬롯마다 정확히 1개씩만 장착돼요 · 장착 중인 유료 아이템을 다시 누르면 기본으로 돌아갑니다.</p>
+      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·프레임·오라·이펙트는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
 
       <DiamondConfirmModal
         open={!!confirm}

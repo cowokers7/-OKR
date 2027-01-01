@@ -76,8 +76,8 @@ export function homeFeedDateLabel(epoch: number, now: Date = new Date()): string
   return `${Number(day.slice(5, 7))}.${Number(day.slice(8, 10))}`;
 }
 
-export const PUBLIC_MONTHLY_MASKED_TEXT = '월간 목표 돌파!';
-export const PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 대박!';
+export const PUBLIC_MONTHLY_MASKED_TEXT = '월간 목표 달성!';
+export const PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 판매!';
 
 /** 본인·관리자가 아닌 타인의 소식에서 금액 괄호·원시 건수를 제거한다 */
 export function maskHomeFeedItemForViewer<T extends HomeFeedItem>(item: T, viewerId: string | null | undefined, isAdmin: boolean): T {
@@ -134,7 +134,7 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
     if (!rep) continue;
     // 순위 기반 칭호(이달의 에이스·필드의 왕)는 전역 월 순위가 확정되는 그 달의 마지막 보고일로 표시한다
     const eventDate = (rep.id === 'ace' || rep.id === 'field_king') ? (monthLatestDate.get(ym) || latest) : latest;
-    push('title', m.id, rep.emoji || rep.icon || '🏆', `'${rep.name}' 칭호 해금!`, dayEpoch(eventDate), rep.id, (RARITY_RANK[String(rep.rarity || '').toUpperCase()] || 0) + (rep.id === 'ace' ? 10 : 0));
+    push('title', m.id, rep.emoji || rep.icon || '🏆', `'${rep.name}' 칭호를 받았어요`, dayEpoch(eventDate), rep.id, (RARITY_RANK[String(rep.rarity || '').toUpperCase()] || 0) + (rep.id === 'ace' ? 10 : 0));
   }
 
   // 2) 월간 목표 돌파 — monthly_actual >= monthly_target (사람·월별 최신 보고일 1건)
@@ -150,7 +150,7 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
   }
   for (const [key, v] of monthlyBest) {
     const pct = Math.round((v.actual / v.target) * 100);
-    push('monthly', v.userId, '🎯', `월간 목표 ${pct}% 돌파! (${fmtNum(v.actual)}/${fmtNum(v.target)}만원)`, dayEpoch(v.date), key);
+    push('monthly', v.userId, '🎯', `월간 목표 ${pct}% 달성! (${fmtNum(v.actual)}/${fmtNum(v.target)}만원)`, dayEpoch(v.date), key);
   }
 
   // 3) 샵 구매 — 상품명만 사용(배송지·연락처·주소 등은 절대 읽지/표시하지 않음)
@@ -160,7 +160,7 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
     if (String(o?.status || '') === 'canceled') continue;
     const t = Date.parse(String(o?.created_at || ''));
     if (!Number.isFinite(t)) continue;
-    push('shop', uid, '🛍️', `샵에서 '${itemName}' 구매!`, t, String(o?.id || t));
+    push('shop', uid, '🛍️', `샵에서 '${itemName}'를 샀어요`, t, String(o?.id || t));
   }
 
   // 4) 하루 3건+ 대박 — 하루 합산 세일즈 3건 이상
@@ -175,7 +175,7 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
   }
   for (const [key, v] of daySales) {
     if (v.sales < 3) continue;
-    push('bigday', v.userId, '🔥', `하루 ${v.sales}건 대박!`, dayEpoch(v.date), key);
+    push('bigday', v.userId, '🔥', `하루 ${v.sales}건 팔았어요`, dayEpoch(v.date), key);
   }
 
   const rank: Record<HomeFeedKind, number> = { bigday: 0, monthly: 1, shop: 2, title: 3 };
@@ -211,7 +211,7 @@ export function publicFeedToHomeItems(rows: Array<Record<string, any>> | null | 
     const kindRaw = String(ev?.kind || '');
     const kind: HomeFeedKind = kindRaw === 'sales_3plus' ? 'bigday' : kindRaw === 'monthly_goal_hit' ? 'monthly' : 'title';
     const emoji = kind === 'bigday' ? '🔥' : kind === 'monthly' ? '🎯' : '🏆';
-    const fallbackText = kind === 'bigday' ? PUBLIC_BIGDAY_MASKED_TEXT : kind === 'monthly' ? PUBLIC_MONTHLY_MASKED_TEXT : (ev?.title_name ? `'${ev.title_name}' 칭호 해금!` : '칭호 해금!');
+    const fallbackText = kind === 'bigday' ? PUBLIC_BIGDAY_MASKED_TEXT : kind === 'monthly' ? PUBLIC_MONTHLY_MASKED_TEXT : (ev?.title_name ? `'${ev.title_name}' 칭호를 받았어요` : '칭호를 받았어요');
     const text = String(ev?.message || fallbackText).trim() || fallbackText;
     const date = dayEpoch(dateStr);
     const name = String(ev?.full_name || roster.full_name || '팀원');

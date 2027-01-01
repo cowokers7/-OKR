@@ -41,7 +41,7 @@ export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, 
           <section className="season-hero" aria-label="현재 시즌 레벨">
             <div className="season-hero-top">
               <span className="season-hero-tag">{seasonLabel} 시즌</span>
-              <span className="season-hero-max">역대 최고 Lv.{maxLevelEver} · 영구 소장 {unlockedCount}/10</span>
+              <span className="season-hero-max">역대 최고 Lv.{maxLevelEver} · 해금한 캐릭터 {unlockedCount}/10</span>
             </div>
             <div className="season-hero-lv">
               <strong>{shortLabel} Lv.{level}</strong>
@@ -50,7 +50,7 @@ export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, 
             <div className={'season-hero-track' + (maxed ? ' is-max' : '')}><i style={{ width: progressPct + '%' }} /></div>
             <p className="season-hero-note">
               {maxed ? 'Lv.100 MAX 달성 · 최고 레벨이에요!' : '다음 Lv.' + (level + 1) + '까지 ' + fmt(xpToNext) + ' XP'}
-              {' · '}2027-01-01부터 분기마다 모두 Lv.1 공평 출발 (이전 기록 미반영)
+              {' · '}새 분기마다 모두 Lv.1에서 다시 시작해요. 지난 시즌 기록은 이번 시즌에 안 가져와요.
             </p>
           </section>
 
@@ -61,7 +61,7 @@ export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, 
               <div><span>세일즈 · 1건당</span><b>+{SEASON_XP_RULES.salePerCount} XP</b></div>
               <div><span>개발액 · 1만원당</span><b>+{SEASON_XP_RULES.developmentPerManwon} XP</b></div>
             </div>
-            <p className="season-card-note">컨택·클로즈는 XP에 포함되지 않아요 · 개발액 소수점은 반올림 · 고정 {SEASON_STEP_XP} XP / 레벨</p>
+            <p className="season-card-note">컨택·클로즈는 XP에 넣지 않았어요. 개발액 소수점은 반올림하고, 레벨마다 {SEASON_STEP_XP} XP예요.</p>
           </section>
 
           <section className="season-card" aria-label="시즌 다이아 보상">
@@ -70,11 +70,11 @@ export default function SeasonRoadmapModal({ open, stats, displayName, isAdmin, 
               <div><span>{SEASON_DIAMOND_RULES.levelStep}레벨 달성마다</span><b>+{fmt(SEASON_DIAMOND_RULES.perStep)}💎</b></div>
               <div><span>Lv.{SEASON_DIAMOND_RULES.maxLevel} MAX 달성</span><b>+{fmt(SEASON_DIAMOND_RULES.maxBonus)}💎</b></div>
             </div>
-            <p className="season-card-note">Lv.5~95 5레벨 단위 19회(+1,900💎) + Lv.100(+1,500💎) = 최대 {fmt(rewardMax)}💎 · 캐릭터를 꾸미는 전용 재화</p>
+            <p className="season-card-note">Lv.5~95 5레벨 단위 19회(+1,900💎) + Lv.100(+1,500💎) = 최대 {fmt(rewardMax)}💎 · 캐릭터 꾸미는 데 써요</p>
           </section>
 
           <section className="season-card" aria-label="캐릭터 해금 로드">
-            <div className="season-card-head"><b>🔓 캐릭터 해금 로드</b><small>Lv.1 ~ Lv.100 · 한 번 해금하면 영구 소장</small></div>
+            <div className="season-card-head"><b>🔓 캐릭터 해금 로드</b><small>Lv.1~100 · 한 번 해금하면 계속 써요</small></div>
             {isAdmin ? <p className="season-admin-note">관리자 미리보기 · 10종 모두 선택 가능 (회색 = 아직 해금 레벨 전)</p> : null}
             <ol className="season-roadmap-list">
               {roadmap.map((a) => {

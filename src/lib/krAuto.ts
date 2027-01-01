@@ -151,7 +151,7 @@ export function computeAutoKr(kr: any, objective: any, ctx: AutoContext = {}): A
   const end = String(kr?.end_date || objective?.end_date || '').slice(0, 10);
   const month = resolveEvalMonth(start, end, today);
   const monthRows = reports.filter((r) => String(r.report_date || '').slice(0, 7) === month);
-  const pendingLabel = `${month} 집계 대기`;
+  const pendingLabel = `${month} 실적 기다리는 중`;
   const liveLabel = `${month} 자동`;
   const unit = String(kr?.unit || '').trim();
   const make = (value: number, pending: boolean, formula: string, detail: string): AutoComputation => ({

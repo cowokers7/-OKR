@@ -121,13 +121,13 @@ function TutorialSummaryCard({ view, onStart }) {
 }
 
 function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox }) {
-  if (loading && !view.active) return <div className="v45q-banner">오늘의 맞춤 미션을 불러오는 중…</div>;
-  if (error) return <div className="v45q-banner" role="status"><b>일간 미션을 불러오지 못했습니다</b><span>{error}</span></div>;
+  if (loading && !view.active) return <div className="v45q-banner">오늘의 맞춤 미션을 불러오고 있어요…</div>;
+  if (error) return <div className="v45q-banner" role="status"><b>오늘의 미션을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.</b><span>{error}</span></div>;
   if (!view.active) {
     return (
       <div className="v45q-empty">
         <b>아직 일간 미션이 시작되지 않았어요.</b>
-        <span>2027-01-04 (월) 00:00부터 매일 개인 맞춤 미션이 열려요.</span>
+        <span>1월 4일(월)부터 매일 맞춤 미션이 열려요.</span>
       </div>
     );
   }
@@ -137,9 +137,9 @@ function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox }
       <div className="v46-banner">
         <div className="v46-banner-l">
           <b>{name ? name + '님 ' : ''}오늘의 맞춤 미션</b>
-          <span>{dateLabel} · 최근 {days}근무일 기준 +5%{view.newHire ? ' · 신입 금액 미션 제외' : ''}</span>
+          <span>{dateLabel} · 최근 {days}근무일 평균보다 5%만 더 가면 돼요{view.newHire ? ' · 신입 금액 미션 제외' : ''}</span>
         </div>
-        <span className="v46-banner-r">자동 판정</span>
+        <span className="v46-banner-r">자동으로 세어요</span>
       </div>
       <div className="v45q-cap">
         <span className="v45q-cap-l"><IconBolt size={14} /><span>오늘의 퀘스트</span></span>
@@ -149,15 +149,15 @@ function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox }
         {view.quests.map((q) => <V46Card key={q.id} q={q} onOpenRewardInbox={onOpenRewardInbox} />)}
       </div>
       <div className="v45q-cap">
-        <span className="v45q-cap-l"><IconStar size={13} /><span>올클리어 보너스</span></span>
-        <span className="v45q-cap-r"><IconCheck size={11} />{view.allClearDone ? '달성' : '3종 모두 달성 시'}</span>
+        <span className="v45q-cap-l"><IconStar size={13} /><span>오늘 3개 다 달성하면 보너스</span></span>
+        <span className="v45q-cap-r"><IconCheck size={11} />{view.allClearDone ? '달성' : '3개 모두 달성하면 받아요'}</span>
       </div>
       <div className="v45q-quests">
         <V46Card q={view.bonus} onOpenRewardInbox={onOpenRewardInbox} />
       </div>
       <div className="v45q-auto-note">
         <IconRefresh size={14} />
-        <span>업무일지 실적으로 <b>자동 판정</b> · 못 깨도 패널티 없어요</span>
+        <span>일지 실적으로 <b>자동으로 세요</b> · 못 해도 불이익 없어요</span>
       </div>
     </div>
   );
@@ -170,7 +170,7 @@ function PreviewTrack({ view, loading, error, date, members, memberId, admin, vi
       <div className="v46-banner is-preview">
         <div className="v46-banner-l">
           <b>{view.name ? view.name + '님 ' : ''}{label} 맞춤 미션</b>
-          <span>미리보기 · 실제 지급 없음{view.windowDays ? ' · 최근 ' + view.windowDays + '근무일 기준' : ''}</span>
+          <span>미리보기 · 보상 없음{view.windowDays ? ' · 최근 ' + view.windowDays + '근무일 기준' : ''}</span>
         </div>
         <span className="v46-banner-r">미리보기</span>
       </div>
@@ -186,11 +186,11 @@ function PreviewTrack({ view, loading, error, date, members, memberId, admin, vi
         </div>
       )}
       {loading && !view.active ? (
-        <div className="v45q-banner">미리보기를 불러오는 중…</div>
+        <div className="v45q-banner">미리보기를 불러오고 있어요…</div>
       ) : error ? (
-        <div className="v45q-banner" role="status"><b>미리보기를 불러오지 못했습니다</b><span>{error}</span></div>
+        <div className="v45q-banner" role="status"><b>미리보기를 불러오지 못했어요</b><span>{error}</span></div>
       ) : !view.active ? (
-        <div className="v45q-empty"><b>이 날짜에는 일간 미션이 없어요.</b><span>2027-01-04 (월)부터 시작됩니다.</span></div>
+        <div className="v45q-empty"><b>이 날짜에는 일간 미션이 없어요.</b><span>1월 4일(월)부터 시작돼요.</span></div>
       ) : (
         <>
           <div className="v45q-cap">
@@ -201,15 +201,15 @@ function PreviewTrack({ view, loading, error, date, members, memberId, admin, vi
             {view.quests.map((q) => <V46Card key={q.id} q={q} onOpenRewardInbox={onOpenRewardInbox} />)}
           </div>
           <div className="v45q-cap">
-            <span className="v45q-cap-l"><IconStar size={13} /><span>올클리어 보너스</span></span>
-            <span className="v45q-cap-r"><IconCheck size={11} />3종 모두 달성 시</span>
+            <span className="v45q-cap-l"><IconStar size={13} /><span>오늘 3개 다 달성하면 보너스</span></span>
+            <span className="v45q-cap-r"><IconCheck size={11} />3개 모두 달성하면 받아요</span>
           </div>
           <div className="v45q-quests">
             <V46Card q={view.bonus} onOpenRewardInbox={onOpenRewardInbox} />
           </div>
           <div className="v45q-auto-note">
             <IconRefresh size={14} />
-            <span>1/4(월) 00:00부터 <b>실제 지급</b> 시작 · 지금은 미리보기</span>
+            <span>1월 4일(월)부터 <b>실제로 받을 수 있어요</b> · 지금은 미리보기</span>
           </div>
         </>
       )}
@@ -281,7 +281,7 @@ export default function DailyMissionTrack({
           {!viewingOther && (
             <div className="v45q-cap v48-prev-cap">
               <span className="v45q-cap-l"><IconCalendar size={13} /><span>1/4(월) 맞춤 미션 미리보기</span></span>
-              <span className="v45q-cap-r">실제 지급 없음</span>
+              <span className="v45q-cap-r">보상 없음</span>
             </div>
           )}
           <PreviewTrack

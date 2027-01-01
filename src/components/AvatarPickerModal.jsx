@@ -41,11 +41,11 @@ export default function AvatarPickerModal({ open, currentId, onPick, onClose, me
           <span className="aps-note">
             {isAdmin
               ? '관리자 미리보기 · 10종 모두 선택 가능 (회색 = 아직 해금 레벨 전)'
-              : '시즌 최고 Lv.' + maxLv + ' 기준 · 한 번 해금한 캐릭터는 영구 소장'}
+              : '시즌 최고 Lv.' + maxLv + ' 기준 · 한 번 해금한 캐릭터는 계속 써요'}
           </span>
         </div>
 
-        <p className="avatar-picker-sub">10종의 독점 3D 캐릭터 중 나를 대표할 캐릭터를 골라보세요. 카드에서 좌우로 드래그하면 360°로 돌려볼 수 있어요.</p>
+        <p className="avatar-picker-sub">10종 중 오늘의 나를 닮은 캐릭터를 골라보세요. 카드를 좌우로 넘기면 360°로 돌아가요.</p>
         <div className="avatar-picker-current" style={{ '--avatar-accent': current.accent }}>
           <b>{current.name}</b><span>{current.statLabel}</span><small>{current.desc}</small>
         </div>
@@ -70,7 +70,7 @@ export default function AvatarPickerModal({ open, currentId, onPick, onClose, me
                 style={{ '--avatar-accent': a.accent }}
                 onClick={() => {
                   if (!unlocked) {
-                    setToast('🔒 ' + a.name + ' 캐릭터는 ' + short + ' Lv.' + a.unlockLevel + ' 해금 · 현재 최고 Lv.' + maxLv);
+                    setToast(a.name + '는 ' + short + ' Lv.' + a.unlockLevel + '에 해금돼요 · 지금 Lv.' + maxLv);
                     return;
                   }
                   setToast('');

@@ -38,15 +38,30 @@ function krPctOf(k) {
   return Math.round(Math.max(0, Math.min(100, (current / target) * 100)) * 100) / 100;
 }
 
-function MilestoneCard({ code, title, curText, pctRaw, barPct, nodes, coins, areaId }) {
+/** v49 목표 탭 상태 1줄 — 0% / 진행 / 80~99% / 100% (숫자는 그대로, 해석만 담백하게) */
+export function goalStatusLine(pctRaw, nowDate) {
+  const pct = Math.max(0, Math.min(100, Math.round(num(pctRaw))));
+  if (pct <= 0) return '이번 달은 아직 0%예요. 일지를 남기면 여기서부터 올라가요.';
+  if (pct >= 100) return '이번 달 목표를 채웠어요. 남은 기간은 이 페이스를 지켜요.';
+  if (pct >= 87) return pct + '%예요. 거의 다 왔어요.';
+  if (pct >= 80) return pct + '%예요. 목표까지 ' + (100 - pct) + '% 남았어요.';
+  const d = new Date((nowDate || new Date()).getTime() + 9 * 3600 * 1000);
+  const day = d.getUTCDate();
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  const elapsed = Math.round((day / lastDay) * 100);
+  if (pct >= elapsed) return '지금까지 ' + pct + '% 왔어요. 이 페이스면 충분해요.';
+  return '지금까지 ' + pct + '%예요. 남은 기간 페이스를 맞춰 봐요.';
+}
+
+function MilestoneCard({ code, title, curText, pctRaw, barPct, nodes, coins, areaId, statusText, onPick }) {
   const bubblePos = Math.min(88, Math.max(18, num(pctRaw)));
   const bubbleText = String(curText).endsWith('%') ? String(curText) : String(curText) + ' · ' + Math.max(0, Math.round(num(pctRaw))) + '%';
   return (
-    <section className={'v45-ms-card' + (coins ? '' : ' no-coins')} id={areaId} data-v45-card={code}>
+    <section className={'v45-ms-card' + (coins ? '' : ' no-coins')} id={areaId} data-v45-card={code} onClick={onPick}>
       <div className="v45-ms-head">
         <span className="v45-o-pill">{code}</span>
         <span className="v45-ms-title">{title}</span>
-        <span className="v45-ms-badge"><IconRefresh size={12} />자동 집계</span>
+        <span className="v45-ms-badge"><IconRefresh size={12} />일지에서 자동 집계</span>
       </div>
       <div className="v45-ms-area">
         <div className="v45-ms-track">
@@ -72,6 +87,7 @@ function MilestoneCard({ code, title, curText, pctRaw, barPct, nodes, coins, are
           })}
         </div>
       </div>
+      {statusText ? <p className="v45-ms-status" data-v45-status={code}>{statusText}</p> : null}
     </section>
   );
 }
@@ -92,7 +108,7 @@ function KrCard({ k }) {
       <div className="v45-kr-bar"><i style={{ width: clampPct(pct === null ? 0 : pct) + '%' }} /></div>
       <div className="v45-kr-foot">
         <span>{fmtValue(k.auto_pending ? 0 : cur)}{unit} / {fmtValue(target)}{unit}</span>
-        {k.auto && <small>{k.auto_pending ? (k.auto_month || '') + ' 집계 대기' : (k.auto_label || '자동 집계')}</small>}
+        {k.auto && <small>{k.auto_pending ? (k.auto_month || '') + ' 실적 기다리는 중' : (k.auto_label || '자동 집계')}</small>}
       </div>
     </article>
   );
@@ -100,7 +116,7 @@ function KrCard({ k }) {
 
 /** v45 목표 탭 — 우리 지점 전광판 (O1 매출 · O2 퀄리티 · O3 운영) */
 export default function GoalBoard({
-  objectives = [], branchSummary = null, publicRoster = [], o1PctRows = [], userId = '', now = null, onClose,
+  objectives = [], branchSummary = null, publicRoster = [], o1PctRows = [], userId = '', now = null, onClose, onGoalInteract,
 }) {
   const [chapter, setChapter] = useState('O1');
   const nowDate = now || new Date();
@@ -151,7 +167,7 @@ export default function GoalBoard({
               key={c.id} type="button" role="tab" aria-selected={chapter === c.id}
               className={'v45-chap' + (chapter === c.id ? ' on' : '')}
               data-v47-guide={c.id === 'O1' ? 'goal' : undefined}
-              onClick={() => setChapter(c.id)}
+              onClick={() => { setChapter(c.id); if (c.id === 'O1' && onGoalInteract) onGoalInteract(); }}
             >{c.label}</button>
           ))}
         </nav>
@@ -162,13 +178,15 @@ export default function GoalBoard({
         <>
           <MilestoneCard
             code="O1" areaId="v45-ms-O1"
-            title={monthNum + '월 지점 매출 마일스톤'}
+            title={monthNum + '월 지점 매출 이정표'}
             curText={calc.o1.curText} pctRaw={calc.o1.pct} barPct={calc.o1.barPct}
             nodes={calc.o1.nodes} coins={[1000, 2000, 3000]}
+            statusText={goalStatusLine(calc.o1.pct, nowDate)}
+            onPick={() => { if (onGoalInteract) onGoalInteract(); }}
           />
           <div className="v45-team-cap">
-            <span className="v45-team-cap-l"><IconUsers size={14} /><span>팀원 10명 진행률</span></span>
-            <span className="v45-team-cap-r"><IconLock size={11} />금액 비공개 · %만</span>
+            <span className="v45-team-cap-l"><IconUsers size={14} /><span>{'팀원 ' + board.length + '명 진행률'}</span></span>
+            <span className="v45-team-cap-r"><IconLock size={11} />진척률만 함께 봐요 · 금액은 서로 보지 않아요</span>
           </div>
           <div className="v45-team-grid" data-v45-team-grid="true">
             {board.map((m) => {
@@ -183,7 +201,7 @@ export default function GoalBoard({
                 </div>
               );
             })}
-            {!board.length && <p className="v45-empty">진행률 정보를 불러오는 중이에요.</p>}
+            {!board.length && <p className="v45-empty">팀원 진척률을 불러오고 있어요…</p>}
           </div>
         </>
       )}
@@ -192,9 +210,10 @@ export default function GoalBoard({
         <>
           <MilestoneCard
             code="O2" areaId="v45-ms-O2"
-            title={monthNum + '월 지점 건당 평균 마일스톤'}
+            title={monthNum + '월 지점 건당 평균 이정표'}
             curText={calc.o2.curText} pctRaw={calc.o2.pct} barPct={calc.o2.barPct}
             nodes={calc.o2.nodes} coins={null}
+            statusText={goalStatusLine(calc.o2.pct, nowDate)}
           />
           <div className="v45-gauge-grid">
             <div className="v45-gauge" data-v45-gauge="zero">
@@ -210,10 +229,11 @@ export default function GoalBoard({
               <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o2s.qPct) + '%' }} /></div>
             </div>
           </div>
+          <p className="v45-o2-note">낮을수록 좋아요. 오늘 한 건을 정확히 마무리하는 것부터 챙겨요.</p>
           <div className="v45-sec-cap"><IconBolt size={13} /><span>지점 공통 핵심 결과</span></div>
           <div className="v45-kr-list">
             {o2Shared.map((k) => <KrCard key={k.id} k={k} />)}
-            {!o2Shared.length && <p className="v45-empty">표시할 공통 핵심 결과가 없어요.</p>}
+            {!o2Shared.length && <p className="v45-empty">아직 이 항목의 핵심 결과가 없어요.</p>}
           </div>
         </>
       )}
@@ -222,21 +242,22 @@ export default function GoalBoard({
         <>
           <MilestoneCard
             code="O3" areaId="v45-ms-O3"
-            title={monthNum + '월 일지 등록률 마일스톤'}
+            title={monthNum + '월 일지 등록률 이정표'}
             curText={calc.o3.rateText} pctRaw={calc.o3.pctRaw} barPct={calc.o3.pct}
             nodes={calc.o3.nodes} coins={null}
+            statusText={goalStatusLine(calc.o3.pctRaw, nowDate)}
           />
           <div className="v45-o3-sum" data-v45-o3-sum="true">
             <div>
               <small>이번 달 지점 누적 일지</small>
               <b>{calc.o3.reportCount}건</b>
             </div>
-            <span>평일 {calc.o3.weekdays}일 × 대상 {calc.o3.eligible}명 · 등록 {calc.o3.registered}건</span>
+            <span>{calc.o3.reportCount > 0 ? '이번 달 평일 ' + calc.o3.weekdays + '일 · 대상 ' + calc.o3.eligible + '명 · 등록된 일지 ' + calc.o3.registered + '건' : '아직 이번 달 일지가 없어요'}</span>
           </div>
           <div className="v45-sec-cap"><IconBolt size={13} /><span>지점 공통 핵심 결과</span></div>
           <div className="v45-kr-list">
             {o3Shared.map((k) => <KrCard key={k.id} k={k} />)}
-            {!o3Shared.length && <p className="v45-empty">표시할 공통 핵심 결과가 없어요.</p>}
+            {!o3Shared.length && <p className="v45-empty">아직 이 항목의 핵심 결과가 없어요.</p>}
           </div>
         </>
       )}
