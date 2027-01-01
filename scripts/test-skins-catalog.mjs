@@ -150,7 +150,7 @@ assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
 // 2-c) v32: sw.js — 캐시 v32 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v39'"), 'sw.js CACHE_NAME team-okr-v39');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v40'"), 'sw.js CACHE_NAME team-okr-v40');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
@@ -271,4 +271,38 @@ for (const f of srcFiles) {
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어: ' + w + ' in ' + f);
 }
 
-console.log('skins catalog tests passed: 100 skins · 200 webp · 100 sheet360 (10종) · sw v32 · unlock/equip · 2D badge 0 · forbidden 0');
+// 8) v40: 관리자(isAdmin) 테스트 전용 스토어 전체 해금 — 일반 팀원 잠금 규칙 불변
+const storeSrc = fs.readFileSync(path.join(ROOT, 'src/components/DiamondStorePanel.jsx'), 'utf8');
+assert.ok(storeSrc.includes('const effectiveUnlockLevel = isAdmin ? 100 : maxLevelEver;'), 'v40 관리자 effectiveUnlockLevel=100');
+assert.ok(storeSrc.includes('isSpeciesUnlocked(sp.id, effectiveUnlockLevel)'), 'v40 동물 필터 칩 = effectiveUnlockLevel');
+assert.ok(storeSrc.includes("isSpeciesUnlocked(item.species || '', effectiveUnlockLevel)"), 'v40 스킨 카드 잠금 = effectiveUnlockLevel');
+assert.equal(storeSrc.includes('isSpeciesUnlocked(sp.id, maxLevelEver)'), false, '동물 칩에 일반 maxLevelEver 직접 사용 잔존 0');
+assert.equal(storeSrc.includes("isSpeciesUnlocked(item.species || '', maxLevelEver)"), false, '스킨 카드에 일반 maxLevelEver 직접 사용 잔존 0');
+const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.jsx'), 'utf8');
+assert.ok(mainSrc.includes('const viewerUnlockLevel=admin?100:viewerMaxLevel;'), 'v40 main.jsx 관리자 100레벨 검증 통과');
+assert.equal(mainSrc.split('{maxLevelEver:viewerUnlockLevel}').length - 1, 3, 'v40 구매·장착·토글 3곳 모두 viewerUnlockLevel');
+assert.equal(mainSrc.includes('{maxLevelEver:viewerMaxLevel}'), false, 'v40 일반 maxLevelEver 직접 전달 잔존 0');
+// 다이아 스토어 해금 검증: 관리자에게 넘기는 100레벨이면 10종 100별 전부 구매·장착 가능, 1레벨이면 기존처럼 잠금
+{
+  const adm = D.emptyDiamondStore();
+  for (const sp of S.SKIN_SPECIES) {
+    assert.equal(S.isSpeciesUnlocked(sp.id, 100), true, 'v40 관리자 해금 ' + sp.id);
+    for (const sk of S.SKINS.filter((x) => x.species === sp.id)) {
+      assert.equal(S.isSkinUnlocked(sk.id, 100), true, 'v40 관리자 스킨 해금 ' + sk.id);
+    }
+  }
+  const buyLion = D.purchaseDiamondItem(adm, 'adm', 'skin_lion_01', 100000, { maxLevelEver: 100 });
+  assert.equal(buyLion.ok, true, 'v40 관리자 100레벨 사자 스킨 구매');
+  assert.equal(D.isDiamondOwned(buyLion.state, 'adm', 'skin_lion_01'), true);
+  assert.equal(D.toggleDiamondItem(buyLion.state, 'adm', 'skin_lion_01', { maxLevelEver: 100 }).ok, true, 'v40 관리자 100레벨 스킨 토글');
+  // 일반 팀원(Lv.1)은 기존과 동일하게 8종 80별 잠금
+  const lockedSpecies = S.SKIN_SPECIES.filter((sp) => !S.isSpeciesUnlocked(sp.id, 1));
+  assert.equal(lockedSpecies.length, 8, 'v40 일반 Lv.1 잠금 동물 8종 유지');
+  const lockedSkins = S.SKINS.filter((sk) => !S.isSkinUnlocked(sk.id, 1));
+  assert.equal(lockedSkins.length, 80, 'v40 일반 Lv.1 잠금 스킨 80벌 유지');
+  const blocked = D.purchaseDiamondItem(adm, 'u1', 'skin_lion_01', 100000, { maxLevelEver: 1 });
+  assert.equal(blocked.ok, false, 'v40 일반 Lv.1 사자 스킨 구매 차단 유지');
+  assert.match(blocked.message, /Lv\.100 해금 필요/);
+}
+
+console.log('skins catalog tests passed: 100 skins · 200 webp · 100 sheet360 (10종) · sw v40 · unlock/equip · admin full unlock · 2D badge 0 · forbidden 0');

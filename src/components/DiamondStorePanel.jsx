@@ -40,7 +40,8 @@ export function ItemPreview({ item, avatar }) {
  * 💎 다이아 (꾸미기) 스킨샵 — 밝은 로열 블루/화이트
  * - 탭: 스킨(100벌) · 배경 · 프레임 · 오라
  * - 스킨 탭: 동물 필터 칩(전체 + 해금 동물 / 미해금 동물은 🔒 Lv.X 회색 잠금 칩)
- * - 미해금 동물 스킨 카드: 🔒 Lv.XX 해금 필요 오버레이 + 구매 버튼 잠금 (관리자 포함 unlockLevel 기준)
+ * - 미해금 동물 스킨 카드: 🔒 Lv.XX 해금 필요 오버레이 + 구매 버튼 잠금 (일반 팀원은 maxLevelEver 기준)
+ * - v40: 관리자(isAdmin)는 테스트용으로 10종·100벌 전체 해금(effectiveUnlockLevel=100) — 칩·카드·구매/장착 모두 열림, 일반 팀원 로직은 그대로
  * - 구매·장착 버튼 클릭 시 확인 팝업(DiamondConfirmModal)을 거쳐 처리
  */
 export default function DiamondStorePanel({
@@ -55,6 +56,9 @@ export default function DiamondStorePanel({
   const fxKeyRef = useRef(0);
   const fxTimerRef = useRef(null);
   useEffect(() => () => { if (fxTimerRef.current) clearTimeout(fxTimerRef.current); }, []);
+
+  // v40: 관리자 테스트 계정은 10종(최고 Lv.100) 전체 해금 — 일반 팀원은 기존 maxLevelEver 그대로
+  const effectiveUnlockLevel = isAdmin ? 100 : maxLevelEver;
 
   const avatar = getAvatar(avatarId);
   const equipped = useMemo(() => equippedDiamondsOf(state, uid), [state, uid]);
@@ -160,7 +164,7 @@ export default function DiamondStorePanel({
         </div>
         <p className="diamond-balance-note">
           {isAdmin
-            ? '관리자 테스트 계정 · 기존 합산 다이아 잔액을 그대로 유지해요 · 캐릭터를 꾸미는 전용 재화예요'
+            ? '관리자 테스트 계정 · 테스트용 전체 해금 중(10종·100벌) · 캐릭터를 꾸미는 전용 재화예요'
             : '2027-01-01부터 본인 업무일지·신규 칭호·시즌 레벨 실적으로 자동 적립돼요 · 캐릭터를 꾸미는 전용 재화예요'}
         </p>
       </section>
@@ -175,7 +179,7 @@ export default function DiamondStorePanel({
         <div className="skin-species-chips" role="tablist" aria-label="동물 필터">
           <button type="button" role="tab" aria-selected={speciesFilter === 'all'} className={speciesFilter === 'all' ? 'active' : ''} onClick={() => setSpeciesFilter('all')}>전체</button>
           {SKIN_SPECIES.map((sp) => {
-            const unlocked = isSpeciesUnlocked(sp.id, maxLevelEver);
+            const unlocked = isSpeciesUnlocked(sp.id, effectiveUnlockLevel);
             if (!unlocked) {
               return (
                 <button
@@ -210,7 +214,7 @@ export default function DiamondStorePanel({
         {items.map((item) => {
           const owned = isDiamondOwned(state, uid, item.id);
           const isSkin = item.slot === 'skin';
-          const skinLocked = isSkin && !isSpeciesUnlocked(item.species || '', maxLevelEver);
+          const skinLocked = isSkin && !isSpeciesUnlocked(item.species || '', effectiveUnlockLevel);
           const isEquipped = isSkin
             ? equippedSkinIdFor(state, uid, item.species) === item.id
             : equippedIdsBySlot[item.slot] === item.id;

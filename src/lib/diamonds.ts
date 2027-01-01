@@ -5,7 +5,7 @@
 // v16 (2026-12-31):
 // - 2D 겹침 스티커 배지 슬롯 완전 삭제 — 기존 localStorage 값은 알 수 없는 슬롯으로 안전하게 무시
 // - 100벌 트렌디 3D 스킨(slot 'skin') 추가 — 동물별 장착 스킨 기억(equippedSkinsBySpecies)
-// - 스킨 해금: 동물 캐릭터 unlockLevel 기준(관리자 포함 동일) — 구매·장착 시 maxLevelEver로 검증
+// - 스킨 해금: 동물 캐릭터 unlockLevel 기준 — 구매·장착 시 maxLevelEver로 검증 (v40: 관리자 테스트 계정은 호출부 main.jsx에서 100을 넘겨 전체 해금)
 
 import { SKINS, SKIN_SPECIES_MAP, isSkinUnlocked, skinById } from './skins';
 
@@ -436,7 +436,7 @@ function withUser(state: DiamondStoreState, uid: string, updater: (st: UserDiamo
 }
 
 export interface DiamondActionOptions {
-  /** 현재 사용자의 시즌 최고 레벨 — 스킨 해금 검증(unlockLevel)에 사용 (관리자 포함 동일 기준) */
+  /** 현재 사용자의 시즌 최고 레벨 — 스킨 해금 검증(unlockLevel)에 사용 (v40: 관리자는 호출부에서 100을 넘김) */
   maxLevelEver?: number;
 }
 
