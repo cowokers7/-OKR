@@ -1,0 +1,25 @@
+/* v61 — 10종 기본 캐릭터 + 100벌 스킨 키·발바닥 기준선 전면 통일 (.char-norm)
+   · 데이터: src/lib/charScale.ts (public/ 사진의 실제 비투명 알파 픽셀 bbox 전수 실측)
+   · Golden 기준: v60 실기기 캡처의 타이(호랑이) = 스킨 07 정면 → 240×427 스테이지 박스 기준
+       top 29.74% (254/854) · 발바닥 93.09% (795/854) · 체감 키 63.35% (541/854)
+   · 변환: transform-origin 50% 100% (하단 중앙) + translateY(--cs-ty × 100%) scale(--cs-s)
+     → 화면 y′ = 1 + ty + s·(y − 1)
+   · 숨쉬기(.avatar-turn)·탭 바운스(.avatar-bounce-layer)·360° 회전은 부모 레이어가 담당하므로
+     자식 요소(정면 img·시트 sprite 등)에만 적용해 기존 모션·드래그와 transform 충돌 0 */
+.char-norm{
+  transform-origin:50% 100%;
+  transform:translateY(calc(var(--cs-ty,0) * 100%)) scale(var(--cs-s,1));
+}
+/* 가로 중앙 정렬용 translateX(-50%) 를 이미 쓰는 스토어 미리보기 캐릭터 — 합성 transform 유지 */
+.dp-char.char-norm{
+  transform:translateX(-50%) translateY(calc(var(--cs-ty,0) * 100%)) scale(var(--cs-s,1));
+  transform-origin:50% 100%;
+}
+.dp.dp-ambient-preview .dp-amb-char.char-norm{
+  transform:translateX(-50%) translateY(calc(var(--cs-ty,0) * 100%)) scale(var(--cs-s,1));
+  transform-origin:50% 100%;
+}
+/* 미니 프로필 기본 캐릭터: front_cut 720×1280 을 240/427 박스에 contain 으로 두어 실측 좌표와 일치 */
+.mpm-char-wrap .mpm-char.char-norm{object-fit:contain}
+/* 스토어 스킨 카드 썸네일: 변환 레이어가 잠금·장착 배지(z-order) 위를 덮지 않도록 */
+.skin-thumb-img.char-norm{position:relative;z-index:0}

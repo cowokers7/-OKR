@@ -6,6 +6,7 @@ import {
 } from '../lib/diamonds';
 import { SKIN_SPECIES, isSpeciesUnlocked } from '../lib/skins';
 import { getAvatar } from '../lib/avatars';
+import { avatarFit, skinFit, fitVars } from '../lib/charScale';
 import DiamondConfirmModal from './DiamondConfirmModal';
 import BuyEquipModal from './BuyEquipModal';
 import AmbientWeatherLayer from './AmbientWeatherLayer';
@@ -15,10 +16,11 @@ const visualIdOf = (item) => item.slot + '-' + (item.art || item.id);
 
 /** 스토어 카드·확인팝업 공용 아이템 미리보기 (v60: 배경 사진 썸네일 · 날씨효과 미니 라이브 · 탭이펙트 미니 프리뷰) */
 export function ItemPreview({ item, avatar }) {
+  const avFit = fitVars(avatarFit(avatar.id).front);
   if (item.slot === 'skin') {
     return (
       <div className={'dp dp-skin dp-skin-' + item.species} aria-hidden="true">
-        <img className="dp-skin-art" src={item.thumb} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
+        <img className="dp-skin-art char-norm" style={fitVars(skinFit(item.id)?.thumb)} src={item.thumb} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
       </div>
     );
   }
@@ -28,7 +30,7 @@ export function ItemPreview({ item, avatar }) {
     return (
       <div className={'dp dp-ambient-preview art-' + (item.art || 'soft_dust') + ' tier-' + rar + ' avatar-' + avatar.id} aria-hidden="true">
         <AmbientWeatherLayer item={item} variant="preview" part="back" />
-        <img className="dp-char dp-amb-char" src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
+        <img className="dp-char dp-amb-char char-norm" style={avFit} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
         <AmbientWeatherLayer item={item} variant="preview" part="front" />
       </div>
     );
@@ -43,7 +45,7 @@ export function ItemPreview({ item, avatar }) {
         <span className={'bg-live-fx is-' + live} aria-hidden="true"><i /><i /><i /><i /><i /></span>
       )}
       {!hasArt && <i className="dp-bg-glow"/>}
-      <img className="dp-char is-on-art" src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
+      <img className="dp-char is-on-art char-norm" style={avFit} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
       <span className="dp-contact" aria-hidden="true"/>
     </div>
   );
@@ -112,7 +114,7 @@ export default function DiamondStorePanel({
 
   function buildBuyPreview(item) {
     if (item.slot === 'skin') {
-      return <img className="beq-skin-img" src={item.thumb || item.image} alt="" loading="lazy" decoding="async" draggable="false"/>;
+      return <img className="beq-skin-img char-norm" style={fitVars(skinFit(item.id)?.thumb)} src={item.thumb || item.image} alt="" loading="lazy" decoding="async" draggable="false"/>;
     }
     return <ItemPreview item={item} avatar={avatar}/>;
   }
@@ -159,7 +161,7 @@ export default function DiamondStorePanel({
   const confirmItem = confirm ? STORE_ITEM_MAP[confirm.itemId] || null : null;
   const confirmPreview = confirmItem
     ? (confirmItem.slot === 'skin'
-      ? <img src={confirmItem.thumb || confirmItem.image} alt="" loading="lazy" decoding="async" draggable="false"/>
+      ? <img className="char-norm" style={fitVars(skinFit(confirmItem.id)?.thumb)} src={confirmItem.thumb || confirmItem.image} alt="" loading="lazy" decoding="async" draggable="false"/>
       : <ItemPreview item={confirmItem} avatar={avatar}/>)
     : null;
   const buyEquipItem = buyEquip ? STORE_ITEM_MAP[buyEquip.itemId] || null : null;
@@ -288,7 +290,7 @@ export default function DiamondStorePanel({
               {fxKind === 'equip' && <span key={fx.key} className="dp-fx-glow" aria-hidden="true" />}
               {isSkin ? (
                 <div className="skin-thumb">
-                  <img className="skin-thumb-img" src={item.thumb} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
+                  <img className="skin-thumb-img char-norm" style={fitVars(skinFit(item.id)?.thumb)} src={item.thumb} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
                   {skinLocked && <span className="skin-lock-overlay">🔒 Lv.{item.unlockLevel} 해금</span>}
                   {isEquipped && <span className="skin-eq-ribbon">장착 중</span>}
                   {item.hasSheet360 && <span className="skin-360-badge" title="360° 회전 스킨" aria-label="360° 회전 스킨">360°</span>}

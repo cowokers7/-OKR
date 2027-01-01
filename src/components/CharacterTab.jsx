@@ -8,6 +8,7 @@ import TitleDetailModal from './TitleDetailModal';
 import AmbientWeatherLayer from './AmbientWeatherLayer';
 import TapFxOverlay from './TapFxOverlay';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
+import { skinFit, fitVars } from '../lib/charScale';
 import { formatDiamonds, compactNumber } from '../lib/diamonds';
 import { pickCharacterQuote, kstDateOf, LAST_VISIT_KEY } from '../lib/characterQuotes';
 
@@ -708,6 +709,7 @@ export default function CharacterTab({
               <AvatarTurntable
                 key={skin.id}
                 avatarId={avatar.id}
+                skinId={skin.id}
                 sheetSrc={skinSheet360}
                 frontSrc={skin.image}
                 label={displayName + ' ' + skin.name + ' 스킨'}
@@ -731,7 +733,7 @@ export default function CharacterTab({
                   onPointerCancel={endSkinDrag}
                 >
                   <span className="char-skin-tilt" ref={skinTiltRef}>
-                    <img className="char-skin-img" src={skin.image} alt="" draggable="false" decoding="async"/>
+                    <img className="char-skin-img char-norm" style={fitVars(skinFit(skin.id)?.thumb)} src={skin.image} alt="" draggable="false" decoding="async"/>
                   </span>
                 </span>
               </span>

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
 import { getAvatar } from '../lib/avatars';
+import { avatarFit, skinFit, fitVars } from '../lib/charScale';
 import AvatarTurntable from './AvatarTurntable';
 import AmbientWeatherLayer from './AmbientWeatherLayer';
 import TapFxOverlay from './TapFxOverlay';
@@ -73,15 +74,16 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
               <AvatarTurntable
                 key={skin.id}
                 avatarId={avatar.id}
+                skinId={skin.id}
                 sheetSrc={skinSheet360}
                 frontSrc={skin.image}
                 label={member.name + ' ' + skin.name + ' 스킨'}
                 showHint={false}
               />
             ) : skin ? (
-              <img className="mpm-char mpm-skin" src={skin.image} alt="" draggable="false" decoding="async" loading="lazy"/>
+              <img className="mpm-char mpm-skin char-norm" style={fitVars(skinFit(skin.id)?.thumb)} src={skin.image} alt="" draggable="false" decoding="async" loading="lazy"/>
             ) : (
-              <img className="mpm-char" src={avatar.frontUrl} alt="" draggable="false" decoding="async"/>
+              <img className="mpm-char char-norm" style={fitVars(avatarFit(avatar.id).front)} src={avatar.frontUrl} alt="" draggable="false" decoding="async"/>
             )}
             <span className="mp-contact-shadow" aria-hidden="true"/>
           </div>

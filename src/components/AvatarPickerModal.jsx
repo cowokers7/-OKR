@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { AVATARS_BY_UNLOCK, avatarUnlockBadge, getAvatar, isAvatarSelectable } from '../lib/avatars';
+import { avatarFit, fitVars } from '../lib/charScale';
 
 /**
  * 10종 독점 3D 캐릭터 선택 모달 — 고르면 즉시 카드에 반영
@@ -78,7 +79,7 @@ export default function AvatarPickerModal({ open, currentId, onPick, onClose, me
                 }}
               >
                 <span className="avatar-pick-thumb">
-                  <img src={a.frontUrl} alt="" loading="lazy" decoding="async" draggable="false" />
+                  <img className="char-norm" style={fitVars(avatarFit(a.id).front)} src={a.frontUrl} alt="" loading="lazy" decoding="async" draggable="false" />
                   <em className={'avatar-pick-lv' + (a.unlockLevel <= 1 ? ' is-free' : '')}>{badge}</em>
                   {active && <em className="avatar-pick-check" aria-hidden="true">✓</em>}
                   {!unlocked && (

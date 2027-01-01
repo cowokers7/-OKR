@@ -17,6 +17,7 @@ import './style-v57.css';
 import './style-v58.css';
 import './style-v59.css';
 import './style-v60.css';
+import './style-v61.css';
 import {calculateFieldTitles,selectRepresentativeTitle,pickNextTitle,isMonthlyCutoffTitle,titleDefById,titlesFromUnlockedIds,TITLE_DEFS} from './lib/titles';
 import {AVATARS,getAvatar,assignAvatars,resolveAvatarId,loadAvatarOverrides,recordAvatarOverride,resolveEquippedAvatarId,isAvatarSelectable} from './lib/avatars';
 import {computeMemberSeasonStats,computeSeasonStatsByMember,defaultSeasonStats,SEASON_EPOCH,getCurrentSeason,seasonStatsFromPublic} from './lib/season';

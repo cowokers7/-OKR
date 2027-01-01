@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AVATAR_SHEET, avatarFrontUrl, avatarSheetUrl, getAvatar } from '../lib/avatars';
+import { avatarFit, skinFit, skinIdFromSheetUrl, fitVars } from '../lib/charScale';
 
 const FRAMES = AVATAR_SHEET.frames; // 24
 const COLS = AVATAR_SHEET.cols;     // 6
@@ -14,7 +15,7 @@ const wrapFrame = (f) => ((Math.round(f) % FRAMES) + FRAMES) % FRAMES;
  * - front.webp를 즉시 표시하고 sheet.webp 프리로드가 끝나면 매끈하게 교체.
  * - v20: sheetSrc/frontSrc 를 넘기면 스킨 360° 시트(skins/{species}/{nn}_sheet.webp)도 같은 턴테이블로 회전.
  */
-export default function AvatarTurntable({ avatarId, interactive = true, showHint = true, className = '', label, onFrameChange, onTap, sheetSrc = '', frontSrc = '', hintKey = '' }) {
+export default function AvatarTurntable({ avatarId, interactive = true, showHint = true, className = '', label, onFrameChange, onTap, sheetSrc = '', frontSrc = '', hintKey = '', skinId = '' }) {
   // #64 360° 장식 연동: 현재 프레임(0~23 → 15° 간격)을 부모(CharacterTab)로 올려보낸다.
   const onFrameChangeRef = useRef(onFrameChange);
   useEffect(() => { onFrameChangeRef.current = onFrameChange; }, [onFrameChange]);
@@ -25,6 +26,11 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
   const isSkinSheet = !!sheetSrc;
   const sheetUrl = sheetSrc || avatarSheetUrl(avatar.id);
   const frontUrl = frontSrc || avatarFrontUrl(avatar.id);
+  // v61: 알파 실측 기반 키·발바닥 기준선 정규화 — 스킨 360° 시트/정면, 기본 캐릭터 시트/정면을 각각 맞춘다
+  const skinFitSet = isSkinSheet ? skinFit(skinId || skinIdFromSheetUrl(sheetSrc)) : null;
+  const avatarFitSet = avatarFit(avatar.id);
+  const sheetFit = skinFitSet ? skinFitSet.sheet : avatarFitSet.sheet;
+  const frontFit = skinFitSet ? skinFitSet.front : avatarFitSet.front;
   // 스킨 360° 시트는 별도 힌트 키 → 아바타 힌트를 이미 닫았어도 스킨에서는 한 번 다시 보여준다
   const hintStorageKey = hintKey || (isSkinSheet ? HINT_KEY + '-skin' : HINT_KEY);
   const [frame, setFrame] = useState(0);
@@ -212,11 +218,11 @@ export default function AvatarTurntable({ avatarId, interactive = true, showHint
         onPointerCancel={(e) => endDrag(e, false)}
         onKeyDown={onKeyDown}
       >
-        <img className={'avatar-turn-front' + (sheetReady ? ' is-hidden' : '')} src={frontUrl} alt="" draggable="false" decoding="async" />
+        <img className={'avatar-turn-front char-norm' + (sheetReady ? ' is-hidden' : '')} src={frontUrl} alt="" draggable="false" decoding="async" style={fitVars(frontFit)} />
         {sheetReady && (
           <div
-            className="avatar-turn-sprite"
-            style={{ backgroundImage: `url(${sheetUrl})`, backgroundPosition: `${posX}% ${posY}%` }}
+            className="avatar-turn-sprite char-norm"
+            style={{ backgroundImage: `url(${sheetUrl})`, backgroundPosition: `${posX}% ${posY}%`, ...fitVars(sheetFit) }}
             aria-hidden="true"
           />
         )}
