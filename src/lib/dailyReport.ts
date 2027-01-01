@@ -40,10 +40,12 @@ export function parseDailyReport(raw = '') {
   const dateLine = lines.find(x => DATE_RE.test(x)) || '';
   const whoLine = lines.find(x => x.includes('[') && x.includes(']')) || '';
   const identity = whoLine.match(/^(.+?)\s*\[\s*(.*?)\s*\]\s*$/);
-  let who = identity ? identity[1].trim() : '';
+  // v42 #7: `26.12.29(화) 이도건 [ B_경북 … ]` 처럼 대괄호 앞에 날짜·요일이 붙어도 이름만 남긴다.
+  const cleanWho = (value: string) => String(value || '').replace(DATE_RE_GLOBAL, '').replace(/\([^)]*\)/g, '').replace(/^[\s,·/|:：~-]+|[\s,·/|:：~-]+$/g, '').trim();
+  let who = identity ? cleanWho(identity[1]) : '';
   const bracket = identity ? identity[2].trim() : whoLine.replace(/^\[\s*|\s*\]$/g, '').trim();
   if (!who && dateLine) {
-    who = dateLine.replace(DATE_RE_GLOBAL, '').replace(/\([^)]*\)/g, '').replace(/^[\s,·/|:：~-]+|[\s,·/|:：~-]+$/g, '').trim();
+    who = cleanWho(dateLine);
   }
   const place = bracket.includes('_') ? bracket.slice(bracket.indexOf('_') + 1).trim() : bracket;
   const pair = (v: unknown): [number | null, number | null] => {

@@ -8,7 +8,7 @@ const FILTERS = ['전체', '월간', '평생', '획득', '미획득'];
 export default function TitleBookPanel({
   members, canBrowse, memberId, onSelectMember, memberName, titles, selectedMonth, todayMonth,
   isSelf, equippedId, onEquip, pointsReady, pointsReason, settings, titleRewards, claimedKeys, baselineIds,
-  onClaimTitle, claimBusy,
+  onClaimTitle, claimBusy, onOpenRewardInbox,
   previewMode = false, previewIds = [], previewClaimed = [],
 }) {
   const [filter, setFilter] = useState('전체');
@@ -80,7 +80,7 @@ export default function TitleBookPanel({
                 <RewardBadge title={t} settings={settings} titleRewards={titleRewards}/>
                 <TitleClaimAction title={t} isSelf={isSelf} unlocked={t.unlocked} st={st}
                   pts={getTitleRewardPoints(t.id, t.rarity, settings, titleRewards)}
-                  claimBusy={claimBusy} onClaimTitle={onClaimTitle}
+                  claimBusy={claimBusy} onClaimTitle={onClaimTitle} onOpenRewardInbox={onOpenRewardInbox}
                   previewable={previewableOf(t)} previewClaimed={previewClaimed.includes(PREVIEW_TITLE_KEY(t.id))}
                   excludedText="2026-12-31 기보유"/>
               </div>
@@ -100,7 +100,7 @@ export default function TitleBookPanel({
           pointsReady={pointsReady} settings={settings} titleRewards={titleRewards}
           claimedKeys={claimedKeys} baselineIds={baselineIds}
           selectedMonth={selectedMonth} todayMonth={todayMonth}
-          onClaimTitle={onClaimTitle} claimBusy={claimBusy}
+          onClaimTitle={onClaimTitle} claimBusy={claimBusy} onOpenRewardInbox={onOpenRewardInbox}
           previewClaimable={previewableOf(detail)}
           previewClaimed={previewClaimed.includes(PREVIEW_TITLE_KEY(detail.id))}
           variant="inline"

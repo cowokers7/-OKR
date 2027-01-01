@@ -210,6 +210,10 @@ export default function CharacterTab({
 
   const mp = monthlyProgress || {};
   const wp = weeklyGoalProgress;
+  // v42 #6: 기준 월을 명시한다 — 1/1 에도 작년 12월 실적이 '월간 목표'로 보이던 혼동 방지
+  const gaugeMonth = (() => { const m = /^(\d{4})-(\d{2})/.exec(String(selectedGrowthMonth || '')); return m ? Number(m[2]) + '월' : ''; })();
+  const monthlyGaugeLabel = gaugeMonth ? gaugeMonth + ' 목표' : '월간 목표';
+  const weeklyGaugeLabel = gaugeMonth ? gaugeMonth + ' 주간' : '주간 목표';
   const bgItem = equipped?.bg || null;
   const bgImage = bgItem && bgItem.image ? bgItem.image : '';
   const skin = equipped?.skin || null;
@@ -657,24 +661,24 @@ export default function CharacterTab({
           </div>
         ) : (
           <div className="char-gauges lobby-gauges">
-            <button type="button" className="char-gauge char-gauge-monthly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} title="월간 목표 산출 근거 보기">
+            <button type="button" className="char-gauge char-gauge-monthly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} title={(selectedGrowthMonth ? selectedGrowthMonth + ' 기준 ' : '') + '월간 목표 산출 근거 보기'}>
               <div className="char-gauge-head">
-                <span>월간 목표</span>
-                <b>{mp.actual ?? '-'}/{mp.target ?? '-'}만원 · {mp.ratePercent ?? 0}%</b>
+                <span className="char-gauge-label">{monthlyGaugeLabel}</span>
+                <b className="char-gauge-value">{mp.actual ?? '-'}/{mp.target ?? '-'}만원 · {mp.ratePercent ?? 0}%</b>
               </div>
               <div className={'char-gauge-track' + (Number(mp.ratePercent || 0) >= 100 ? ' is-complete' : '')}><i style={{ width: Math.max(0, Math.min(100, Number(mp.ratePercent || 0))) + '%' }}/></div>
             </button>
             {wp ? (
               <button type="button" className="char-gauge char-gauge-weekly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} title="월간 목표 산출 근거 보기">
                 <div className="char-gauge-head">
-                  <span>주간 목표</span>
-                  <b>{wp.actual}/{wp.weeklyTarget}만원 · {wp.pct}%</b>
+                  <span className="char-gauge-label">{weeklyGaugeLabel}</span>
+                  <b className="char-gauge-value">{wp.actual}/{wp.weeklyTarget}만원 · {wp.pct}%</b>
                 </div>
                 <div className={'char-gauge-track' + (wp.pct >= 100 ? ' is-complete' : '')}><i style={{ width: Math.max(0, Math.min(100, wp.pct)) + '%' }}/></div>
               </button>
             ) : (
               <div className="char-gauge char-gauge-weekly is-empty">
-                <div className="char-gauge-head"><span>주간 목표</span><b>기록 없음</b></div>
+                <div className="char-gauge-head"><span className="char-gauge-label">{weeklyGaugeLabel}</span><b className="char-gauge-value">기록 없음</b></div>
                 <div className="char-gauge-track"><i style={{ width: '0%' }}/></div>
               </div>
             )}
@@ -719,6 +723,7 @@ export default function CharacterTab({
           todayMonth={todayMonth}
           onClaimTitle={onClaimTitle}
           claimBusy={claimBusy}
+          onOpenRewardInbox={onOpenRewardInbox}
         />
       )}
 

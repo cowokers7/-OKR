@@ -176,3 +176,61 @@ for (const f of walkSrc('src')) {
   assert.equal(readText(f, 'utf8').includes(partyEmoji), false, 'v31: 폭죽 이모지 0건 — ' + f);
 }
 console.log('v31 reveal queue + custom SVG icon tests passed');
+
+// 8) v42 #1: 보상함 sync 직렬 실행기 — busy 중 들어온 최신 key 를 pending 으로 기억해 직전 sync 종료 즉시 재실행
+{
+  let key = 'none';
+  const calls = [];
+  let releaseFirst;
+  const runner = R.createRewardSyncRunner((k, force) => {
+    calls.push(k + (force ? '!' : ''));
+    if (calls.length === 1) return new Promise(res => { releaseFirst = () => res(true); });
+    return true;
+  });
+  const first = runner.request(() => key, false);       // 콜드 로드: 빈 후보(key=none) sync 시작
+  await Promise.resolve();
+  key = 'title:life:veteran:4000|title:life:nomad:4000'; // load() 완료로 실제 후보 도착
+  await runner.request(() => key, false);                // busy 중 요청 → 버리지 않고 pending 예약
+  assert.deepEqual(calls, ['none'], '아직 첫 sync 가 진행 중이면 즉시 호출하지 않는다');
+  releaseFirst();
+  await first;
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(calls, ['none', 'title:life:veteran:4000|title:life:nomad:4000'], '첫 sync 종료 즉시 최신 후보로 1회 재실행');
+  assert.equal(runner.state.lastKey, key);
+  // 같은 key 를 다시 요청해도 중복 호출 없음
+  await runner.request(() => key, false);
+  assert.equal(calls.length, 2, '같은 후보 key 재요청은 중복 sync 안 함');
+  // force=true 는 같은 key 라도 재실행
+  await runner.request(() => key, true);
+  assert.deepEqual(calls, ['none', 'title:life:veteran:4000|title:life:nomad:4000', 'title:life:veteran:4000|title:life:nomad:4000!'], 'force 재실행');
+}
+// 8-b) busy 중 같은 key 요청은 중복 재실행하지 않는다 + 실패(false)는 성공으로 기록하지 않는다
+{
+  let key = 'K1';
+  const calls = [];
+  let release;
+  const runner = R.createRewardSyncRunner((k) => {
+    calls.push(k);
+    if (calls.length === 1) return new Promise(res => { release = () => res(true); });
+    return true;
+  });
+  const p = runner.request(() => key, false);
+  await Promise.resolve();
+  await runner.request(() => key, false); // 실행 중 같은 key
+  release();
+  await p;
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(calls, ['K1'], '실행 중 같은 key 는 재실행하지 않는다');
+
+  let failOnce = true;
+  const calls2 = [];
+  const r2 = R.createRewardSyncRunner(() => { calls2.push(1); if (failOnce) { failOnce = false; return false; } return true; });
+  await r2.request(() => 'K2', false);
+  assert.equal(r2.state.lastKey, '', '실패한 key 는 성공 key 로 기록하지 않는다');
+  await r2.request(() => 'K2', false);
+  assert.equal(calls2.length, 2, '실패 후 같은 key 재요청은 다시 시도한다');
+  assert.equal(r2.state.lastKey, 'K2');
+  r2.reset();
+  assert.equal(r2.state.lastKey, '', 'reset 은 uid 전환 시 이전 key 기억을 지운다');
+}
+console.log('v42 reward sync runner tests passed');

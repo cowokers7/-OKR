@@ -82,4 +82,20 @@ assert.notEqual(D.dailyReportHash('abc'), D.dailyReportHash('abd'));
 // 7) 디바운스 상수 0.7초
 assert.equal(D.DAILY_AI_DEBOUNCE_MS, 700);
 
-console.log('dailyReport tests passed: 7 groups');
+// 8) v42 #7: 대괄호 헤더 앞에 날짜·요일이 붙어도 이름만 인식 (26.12.29(화) 이도건 [ B_대구 달서구 ])
+for (const head of ['26.12.29(화) 이도건 [ B_대구 달서구 ]', '2026.12.29(화) 이도건 [ B_대구 달서구 ]', '26.12.29 이도건 [ B_대구 달서구 ]']) {
+  const raw = SAMPLE(head).replace('0.월간목표: 12/20', '0.월간목표: 12/20');
+  const r = D.parseDailyReport(raw);
+  assert.equal(r.report_date, '2026-12-29', `${head} → 보고일`);
+  assert.equal(r.member_name, '이도건', `${head} → 이름에 날짜가 남지 않아야 함 (got ${r.member_name})`);
+  assert.equal(r.location, '대구 달서구');
+}
+{
+  // 대괄호 안에 지역만 있고 이름이 날짜 줄에 있는 형식도 이름만 남는다
+  const raw = ['26.12.29(화) 이도건 [ B_대구 달서구 ]', '0.월간목표: 12/20', '2.세일즈: 1', '3.필드시간: 4시간', '4.개발액: 2', '5.잘된점: 좋음', '6.개선점: 보완', '7.컨택: 20 / 클로즈: 5'].join('\n');
+  const r = D.parseDailyReport(raw);
+  assert.equal(r.member_name, '이도건');
+  assert.equal(r.location, '대구 달서구');
+}
+
+console.log('dailyReport tests passed: 8 groups');

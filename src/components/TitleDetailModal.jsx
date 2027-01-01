@@ -8,7 +8,7 @@ export const PREVIEW_TITLE_KEY = id => 'preview:title:' + id;
 export default function TitleDetailModal({
   title, isSelf, representative, onEquip, onClose,
   pointsReady, settings, titleRewards, claimedKeys, baselineIds, selectedMonth, todayMonth,
-  onClaimTitle, claimBusy,
+  onClaimTitle, claimBusy, onOpenRewardInbox,
   previewClaimable = false, previewClaimed = false,
   variant = 'inline',
 }) {
@@ -53,7 +53,7 @@ export default function TitleDetailModal({
         <div className="title-detail-reward">
           <RewardBadge title={title} settings={settings} titleRewards={titleRewards}/>
           <TitleClaimAction title={title} isSelf={isSelf} unlocked={title.unlocked} st={st} pts={pts}
-            claimBusy={claimBusy} onClaimTitle={onClaimTitle}
+            claimBusy={claimBusy} onClaimTitle={onClaimTitle} onOpenRewardInbox={onOpenRewardInbox}
             previewable={previewClaimable} previewClaimed={previewClaimed}
             excludedText="2026-12-31 기준 이미 보유"/>
         </div>
@@ -66,9 +66,9 @@ export default function TitleDetailModal({
   );
 }
 
-/** 칭호 보상 상태/버튼 — 도감 카드·상세 팝업 공용 (preview면 미해금이어도 보상 받기 노출) */
+/** 칭호 보상 상태/버튼 — 도감 카드·상세 팝업 공용 (v42 #5: 실제 수령은 보상함으로 일원화 · preview 만 메모리 연출) */
 export function TitleClaimAction({
-  title, isSelf, unlocked, st, pts, claimBusy, onClaimTitle,
+  title, isSelf, unlocked, st, pts, claimBusy, onClaimTitle, onOpenRewardInbox,
   previewable = false, previewClaimed = false, excludedText = '2026-12-31 기준 이미 보유',
 }) {
   if (!isSelf) return null;
@@ -80,7 +80,7 @@ export function TitleClaimAction({
   if (!unlocked) return null;
   if (st.claimed) return <span className="title-claim-state done"><Check size={12}/> 수령 완료</span>;
   if (st.excluded) return <span className="title-claim-state muted">{excludedText}</span>;
-  if (st.canClaim) return <button type="button" className="title-claim-btn reward-claim-btn" disabled={claimBusy === st.eventKey} onClick={e => onClaimTitle(title, e)}>{claimBusy === st.eventKey ? '처리 중…' : <>보상 받기 <b>+{formatPoints(pts)}P</b></>}</button>;
+  if (st.canClaim) return <button type="button" className="title-claim-btn reward-claim-btn" onClick={e => { e.stopPropagation(); onOpenRewardInbox && onOpenRewardInbox(); }} aria-label={title.name + ' 보상 보상함에서 받기'}>보상함 ▸</button>;
   return <span className="title-claim-state muted">{st.reason || '대기'}</span>;
 }
 

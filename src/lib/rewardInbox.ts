@@ -417,3 +417,53 @@ export function claimBurstText(result: any, unlocks: UnlockRewardEntry[] = []): 
   const extraPts = pts > 0 ? ` · +${formatPoints(pts)} P` : '';
   return unlockClaimHeadline(list) + bonus + extraPts;
 }
+
+/**
+ * 보상함 sync 직렬 실행기 (v42 #1 — 콜드 로드 초기 sync 레이스 수정)
+ * - 후보 목록이 늦게 도착해 sync 가 실행 중(busy)일 때 들어온 요청을 버리지 않고 pending 으로 기억했다가,
+ *   직전 sync 가 끝나는 즉시 최신 key 로 1회 재실행한다.
+ * - 이미 성공한 key 와 같은 후보면 중복 호출하지 않는다(force=true 예외).
+ * - runSync 가 false 를 돌려주면(RPC 오류·미지원) 실패한 key 를 성공으로 기록하지 않고 멈춘다.
+ */
+export function createRewardSyncRunner(runSync: (key: string, force: boolean) => Promise<boolean | void> | boolean | void) {
+  const state = { running: false, lastKey: '', runningKey: '', pending: false, pendingForce: false };
+  async function request(getKey: () => string, force = false) {
+    const key = String(getKey() || 'none');
+    if (state.running) {
+      if (force) { state.pending = true; state.pendingForce = true; }
+      else if (key !== state.runningKey) state.pending = true;
+      return;
+    }
+    if (!force && key === state.lastKey) return;
+    state.running = true;
+    let nextKey = key;
+    let nextForce = !!force;
+    try {
+      for (;;) {
+        state.pending = false;
+        state.pendingForce = false;
+        state.runningKey = nextKey;
+        const ok = await runSync(nextKey, nextForce);
+        if (ok === false) break;
+        state.lastKey = nextKey;
+        const wantPending = state.pending;
+        const wantForce = state.pendingForce;
+        if (!wantPending && !wantForce) break;
+        const latestKey = String(getKey() || 'none');
+        if (!wantForce && latestKey === state.lastKey) break;
+        nextKey = latestKey;
+        nextForce = wantForce;
+      }
+    } finally {
+      state.running = false;
+      state.runningKey = '';
+    }
+  }
+  function reset() {
+    state.lastKey = '';
+    state.runningKey = '';
+    state.pending = false;
+    state.pendingForce = false;
+  }
+  return { request, reset, get state() { return state; } };
+}
