@@ -1,110 +1,135 @@
 import React, { useEffect, useMemo } from 'react';
-import { TAPFX_ART, hexHue, hueDelta } from '../lib/cosmeticsArt';
+import { TAPFX_ART, TAPFX_DEFAULT_PALETTE, seededUnit } from '../lib/cosmeticsArt';
 
-// v59 시네마틱 탭 이펙트 — 2D SVG 클립아트 전면 폐기, 영화급 VFX 스프라이트 텍스처(/vfx/*.webp) 폭발
-//  · 탭 좌표(clientX, clientY)에서 렌즈 플레어(vfx_spark_burst) + 보케 별가루(vfx_star_bokeh) +
-//    방사형 충격파 마법진(vfx_aura_ring) + 결정 꽃잎(vfx_petal_ice) 이 화면 좌표 그대로 터지고 약 1초 뒤 소멸
-//  · COMMON(플레어 + 불티 8) → RARE(+ 보케) → EPIC(+ 충격파 링 · 꽃잎) → LEGEND(쌍 충격파 + 광선 + 풀 콤보)
+// v60 절제된(모던·세련) 탭 이펙트 8종 — 캐릭터를 톡 누른 좌표에서 작고 매끄럽게 퍼지고 약 0.8초 뒤 사라진다.
+//  · 거대한 마법진·렌즈플레어·클립아트 금지 · 순수 CSS(transform/opacity) · 파티클 6~12개 · 이미지 0KB
+//  · COMMON 화이트 팝 · 소프트 링 / RARE 벚꽃 한 줌 · 은은한 스파크 /
+//    EPIC 골드 컨페티 · 카메라 플래시 / LEGEND 샴페인 버블 · 24K 골드 호일
 
-const TIER_CONFIG = {
-  COMMON: { n: 8, dist: [26, 46], size: 6, dur: 640, ring: 0, bokeh: 0, petal: 0, px: 96 },
-  RARE: { n: 12, dist: [36, 62], size: 7, dur: 760, ring: 0, bokeh: 1, petal: 0, px: 128 },
-  EPIC: { n: 16, dist: [46, 80], size: 8, dur: 880, ring: 1, bokeh: 1, petal: 1, px: 168 },
-  LEGEND: { n: 22, dist: [58, 108], size: 9, dur: 1000, ring: 2, bokeh: 1, petal: 1, px: 216 },
+const DUR = {
+  white_pop: 520, soft_ring: 560, blossom_pinch: 860, soft_spark: 700,
+  gold_confetti: 860, camera_flash: 520, champagne_bubble: 900, gold_foil: 900,
 };
 
-const PETAL_SHAPES = new Set(['petal', 'leaf', 'blossom', 'crystal', 'nova', 'prism', 'bubble']);
+const SKIP_KEYS = new Set(['tf-core', 'tf-flash', 'tf-bloom', 'tf-ring', 'tf-glow', 'tf-halo', 'tf-drop', 'tf-part', 'tf-head']);
+
+function hashOf(art) {
+  let h = 7;
+  for (let i = 0; i < art.length; i += 1) h = (h * 31 + art.charCodeAt(i)) % 9973;
+  return h;
+}
+const rnd = (art, i, salt = 0) => seededUnit(hashOf(art) + i * 17.3 + salt * 4.7);
+const fx = (v, d = 1) => Number(v.toFixed(d));
+
+function buildParts(art) {
+  const out = [];
+  const push = (n, fn) => { for (let i = 0; i < n; i += 1) out.push({ i, ...fn(i, (s) => rnd(art, i, s)) }); };
+  if (art === 'white_pop') {
+    push(5, (i, r) => {
+      const a = ((i * 72) + 30) * Math.PI / 180; const d = 14 + r(1) * 12;
+      return { cls: 'tf-dot', dx: fx(Math.cos(a) * d, 0), dy: fx(Math.sin(a) * d, 0), k: fx(0.6 + r(2) * 0.6, 2), d: i * 18 };
+    });
+  } else if (art === 'blossom_pinch') {
+    push(6, (i, r) => {
+      const a = ((-20 + i * 62) + r(1) * 20) * Math.PI / 180; const d = 20 + r(2) * 22;
+      return { cls: 'tf-petal', dx: fx(Math.cos(a) * d, 0), dy: fx(Math.sin(a) * d + 8, 0), k: fx(0.42 + r(3) * 0.3, 2), rot: fx(-120 + r(4) * 240, 0), d: i * 22 };
+    });
+  } else if (art === 'soft_spark') {
+    push(7, (i, r) => {
+      const a = ((i * 51.4) - 90) * Math.PI / 180; const d = 16 + r(1) * 22;
+      return { cls: 'tf-glint', dx: fx(Math.cos(a) * d, 0), dy: fx(Math.sin(a) * d, 0), k: fx(0.5 + r(2) * 0.6, 2), d: fx(i * 16 + r(3) * 30, 0) };
+    });
+  } else if (art === 'gold_confetti') {
+    push(10, (i, r) => {
+      const a = ((i * 36) - 90) * Math.PI / 180; const d = 22 + r(1) * 24;
+      return { cls: 'tf-conf' + (i % 3 === 1 ? ' is-ivory' : ''), dx: fx(Math.cos(a) * d, 0), dy: fx(Math.sin(a) * d + 18, 0), k: fx(0.6 + r(2) * 0.5, 2), rot: fx(-240 + r(3) * 480, 0), d: fx(i * 14 + r(4) * 24, 0) };
+    });
+  } else if (art === 'camera_flash') {
+    push(4, (i, r) => {
+      const a = ((i * 90) + 45) * Math.PI / 180; const d = 18 + r(1) * 12;
+      return { cls: 'tf-glint', dx: fx(Math.cos(a) * d, 0), dy: fx(Math.sin(a) * d, 0), k: fx(0.45 + r(2) * 0.35, 2), d: 40 + i * 22 };
+    });
+  } else if (art === 'champagne_bubble') {
+    push(9, (i, r) => {
+      const x = -26 + r(1) * 52; const y = -(26 + r(2) * 32);
+      return { cls: 'tf-bubble', dx: fx(x, 0), dy: fx(y, 0), k: fx(0.55 + r(3) * 0.75, 2), sw: fx(-6 + r(4) * 12, 0), d: fx(i * 45 + r(5) * 120, 0) };
+    });
+  } else if (art === 'gold_foil') {
+    push(12, (i, r) => {
+      const a = ((i * 30) - 90) * Math.PI / 180; const d = 20 + r(1) * 30;
+      return { cls: 'tf-foil tone-' + (i % 3), dx: fx(Math.cos(a) * d, 0), dy: fx(Math.sin(a) * d + 12, 0), k: fx(0.55 + r(2) * 0.55, 2), rot: fx(-300 + r(3) * 600, 0), d: fx(i * 12 + r(4) * 26, 0) };
+    });
+  }
+  return out;
+}
 
 /** 한 번의 탭 버스트 — 부모가 key 를 바꿔 다시 발동시킨다 */
-export function TapFxBurst({ art, rarity, x = 0, y = 0, preview = false }) {
-  const cfg = TIER_CONFIG[rarity] || TIER_CONFIG.COMMON;
-  const def = TAPFX_ART[art] || TAPFX_ART.white_spark;
+export function TapFxBurst({ art = 'white_pop', rarity = 'COMMON', x = 0, y = 0, preview = false }) {
+  const a = TAPFX_ART[art] ? art : 'white_pop';
+  const pal = TAPFX_ART[a] || TAPFX_DEFAULT_PALETTE;
   const rar = String(rarity || 'COMMON').toUpperCase();
-  // EPIC 은 꽃잎 계열 형태에서만, LEGEND 는 풀 콤보(꽃잎 텍스처 포함)로 항상 발동
-  const usePetal = cfg.petal > 0 && (PETAL_SHAPES.has(def.shape) || rar === 'LEGEND');
-
-  const parts = useMemo(() => {
-    const out = [];
-    for (let i = 0; i < cfg.n; i += 1) {
-      const ang = ((i * 360) / cfg.n - 90 + (i % 3) * 7) * (Math.PI / 180);
-      const span = cfg.dist[1] - cfg.dist[0];
-      const d = cfg.dist[0] + (((i * 7) % 5) / 4) * span;
-      out.push({
-        i,
-        dx: Math.round(Math.cos(ang) * d),
-        dy: Math.round(Math.sin(ang) * d),
-        delay: preview ? i * 14 : i * 9,
-        sz: Math.round(cfg.size * (i % 4 === 0 ? 1.3 : i % 4 === 2 ? 0.78 : 1)),
-        col: i % 3 === 0 ? def.c1 : i % 3 === 1 ? def.c2 : def.c3,
-      });
-    }
-    return out;
-  }, [cfg, def, preview]);
+  const dur = DUR[a] || 600;
+  const parts = useMemo(() => buildParts(a), [a]);
 
   const style = {
     ...(preview ? {} : { left: x + 'px', top: y + 'px' }),
-    '--c1': def.c1, '--c2': def.c2, '--c3': def.c3,
-    '--dur': cfg.dur + 'ms', '--px': cfg.px + 'px',
-    '--hf1': hueDelta(hexHue(def.c1), 40) + 'deg',
-    '--hf2': hueDelta(hexHue(def.c2), 40) + 'deg',
-    '--hr1': hueDelta(hexHue(def.c1), 186) + 'deg',
-    '--hr2': hueDelta(hexHue(def.c2), 186) + 'deg',
-    '--hp1': hueDelta(hexHue(def.c1), 208) + 'deg',
-    '--hp2': hueDelta(hexHue(def.c2), 208) + 'deg',
+    '--c1': pal.c1, '--c2': pal.c2, '--c3': pal.c3, '--dur': dur + 'ms',
   };
-
-  const cls = 'tapfx-root tier-' + rar.toLowerCase() + ' shape-' + def.shape
-    + (preview ? ' is-preview' : '') + (usePetal ? ' has-petal' : '');
+  const cls = 'tapfx-root tfx-' + a + ' tier-' + rar.toLowerCase() + (preview ? ' is-preview' : '');
 
   return (
     <span className={cls} style={style} aria-hidden="true">
-      <i className="tfx-core" />
-      {rar === 'LEGEND' && <i className="tfx-rays" />}
-      <i className="tfx-flare" />
-      {cfg.ring >= 1 && <i className="tfx-ring r1" />}
-      {cfg.ring >= 2 && <i className="tfx-ring r2" />}
-      {cfg.bokeh > 0 && <i className="tfx-bokeh" />}
-      {usePetal && <i className="tfx-petal" />}
-      <i className="tfx-embers">
+      {(a === 'white_pop' || a === 'soft_spark' || a === 'gold_foil') && <i className="tf-core" />}
+      {a === 'soft_ring' && <i className="tf-ring" />}
+      {a === 'soft_ring' && <i className="tf-ring r2" />}
+      {a === 'camera_flash' && <i className="tf-bloom" />}
+      {a === 'camera_flash' && <i className="tf-ring fast" />}
+      {a === 'gold_confetti' && <i className="tf-glow" />}
+      {a === 'gold_foil' && <i className="tf-halo" />}
+      {a === 'champagne_bubble' && <i className="tf-glow soft" />}
+      {a === 'blossom_pinch' && <i className="tf-glow rose" />}
+      <span className="tf-parts">
         {parts.map((p) => (
           <b
             key={p.i}
-            className="tfx-p"
+            className={'tf-part ' + p.cls}
             style={{
-              '--dx': p.dx + 'px', '--dy': p.dy + 'px', '--d': p.delay + 'ms',
-              '--sz': p.sz + 'px', '--pc': p.col,
+              '--dx': p.dx + 'px', '--dy': p.dy + 'px', '--k': p.k, '--rot': (p.rot || 0) + 'deg',
+              '--d': (p.d || 0) + 'ms', '--sw': (p.sw || 0) + 'px',
             }}
           />
         ))}
-      </i>
+      </span>
     </span>
   );
 }
 
-/** 로비·프로필 오버레이 — fixed 레이어(클릭 통과)에서 실제 탭 좌표에 버스트를 띄운다 */
+/** 로비·프로필 오버레이 — fixed 레이어(클릭 통과)에서 실제 탭 좌표에 작게 터뜨린다 */
 export default function TapFxOverlay({ burst, onDone }) {
+  const art = burst && burst.item ? (burst.item.art || 'white_pop') : 'white_pop';
+  const life = (DUR[art] || 600) + 120;
   useEffect(() => {
     if (!burst) return undefined;
-    const t = setTimeout(() => { if (onDone) onDone(burst.key); }, 1080);
+    const t = setTimeout(() => { if (onDone) onDone(burst.key); }, life);
     return () => clearTimeout(t);
-  }, [burst, onDone]);
+  }, [burst, life, onDone]);
   if (!burst || !burst.item) return null;
   const it = burst.item;
   return (
     <div className="tapfx-overlay" data-tapfx-art={it.art || ''} data-tapfx-rarity={it.rarity || ''} aria-hidden="true">
-      <TapFxBurst key={burst.key} art={it.art || 'white_spark'} rarity={it.rarity || 'COMMON'} x={burst.x} y={burst.y} />
+      <TapFxBurst key={burst.key} art={it.art || 'white_pop'} rarity={it.rarity || 'COMMON'} x={burst.x} y={burst.y} />
     </div>
   );
 }
 
-/** 스토어 카드용 미니 프리뷰 — 캐릭터 위에서 같은 이펙트가 반복 재생된다 */
+/** 스토어 카드용 미니 프리뷰 — 캐릭터 위에서 같은 이펙트가 잔잔히 반복된다 */
 export function TapFxPreview({ item, avatar }) {
   if (!item) return null;
   return (
     <div className="dp dp-tapfx-preview" aria-hidden="true">
       <img className="dp-char dp-tapfx-char" src={avatar.frontUrl} alt="" loading="lazy" decoding="async" draggable="false" />
       <span className="tapfx-preview-slot">
-        <TapFxBurst key={item.id} art={item.art || 'white_spark'} rarity={item.rarity || 'COMMON'} preview />
+        <TapFxBurst key={item.id} art={item.art || 'white_pop'} rarity={item.rarity || 'COMMON'} preview />
       </span>
     </div>
   );

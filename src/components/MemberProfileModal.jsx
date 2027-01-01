@@ -3,8 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
 import { getAvatar } from '../lib/avatars';
 import AvatarTurntable from './AvatarTurntable';
-import AuraLayer from './AuraLayer';
-import CompanionLayer from './CompanionLayer';
+import AmbientWeatherLayer from './AmbientWeatherLayer';
 import TapFxOverlay from './TapFxOverlay';
 
 const STAT6_NAMES = ['돌파력', '마무리', '화력', '지구력', '안정감', '효율성'];
@@ -37,8 +36,10 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
   // v20: 360° 시트가 있는 스킨이면 진짜 360° 턴테이블로 렌더링 (다른 팀원 스킨도 그대로 회전)
   const skinSheet360 = skin && skin.hasSheet360 && skin.sheetUrl ? skin.sheetUrl : '';
   const focus = {
-    bg: suffix(bgItem?.id || 'bg_navy', 'bg'),
+    bg: suffix(bgItem?.id || 'bg_default', 'bg'),
   };
+  const ambientItem = (equipped && equipped.ambient) || null;
+  const bgLive = bgItem && bgItem.id === 'bg_award_stage' ? 'award' : (bgItem && bgItem.id === 'bg_paris_terrace' ? 'paris' : '');
   const fireTapFx = (e) => {
     if (!tapFxItem || !e) return;
     tapSeqRef.current += 1;
@@ -58,9 +59,13 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
           <button type="button" className="mpm-close" onClick={onClose} aria-label="닫기"><X size={18}/></button>
         </div>
 
-        <div className={'mpm-stage theme-' + focus.bg + (bgImage ? ' has-bg-image' : '') + (skin ? ' has-skin' : '')}
-          style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}>
-          <AuraLayer item={equipped?.aura || null} className="mpm-aura" />
+        <div className={'mpm-stage theme-' + focus.bg + (bgImage ? ' has-bg-image' : '') + (skin ? ' has-skin' : '') + (bgLive ? ' bg-live bg-live-' + bgLive : '')}
+          style={bgImage ? { '--mpm-bg': 'url(' + bgImage + ')' } : undefined}
+          data-bg-id={bgItem ? bgItem.id : ''}>
+          {bgLive && (
+            <span className={'bg-live-fx is-' + bgLive} aria-hidden="true"><i /><i /><i /><i /><i /></span>
+          )}
+          <AmbientWeatherLayer item={ambientItem} variant="profile" part="back" />
           <div className={'mpm-char-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}
             onClick={fireTapFx}
             role="presentation">
@@ -80,7 +85,7 @@ export default function MemberProfileModal({ open, member, equipped, onClose, on
             )}
             <span className="mp-contact-shadow" aria-hidden="true"/>
           </div>
-          <CompanionLayer item={equipped?.companion || null} variant="profile" />
+          <AmbientWeatherLayer item={ambientItem} variant="profile" part="front" />
         </div>
 
         <div className="mpm-stats">

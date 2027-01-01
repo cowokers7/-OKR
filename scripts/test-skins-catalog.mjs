@@ -150,19 +150,19 @@ assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
 // 2-c) v32: sw.js — 캐시 v32 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v59'"), 'sw.js CACHE_NAME team-okr-v59');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v60'"), 'sw.js CACHE_NAME team-okr-v60');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
 assert.equal(/addAll\([^)]*_sheet/.test(swTxt), false, 'install 단계에서 _sheet 사전 캐시 없음');
 assert.ok(/cache\.put\(event\.request/.test(swTxt), '런타임 lazy 캐시(fetch → cache.put) 유지');
 
-// 3) 다이아 스토어 연동 — 스킨 100 + 꾸미기 70 = 170 · 5탭(스킨·배경·오라·동반자·탭이펙트) · v58
+// 3) 다이아 스토어 연동 — 스킨 100 + 꾸미기 25 = 125 · 4탭(스킨·배경·날씨효과·탭이펙트) · v60
 assert.equal(D.SKIN_STORE_ITEMS.length, 100);
-assert.equal(D.ALL_STORE_ITEMS.length, 170);
+assert.equal(D.ALL_STORE_ITEMS.length, 125);
 assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].slot, 'skin');
 assert.equal(D.STORE_ITEM_MAP['skin_panda_03'].thumb, '/skins/panda/03_thumb.webp');
-assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '오라', '동반자', '탭이펙트']);
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '날씨효과', '탭이펙트']);
 
 // 4) 해금 규칙 — 관리자 포함 모두 maxLevelEver >= unlockLevel (Lv.1: 마루·포우만 해금)
 assert.equal(S.isSkinUnlocked('skin_shiba_01', 1), true);
@@ -219,12 +219,13 @@ const rich = D.purchaseDiamondItem(D.emptyDiamondStore(), 'u2', 'skin_fox_01', 1
 assert.equal(rich.ok, true);
 assert.equal(D.toggleDiamondItem(rich.state, 'u2', 'skin_fox_01', { maxLevelEver: 1 }).ok, false);
 assert.equal(D.equipDiamondItem(rich.state, 'u2', 'skin_fox_01', { maxLevelEver: 10 }).changed, false);
-// 스킨 + 일반 슬롯(오라·배경) 동시 장착 — 슬롯 독립
-r = D.purchaseDiamondItem(st, 'u1', 'aura_gold', 100000);
+// 스킨 + 일반 슬롯(날씨효과·배경) 동시 장착 — 슬롯 독립
+r = D.purchaseDiamondItem(st, 'u1', 'amb_soft_dust', 100000);
 st = r.state;
-assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').aura.id, 'aura_gold');
+assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').ambient.id, 'amb_soft_dust');
 assert.equal(D.equippedDiamondsOf(st, 'u1', 'shiba').skin.id, 'skin_shiba_02');
 assert.equal(D.purchaseDiamondItem(st, 'u1', 'frame_gold', 100000).ok, false, 'v57: 프레임 구매 불가');
+assert.equal(D.purchaseDiamondItem(st, 'u1', 'aura_gold', 100000).ok, false, 'v60: 오라 판매 종료');
 // 정규화: 종별 기억과 equipped.skin 불일치 시 안전 정리 · 구 배지 값 무시
 const dirty = {
   version: 1,
@@ -259,7 +260,8 @@ for (const f of srcFiles) {
   const txt = fs.readFileSync(f, 'utf8');
   for (const tok of legacyBadgeTokens) assert.equal(txt.includes(tok), false, '2D 배지 잔존: ' + f + ' · ' + tok);
 }
-const cosmeticFiles = walk(path.join(PUBLIC, 'cosmetics')).map((p) => path.basename(p));
+const cosmeticDir = path.join(PUBLIC, 'cosmetics');
+const cosmeticFiles = fs.existsSync(cosmeticDir) ? walk(cosmeticDir).map((p) => path.basename(p)) : [];
 for (const name of cosmeticFiles) assert.equal(/^badge/.test(name), false, '배지 에셋 잔존: ' + name);
 assert.equal(D.DIAMOND_ITEMS.some((it) => it.slot === 'badge'), false);
 assert.equal(D.ALL_STORE_ITEMS.some((it) => it.slot === 'badge'), false);

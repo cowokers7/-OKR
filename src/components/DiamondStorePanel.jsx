@@ -8,13 +8,12 @@ import { SKIN_SPECIES, isSpeciesUnlocked } from '../lib/skins';
 import { getAvatar } from '../lib/avatars';
 import DiamondConfirmModal from './DiamondConfirmModal';
 import BuyEquipModal from './BuyEquipModal';
-import AuraLayer from './AuraLayer';
-import CompanionLayer from './CompanionLayer';
+import AmbientWeatherLayer from './AmbientWeatherLayer';
 import { TapFxPreview } from './TapFxOverlay';
 
 const visualIdOf = (item) => item.slot + '-' + (item.art || item.id);
 
-/** 스토어 카드·확인팝업 공용 아이템 미리보기 (v58: 오라·동반자·탭이펙트 실시간 CSS/SVG 미니 프리뷰) */
+/** 스토어 카드·확인팝업 공용 아이템 미리보기 (v60: 배경 사진 썸네일 · 날씨효과 미니 라이브 · 탭이펙트 미니 프리뷰) */
 export function ItemPreview({ item, avatar }) {
   if (item.slot === 'skin') {
     return (
@@ -23,17 +22,29 @@ export function ItemPreview({ item, avatar }) {
       </div>
     );
   }
-  const visual = visualIdOf(item);
-  const hasArt = !!item.image;
   if (item.slot === 'tap_fx') return <TapFxPreview item={item} avatar={avatar}/>;
-  const showChar = ['bg', 'aura', 'companion'].includes(item.slot);
+  const rar = String(item.rarity || 'COMMON').toLowerCase();
+  if (item.slot === 'ambient') {
+    return (
+      <div className={'dp dp-ambient-preview art-' + (item.art || 'soft_dust') + ' tier-' + rar + ' avatar-' + avatar.id} aria-hidden="true">
+        <AmbientWeatherLayer item={item} variant="preview" part="back" />
+        <img className="dp-char dp-amb-char" src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
+        <AmbientWeatherLayer item={item} variant="preview" part="front" />
+      </div>
+    );
+  }
+  // 배경: 실제 사진 썸네일 + 그 바닥에 선 캐릭터 + 접지 그림자
+  const hasArt = !!item.image;
+  const live = item.id === 'bg_award_stage' ? 'award' : (item.id === 'bg_paris_terrace' ? 'paris' : '');
   return (
-    <div className={'dp dp-' + visual + ' slot-' + item.slot + (hasArt ? ' has-art' : '') + ' avatar-' + avatar.id} aria-hidden="true">
-      {item.slot === 'bg' && hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
-      {showChar && <img className={'dp-char' + (item.slot === 'bg' && hasArt ? ' is-on-art' : '')} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
-      {item.slot === 'aura' && <AuraLayer item={item} className="dp-aura"/>}
-      {item.slot === 'companion' && <CompanionLayer item={item} variant="preview" preview/>}
-      {item.slot === 'bg' && !hasArt && <i className="dp-bg-glow"/>}
+    <div className={'dp dp-bgcard dp-' + visualIdOf(item) + ' slot-bg' + (hasArt ? ' has-art' : '') + (live ? ' bg-live bg-live-' + live : '') + ' avatar-' + avatar.id} aria-hidden="true">
+      {hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
+      {live && (
+        <span className={'bg-live-fx is-' + live} aria-hidden="true"><i /><i /><i /><i /><i /></span>
+      )}
+      {!hasArt && <i className="dp-bg-glow"/>}
+      <img className="dp-char is-on-art" src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
+      <span className="dp-contact" aria-hidden="true"/>
     </div>
   );
 }
@@ -308,7 +319,7 @@ export default function DiamondStorePanel({
           );
         })}
       </div>
-      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·오라·동반자·탭이펙트는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
+      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·날씨효과·탭이펙트는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
 
       <DiamondConfirmModal
         open={!!confirm}

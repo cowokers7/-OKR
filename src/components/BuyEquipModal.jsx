@@ -49,7 +49,7 @@ export default function BuyEquipModal({ open, item, preview = null, balance = 0,
         <div className={'beq-preview rarity-' + rar}>
           {preview || (isSkin && (item.thumb || item.image)
             ? <img src={item.thumb || item.image} alt="" loading="lazy" decoding="async" draggable="false"/>
-            : <img src={item.image || '/companions/' + item.id + '.webp'} alt="" loading="lazy" decoding="async" draggable="false"/>)}
+            : (item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" draggable="false"/> : null))}
           <span className="beq-done-tag">구매 완료</span>
         </div>
         <div className="beq-itemrow">

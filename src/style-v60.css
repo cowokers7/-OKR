@@ -1,0 +1,466 @@
+/* v60 — 노-판타지 현실·모던 프리미엄 리뉴얼
+   1) 현실 배경 9종(public/bg/*.webp) + LEGEND 미세 라이브 모션 + 접지 그림자
+   2) 계절·날씨 배경 전체 효과 8종 (AmbientWeatherLayer) — 순수 CSS · 이미지 0KB
+   3) 절제된 탭 이펙트 8종 (TapFxOverlay) — 작고 매끄러운 모션
+   4) 스토어 4탭(스킨·배경·날씨효과·탭이펙트) 카드 미리보기
+   · 신규 UI 유니코드 이모지 0건 · transform/opacity 만 애니메이션 · prefers-reduced-motion 존중 */
+
+/* ============================================================
+   1) 현실 배경 스테이지 · 접지 그림자 · LEGEND 라이브 모션
+   ============================================================ */
+.character-tab.lobby .char-stage.has-bg-image{background-size:cover;background-position:center center;background-repeat:no-repeat;background-color:#0b1222}
+.character-tab.lobby .char-stage.has-bg-image::before{opacity:0;background:none}
+.character-tab.lobby .char-stage.has-bg-image::after{content:'';position:absolute;inset:0;height:auto;z-index:9;pointer-events:none;background:linear-gradient(180deg,rgba(8,15,32,.46) 0%,rgba(8,15,32,.10) 17%,rgba(8,15,32,0) 34%,rgba(8,15,32,0) 60%,rgba(6,12,26,.44) 88%,rgba(5,10,22,.62) 100%)}
+/* 사진 배경 위 자연스러운 소프트 콘택트 섀도우 — 캐릭터가 바닥에 진짜 서 있는 느낌
+   (발끝 높이에 중심을 맞추고, 힌트 알약 좌우로도 넓게 퍼지는 두 겹 그림자) */
+.character-tab.lobby .char-stage.has-bg-image .char-avatar-wrap .char-contact-shadow{
+  bottom:3.4%;left:50%;width:74%;height:8.4%;
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 50%,rgba(2,5,12,.58) 0%,rgba(2,5,12,.34) 46%,rgba(2,5,12,0) 82%),
+    radial-gradient(ellipse at center,rgba(3,7,15,.52) 0%,rgba(3,7,15,.34) 32%,rgba(3,7,15,.16) 56%,rgba(3,7,15,.05) 74%,rgba(3,7,15,0) 86%);
+  filter:blur(5px);opacity:1;
+}
+.character-tab.lobby .char-stage.has-bg-image .char-avatar-wrap.has-skin .char-contact-shadow{bottom:2.6%;width:70%;height:8%}
+.mpm-stage.has-bg-image{background-image:var(--mpm-bg)!important;background-size:cover!important;background-position:center 58%!important;background-repeat:no-repeat!important;background-color:#0b1222!important}
+.mpm-stage.has-bg-image::before{background:linear-gradient(180deg,rgba(8,15,32,.22) 0%,rgba(8,15,32,0) 30%,rgba(8,15,32,0) 66%,rgba(6,12,26,.36) 100%)!important}
+.mpm-stage.has-bg-image .mp-contact-shadow{
+  bottom:2.4%;width:56%;height:7.4%;
+  background:radial-gradient(ellipse at center,rgba(3,7,15,.58) 0%,rgba(3,7,15,.34) 34%,rgba(3,7,15,.12) 60%,rgba(3,7,15,0) 80%);
+  filter:blur(5px);
+}
+
+/* ---- LEGEND 배경 미세 라이브 모션 (시상식 핀조명·카메라 플래시 / 파리 노을 윤슬) ---- */
+.bg-live-fx{position:absolute;inset:0;display:block;overflow:hidden;pointer-events:none;z-index:1;border-radius:inherit}
+.bg-live-fx i{position:absolute;display:block;pointer-events:none;opacity:0}
+
+/* 시상식 골드 스테이지: 은은한 핀조명 스윕 2줄 + 아주 가끔 반짝이는 원거리 카메라 플래시 보케 3개 */
+.bg-live-award .bg-live-fx i:nth-child(1){
+  top:-12%;left:0;width:24%;height:124%;transform:skewX(-12deg) translateX(-140%);
+  background:linear-gradient(90deg,rgba(255,240,200,0) 0%,rgba(255,238,196,.34) 46%,rgba(255,246,222,.46) 52%,rgba(255,238,196,.22) 62%,rgba(255,240,200,0) 100%);
+  filter:blur(12px);mix-blend-mode:screen;animation:bglSweep 12s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+.bg-live-award .bg-live-fx i:nth-child(2){
+  top:-16%;left:0;width:9%;height:132%;transform:skewX(-12deg) translateX(-180%);
+  background:linear-gradient(90deg,rgba(255,246,220,0) 0%,rgba(255,244,214,.30) 50%,rgba(255,246,220,0) 100%);
+  filter:blur(8px);mix-blend-mode:screen;animation:bglSweep 19s cubic-bezier(.4,.05,.6,.95) 3.5s infinite;
+}
+.bg-live-award .bg-live-fx i:nth-child(3),
+.bg-live-award .bg-live-fx i:nth-child(4),
+.bg-live-award .bg-live-fx i:nth-child(5){
+  width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px rgba(255,247,220,.95),0 0 16px 5px rgba(255,232,170,.55),0 0 26px 9px rgba(255,224,140,.28);
+  animation:bglFlash 9.5s linear infinite;
+}
+.bg-live-award .bg-live-fx i:nth-child(3){left:16%;top:13%;animation-delay:.8s}
+.bg-live-award .bg-live-fx i:nth-child(4){left:79%;top:17%;animation-delay:4.1s}
+.bg-live-award .bg-live-fx i:nth-child(5){left:64%;top:8%;width:2px;height:2px;animation-delay:6.7s}
+@keyframes bglSweep{
+  0%{opacity:0;transform:skewX(-12deg) translateX(-140%)}
+  10%{opacity:.85}
+  46%{opacity:.85}
+  58%{opacity:0;transform:skewX(-12deg) translateX(560%)}
+  100%{opacity:0;transform:skewX(-12deg) translateX(560%)}
+}
+@keyframes bglFlash{
+  0%,58%,72%,100%{opacity:0}
+  60%{opacity:.2}
+  63%{opacity:1}
+  65%{opacity:.35}
+  67%{opacity:.85}
+  71%{opacity:0}
+}
+
+/* 파리 노을 테라스: 부드러운 황금빛 글로우 브리딩 + 아주 미세한 도시 불빛 반짝임 */
+.bg-live-paris .bg-live-fx i:nth-child(1){
+  inset:0;opacity:1;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 72% 44% at 64% 26%,rgba(255,205,140,.34) 0%,rgba(255,190,120,.16) 44%,rgba(255,190,120,0) 72%);
+  animation:bglGlow 7.5s ease-in-out infinite alternate;
+}
+.bg-live-paris .bg-live-fx i:nth-child(2){
+  left:-6%;top:33%;width:112%;height:16%;opacity:.6;mix-blend-mode:screen;
+  background:linear-gradient(90deg,rgba(255,224,170,0) 0%,rgba(255,226,172,.26) 34%,rgba(255,236,196,.36) 52%,rgba(255,224,170,.18) 70%,rgba(255,224,170,0) 100%);
+  filter:blur(14px);animation:bglShimmer 9s ease-in-out infinite alternate;
+}
+.bg-live-paris .bg-live-fx i:nth-child(3),
+.bg-live-paris .bg-live-fx i:nth-child(4),
+.bg-live-paris .bg-live-fx i:nth-child(5){
+  width:2px;height:2px;border-radius:50%;background:#fff3d0;box-shadow:0 0 4px 1px rgba(255,232,170,.85);opacity:.2;
+  animation:bglTwinkle 4.6s ease-in-out infinite;
+}
+.bg-live-paris .bg-live-fx i:nth-child(3){left:28%;top:44%;animation-delay:.4s}
+.bg-live-paris .bg-live-fx i:nth-child(4){left:57%;top:46%;animation-delay:1.9s}
+.bg-live-paris .bg-live-fx i:nth-child(5){left:74%;top:42%;animation-delay:3.1s}
+@keyframes bglGlow{0%{opacity:.62}100%{opacity:1}}
+@keyframes bglShimmer{0%{opacity:.34;transform:translateX(-2.5%)}100%{opacity:.7;transform:translateX(2.5%)}}
+@keyframes bglTwinkle{0%,100%{opacity:.12}50%{opacity:.9}}
+
+/* ============================================================
+   2) 계절·날씨 효과 (AmbientWeatherLayer)
+   ============================================================ */
+.amb-layer{position:absolute;inset:0;display:block;overflow:hidden;pointer-events:none;z-index:2;contain:strict}
+.amb-layer.part-front{z-index:4}
+.amb-layer.variant-lobby{--amb-fall:102vh;--pk:1}
+.amb-layer.variant-profile{--amb-fall:300px;--pk:.72}
+.amb-layer.variant-preview{--amb-fall:150px;--pk:.56}
+.amb-field{position:absolute;inset:0;display:block;perspective:560px}
+.amb-p{
+  position:absolute;display:block;pointer-events:none;will-change:transform,opacity;
+  scale:calc(var(--k,1) * var(--pk,1));transform-style:preserve-3d;
+  animation-duration:var(--dur,12s);animation-delay:var(--delay,0s);animation-timing-function:linear;animation-iteration-count:infinite;animation-fill-mode:both;
+}
+.amb-atmos{position:absolute;inset:0;display:block;pointer-events:none}
+
+/* --- soft_dust / summer_sunbeam 입자 --- */
+.amb-p.dust{
+  border-radius:50%;filter:blur(var(--blur,.8px));opacity:0;
+  background:radial-gradient(circle,rgba(255,246,214,1) 0%,rgba(251,214,128,.95) 34%,rgba(251,214,128,0) 74%);
+  box-shadow:0 0 10px 2px rgba(250,204,100,.66);animation-name:ambDust;
+}
+.amb-p.dust.is-warm{background:radial-gradient(circle,rgba(255,244,206,1) 0%,rgba(251,208,110,.9) 38%,rgba(251,208,110,0) 74%);box-shadow:0 0 10px 2px rgba(251,208,110,.58)}
+.amb-p.mote{
+  border-radius:50%;filter:blur(var(--blur,1px));opacity:0;
+  background:radial-gradient(circle,#fffbe8 0%,rgba(253,230,138,.85) 34%,rgba(251,191,36,.3) 62%,rgba(251,191,36,0) 76%);
+  box-shadow:0 0 8px rgba(253,230,138,.45);animation-name:ambRise;
+}
+@keyframes ambDust{
+  0%{transform:translate3d(0,0,0);opacity:0}
+  12%{opacity:var(--op,.5)}
+  32%{transform:translate3d(var(--sw,12px),calc(var(--rise,-120px) * .32),0);opacity:var(--op,.5)}
+  58%{transform:translate3d(calc(var(--sw,12px) * -.55),calc(var(--rise,-120px) * .62),0);opacity:calc(var(--op,.5) * .72)}
+  82%{transform:translate3d(calc(var(--sw,12px) * .42),calc(var(--rise,-120px) * .9),0);opacity:var(--op,.5)}
+  100%{transform:translate3d(calc(var(--sw,12px) * -.2),var(--rise,-120px),0);opacity:0}
+}
+@keyframes ambRise{
+  0%{transform:translate3d(0,0,0);opacity:0}
+  12%{opacity:var(--op,.5)}
+  34%{transform:translate3d(var(--sw,12px),calc(var(--rise,-120px) * .34),0);opacity:var(--op,.5)}
+  60%{transform:translate3d(calc(var(--sw,12px) * -.6),calc(var(--rise,-120px) * .64),0);opacity:calc(var(--op,.5) * .7)}
+  84%{transform:translate3d(calc(var(--sw,12px) * .35),calc(var(--rise,-120px) * .9),0);opacity:var(--op,.5)}
+  100%{transform:translate3d(calc(var(--sw,12px) * -.1),var(--rise,-120px),0);opacity:0}
+}
+.amb-p.sun-bokeh{
+  border-radius:50%;opacity:0;filter:blur(9px);
+  background:radial-gradient(circle,rgba(255,246,214,.75) 0%,rgba(253,224,138,.42) 44%,rgba(251,191,36,.12) 68%,rgba(251,191,36,0) 80%);
+  animation-name:ambSunBokeh;
+}
+@keyframes ambSunBokeh{
+  0%{transform:translate3d(0,0,0) scale(.88);opacity:0}
+  22%{opacity:var(--op,.3)}
+  50%{transform:translate3d(6px,-10px,0) scale(1);opacity:calc(var(--op,.3) * 1.1)}
+  78%{opacity:var(--op,.3)}
+  100%{transform:translate3d(-6px,-20px,0) scale(1.08);opacity:0}
+}
+
+/* --- spring_rain 가느다란 빗줄기 --- */
+.amb-p.rain{
+  width:var(--w,1px);height:var(--len,52px);border-radius:999px;opacity:0;filter:blur(.2px);
+  background:linear-gradient(to bottom,rgba(214,234,255,0) 0%,rgba(186,220,255,.42) 26%,rgba(240,249,255,.92) 68%,rgba(255,255,255,0) 100%);
+  box-shadow:0 0 3px rgba(219,234,254,.55);animation-name:ambRain;
+}
+.amb-p.rain.is-near{filter:blur(.5px);box-shadow:0 0 3px rgba(224,242,254,.35)}
+@keyframes ambRain{
+  0%{transform:translate3d(0,calc(var(--amb-fall) * -.22),0) rotate(11deg);opacity:0}
+  12%{opacity:var(--op,.3)}
+  86%{opacity:var(--op,.3)}
+  100%{transform:translate3d(var(--dx,56px),var(--amb-fall),0) rotate(11deg);opacity:0}
+}
+
+/* --- cherry_petals / autumn_leaves / gold_confetti : 3D 텀블링 낙하 --- */
+.amb-p.petal{
+  width:24px;height:20px;opacity:0;
+  background:radial-gradient(120% 120% at 30% 22%,#fffafc 0%,#fce7f3 20%,#f9a8d4 56%,#ec4899 92%);
+  -webkit-clip-path:path('M12 1 C8.2 3.6 3.2 6.8 2 11.8 C1.2 15.8 4 18.8 8 17.8 C10 17.3 11.2 16 12 14.6 C12.8 16 14 17.3 16 17.8 C20 18.8 22.8 15.8 22 11.8 C20.8 6.8 15.8 3.6 12 1 Z');
+  clip-path:path('M12 1 C8.2 3.6 3.2 6.8 2 11.8 C1.2 15.8 4 18.8 8 17.8 C10 17.3 11.2 16 12 14.6 C12.8 16 14 17.3 16 17.8 C20 18.8 22.8 15.8 22 11.8 C20.8 6.8 15.8 3.6 12 1 Z');
+  filter:drop-shadow(0 2px 2px rgba(110,30,65,.38));animation-name:ambTumble;
+}
+.amb-far .amb-p.petal{filter:blur(.8px) drop-shadow(0 1px 1px rgba(110,30,65,.24))}
+.amb-p.leaf{
+  width:32px;height:32px;opacity:0;animation-name:ambLeafTumble;
+  filter:blur(.2px) drop-shadow(0 2px 2px rgba(60,20,0,.28));
+}
+@keyframes ambLeafTumble{
+  0%{transform:translate3d(0,0,0) rotate(0deg) rotateX(0deg) rotateY(0deg);opacity:0}
+  8%{opacity:var(--op,.85)}
+  25%{transform:translate3d(calc(var(--dx,0px) * .22 + var(--sw,20px)),calc(var(--amb-fall) * .24),0) rotate(calc(var(--rot,180deg) * .22)) rotateX(26deg) rotateY(38deg)}
+  50%{transform:translate3d(calc(var(--dx,0px) * .5 - var(--sw,20px) * .8),calc(var(--amb-fall) * .5),0) rotate(calc(var(--rot,180deg) * .5)) rotateX(-22deg) rotateY(-44deg)}
+  75%{transform:translate3d(calc(var(--dx,0px) * .78 + var(--sw,20px) * .7),calc(var(--amb-fall) * .77),0) rotate(calc(var(--rot,180deg) * .78)) rotateX(24deg) rotateY(34deg)}
+  92%{opacity:var(--op,.85)}
+  100%{transform:translate3d(var(--dx,0px),var(--amb-fall),0) rotate(var(--rot,180deg)) rotateX(0deg) rotateY(0deg);opacity:0}
+}
+.amb-p.leaf.maple{
+  background:radial-gradient(64% 64% at 50% 58%,#6b1510 0%,#a81c12 26%,#d9480f 58%,#f59e0b 92%);
+  -webkit-clip-path:path('M16 31 L15.4 25.6 Q12.6 25.2 7.6 25 Q10.6 22.8 11.2 20.8 Q6.6 18.2 2.6 15 Q7 14 9.6 12.6 Q8.6 8.6 7.6 5.4 Q10.6 7.2 13.2 8.8 Q14.6 5.2 16 1.8 Q17.4 5.2 18.8 8.8 Q21.4 7.2 24.4 5.4 Q23.4 8.6 22.4 12.6 Q25 14 29.4 15 Q25.4 18.2 20.8 20.8 Q21.4 22.8 24.4 25 Q19.4 25.2 16.6 25.6 Z');
+  clip-path:path('M16 31 L15.4 25.6 Q12.6 25.2 7.6 25 Q10.6 22.8 11.2 20.8 Q6.6 18.2 2.6 15 Q7 14 9.6 12.6 Q8.6 8.6 7.6 5.4 Q10.6 7.2 13.2 8.8 Q14.6 5.2 16 1.8 Q17.4 5.2 18.8 8.8 Q21.4 7.2 24.4 5.4 Q23.4 8.6 22.4 12.6 Q25 14 29.4 15 Q25.4 18.2 20.8 20.8 Q21.4 22.8 24.4 25 Q19.4 25.2 16.6 25.6 Z');
+}
+.amb-p.leaf.maple.hue-0{background:radial-gradient(64% 64% at 50% 58%,#6b1510 0%,#a81c12 26%,#d9480f 58%,#f59e0b 92%)}
+.amb-p.leaf.maple.hue-1{background:radial-gradient(64% 64% at 50% 58%,#7c2d12 0%,#b45309 24%,#ea580c 56%,#fbbf24 94%)}
+.amb-p.leaf.maple.hue-2{background:radial-gradient(64% 64% at 50% 58%,#5b0f0f 0%,#991b1b 28%,#dc2626 58%,#fb923c 94%)}
+.amb-p.leaf.maple.hue-3{background:radial-gradient(64% 64% at 50% 58%,#7f1d1d 0%,#c2410c 26%,#f97316 60%,#fde047 96%)}
+.amb-p.leaf.ginkgo{
+  width:28px;height:28px;
+  background:radial-gradient(72% 72% at 50% 92%,#d97706 0%,#f59e0b 28%,#facc15 64%,#fde68a 100%);
+  -webkit-clip-path:path('M14 28 C13 21 5 17 2 9.5 C5 4.5 9 2.2 12.6 1.4 L14 4.6 L15.4 1.4 C19 2.2 23 4.5 26 9.5 C23 17 15 21 14 28 Z');
+  clip-path:path('M14 28 C13 21 5 17 2 9.5 C5 4.5 9 2.2 12.6 1.4 L14 4.6 L15.4 1.4 C19 2.2 23 4.5 26 9.5 C23 17 15 21 14 28 Z');
+  animation-name:ambLeafTumble;
+}
+.amb-p.leaf.ginkgo.hue-0{background:radial-gradient(72% 72% at 50% 92%,#d97706 0%,#f59e0b 28%,#facc15 64%,#fde68a 100%)}
+.amb-p.leaf.ginkgo.hue-1{background:radial-gradient(72% 72% at 50% 92%,#b45309 0%,#f59e0b 30%,#fbbf24 66%,#fef08a 100%)}
+.amb-p.leaf.ginkgo.hue-2{background:radial-gradient(72% 72% at 50% 92%,#ca8a04 0%,#eab308 32%,#fde047 70%,#fef9c3 100%)}
+.amb-p.leaf.ginkgo.hue-3{background:radial-gradient(72% 72% at 50% 92%,#c2410c 0%,#ea580c 30%,#fbbf24 68%,#fde68a 100%)}
+.amb-far .amb-p.leaf{filter:blur(1px) drop-shadow(0 1px 1px rgba(60,20,0,.16))}
+.amb-near .amb-p.leaf{filter:blur(4.5px) drop-shadow(0 2px 2px rgba(60,20,0,.22));opacity:.8}
+.amb-field.amb-near .amb-p{animation-timing-function:cubic-bezier(.4,.1,.6,.9)}
+
+.amb-p.conf{width:10px;height:16px;border-radius:1.5px;opacity:0;box-shadow:0 1px 2px rgba(0,0,0,.14);animation-name:ambTumble}
+.amb-p.conf.ribbon{width:17px;height:7px;border-radius:2px}
+.amb-p.conf.tone-0{background:linear-gradient(140deg,#fff9d6 0%,#fcd34d 32%,#f59e0b 66%,#fde68a 100%)}
+.amb-p.conf.tone-1{background:linear-gradient(140deg,#fffdf2 0%,#f5e2b8 46%,#e6cd96 100%)}
+.amb-p.conf.tone-2{background:linear-gradient(140deg,#ffffff 0%,#f8f3e6 52%,#ece0c8 100%)}
+.amb-far .amb-p.conf{filter:blur(.9px)}
+.amb-near .amb-p.conf{filter:blur(2.6px)}
+.amb-near .amb-p.petal{filter:blur(2.4px)}
+
+@keyframes ambTumble{
+  0%{transform:translate3d(0,0,0) rotate(0deg) rotateX(0deg) rotateY(0deg);opacity:0}
+  8%{opacity:var(--op,.9)}
+  25%{transform:translate3d(calc(var(--dx,0px) * .22 + var(--sw,20px)),calc(var(--amb-fall) * .24),0) rotate(calc(var(--rot,180deg) * .22)) rotateX(46deg) rotateY(62deg)}
+  50%{transform:translate3d(calc(var(--dx,0px) * .5 - var(--sw,20px) * .8),calc(var(--amb-fall) * .5),0) rotate(calc(var(--rot,180deg) * .5)) rotateX(-36deg) rotateY(-70deg)}
+  75%{transform:translate3d(calc(var(--dx,0px) * .78 + var(--sw,20px) * .7),calc(var(--amb-fall) * .77),0) rotate(calc(var(--rot,180deg) * .78)) rotateX(42deg) rotateY(56deg)}
+  92%{opacity:var(--op,.9)}
+  100%{transform:translate3d(var(--dx,0px),var(--amb-fall),0) rotate(var(--rot,180deg)) rotateX(0deg) rotateY(0deg);opacity:0}
+}
+
+/* --- first_snow / winter_snowfall : 소프트 눈송이 + 전경 아웃포커싱 보케 --- */
+.amb-p.snow{
+  border-radius:50%;opacity:0;filter:blur(var(--blur,0px));
+  background:radial-gradient(circle at 42% 38%,#ffffff 0%,rgba(255,255,255,.94) 40%,rgba(255,255,255,.38) 66%,rgba(255,255,255,0) 78%);
+  box-shadow:0 0 6px rgba(255,255,255,.55);animation-name:ambSnow;
+}
+.amb-p.snow.is-far{box-shadow:none;background:radial-gradient(circle at 45% 42%,#ffffff 0%,rgba(255,255,255,.9) 46%,rgba(255,255,255,.25) 70%,rgba(255,255,255,0) 80%)}
+.amb-p.bokeh{
+  border-radius:50%;opacity:0;filter:blur(3.6px);
+  background:radial-gradient(circle at 46% 44%,rgba(255,255,255,.60) 0%,rgba(255,255,255,.40) 40%,rgba(255,255,255,.18) 60%,rgba(255,255,255,.05) 72%,rgba(255,255,255,0) 80%);
+  animation-name:ambBokeh;
+}
+@keyframes ambSnow{
+  0%{transform:translate3d(0,0,0);opacity:0}
+  8%{opacity:var(--op,.8)}
+  26%{transform:translate3d(var(--sw,16px),calc(var(--amb-fall) * .26),0)}
+  52%{transform:translate3d(calc(var(--sw,16px) * -.7),calc(var(--amb-fall) * .52),0);opacity:var(--op,.8)}
+  78%{transform:translate3d(calc(var(--sw,16px) * .65),calc(var(--amb-fall) * .78),0)}
+  92%{opacity:var(--op,.8)}
+  100%{transform:translate3d(calc(var(--dx,0px) - var(--sw,16px) * .3),var(--amb-fall),0);opacity:0}
+}
+@keyframes ambBokeh{
+  0%{transform:translate3d(0,0,0) scale(.86);opacity:0}
+  12%{opacity:var(--op,.4)}
+  30%{transform:translate3d(var(--sw,14px),calc(var(--amb-fall) * .3),0) scale(1.02)}
+  60%{transform:translate3d(calc(var(--sw,14px) * -.5),calc(var(--amb-fall) * .58),0) scale(1)}
+  90%{opacity:var(--op,.4)}
+  100%{transform:translate3d(calc(var(--dx,0px) + var(--sw,14px) * .3),var(--amb-fall),0) scale(1.1);opacity:0}
+}
+
+/* --- 대기광(배경 분위기) 레이어 --- */
+.amb-summer_sunbeam .amb-atmos-back{
+  background:
+    linear-gradient(116deg,rgba(255,246,224,0) 4%,rgba(255,248,230,.52) 15%,rgba(255,240,204,.20) 24%,rgba(255,240,204,0) 34%),
+    linear-gradient(112deg,rgba(255,242,206,0) 26%,rgba(255,246,222,.56) 39%,rgba(255,238,196,.16) 50%,rgba(255,238,196,0) 62%),
+    linear-gradient(108deg,rgba(255,240,210,0) 58%,rgba(255,240,210,.26) 68%,rgba(255,240,210,0) 80%),
+    radial-gradient(ellipse 72% 50% at 82% 2%,rgba(255,232,170,.46),rgba(255,232,170,0) 72%);
+  filter:blur(6px);mix-blend-mode:screen;opacity:.95;animation:ambBeamBreath 9s ease-in-out infinite alternate;
+}
+.amb-spring_rain .amb-atmos-back{
+  background:
+    linear-gradient(180deg,rgba(219,234,254,.26) 0%,rgba(219,234,254,.08) 18%,rgba(219,234,254,0) 40%),
+    radial-gradient(ellipse 86% 30% at 50% 0%,rgba(255,255,255,.24),rgba(255,255,255,0) 74%);
+  filter:blur(6px);mix-blend-mode:screen;animation:ambMist 8s ease-in-out infinite alternate;
+}
+.amb-cherry_petals .amb-atmos-back{
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 0%,rgba(255,228,238,.34),rgba(255,228,238,0) 74%),
+    linear-gradient(180deg,rgba(255,214,230,.14) 0%,rgba(255,214,230,0) 32%);
+  filter:blur(6px);mix-blend-mode:screen;animation:ambMist 9s ease-in-out infinite alternate;
+}
+.amb-autumn_leaves .amb-atmos-back{
+  background:
+    radial-gradient(ellipse 78% 52% at 22% 6%,rgba(255,196,120,.26),rgba(255,196,120,0) 70%),
+    linear-gradient(180deg,rgba(255,220,160,.10) 0%,rgba(255,220,160,0) 34%,rgba(120,53,15,.10) 100%);
+  mix-blend-mode:screen;opacity:.95;animation:ambBeamBreath 10s ease-in-out infinite alternate;
+}
+.amb-autumn_leaves .amb-atmos-front{background:radial-gradient(ellipse 80% 70% at 50% 48%,rgba(255,190,110,0) 52%,rgba(180,83,9,.14) 100%);mix-blend-mode:multiply;opacity:.6}
+.amb-winter_snowfall .amb-atmos-back{
+  background:
+    linear-gradient(180deg,rgba(226,240,255,.30) 0%,rgba(219,234,254,.12) 20%,rgba(219,234,254,0) 44%),
+    radial-gradient(ellipse 84% 36% at 50% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 72%);
+  filter:blur(6px);mix-blend-mode:screen;opacity:.95;animation:ambMist 8s ease-in-out infinite alternate;
+}
+.amb-winter_snowfall .amb-atmos-front{
+  background:radial-gradient(ellipse 80% 64% at 50% 46%,rgba(15,23,42,0) 46%,rgba(30,58,138,.20) 76%,rgba(15,27,70,.42) 100%);
+  box-shadow:inset 0 0 72px rgba(96,165,250,.18);
+}
+.amb-first_snow .amb-atmos-front{background:radial-gradient(ellipse 82% 68% at 50% 46%,rgba(15,23,42,0) 58%,rgba(30,58,138,.12) 100%)}
+.amb-gold_confetti .amb-atmos-back{
+  background:radial-gradient(ellipse 74% 42% at 50% 0%,rgba(253,230,138,.26),rgba(253,230,138,0) 72%);
+  mix-blend-mode:screen;animation:ambMist 7s ease-in-out infinite alternate;
+}
+.amb-gold_confetti .amb-atmos-front{background:radial-gradient(ellipse 82% 70% at 50% 50%,rgba(180,120,10,0) 62%,rgba(146,64,14,.12) 100%)}
+@keyframes ambBeamBreath{0%{opacity:.66}100%{opacity:1}}
+@keyframes ambMist{0%{opacity:.7}100%{opacity:1}}
+
+/* ============================================================
+   3) 절제된 탭 이펙트 8종 (TapFxOverlay)
+   ============================================================ */
+.tapfx-overlay{position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden}
+.tapfx-root{position:fixed;left:0;top:0;width:0;height:0;display:block;pointer-events:none;--dur:600ms}
+.tapfx-root.is-preview{position:absolute;left:0;top:0;scale:.9}
+.tapfx-root i,.tf-parts,.tf-part{position:absolute;left:0;top:0;display:block;pointer-events:none}
+.tapfx-root i{opacity:0;transform:translate(-50%,-50%)}
+/* 8종 루트 훅 — 종류별 미세 조정 */
+.tfx-white_pop .tf-core{width:24px;height:24px}
+.tfx-soft_ring .tf-ring{box-shadow:0 0 12px rgba(226,232,240,.5)}
+.tfx-blossom_pinch .tf-part{filter:drop-shadow(0 1px 1px rgba(120,40,70,.22))}
+.tfx-soft_spark .tf-glint{filter:drop-shadow(0 0 4px rgba(253,230,138,.8))}
+.tfx-gold_confetti .tf-conf{box-shadow:0 1px 2px rgba(0,0,0,.16)}
+.tfx-camera_flash .tf-bloom{filter:blur(2px)}
+.tfx-champagne_bubble .tf-bubble{backdrop-filter:blur(.5px)}
+.tfx-gold_foil .tf-halo{opacity:1}
+
+.tf-core{
+  width:26px;height:26px;border-radius:50%;filter:blur(1.5px);
+  background:radial-gradient(circle,#ffffff 0%,var(--c2) 42%,rgba(255,255,255,0) 72%);
+  animation:tfxCorePop var(--dur) cubic-bezier(.2,.7,.3,1) both;
+}
+.tfx-gold_foil .tf-core{background:radial-gradient(circle,#fffbe6 0%,var(--c1) 40%,rgba(245,158,11,0) 74%)}
+@keyframes tfxCorePop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}22%{opacity:.95;transform:translate(-50%,-50%) scale(1.08)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+
+.tf-ring{width:22px;height:22px;border-radius:50%;border:1.4px solid rgba(255,255,255,.92);box-shadow:0 0 10px rgba(226,232,240,.55),inset 0 0 6px rgba(255,255,255,.3);animation:tfxRingOut var(--dur) cubic-bezier(.16,.8,.3,1) both}
+.tf-ring.r2{width:12px;height:12px;border-color:rgba(203,213,225,.8);animation-delay:70ms;animation-duration:calc(var(--dur) * .86)}
+.tf-ring.fast{width:28px;height:28px;border-width:1.2px;animation:tfxRingOut 480ms cubic-bezier(.16,.8,.3,1) both}
+@keyframes tfxRingOut{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}18%{opacity:.9}70%{opacity:.5}100%{opacity:0;transform:translate(-50%,-50%) scale(2.5)}}
+
+.tf-bloom{
+  width:76px;height:76px;border-radius:50%;filter:blur(2px);mix-blend-mode:screen;
+  background:radial-gradient(circle,#ffffff 0%,rgba(255,255,255,.9) 24%,rgba(224,242,254,.42) 52%,rgba(224,242,254,0) 72%);
+  animation:tfxBloom var(--dur) cubic-bezier(.12,.8,.25,1) both;
+}
+@keyframes tfxBloom{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.16)}38%{opacity:.8;transform:translate(-50%,-50%) scale(1.04)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.34)}}
+
+.tf-glow{width:56px;height:56px;border-radius:50%;filter:blur(6px);background:radial-gradient(circle,var(--c1) 0%,rgba(255,255,255,.24) 34%,rgba(255,255,255,0) 68%);animation:tfxGlow var(--dur) ease-out both}
+.tf-glow.soft{width:64px;height:64px;filter:blur(8px);background:radial-gradient(circle,rgba(254,243,199,.82) 0%,rgba(253,230,138,.28) 40%,rgba(253,230,138,0) 70%)}
+.tf-glow.rose{width:56px;height:56px;filter:blur(8px);background:radial-gradient(circle,rgba(255,241,242,.88) 0%,rgba(251,207,232,.32) 42%,rgba(251,207,232,0) 72%)}
+@keyframes tfxGlow{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:.72}100%{opacity:0;transform:translate(-50%,-50%) scale(1.22)}}
+
+.tf-halo{
+  width:46px;height:46px;border-radius:50%;filter:blur(.7px);
+  background:conic-gradient(from 0deg,rgba(255,255,255,0) 0 12%,var(--c1) 20%,rgba(255,255,255,0) 30% 55%,var(--c2) 64%,rgba(255,255,255,0) 76% 100%);
+  -webkit-mask-image:radial-gradient(circle,transparent 46%,#000 56%,#000 70%,transparent 78%);
+  mask-image:radial-gradient(circle,transparent 46%,#000 56%,#000 70%,transparent 78%);
+  animation:tfxHalo var(--dur) cubic-bezier(.2,.7,.3,1) both;
+}
+@keyframes tfxHalo{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(0deg)}25%{opacity:.85}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15) rotate(130deg)}}
+
+.tf-part{opacity:0;transform:translate(-50%,-50%);animation-duration:var(--dur);animation-delay:var(--d,0ms);animation-timing-function:cubic-bezier(.16,.8,.32,1);animation-fill-mode:both;will-change:transform,opacity}
+
+.tf-dot{width:6px;height:6px;border-radius:50%;background:radial-gradient(circle,#ffffff 0%,rgba(255,255,255,.75) 45%,rgba(255,255,255,0) 76%);animation-name:tfDotOut}
+@keyframes tfDotOut{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}20%{opacity:.95}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(var(--k))}}
+
+.tf-petal{
+  width:24px;height:20px;
+  background:linear-gradient(150deg,#fff1f6 0%,#fbcfe8 46%,#f472b6 100%);
+  -webkit-clip-path:path('M12 1 C8.2 3.6 3.2 6.8 2 11.8 C1.2 15.8 4 18.8 8 17.8 C10 17.3 11.2 16 12 14.6 C12.8 16 14 17.3 16 17.8 C20 18.8 22.8 15.8 22 11.8 C20.8 6.8 15.8 3.6 12 1 Z');
+  clip-path:path('M12 1 C8.2 3.6 3.2 6.8 2 11.8 C1.2 15.8 4 18.8 8 17.8 C10 17.3 11.2 16 12 14.6 C12.8 16 14 17.3 16 17.8 C20 18.8 22.8 15.8 22 11.8 C20.8 6.8 15.8 3.6 12 1 Z');
+  filter:drop-shadow(0 1px 1px rgba(120,40,70,.25));animation-name:tfPetalOut;
+}
+@keyframes tfPetalOut{0%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(calc(var(--k) * .4))}16%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(var(--k))}}
+
+.tf-glint{
+  width:14px;height:14px;
+  background:radial-gradient(circle,#ffffff 0%,var(--c1) 36%,rgba(253,230,138,0) 72%);
+  -webkit-clip-path:polygon(50% 0%,57% 40%,100% 50%,57% 60%,50% 100%,43% 60%,0% 50%,43% 40%);
+  clip-path:polygon(50% 0%,57% 40%,100% 50%,57% 60%,50% 100%,43% 60%,0% 50%,43% 40%);
+  animation-name:tfGlintOut;
+}
+.tfx-camera_flash .tf-glint{background:radial-gradient(circle,#ffffff 0%,rgba(224,242,254,.9) 38%,rgba(224,242,254,0) 72%)}
+@keyframes tfGlintOut{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0deg)}26%{opacity:1;transform:translate(calc(-50% + var(--dx) * .5),calc(-50% + var(--dy) * .5)) scale(var(--k)) rotate(24deg)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(calc(var(--k) * .5)) rotate(80deg)}}
+
+.tf-conf{width:10px;height:16px;border-radius:1.5px;background:linear-gradient(140deg,#fff9d6 0%,#fcd34d 36%,#f59e0b 72%,#fde68a 100%);box-shadow:0 1px 2px rgba(0,0,0,.16);animation-name:tfConfOut}
+.tf-conf.is-ivory{background:linear-gradient(140deg,#fffdf4 0%,#f3e6c8 55%,#e6d3a8 100%)}
+@keyframes tfConfOut{0%{opacity:0;transform:translate(-50%,-50%) scale(calc(var(--k) * .5)) rotate(0deg)}14%{opacity:1}62%{opacity:.95}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 10px)) scale(var(--k)) rotate(var(--rot))}}
+
+.tf-bubble{
+  width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,248,220,.88);
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.95) 0%,rgba(255,255,255,.34) 26%,rgba(253,230,138,.20) 55%,rgba(253,230,138,.05) 72%);
+  box-shadow:inset -1px -2px 3px rgba(253,230,138,.35),0 0 4px rgba(253,230,138,.32);
+  animation-name:tfBubbleUp;animation-timing-function:cubic-bezier(.22,.6,.3,1);
+}
+@keyframes tfBubbleUp{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(calc(var(--k) * .3))}
+  18%{opacity:1;transform:translate(calc(-50% + var(--dx) * .16),calc(-50% + var(--dy) * .16)) scale(var(--k))}
+  72%{opacity:.95}
+  88%{opacity:.88;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(calc(var(--k) * 1.1))}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) - 4px)) scale(calc(var(--k) * 1.26))}
+}
+
+.tf-foil{width:10px;height:10px;filter:drop-shadow(0 1px 1px rgba(120,80,0,.28));animation-name:tfFoilOut;
+  -webkit-clip-path:polygon(8% 30%,52% 2%,100% 26%,88% 76%,34% 100%,0% 62%);
+  clip-path:polygon(8% 30%,52% 2%,100% 26%,88% 76%,34% 100%,0% 62%);
+}
+.tf-foil.tone-0{background:linear-gradient(140deg,#fffbe6 0%,#fde047 26%,#f59e0b 56%,#fef3c7 78%,#d97706 100%)}
+.tf-foil.tone-1{background:linear-gradient(140deg,#fffdf4 0%,#f5e6c0 52%,#e9d39c 100%)}
+.tf-foil.tone-2{background:linear-gradient(140deg,#ffffff 0%,#fef3c7 46%,#fbbf24 100%)}
+@keyframes tfFoilOut{0%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(calc(var(--k) * .4))}12%{opacity:1}48%{opacity:.92}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 8px)) rotate(var(--rot)) scale(var(--k))}}
+
+/* 스토어 카드 미니 프리뷰 — 같은 이펙트가 잔잔히 반복 */
+.tapfx-root.is-preview .tf-core,.tapfx-root.is-preview .tf-ring,.tapfx-root.is-preview .tf-bloom,.tapfx-root.is-preview .tf-glow,.tapfx-root.is-preview .tf-halo,.tapfx-root.is-preview .tf-part{animation-duration:calc(var(--dur) * 1.5);animation-iteration-count:infinite}
+.tapfx-root.is-preview .tf-part{filter:drop-shadow(0 1px 1px rgba(15,23,42,.25))}
+
+/* ============================================================
+   4) 스토어 4탭 · 카드 미리보기
+   ============================================================ */
+.diamond-store-tabs[data-tab-count="4"]{gap:6px}
+.diamond-store-tabs[data-tab-count="4"] button{flex:1 1 0;min-width:0;padding:0 6px;height:36px;font-size:12.5px;letter-spacing:-.02em}
+.diamond-slot-badge.slot-ambient{background:#0e7490}
+
+/* 배경 카드: 실제 사진 썸네일 + 그 바닥에 선 캐릭터 + 접지 그림자 */
+.dp-bgcard .dp-bg-art{object-position:50% 60%}
+.dp-bgcard .dp-char.is-on-art{height:84%;bottom:5%}
+.dp-bgcard .dp-contact{position:absolute;left:50%;bottom:2%;width:46%;height:8%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(3,7,15,.56) 0%,rgba(3,7,15,.30) 40%,rgba(3,7,15,0) 76%);filter:blur(3px);z-index:1;pointer-events:none}
+.dp-bgcard.bg-live .bg-live-fx{z-index:1}
+.dp-bgcard.bg-live .bg-live-fx i:nth-child(1),.dp-bgcard.bg-live .bg-live-fx i:nth-child(2){filter:blur(5px)}
+
+/* 날씨효과 카드: 짙은 로열 블루 스테이지 위 미니 라이브 프리뷰 */
+.dp.dp-ambient-preview,
+.content.is-v3sheet .dp.dp-ambient-preview,
+.diamond-card.rarity-legend .dp.dp-ambient-preview,
+.content.is-v3sheet .diamond-card.rarity-legend .dp.dp-ambient-preview{background:linear-gradient(180deg,#16295E 0%,#1D42A6 52%,#0B1736 100%)!important;border-color:#1E3A8A!important}
+.dp.dp-ambient-preview::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 72% 58% at 50% 44%,rgba(147,197,253,.24),rgba(147,197,253,0) 72%)}
+.dp.dp-ambient-preview .dp-amb-char{position:absolute;left:50%;bottom:5%;height:80%;width:auto;transform:translateX(-50%);object-fit:contain;pointer-events:none;z-index:2;filter:drop-shadow(0 6px 8px rgba(2,8,23,.45))}
+.dp.dp-ambient-preview .amb-layer{z-index:2}
+.dp.dp-ambient-preview .amb-layer.part-front{z-index:4}
+.dp.dp-ambient-preview .amb-atmos{display:none}
+
+/* LEGEND 카드 강조 */
+.diamond-card[data-slot="ambient"].rarity-epic .dp{box-shadow:inset 0 0 0 1px rgba(168,85,247,.45)}
+.diamond-card[data-slot="ambient"].rarity-legend .dp{box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.6)}
+.diamond-card[data-slot="bg"].rarity-epic .dp{box-shadow:inset 0 0 0 1px rgba(168,85,247,.4)}
+.diamond-card[data-slot="bg"].rarity-legend .dp{box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.55)}
+.diamond-card[data-slot="tap_fx"].rarity-epic .dp{box-shadow:inset 0 0 0 1px rgba(168,85,247,.4)}
+.diamond-card[data-slot="tap_fx"].rarity-legend .dp{box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.55)}
+
+/* 구매 직후 장착 모달: 배경·날씨효과 미리보기 크기 보정 */
+.beq-preview .dp-ambient-preview,.beq-preview .dp-bgcard{aspect-ratio:16/10}
+
+/* ============================================================
+   5) prefers-reduced-motion — 모든 모션 정지 (정적 분위기만)
+   ============================================================ */
+@media (prefers-reduced-motion: reduce){
+  .bg-live-fx i{animation:none!important}
+  .bg-live-award .bg-live-fx i:nth-child(1){opacity:.28;transform:skewX(-12deg) translateX(120%)}
+  .bg-live-award .bg-live-fx i:nth-child(2){opacity:0}
+  .bg-live-award .bg-live-fx i:nth-child(3),.bg-live-award .bg-live-fx i:nth-child(4){opacity:.5}
+  .bg-live-paris .bg-live-fx i:nth-child(1){opacity:.8}
+  .bg-live-paris .bg-live-fx i:nth-child(2){opacity:.5;transform:none}
+  .amb-layer .amb-p{animation:none!important;opacity:calc(var(--op,.7) * .85)!important;transform:translate3d(calc(var(--sw,0px) * .4),calc(var(--amb-fall) * .32),0)!important;filter:blur(.4px)}
+  .amb-atmos{animation:none!important}
+  .tapfx-root i,.tf-part{animation:none!important;opacity:.85}
+  .tapfx-root .tf-part{transform:translate(calc(-50% + var(--dx) * .55),calc(-50% + var(--dy) * .55)) scale(var(--k))}
+}

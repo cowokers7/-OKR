@@ -37,10 +37,10 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v59'"), 'sw.js team-okr-v59');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v60'"), 'sw.js team-okr-v60');
 assert.ok(main.includes("import './style-v53.css';") && existsSync('src/style-v53.css'), 'v53 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010008_v53_architecture_and_weekend.sql'), 'v53 DB 마이그레이션 존재');
-assert.equal(readdirSync('supabase/migrations').length, 29, '마이그레이션 29개(v58 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 30, '마이그레이션 30개(v60 1개 추가)');
 
 // ---------- 1) 금지어 · 신규 UI 유니코드 이모지 0건 ----------
 for (const w of BANNED) {
@@ -129,11 +129,11 @@ assert.ok(!/order by r\.created_at asc\s+limit 200/.test(claimFn), 'B1: claim_re
 // ---------- 3) B2: 꾸미기 DB 이관 ----------
 {
   const st = D.emptyDiamondStore();
-  const raw = { ok: true, owned: ['skin_shiba_05', 'bogus', 'aura_gold'], equipped: { bg: 'bg_sunset_plaza', skin: 'skin_shiba_05' }, equippedSkins: { shiba: 'skin_shiba_05' }, migrated: false };
+  const raw = { ok: true, owned: ['skin_shiba_05', 'bogus', 'aura_gold'], equipped: { bg: 'bg_hangang_sunset', skin: 'skin_shiba_05' }, equippedSkins: { shiba: 'skin_shiba_05' }, migrated: false };
   const next = D.mergeDbUserCosmetics(st, 'u1', raw);
   const u = D.userDiamondStore(next, 'u1');
-  assert.ok(u.owned.includes('skin_shiba_05') && u.owned.includes('bg_sunset_plaza') && u.owned.includes('aura_gold') && !u.owned.includes('bogus'), 'B2: DB 상태 병합(유효 아이템만 · 장착 포함)');
-  assert.equal(u.equipped.bg, 'bg_sunset_plaza', 'B2: 장착 배경 병합');
+  assert.ok(u.owned.includes('skin_shiba_05') && u.owned.includes('bg_hangang_sunset') && u.owned.includes('aura_gold') && !u.owned.includes('bogus'), 'B2: DB 상태 병합(유효 아이템만 · 장착 포함)');
+  assert.equal(u.equipped.bg, 'bg_hangang_sunset', 'B2: 장착 배경 병합');
   assert.equal(u.equippedSkinsBySpecies.shiba, 'skin_shiba_05', 'B2: 종별 스킨 병합');
   // 다른 사용자 캐시 보존
   const st2 = { version: 1, users: { u2: { owned: ['aura_gold'], equipped: { aura: 'aura_gold' }, equippedSkinsBySpecies: {} } } };

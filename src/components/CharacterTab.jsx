@@ -5,8 +5,7 @@ import AvatarTurntable from './AvatarTurntable';
 import AvatarPickerModal from './AvatarPickerModal';
 import SeasonRoadmapModal from './SeasonRoadmapModal';
 import TitleDetailModal from './TitleDetailModal';
-import AuraLayer from './AuraLayer';
-import CompanionLayer from './CompanionLayer';
+import AmbientWeatherLayer from './AmbientWeatherLayer';
 import TapFxOverlay from './TapFxOverlay';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
 import { formatDiamonds, compactNumber } from '../lib/diamonds';
@@ -104,10 +103,12 @@ function tierOf(v) { return v == null ? '' : v >= 90 ? 'ace' : v >= 80 ? 'platin
 const suffix = (id, prefix) => String(id || '').replace(new RegExp('^' + prefix + '_'), '');
 // 아레나 배경 → 하단 글래스·레일·알약 색감 톤 (blue 기본 로열 블루 · gold VIP 골드 · warm 노을/용암/불꽃 · cool 사이버/얼음/우주/스타디움/비)
 const ARENA_TONES = {
-  navy: 'blue', vip_gold_lounge: 'gold',
-  sunset_plaza: 'warm', lava_colosseum: 'warm', han_fireworks: 'warm',
-  cyber_seoul: 'cool', ice_temple: 'cool', space_station: 'cool', night_stadium: 'cool', rainy_city: 'cool',
+  default: 'blue', studio_gray: 'blue', ivory_lounge: 'blue', cherry_blossom: 'blue',
+  seongsu_cafe: 'blue', hangang_sunset: 'blue', paris_terrace: 'blue',
+  seoul_rooftop: 'cool', award_stage: 'gold',
 };
+// v60 LEGEND 배경 미세 라이브 모션 (시상식 핀조명·카메라 플래시 / 파리 노을 윤슬)
+const BG_LIVE = { bg_award_stage: 'award', bg_paris_terrace: 'paris' };
 
 /** FIFA/FC25 스타일 발광 육각형 레이더 차트 (25/50/75/100 격자 · 6축 꼭짓점 클릭) */
 function HexRadar({ stats, activeIndex, onSelect }) {
@@ -248,14 +249,14 @@ export default function CharacterTab({
   const [skinBounce, setSkinBounce] = useState(false);
   const skinBounceTimerRef = useRef(0);
   useEffect(() => () => { if (skinBounceTimerRef.current) window.clearTimeout(skinBounceTimerRef.current); }, []);
-  // v58: 발밑 오라는 AuraLayer, 동반자는 CompanionLayer, 탭 이펙트는 TapFxOverlay 가 렌더한다 (프레임·파티클 슬롯 제거)
+  // v60: 오라·동반자 렌더 제거 — 배경(LEGEND 미세 모션) + 날씨효과(AmbientWeatherLayer) + 절제된 탭 이펙트(TapFxOverlay)
   const focusEquipped = {
-    bg: suffix(bgItem?.id || 'bg_navy', 'bg'),
+    bg: suffix(bgItem?.id || 'bg_default', 'bg'),
   };
-  const auraItem = equipped?.aura || null;
-  const companionItem = equipped?.companion || null;
-  const tapFxItem = equipped?.tap_fx || null;
-  const arenaTone = ARENA_TONES[suffix(bgItem?.id || 'bg_navy', 'bg')] || 'blue';
+  const ambientItem = (equipped && equipped.ambient) || null;
+  const tapFxItem = (equipped && equipped.tap_fx) || null;
+  const bgLive = (bgItem && BG_LIVE[bgItem.id]) || '';
+  const arenaTone = ARENA_TONES[suffix(bgItem?.id || 'bg_default', 'bg')] || 'blue';
 
   const rookieTitle = {
     id: 'rookie_player', name: '루키 플레이어', icon: '🌱', emoji: '🌱', scope: 'lifetime', rarity: 'NORMAL', tier: 'normal',
@@ -681,10 +682,19 @@ export default function CharacterTab({
       )}
 
       <section
-        className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + (bgImage ? ' has-bg-image' : '')}
+        className={'char-stage avatar-' + avatar.id + ' theme-' + focusEquipped.bg + (bgImage ? ' has-bg-image' : '') + (bgLive ? ' bg-live bg-live-' + bgLive : '')}
         style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}
+        data-bg-id={bgItem ? bgItem.id : ''}
         aria-label={displayName + ' 캐릭터 스테이지'}
       >
+        {/* v60 LEGEND 배경 라이브 모션 — 핀조명 스윕 / 카메라 플래시 / 노을 윤슬 */}
+        {bgLive && (
+          <span className={'bg-live-fx is-' + bgLive} aria-hidden="true">
+            <i /><i /><i /><i /><i />
+          </span>
+        )}
+        {/* v60 날씨효과 — 원경·중경(캐릭터 뒤) */}
+        <AmbientWeatherLayer item={ambientItem} variant="lobby" part="back" />
         <div
           className={'char-avatar-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}
           data-v47-guide="character"
@@ -693,8 +703,6 @@ export default function CharacterTab({
           onPointerCancelCapture={() => setLobbyDragging(false)}
           onLostPointerCapture={() => setLobbyDragging(false)}
         >
-          {/* 오라: 캐릭터 래퍼 내부(발밑)에 고정 — 회전/드래그/탭 바운스 중에도 사라지지 않음 */}
-          <AuraLayer item={auraItem} className="char-aura" />
           {skin && skinSheet360 ? (
             <>
               <AvatarTurntable
@@ -734,9 +742,9 @@ export default function CharacterTab({
               <span className="char-contact-shadow-layer" aria-hidden="true"><span className="char-contact-shadow"/></span>
             </>
           )}
-          {/* 동반자: 캐릭터 발옆 안전 구역(좌우 도크 버튼과 0% 겹침)에 둥둥 떠다님 */}
-          <CompanionLayer item={companionItem} variant="lobby" />
         </div>
+        {/* v60 날씨효과 — 전경 아웃포커싱 보케(캐릭터 앞) */}
+        <AmbientWeatherLayer item={ambientItem} variant="lobby" part="front" />
       </section>
 
       <TapFxOverlay burst={tapFx} onDone={(k) => setTapFx((prev) => (prev && prev.key === k ? null : prev))} />

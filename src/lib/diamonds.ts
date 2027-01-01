@@ -9,7 +9,8 @@
 
 import { SKINS, SKIN_SPECIES_MAP, isSkinUnlocked, skinById } from './skins';
 
-export type DiamondSlot = 'skin' | 'bg' | 'aura' | 'tap_fx' | 'companion';
+// v60: 활성 슬롯 = skin · bg · ambient(날씨효과) · tap_fx · (레거시 보존용 aura · companion 은 비활성)
+export type DiamondSlot = 'skin' | 'bg' | 'ambient' | 'tap_fx' | 'aura' | 'companion';
 export type DiamondRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGEND';
 
 export interface DiamondItem {
@@ -59,36 +60,85 @@ export const SEASON_DIAMOND_RULES = {
 export const DIAMOND_SLOT_LABEL: Record<DiamondSlot, string> = {
   skin: '스킨',
   bg: '배경',
-  aura: '오라',
+  ambient: '날씨효과',
   tap_fx: '탭이펙트',
+  aura: '오라',
   companion: '동반자',
 };
 
-/** 꾸미기 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) · v58: 탭이펙트·동반자 추가, 파티클은 오라로 편입 */
-export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'aura', 'companion', 'tap_fx'];
+/** 꾸미기 활성 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) · v60: 배경 · 날씨효과 · 탭이펙트 3슬롯 */
+export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'ambient', 'tap_fx'];
 
-/** 스토어 다이아 탭 — 스킨 · 배경 · 오라 · 동반자 · 탭이펙트 (5탭 · v58) */
-export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'aura' | 'companion' | 'tap_fx'; label: string }> = [
+/** 스토어 다이아 탭 — 스킨 · 배경 · 날씨효과 · 탭이펙트 (4탭 · v60) */
+export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'ambient' | 'tap_fx'; label: string }> = [
   { slot: 'skin', label: '스킨' },
   { slot: 'bg', label: '배경' },
-  { slot: 'aura', label: '오라' },
-  { slot: 'companion', label: '동반자' },
+  { slot: 'ambient', label: '날씨효과' },
   { slot: 'tap_fx', label: '탭이펙트' },
 ];
 
-/** 카탈로그 70종 — 배경 10 · 오라 20 · 동반자 20 · 탭이펙트 20 (v58 · 각 20종 슬롯은 COMMON 6 · RARE 6 · EPIC 5 · LEGEND 3) */
+/** v60 활성 카탈로그 25종 — 배경 9(기본 무료 1 + 유료 8) · 날씨효과 8 · 탭이펙트 8 */
 export const DIAMOND_ITEMS: DiamondItem[] = [
+  // ===== 현실·모던 배경 9종 (v60 · `public/bg/{id}.webp` 9:16 사진) =====
+  // 무료 기본 1 (COMMON)
+  { id: 'bg_default', slot: 'bg', art: 'default', name: '모던 로열 스튜디오', price: 0, rarity: 'COMMON', image: '/bg/bg_default.webp', desc: '큰 창으로 자연광이 드는 깨끗한 로열 블루 로비' },
+  // COMMON 2 (250~350💎)
+  { id: 'bg_studio_gray', slot: 'bg', art: 'studio_gray', name: '소프트 그레이 스튜디오', price: 300, rarity: 'COMMON', image: '/bg/bg_studio_gray.webp', desc: '부드러운 그레이 호리존이 있는 단정한 사진 스튜디오' },
+  { id: 'bg_ivory_lounge', slot: 'bg', art: 'ivory_lounge', name: '미니멀 아이보리 라운지', price: 350, rarity: 'COMMON', image: '/bg/bg_ivory_lounge.webp', desc: '아이보리 회벽과 창가 햇살이 머무는 조용한 라운지' },
+  // RARE 2 (600~800💎)
+  { id: 'bg_seongsu_cafe', slot: 'bg', art: 'seongsu_cafe', name: '성수 브릭 카페', price: 650, rarity: 'RARE', image: '/bg/bg_seongsu_cafe.webp', desc: '붉은 벽돌과 초록 식물이 어우러진 성수동 카페' },
+  { id: 'bg_cherry_blossom', slot: 'bg', art: 'cherry_blossom', name: '봄 벚꽃 가로수길', price: 800, rarity: 'RARE', image: '/bg/bg_cherry_blossom.webp', desc: '분홍 벚꽃이 길을 덮은 봄 아침 산책로' },
+  // EPIC 2 (1,200~1,500💎)
+  { id: 'bg_hangang_sunset', slot: 'bg', art: 'hangang_sunset', name: '한강 노을 데크', price: 1300, rarity: 'EPIC', image: '/bg/bg_hangang_sunset.webp', desc: '노을빛 한강과 도심이 펼쳐진 나무 데크' },
+  { id: 'bg_seoul_rooftop', slot: 'bg', art: 'seoul_rooftop', name: '도심 야경 루프탑', price: 1500, rarity: 'EPIC', image: '/bg/bg_seoul_rooftop.webp', desc: '블루아워 서울 야경이 반짝이는 루프탑 테라스' },
+  // LEGEND 2 (2,200~2,800💎) — 배경 위 미세 라이브 모션
+  { id: 'bg_award_stage', slot: 'bg', art: 'award_stage', name: '시상식 골드 스테이지', price: 2400, rarity: 'LEGEND', image: '/bg/bg_award_stage.webp', desc: '핀조명이 쓸고 지나가는 네이비·골드 시상식 무대' },
+  { id: 'bg_paris_terrace', slot: 'bg', art: 'paris_terrace', name: '파리 노을 테라스', price: 2800, rarity: 'LEGEND', image: '/bg/bg_paris_terrace.webp', desc: '에펠탑 너머로 노을이 번지는 파리 석조 테라스' },
+
+  // ===== 계절·날씨 배경 효과 8종 (v60 · slot 'ambient') =====
+  // COMMON 2 (200~300💎) — 1층 단정 모션
+  { id: 'amb_soft_dust', slot: 'ambient', art: 'soft_dust', name: '잔잔한 빛먼지', price: 200, rarity: 'COMMON', desc: '천천히 떠오르는 작은 빛먼지' },
+  { id: 'amb_spring_rain', slot: 'ambient', art: 'spring_rain', name: '가느다란 봄비', price: 300, rarity: 'COMMON', desc: '비스듬히 잔잔하게 내리는 투명한 빗줄기' },
+  // RARE 2 (500~650💎) — 2층 원근감
+  { id: 'amb_cherry_petals', slot: 'ambient', art: 'cherry_petals', name: '봄 벚꽃 잎', price: 550, rarity: 'RARE', desc: '대각선으로 흩날리는 분홍 벚꽃잎' },
+  { id: 'amb_summer_sunbeam', slot: 'ambient', art: 'summer_sunbeam', name: '여름 햇살 윤슬', price: 650, rarity: 'RARE', desc: '사선 햇살과 따뜻하게 부유하는 골드 입자' },
+  // EPIC 2 (1,000~1,200💎) — 입체 회전 + 전경 보케
+  { id: 'amb_autumn_leaves', slot: 'ambient', art: 'autumn_leaves', name: '가을 단풍·은행잎', price: 1050, rarity: 'EPIC', desc: '붉은 단풍과 노란 은행잎이 회전하며 낙하해요' },
+  { id: 'amb_first_snow', slot: 'ambient', art: 'first_snow', name: '첫눈 보케', price: 1200, rarity: 'EPIC', desc: '원근감 있는 눈송이와 전경 아웃포커싱 보케' },
+  // LEGEND 2 (1,900~2,400💎) — 로비 전체 분위기 체인지
+  { id: 'amb_winter_snowfall', slot: 'ambient', art: 'winter_snowfall', name: '설경 함박눈', price: 2000, rarity: 'LEGEND', desc: '다층 함박눈과 겨울 안개광, 차분한 푸른 비네트' },
+  { id: 'amb_gold_confetti', slot: 'ambient', art: 'gold_confetti', name: '골드 컨페티 샤워', price: 2400, rarity: 'LEGEND', desc: '회전하며 쏟아지는 골드·샴페인·아이보리 컨페티' },
+
+  // ===== 절제된 탭 이펙트 8종 (v60 · slot 'tap_fx' · 등급별 정확히 2종) =====
+  // COMMON 2 (150~200💎)
+  { id: 'tap_fx_white_pop', slot: 'tap_fx', art: 'white_pop', name: '화이트 팝', price: 150, rarity: 'COMMON', desc: '하얀 빛이 톡 하고 부드럽게 번져요' },
+  { id: 'tap_fx_soft_ring', slot: 'tap_fx', art: 'soft_ring', name: '소프트 링', price: 200, rarity: 'COMMON', desc: '가느다란 은빛 링 하나가 잔잔히 퍼져요' },
+  // RARE 2 (400~500💎)
+  { id: 'tap_fx_blossom_pinch', slot: 'tap_fx', art: 'blossom_pinch', name: '벚꽃 한 줌', price: 400, rarity: 'RARE', desc: '작은 분홍 꽃잎 몇 장이 살랑 흩날려요' },
+  { id: 'tap_fx_soft_spark', slot: 'tap_fx', art: 'soft_spark', name: '은은한 스파크', price: 500, rarity: 'RARE', desc: '샴페인빛 작은 스파크가 은은하게 반짝여요' },
+  // EPIC 2 (900~1,100💎)
+  { id: 'tap_fx_gold_confetti', slot: 'tap_fx', art: 'gold_confetti', name: '골드 컨페티', price: 900, rarity: 'EPIC', desc: '작은 금빛 조각이 회전하며 톡 퍼져요' },
+  { id: 'tap_fx_camera_flash', slot: 'tap_fx', art: 'camera_flash', name: '카메라 플래시', price: 1100, rarity: 'EPIC', desc: '사진기 플래시처럼 부드럽게 번쩍하고 사라져요' },
+  // LEGEND 2 (1,700~2,100💎)
+  { id: 'tap_fx_champagne_bubble', slot: 'tap_fx', art: 'champagne_bubble', name: '샴페인 버블', price: 1700, rarity: 'LEGEND', desc: '샴페인빛 잔잔한 방울이 보글보글 떠올라요' },
+  { id: 'tap_fx_gold_foil', slot: 'tap_fx', art: 'gold_foil', name: '24K 골드 호일', price: 2100, rarity: 'LEGEND', desc: '금박 조각이 반짝이며 고급스럽게 흩어져요' },
+];
+
+/** v60 비활성(보존용) 레거시 카탈로그 — 오라 20 · 동반자 20 · 구 탭이펙트 20 · 구 배경 10.
+ *  스토어·로비 렌더에서 제외(active=false)되지만, 이미 구매한 보유 목록·사용 다이아 합계(diamondSpentOf)는
+ *  DB `buy_cosmetic_item` 과 똑같이 계산되도록 STORE_ITEM_MAP 에는 남겨 둔다 (행 삭제 0 · 크래시 0). */
+export const LEGACY_RETIRED_ITEMS: DiamondItem[] = [
   // ===== 배경 아레나 10종 (기본 네이비 무료 + 3D 아레나 9종) =====
   { id: 'bg_navy', slot: 'bg', name: '기본 네이비', price: 0, rarity: 'COMMON', desc: '챔피언 아카데미 기본 네이비 아레나' },
-  { id: 'bg_sunset_plaza', slot: 'bg', name: '노을 광장', price: 250, rarity: 'COMMON', desc: '노을빛으로 물든 광장 아레나', image: '/cosmetics/bg_sunset_plaza.webp' },
-  { id: 'bg_rainy_city', slot: 'bg', name: '비 오는 도심', price: 300, rarity: 'COMMON', desc: '네온이 젖어드는 빗속 도심 스테이지', image: '/cosmetics/bg_rainy_city.webp' },
-  { id: 'bg_night_stadium', slot: 'bg', name: '야간 스타디움', price: 600, rarity: 'RARE', desc: '조명이 쏟아지는 야간 챔피언 스타디움', image: '/cosmetics/bg_night_stadium.webp' },
-  { id: 'bg_cyber_seoul', slot: 'bg', name: '사이버 서울', price: 700, rarity: 'RARE', desc: '네온이 번지는 사이버 서울 루프탑', image: '/cosmetics/bg_cyber_seoul.webp' },
-  { id: 'bg_han_fireworks', slot: 'bg', name: '한강 불꽃 루프탑', price: 750, rarity: 'RARE', desc: '한강 위로 불꽃이 터지는 루프탑 아레나', image: '/cosmetics/bg_han_fireworks.webp' },
-  { id: 'bg_ice_temple', slot: 'bg', name: '얼음 신전', price: 1200, rarity: 'EPIC', desc: '빙결의 기둥이 빛나는 크리스털 신전', image: '/cosmetics/bg_ice_temple.webp' },
-  { id: 'bg_lava_colosseum', slot: 'bg', name: '용암 콜로세움', price: 1300, rarity: 'EPIC', desc: '용암이 흐르는 흑요석 콜로세움', image: '/cosmetics/bg_lava_colosseum.webp' },
-  { id: 'bg_vip_gold_lounge', slot: 'bg', name: '골드 VIP 라운지', price: 2200, rarity: 'LEGEND', desc: '트로피가 반짝이는 황금 VIP 라운지', image: '/cosmetics/bg_vip_gold_lounge.webp' },
-  { id: 'bg_space_station', slot: 'bg', name: '우주 정거장', price: 2500, rarity: 'LEGEND', desc: '지구와 성운이 펼쳐진 우주 정거장 전망대', image: '/cosmetics/bg_space_station.webp' },
+  { id: 'bg_sunset_plaza', slot: 'bg', name: '노을 광장', price: 250, rarity: 'COMMON', desc: '노을빛으로 물든 광장 아레나' },
+  { id: 'bg_rainy_city', slot: 'bg', name: '비 오는 도심', price: 300, rarity: 'COMMON', desc: '네온이 젖어드는 빗속 도심 스테이지' },
+  { id: 'bg_night_stadium', slot: 'bg', name: '야간 스타디움', price: 600, rarity: 'RARE', desc: '조명이 쏟아지는 야간 챔피언 스타디움' },
+  { id: 'bg_cyber_seoul', slot: 'bg', name: '사이버 서울', price: 700, rarity: 'RARE', desc: '네온이 번지는 사이버 서울 루프탑' },
+  { id: 'bg_han_fireworks', slot: 'bg', name: '한강 불꽃 루프탑', price: 750, rarity: 'RARE', desc: '한강 위로 불꽃이 터지는 루프탑 아레나' },
+  { id: 'bg_ice_temple', slot: 'bg', name: '얼음 신전', price: 1200, rarity: 'EPIC', desc: '빙결의 기둥이 빛나는 크리스털 신전' },
+  { id: 'bg_lava_colosseum', slot: 'bg', name: '용암 콜로세움', price: 1300, rarity: 'EPIC', desc: '용암이 흐르는 흑요석 콜로세움' },
+  { id: 'bg_vip_gold_lounge', slot: 'bg', name: '골드 VIP 라운지', price: 2200, rarity: 'LEGEND', desc: '트로피가 반짝이는 황금 VIP 라운지' },
+  { id: 'bg_space_station', slot: 'bg', name: '우주 정거장', price: 2500, rarity: 'LEGEND', desc: '지구와 성운이 펼쳐진 우주 정거장 전망대' },
   // ===== 발밑 오라 20종 (v58: 기존 오라 3종 + 파티클 골드·엠버 편입 2종 + 신규 15종) =====
   // COMMON 6 (aura_default 무료 + 5)
   { id: 'aura_default', slot: 'aura', art: 'default', name: '기본', price: 0, rarity: 'COMMON', desc: '기본 발밑 조명' },
@@ -116,29 +166,29 @@ export const DIAMOND_ITEMS: DiamondItem[] = [
   { id: 'aura_celestial', slot: 'aura', art: 'celestial', name: '셀레스티얼 게이트', price: 2500, rarity: 'LEGEND', desc: '다중 회전 링과 황금 빛기둥, 상승 파티클이 펼쳐져요' },
   // ===== 미니 동반자 20종 (v58 신규) =====
   // COMMON 6
-  { id: 'companion_star', slot: 'companion', art: 'star', name: '작은 별', price: 150, rarity: 'COMMON', image: '/companions/companion_star.webp', desc: '반짝이며 따라다니는 작은 별' },
-  { id: 'companion_paper_plane', slot: 'companion', art: 'paper_plane', name: '종이비행기', price: 150, rarity: 'COMMON', image: '/companions/companion_paper_plane.webp', desc: '살랑살랑 미끄러지는 종이비행기' },
-  { id: 'companion_cloud', slot: 'companion', art: 'cloud', name: '구름', price: 200, rarity: 'COMMON', image: '/companions/companion_cloud.webp', desc: '몽글몽글 둥실 떠다니는 구름' },
-  { id: 'companion_heart', slot: 'companion', art: 'heart', name: '하트', price: 200, rarity: 'COMMON', image: '/companions/companion_heart.webp', desc: '콩닥콩닥 뛰는 분홍 하트' },
-  { id: 'companion_coffee_cup', slot: 'companion', art: 'coffee_cup', name: '커피컵', price: 250, rarity: 'COMMON', image: '/companions/companion_coffee_cup.webp', desc: '김이 모락모락 나는 커피컵' },
-  { id: 'companion_clover', slot: 'companion', art: 'clover', name: '네잎클로버', price: 250, rarity: 'COMMON', image: '/companions/companion_clover.webp', desc: '행운을 부르는 네잎클로버' },
+  { id: 'companion_star', slot: 'companion', art: 'star', name: '작은 별', price: 150, rarity: 'COMMON', desc: '반짝이며 따라다니는 작은 별' },
+  { id: 'companion_paper_plane', slot: 'companion', art: 'paper_plane', name: '종이비행기', price: 150, rarity: 'COMMON', desc: '살랑살랑 미끄러지는 종이비행기' },
+  { id: 'companion_cloud', slot: 'companion', art: 'cloud', name: '구름', price: 200, rarity: 'COMMON', desc: '몽글몽글 둥실 떠다니는 구름' },
+  { id: 'companion_heart', slot: 'companion', art: 'heart', name: '하트', price: 200, rarity: 'COMMON', desc: '콩닥콩닥 뛰는 분홍 하트' },
+  { id: 'companion_coffee_cup', slot: 'companion', art: 'coffee_cup', name: '커피컵', price: 250, rarity: 'COMMON', desc: '김이 모락모락 나는 커피컵' },
+  { id: 'companion_clover', slot: 'companion', art: 'clover', name: '네잎클로버', price: 250, rarity: 'COMMON', desc: '행운을 부르는 네잎클로버' },
   // RARE 6
-  { id: 'companion_moon_lantern', slot: 'companion', art: 'moon_lantern', name: '달빛 등불', price: 400, rarity: 'RARE', image: '/companions/companion_moon_lantern.webp', desc: '은은한 달빛을 비추는 작은 등불' },
-  { id: 'companion_blue_cube', slot: 'companion', art: 'blue_cube', name: '블루 큐브', price: 450, rarity: 'RARE', image: '/companions/companion_blue_cube.webp', desc: '두 가지 파란빛이 도는 미니 큐브' },
-  { id: 'companion_mini_balloon', slot: 'companion', art: 'mini_balloon', name: '미니 풍선', price: 500, rarity: 'RARE', image: '/companions/companion_mini_balloon.webp', desc: '두 가지 색이 어우러진 미니 풍선' },
-  { id: 'companion_gem_shard', slot: 'companion', art: 'gem_shard', name: '보석 샤드', price: 500, rarity: 'RARE', image: '/companions/companion_gem_shard.webp', desc: '빛을 받으면 반짝이는 보석 조각' },
-  { id: 'companion_butterfly', slot: 'companion', art: 'butterfly', name: '나비', price: 600, rarity: 'RARE', image: '/companions/companion_butterfly.webp', desc: '팔랑팔랑 날갯짓하는 나비' },
-  { id: 'companion_note', slot: 'companion', art: 'note', name: '음표', price: 600, rarity: 'RARE', image: '/companions/companion_note.webp', desc: '경쾌하게 떠다니는 음표' },
+  { id: 'companion_moon_lantern', slot: 'companion', art: 'moon_lantern', name: '달빛 등불', price: 400, rarity: 'RARE', desc: '은은한 달빛을 비추는 작은 등불' },
+  { id: 'companion_blue_cube', slot: 'companion', art: 'blue_cube', name: '블루 큐브', price: 450, rarity: 'RARE', desc: '두 가지 파란빛이 도는 미니 큐브' },
+  { id: 'companion_mini_balloon', slot: 'companion', art: 'mini_balloon', name: '미니 풍선', price: 500, rarity: 'RARE', desc: '두 가지 색이 어우러진 미니 풍선' },
+  { id: 'companion_gem_shard', slot: 'companion', art: 'gem_shard', name: '보석 샤드', price: 500, rarity: 'RARE', desc: '빛을 받으면 반짝이는 보석 조각' },
+  { id: 'companion_butterfly', slot: 'companion', art: 'butterfly', name: '나비', price: 600, rarity: 'RARE', desc: '팔랑팔랑 날갯짓하는 나비' },
+  { id: 'companion_note', slot: 'companion', art: 'note', name: '음표', price: 600, rarity: 'RARE', desc: '경쾌하게 떠다니는 음표' },
   // EPIC 5
-  { id: 'companion_holo_drone', slot: 'companion', art: 'holo_drone', name: '홀로 드론', price: 900, rarity: 'EPIC', image: '/companions/companion_holo_drone.webp', desc: '홀로 고리를 두른 미니 드론이 8자로 유영해요' },
-  { id: 'companion_gold_compass', slot: 'companion', art: 'gold_compass', name: '골드 나침반', price: 1000, rarity: 'EPIC', image: '/companions/companion_gold_compass.webp', desc: '바늘이 천천히 도는 골드 나침반' },
-  { id: 'companion_ember_wisp', slot: 'companion', art: 'ember_wisp', name: '불꽃 위습', price: 1100, rarity: 'EPIC', image: '/companions/companion_ember_wisp.webp', desc: '불티를 흘리며 8자로 떠도는 불꽃 위습' },
-  { id: 'companion_aurora_orb', slot: 'companion', art: 'aurora_orb', name: '오로라 오브', price: 1200, rarity: 'EPIC', image: '/companions/companion_aurora_orb.webp', desc: '오로라 빛 고리가 둘린 신비한 오브' },
-  { id: 'companion_crystal_feather', slot: 'companion', art: 'crystal_feather', name: '크리스탈 깃털', price: 1300, rarity: 'EPIC', image: '/companions/companion_crystal_feather.webp', desc: '빛을 머금고 떠다니는 크리스탈 깃털' },
+  { id: 'companion_holo_drone', slot: 'companion', art: 'holo_drone', name: '홀로 드론', price: 900, rarity: 'EPIC', desc: '홀로 고리를 두른 미니 드론이 8자로 유영해요' },
+  { id: 'companion_gold_compass', slot: 'companion', art: 'gold_compass', name: '골드 나침반', price: 1000, rarity: 'EPIC', desc: '바늘이 천천히 도는 골드 나침반' },
+  { id: 'companion_ember_wisp', slot: 'companion', art: 'ember_wisp', name: '불꽃 위습', price: 1100, rarity: 'EPIC', desc: '불티를 흘리며 8자로 떠도는 불꽃 위습' },
+  { id: 'companion_aurora_orb', slot: 'companion', art: 'aurora_orb', name: '오로라 오브', price: 1200, rarity: 'EPIC', desc: '오로라 빛 고리가 둘린 신비한 오브' },
+  { id: 'companion_crystal_feather', slot: 'companion', art: 'crystal_feather', name: '크리스탈 깃털', price: 1300, rarity: 'EPIC', desc: '빛을 머금고 떠다니는 크리스탈 깃털' },
   // LEGEND 3
-  { id: 'companion_champion_crown', slot: 'companion', art: 'champion_crown', name: '챔피언 미니 왕관', price: 1800, rarity: 'LEGEND', image: '/companions/companion_champion_crown.webp', desc: '회전 후광과 위성 별을 거느린 골드 왕관' },
-  { id: 'companion_galaxy_saturn', slot: 'companion', art: 'galaxy_saturn', name: '갤럭시 새턴', price: 2200, rarity: 'LEGEND', image: '/companions/companion_galaxy_saturn.webp', desc: '고리가 회전하고 위성이 공전하는 미니 행성' },
-  { id: 'companion_sun_phoenix', slot: 'companion', art: 'sun_phoenix', name: '태양 불사조 엠블럼', price: 2500, rarity: 'LEGEND', image: '/companions/companion_sun_phoenix.webp', desc: '회전하는 태양 후광과 불꽃 위성을 품은 불사조 문장' },
+  { id: 'companion_champion_crown', slot: 'companion', art: 'champion_crown', name: '챔피언 미니 왕관', price: 1800, rarity: 'LEGEND', desc: '회전 후광과 위성 별을 거느린 골드 왕관' },
+  { id: 'companion_galaxy_saturn', slot: 'companion', art: 'galaxy_saturn', name: '갤럭시 새턴', price: 2200, rarity: 'LEGEND', desc: '고리가 회전하고 위성이 공전하는 미니 행성' },
+  { id: 'companion_sun_phoenix', slot: 'companion', art: 'sun_phoenix', name: '태양 불사조 엠블럼', price: 2500, rarity: 'LEGEND', desc: '회전하는 태양 후광과 불꽃 위성을 품은 불사조 문장' },
   // ===== 탭 이펙트 20종 (v58 신규 · 캐릭터를 톡 누른 좌표에서 터짐) =====
   // COMMON 6
   { id: 'tap_fx_white_spark', slot: 'tap_fx', art: 'white_spark', name: '화이트 스파크', price: 150, rarity: 'COMMON', desc: '하얀 스파크가 톡 터져요' },
@@ -184,28 +234,35 @@ export const SKIN_STORE_ITEMS: DiamondItem[] = SKINS.map((s) => ({
   sheetUrl: s.sheetUrl,
 }));
 
-/** 스토어 전체(스킨 100 + 꾸미기 16 = 116종) — 스킨이 앞 (해금 순) */
+/** 스토어 전체(활성: 스킨 100 + 꾸미기 25 = 125종) — 스킨이 앞 (해금 순) */
 export const ALL_STORE_ITEMS: DiamondItem[] = [...SKIN_STORE_ITEMS, ...DIAMOND_ITEMS];
 
 /** 구 버전 배경 ID — localStorage에 남아 있으면 알 수 없는 아이템으로 안전 무시(기본 배경으로 대체) */
 export const LEGACY_DIAMOND_IDS = ['bg_cyan', 'bg_gold', 'bg_purple'] as const;
 
+/** 활성 판매·장착 카탈로그(배경·날씨효과·탭이펙트 25종) — 스토어 표시·장착 검증용 */
 export const DIAMOND_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries(DIAMOND_ITEMS.map(it => [it.id, it]));
 export const SKIN_STORE_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries(SKIN_STORE_ITEMS.map(it => [it.id, it]));
-/** 스킨 + 꾸미기 전체 조회 */
-export const STORE_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries(ALL_STORE_ITEMS.map(it => [it.id, it]));
+/** 스킨 + 활성 꾸미기 + 비활성 레거시(보유·사용액 계산용) 전체 조회 */
+export const STORE_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries([...ALL_STORE_ITEMS, ...LEGACY_RETIRED_ITEMS].map(it => [it.id, it]));
+
+/** v60: 지금 판매·장착되는 아이템인지 (레거시 오라·동반자·구 배경·구 탭이펙트는 false) */
+export function isActiveDiamondItem(itemId: unknown): boolean {
+  return typeof itemId === 'string' && !!DIAMOND_ITEM_MAP[itemId];
+}
 
 export const DIAMOND_DEFAULTS: Record<DiamondSlot, string> = {
   skin: '',
-  bg: 'bg_navy',
-  aura: 'aura_default',
-  tap_fx: '', // v58: 기본 탭 이펙트 없음 (미장착)
-  companion: '', // v58: 기본 동반자 없음 (미장착)
+  bg: 'bg_default', // v60: 무료 기본 = 현실 모던 로열 스튜디오 사진
+  ambient: '', // v60: 기본 날씨효과 없음 (미장착)
+  tap_fx: '', // 기본 탭 이펙트 없음 (미장착)
+  aura: '', // v60: 오라 비활성
+  companion: '', // v60: 동반자 비활성
 };
 
-/** 등급별 가격 구간 (v58 코스메틱 60종 공통 기준) */
+/** 등급별 가격 구간 (v60 현실 배경·날씨효과·탭이펙트 24종 유료 기준) */
 export const RARITY_PRICE_RANGE: Record<DiamondRarity, [number, number]> = {
-  COMMON: [150, 250], RARE: [400, 600], EPIC: [900, 1300], LEGEND: [1800, 2500],
+  COMMON: [150, 350], RARE: [400, 800], EPIC: [900, 1500], LEGEND: [1700, 2800],
 };
 
 /** 다이아 지급 규칙 (전부 실데이터 산출) */
@@ -349,11 +406,11 @@ export function emptyUserDiamondStore(): UserDiamondStore {
  */
 const SLOT_ALIASES: Record<string, DiamondSlot> = {
   bg: 'bg', background: 'bg', theme: 'bg', stage: 'bg',
-  aura: 'aura', glow: 'aura',
+  ambient: 'ambient', weather: 'ambient', weather_fx: 'ambient', ambience: 'ambient',
   tap_fx: 'tap_fx', tapfx: 'tap_fx', tapseffect: 'tap_fx',
-  companion: 'companion', buddy: 'companion', pet: 'companion',
   skin: 'skin', outfit: 'skin', costume: 'skin',
-  // v58: 구 particle 슬롯은 오라로 편입 · frame 은 v57 에서 삭제 — 저장값은 알 수 없는 슬롯으로 안전하게 무시
+  // v60: aura · companion 은 비활성(레거시) — 저장값은 알 수 없는 슬롯으로 안전하게 무시한다
+  // v58: 구 particle 슬롯은 오라로 편입 · frame 은 v57 에서 삭제
 };
 
 const NORMALIZE_SLOTS: DiamondSlot[] = ['skin', ...DIAMOND_SLOT_ORDER];
@@ -363,7 +420,7 @@ const NORMALIZE_SLOTS: DiamondSlot[] = ['skin', ...DIAMOND_SLOT_ORDER];
  * - 배열이면 마지막 유효 id 1개만 사용
  * - 다른 슬롯 아이템이 잘못 들어 있으면 버림
  * - 별칭 키(theme 등)는 본키(bg 등)로 합침 (본키 우선)
- * - 삭제된 배지 슬롯 키는 알 수 없는 아이템이 되어 안전하게 무시
+ * - v60: 비활성(레거시) 아이템 — 구 오라·동반자·구 배경·구 탭이펙트 — 은 장착값에서 안전하게 제거(기본으로 폴백)
  */
 export function normalizeEquipped(raw: any): Partial<Record<DiamondSlot, string>> {
   const out: Partial<Record<DiamondSlot, string>> = {};
@@ -375,7 +432,10 @@ export function normalizeEquipped(raw: any): Partial<Record<DiamondSlot, string>
     for (const key of keys) {
       const candidates = Array.isArray(raw[key]) ? raw[key] : [raw[key]];
       for (const c of candidates) {
-        if (typeof c === 'string' && STORE_ITEM_MAP[c] && STORE_ITEM_MAP[c].slot === slot) picked = c;
+        if (typeof c !== 'string') continue;
+        const it = STORE_ITEM_MAP[c];
+        // 스킨은 전부 활성 · 그 외 슬롯은 활성 카탈로그(DIAMOND_ITEM_MAP)만 장착 허용
+        if (it && it.slot === slot && (slot === 'skin' || DIAMOND_ITEM_MAP[c])) picked = c;
       }
       if (picked) break;
     }
@@ -479,8 +539,8 @@ export function equippedDiamondsOf(
   const out = { skin: null } as Record<DiamondSlot, DiamondItem | null> & { skin: DiamondItem | null };
   for (const slot of DIAMOND_SLOT_ORDER) {
     const id = st.equipped[slot] || DIAMOND_DEFAULTS[slot];
-    const item = id ? STORE_ITEM_MAP[id] : undefined;
-    out[slot] = item && item.slot === slot ? item : (STORE_ITEM_MAP[DIAMOND_DEFAULTS[slot]] || null);
+    const item = id ? DIAMOND_ITEM_MAP[id] : undefined;
+    out[slot] = item && item.slot === slot ? item : (DIAMOND_ITEM_MAP[DIAMOND_DEFAULTS[slot]] || null);
   }
   const skinId = equippedSkinIdFor(state, uid, species);
   out.skin = skinId ? SKIN_STORE_ITEM_MAP[skinId] || null : null;
@@ -573,6 +633,7 @@ export function purchaseDiamondItem(
   const item = STORE_ITEM_MAP[itemId];
   if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
   if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
+  if (!isActiveDiamondItem(itemId) && item.slot !== 'skin') return { ok: false, message: '지금은 판매하지 않는 아이템이에요.', state, item };
   const locked = skinLockFailure(state, item, opts);
   if (locked) return locked;
   if (isDiamondOwned(state, uid, itemId)) return { ok: false, message: '이미 보유한 아이템이에요.', state, item };
@@ -598,6 +659,7 @@ export function equipDiamondItem(
   const item = STORE_ITEM_MAP[itemId];
   if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
   if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
+  if (!isActiveDiamondItem(itemId) && item.slot !== 'skin') return { ok: false, message: '지금은 판매하지 않는 아이템이에요.', state, item };
   const locked = skinLockFailure(state, item, opts);
   if (locked) return locked;
   if (!isDiamondOwned(state, uid, itemId)) return { ok: false, message: '먼저 구매해 주세요.', state, item };
@@ -620,6 +682,7 @@ export function toggleDiamondItem(
   const item = STORE_ITEM_MAP[itemId];
   if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
   if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
+  if (!isActiveDiamondItem(itemId) && item.slot !== 'skin') return { ok: false, message: '지금은 판매하지 않는 아이템이에요.', state, item };
   const locked = skinLockFailure(state, item, opts);
   if (locked) return locked;
   if (!isDiamondOwned(state, uid, itemId)) return { ok: false, message: '먼저 구매해 주세요.', state, item };
@@ -673,7 +736,7 @@ export function grantOwnedItem(
 ): DiamondActionResult {
   if (!uid) return { ok: false, state };
   const item = STORE_ITEM_MAP[itemId];
-  if (!item || item.price === 0) return { ok: true, state, item, changed: false };
+  if (!item || item.price === 0 || !isActiveDiamondItem(itemId)) return { ok: true, state, item, changed: false };
   const st = userDiamondStore(state, uid);
   if (st.owned.includes(itemId)) return { ok: true, state, item, changed: false };
   const next = withUser(state, uid, s => { s.owned = [...new Set([...s.owned, itemId])]; return s; });

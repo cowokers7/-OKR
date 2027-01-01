@@ -7,7 +7,7 @@
 // - 시즌 레벨업 보상은 서버(reward_inbox_sync)가 daily_performance_reports 로 직접 계산한다.
 //   아래 LEVEL_MILESTONES 는 그 서버 규칙과 1:1 로 맞춘 문서·표시용 상수다.
 
-import { DIAMOND_ITEM_MAP, formatDiamonds } from './diamonds';
+import { STORE_ITEM_MAP, formatDiamonds } from './diamonds';
 import { formatPoints } from './points';
 import { AVATAR_EMOJI, AVATARS, getAvatar } from './avatars';
 import { rewardIconKey, stripRewardEmoji } from './rewardIcons';
@@ -207,7 +207,7 @@ export function claimedInboxCosmeticIds(rows: RewardInboxItem[], userId?: string
   const set = new Set<string>();
   for (const r of rows || []) {
     if (!r || r.user_id !== userId || r.status !== 'claimed' || !r.item_id) continue;
-    const item = DIAMOND_ITEM_MAP[r.item_id];
+    const item = STORE_ITEM_MAP[r.item_id];
     if (item && item.price > 0 && item.slot !== 'skin') set.add(r.item_id);
   }
   return [...set];

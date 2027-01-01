@@ -26,7 +26,7 @@ const OLD_TONE = ['무조건 Yes', '9번의 Yes', '가정하기', '26세 이상'
 // 0) 불변 조건: 점검 모드 ON 유지 · sw v43
 const main = read('src/main.jsx');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v59'"), true, 'sw.js team-okr-v59');
+assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v60'"), true, 'sw.js team-okr-v60');
 
 // 1) 로비 말풍선 — BM academy 핵심 포인트를 성격별 1줄에 녹이고, 타인 화면 안전 규칙 유지
 {
