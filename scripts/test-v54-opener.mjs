@@ -14,22 +14,24 @@ const manifest = JSON.parse(read('public/manifest.webmanifest'));
 const indexHtml = read('index.html');
 const sql = read('supabase/migrations/202701010008_v53_architecture_and_weekend.sql');
 
-const V52_OPENER_LINE = ' if(showOpener)return <div className="app-opener" aria-label="Champions OKR 시작 화면"><div className="opener-brand opener-brand-only">Champions OKR</div><p className="opener-greeting" data-opener-greeting="1">{timeGreetingOf(new Date(),profile?.full_name||\'\')}</p></div>;';
-
 // ---------- 0) sw 캐시 이름 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v54'") && !sw.includes('team-okr-v53'), 'sw.js team-okr-v54');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v55'") && !sw.includes('team-okr-v53'), 'sw.js team-okr-v55');
 assert.ok(sw.includes("'/icon-192.png?v=6'") && sw.includes("'/icon-512.png?v=6'") && sw.includes("'/apple-touch-icon.png?v=6'"), 'v54 포우 아이콘 프리캐시');
 
-// ---------- 1) 오프너 JSX = v52 원래 줄 그대로 ----------
+// ---------- 1) 오프너 JSX (v55 4종 시간대 이미지 + 실시간 골드 게이지로 교체 · v53 장식은 여전히 0) ----------
 const openerLines = main.split('\n').filter((l) => l.startsWith(' if(showOpener)return'));
 assert.equal(openerLines.length, 1, '오프너 return 줄 1개');
-assert.equal(openerLines[0], V52_OPENER_LINE, '오프너 JSX = v52(c30f4bf) 텍스트 전용 구조 그대로');
-const openerBlock = main.slice(main.indexOf('if(showOpener)return'), main.indexOf('if(showOpener)return') + 420);
-for (const gone of ['v53-opener', 'opener-v53-brand', 'opener-v53-emblem', 'opener-v53-word', 'v53-opener-ring', 'v53-opener-glow', '<svg', 'linearGradient']) {
+assert.ok(openerLines[0].includes("app-opener v55-opener") && openerLines[0].includes('data-opener-variant={openerVariant}'), 'v55 오프너 JSX(이미지 스테이지 + 시간대 variant)');
+const openerBlock = main.slice(main.indexOf('if(showOpener)return'), main.indexOf('if(showOpener)return') + 900);
+for (const gone of ['v53-opener', 'opener-v53-brand', 'opener-v53-emblem', 'opener-v53-word', 'v53-opener-ring', 'v53-opener-glow', '<svg', 'linearGradient', 'opener-brand opener-brand-only']) {
   assert.ok(!openerBlock.includes(gone), 'v53 오프너 장식 제거(JSX): ' + gone);
 }
 assert.ok(openerBlock.includes('className="opener-greeting"') && openerBlock.includes("data-opener-greeting=\"1\""), '인사말 1줄(data-opener-greeting) 유지');
-assert.ok(main.includes('const[showOpener,setShowOpener]=useState(true);') && main.includes('window.setTimeout(()=>setShowOpener(false),1500)'), '오프너 1.5초 자동 닫힘 유지');
+assert.ok(openerBlock.includes('className="v55-gauge"') && openerBlock.includes('className="v55-gauge-fill"'), 'v55 실시간 골드 게이지 1개');
+assert.ok(main.includes('const[showOpener,setShowOpener]=useState(true);') && main.includes('openerProgressTarget(openerFlagsRef.current)') && main.includes('setShowOpener(false)'), 'v55 초기화 단계 기반 진행률 + 자동 닫힘 유지');
+const i53v = main.indexOf("import './style-v53.css';");
+const i55 = main.indexOf("import './style-v55.css';");
+assert.ok(i53v > -1 && i55 > i53v, 'style-v55.css 가 style-v53.css 뒤에 로드');
 
 // ---------- 2) CSS: v53 바탕 유지 + 글자색만 흰색 ----------
 assert.ok(cssBase.includes('.app-opener{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:#fff;color:#000;contain:strict}'), 'style.css v52 기본 오프너 규칙 무변경');
@@ -96,4 +98,4 @@ for (const w of BANNED) {
   assert.ok(!openerBlock.includes(w), 'v54 오프너 금지어 0건: ' + w);
 }
 
-console.log('✓ v54 tests passed: 오프너 v52 구조 + 딥 로열블루 바탕 + 흰 글씨 · 3안 포우 아이콘 5종(#133382) · sw team-okr-v54');
+console.log('✓ v54 tests passed: 3안 포우 아이콘 5종(#133382) · v55 오프너 게이지 · sw team-okr-v55');

@@ -1,0 +1,59 @@
+/* v55 — 4종 시간대 브롤 에너지 오프너 + 실시간 골드 로딩 바 + 하단 시간대 멘트 + 안드로이드 상단/하단 바 엣지-투-엣지
+   · 오프너 이미지(810×1440 9:16) 위에 트랙 위치를 픽셀 실측(%)으로 정렬한 CSS 골드 게이지 1개만 0% → 100% 차오른다.
+   · 이미지에 그려진 정적 골드 바(756 기준 x 152~604 · y 1120~1145)를 덮도록 148~607 · 1116~1148 박스(19.577%/60.714% · 83.036%/2.381%)를 사용. */
+
+/* ===== 1) 루트·배경 풀블리드 (하단 시스템 바가 화면을 밀어내지 않음) ===== */
+html{height:100dvh;min-height:100dvh;background:#0b1738}
+body,#root{height:100dvh;min-height:100dvh}
+body{background:#1D4ED8;overscroll-behavior-y:none}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#1D4ED8 0%,#2563EB 38%,#0EA5E9 100%)}
+.app.v3-app{min-height:100dvh;height:100dvh}
+
+/* ===== 2) 인앱 오프너: 4종 시간대 풀스크린 이미지 + 실시간 골드 게이지 ===== */
+.app-opener.v55-opener{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;background:#0b1738;color:#fff;display:block;overflow:hidden;opacity:1;transition:opacity .38s ease}
+.app-opener.v55-opener.is-leaving{opacity:0;pointer-events:none}
+
+/* 이미지 스테이지 = 9:16 비율을 유지하며 화면을 덮는(cover) 박스 — 게이지·멘트가 이미지 좌표(%)에 정확히 붙는다 */
+.app-opener .v55-stage{--v55-sh:max(100vh,calc(100vw * 1.777778));position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100vw,calc(100vh * .5625));width:max(100vw,calc(100dvh * .5625));height:max(100vh,calc(100vw * 1.777778));height:max(100dvh,calc(100vw * 1.777778));overflow:hidden;animation:v55OpenerIn .2s ease-out both}
+@supports(height:100dvh){.app-opener .v55-stage{--v55-sh:max(100dvh,calc(100vw * 1.777778))}}
+.app-opener .v55-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;pointer-events:none;-webkit-user-select:none;user-select:none}
+@keyframes v55OpenerIn{from{opacity:0}to{opacity:1}}
+
+/* 실시간 골드 로딩 바 — 이미지의 정적 바 영역을 정확히 덮는 단 1개의 게이지 */
+.app-opener .v55-gauge{position:absolute;left:19.577%;top:83.036%;width:60.714%;height:2.381%;box-sizing:border-box;border-radius:999px;overflow:hidden;border-style:solid;border-color:#ffd574;border-width:clamp(1.2px,calc(var(--v55-sh,844px) * .0031),2.8px);background:var(--v55-track,#233c67);box-shadow:0 0 12px rgba(255,201,84,.66),0 0 26px rgba(255,176,44,.30),inset 0 1px 3px rgba(0,0,0,.42)}
+.app-opener[data-opener-variant="morning"] .v55-gauge{--v55-track:#a9cbd9;box-shadow:0 0 12px rgba(255,214,110,.7),0 0 24px rgba(255,196,72,.28),inset 0 1px 2px rgba(15,42,94,.28)}
+.app-opener[data-opener-variant="day"] .v55-gauge{--v55-track:#233c67}
+.app-opener[data-opener-variant="evening"] .v55-gauge{--v55-track:#5e2f38}
+.app-opener[data-opener-variant="night"] .v55-gauge{--v55-track:#242238}
+
+.app-opener .v55-gauge-fill{position:absolute;left:0;top:0;bottom:0;display:block;width:0;border-radius:999px;background:linear-gradient(180deg,#fff8d0 0%,#ffe98f 22%,#ffc93c 52%,#f59e0b 76%,#ffd75e 100%);box-shadow:0 0 10px rgba(255,206,74,.95),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 2px rgba(166,84,0,.42);transition:width .5s cubic-bezier(.22,.9,.28,1);overflow:hidden;will-change:width}
+.app-opener .v55-gauge-fill::after{content:'';position:absolute;top:0;bottom:0;left:-55%;width:42%;border-radius:999px;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.88) 50%,rgba(255,255,255,0) 100%);mix-blend-mode:screen;animation:v55Shimmer 1.15s cubic-bezier(.4,0,.6,1) infinite}
+@keyframes v55Shimmer{0%{left:-55%}100%{left:105%}}
+
+/* 로딩 바 바로 아래 시간대별 한국어 인사 1줄 (기존 timeGreetingOf 유지) */
+.app-opener.v55-opener .opener-greeting{position:absolute;left:50%;right:auto;top:calc(85.417% + 9px);bottom:auto;transform:translateX(-50%);margin:0;padding:0 10px;width:max-content;max-width:calc(100vw - 24px);font-family:inherit;font-size:14px;font-weight:800;line-height:1.42;letter-spacing:-.02em;color:#ffffff;text-align:center;white-space:normal;word-break:keep-all;text-shadow:0 1px 3px rgba(2,8,23,.72),0 0 10px rgba(2,8,23,.35);opacity:0;animation:v55GreetIn .36s ease-out .26s both}
+.app-opener.v55-opener[data-opener-variant="morning"] .opener-greeting{color:#0f2a5e;text-shadow:0 1px 0 rgba(255,255,255,.6),0 0 8px rgba(255,255,255,.4)}
+@keyframes v55GreetIn{from{opacity:0;transform:translateX(-50%) translateY(4px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@media(max-width:359px){
+  .app-opener.v55-opener .opener-greeting{font-size:12.5px;max-width:calc(100vw - 18px);top:calc(85.417% + 6px)}
+}
+
+/* ===== 3) 로비·시트 배경은 하단 safe-area 끝까지 풀블리드 (하단 바가 배경을 밀어내지 않음) ===== */
+.content.is-lobby,.content.page-weekly.is-lobby{position:fixed!important;inset:0!important;height:100dvh!important;padding-bottom:0!important}
+.character-tab.lobby{height:100dvh!important;min-height:100dvh}
+
+/* 하단 도크: 배경(프로스트 글래스)은 화면 끝까지 깔리고, 여백(safe-area)은 안쪽 버튼 줄에만 준다 */
+.char-bottombar.lobby-bottom{padding-bottom:0!important}
+.char-bottombar.lobby-bottom>.lobby-bottom-row{padding-bottom:0}
+.char-bottombar.lobby-bottom>*:last-child{margin-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+@media(max-width:359px){.char-bottombar.lobby-bottom>*:last-child{margin-bottom:calc(6px + env(safe-area-inset-bottom,0px))}}
+
+/* 로그인·설정 화면도 100dvh 풀블리드 */
+.auth-wrap,.setup,.center{min-height:100vh;min-height:100dvh}
+
+@media(prefers-reduced-motion:reduce){
+  .app-opener .v55-stage{animation:none}
+  .app-opener .v55-gauge-fill{transition:none}
+  .app-opener .v55-gauge-fill::after{animation:none;display:none}
+  .app-opener.v55-opener .opener-greeting{animation:none;opacity:1}
+}

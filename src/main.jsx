@@ -12,12 +12,14 @@ import './style-v49.css';
 import './style-v51.css';
 import './style-v52.css';
 import './style-v53.css';
+import './style-v55.css';
 import {calculateFieldTitles,selectRepresentativeTitle,pickNextTitle,isMonthlyCutoffTitle,titleDefById,titlesFromUnlockedIds,TITLE_DEFS} from './lib/titles';
 import {AVATARS,getAvatar,assignAvatars,resolveAvatarId,loadAvatarOverrides,recordAvatarOverride,resolveEquippedAvatarId,isAvatarSelectable} from './lib/avatars';
 import {computeMemberSeasonStats,computeSeasonStatsByMember,defaultSeasonStats,SEASON_EPOCH,getCurrentSeason,seasonStatsFromPublic} from './lib/season';
 import {buildHomeFeed,publicFeedToHomeItems,mergeHomeFeeds} from './lib/homeFeed';
 import {parseDailyReport,normalizeDailyAiReport,dailyReportHash,hasDailyReportCoreKeywords,dailyReportMissingFields,DAILY_AI_DEBOUNCE_MS} from './lib/dailyReport';
 import {kstHourOf,timeGreetingOf} from './lib/characterQuotes';
+import {getOpenerVariant,openerThemeColorOf,openerProgressTarget,stepOpenerProgress,OPENER_ASSET,LOBBY_THEME_COLOR} from './lib/openerV55';
 import AvatarTurntable from './components/AvatarTurntable';
 import AvatarPickerModal from './components/AvatarPickerModal';
 import {getEffectiveMonthlyProgress,normalizeDevelopmentAmount} from './lib/monthly';
@@ -174,7 +176,10 @@ function playRewardFx(rect, points, bounceEl){
 
 function App(){
  const[showOpener,setShowOpener]=useState(true);
- useEffect(()=>{const closeTimer=window.setTimeout(()=>setShowOpener(false),1500);return()=>window.clearTimeout(closeTimer)},[]);
+ const[openerLeaving,setOpenerLeaving]=useState(false);
+ const[openerVariant]=useState(()=>getOpenerVariant(new Date(),typeof window!=='undefined'?window.location.search:''));
+ const[openerImgLoaded,setOpenerImgLoaded]=useState(false);
+ const[openerAuthChecked,setOpenerAuthChecked]=useState(()=>!db);
  const[session,S]=useState(null),[profile,P]=useState(null),[page,setPage]=useState(()=>typeof window==='undefined'?'home':readActiveTab()),[objectives,O]=useState([]),[members,M]=useState([]),[objectiveCounts,OC]=useState({}),[teams,T]=useState([]),[notice,N]=useState(''),[busy,B]=useState(false),[refreshState,RefreshState]=useState('idle'),[lastRefreshed,LastRefreshed]=useState(null),[email,E]=useState(''),[password,W]=useState(''),[name,Name]=useState(''),[mode,Mode]=useState('login'),[mobile,Mobile]=useState(false),[modal,Modal]=useState(false),[krModal,KRModal]=useState(false),[rewardModal,RewardModal]=useState(false),[rewardKR,RewardKR]=useState(null),[rewardTitle,RewardTitle]=useState(''),[rewardDescription,RewardDescription]=useState(''),[rewardValue,RewardValue]=useState(''),[rewardUnit,RewardUnit]=useState('원'),[selectedRaw,Selected]=useState(null),[teamName,TN]=useState(''),[parentTeam,ParentTeam]=useState(''),[roleName,RN]=useState(''),[period,Period]=useState(()=>kstQuarterOf(new Date())),[objectiveStart,ObjectiveStart]=useState(''),[objectiveEnd,ObjectiveEnd]=useState(''),[objectiveTeam,ObjectiveTeam]=useState(''),[title,Title]=useState(''),[description,Desc]=useState(''),[krTitle,KT]=useState(''),[target,TargetVal]=useState('10'),[current,Current]=useState('0'),[krOwner,KROwner]=useState(''),[editOwner,EditOwner]=useState(''),[unit,Unit]=useState('건'),[krDirection,KRDirection]=useState('higher'),[krAverage,KRAverage]=useState('false'),[krStart,KRStart]=useState(''),[krEnd,KREnd]=useState(''),[aiQuestion,AIQuestion]=useState(''),[aiAnswer,AIAnswer]=useState(''),[aiBusy,AIBusy]=useState(false);const [coachByKR,CoachByKR]=useState({}),[coachBusy,CoachBusy]=useState(false),[coachSnapshot,CoachSnapshot]=useState(''),[editType,EditType]=useState(''),[editItem,EditItem]=useState(null),[editTitle,EditTitle]=useState(''),[editDescription,EditDescription]=useState(''),[editPeriod,EditPeriod]=useState(()=>kstQuarterOf(new Date())),[editObjectiveStart,EditObjectiveStart]=useState(''),[editObjectiveEnd,EditObjectiveEnd]=useState(''),[editTarget,EditTarget]=useState('10'),[editCurrent,EditCurrent]=useState('0'),[editUnit,EditUnit]=useState('건'),[editDirection,EditDirection]=useState('higher'),[editAverage,EditAverage]=useState('false'),[editBaseline,EditBaseline]=useState('0'),[editStart,EditStart]=useState(''),[editEnd,EditEnd]=useState(''),[editShared,EditShared]=useState(false),[initiativeModal,InitiativeModal]=useState(false),[initiativeKR,InitiativeKR]=useState(null),[initiativeEdit,InitiativeEdit]=useState(null),[initiativeTitle,InitiativeTitle]=useState(''),[initiativeDescription,InitiativeDescription]=useState(''),[initiativeAssignee,InitiativeAssignee]=useState(''),[initiativeStart,InitiativeStart]=useState(''),[initiativeEnd,InitiativeEnd]=useState(''),[initiativeStatus,InitiativeStatus]=useState('planned');
  const [growthEntries,GrowthEntries]=useState([]),[growthText,GrowthText]=useState(''),[recognitionTarget,RecognitionTarget]=useState(''),[recognitionText,RecognitionText]=useState(''),[editingGrowthId,EditingGrowthId]=useState(null),[editingGrowthText,EditingGrowthText]=useState('');const [growthAiData,GrowthAiData]=useState(null),[growthMonth,GrowthMonth]=useState(''),[growthMemberId,GrowthMemberId]=useState(''),[growthAiBusy,GrowthAiBusy]=useState(false),[growthAiError,GrowthAiError]=useState('');const growthAiRequestKey=useRef('');const [publicRoster,PublicRoster]=useState([]),[publicFeed,PublicFeed]=useState([]);const [o1PctRows,O1PctRows]=useState([]);const [performanceReports,PerformanceReports]=useState([]),[titleLeaderboard,TitleLeaderboard]=useState([]),[branchAutoSummary,BranchAutoSummary]=useState(null),[rawDailyReport,RawDailyReport]=useState(''),[editingPerformanceId,EditingPerformanceId]=useState(null),[proxyAuthorId,ProxyAuthorId]=useState(''),[dailyAiReport,DailyAiReport]=useState(null),[dailyAiBusy,DailyAiBusy]=useState(false),[dailyAiError,DailyAiError]=useState(''),[dailyAiResult,DailyAiResult]=useState(null),[dailyReportModal,DailyReportModal]=useState(false),[selectedPerformanceReport,SelectedPerformanceReport]=useState(null);
  const [dailyAiFallback,DailyAiFallback]=useState(false);const dailyAiCacheRef=useRef(new Map());const dailyAiPromiseRef=useRef(null);const dailyAiSeqRef=useRef(0);const dailyAiTimerRef=useRef(null);const dailyAiTextRef=useRef('');const dailyAiErrorRef=useRef('');
@@ -259,7 +264,7 @@ function App(){
  const diamondEarnings=useMemo(()=>{const now=new Date();const approvedMembers=(members||[]).filter(m=>m.status==='approved');const krs=autoObjectives.flatMap(o=>(o.key_results||[]).map(k=>({...k,objective:o})));const approvedIds=new Set(approvedMembers.map(m=>m.id));const rows=(performanceReports||[]).filter(r=>approvedIds.has(r.author_id));const thisMonth=kstMonthString(now);const titlesForMonth=(m,month)=>{const out=[];calculateFieldTitles(m,krs,performanceReports||[],approvedMembers,krs,performanceReports||[],checkinHistory||[],now,month,titleLeaderboard||null).forEach(t=>{if(t.unlocked)out.push(t);});return out;};const monthKeysOf=list=>{const set=new Set([thisMonth]);(list||[]).forEach(r=>{const m=String(r&&r.report_date||'').slice(0,7);if(/^\d{4}-\d{2}$/.test(m)&&m>='2027-01'&&m<=thisMonth)set.add(m);});return [...set].sort();};const viewerId=session?.user?.id||'';const mySeason=seasonStatsByMember[viewerId]||null;const seasonLevel=mySeason?mySeason.maxLevelEver:1;if(profile?.system_role==='admin'){const days=new Set(rows.map(r=>String(r.author_id)+'|'+String(r.report_date||'').slice(0,10)).filter(x=>!/\|$/.test(x))).size;const contacts=rows.reduce((a,r)=>a+(Number.isFinite(Number(r.contacts))?Number(r.contacts):0),0);const closes=rows.reduce((a,r)=>a+(Number.isFinite(Number(r.closes))?Number(r.closes):0),0);const allMonths=monthKeysOf(rows);const titles=[];approvedMembers.forEach(m=>{titlesForMonth(m,thisMonth).forEach(t=>{if(t.scope!=='monthly')titles.push(t);});allMonths.forEach(mm=>{titlesForMonth(m,mm).forEach(t=>{if(t.scope==='monthly')titles.push({...t,month:mm});});});});return calcDiamondEarnings({reportDays:days,contacts,closes,titles,seasonLevel});}const me=approvedMembers.find(m=>m.id===viewerId);if(!me)return calcDiamondEarnings({seasonLevel});const baseline=baselineTitleIdsOfUser(pointsData,viewerId);const todayKst=kstDateString(now);const myMonths=monthKeysOf((performanceReports||[]).filter(r=>r.author_id===viewerId));const myTitles=[];titlesForMonth(me,thisMonth).forEach(t=>{if(t.scope!=='monthly')myTitles.push({...t,unlockedDate:baseline.has(t.id)?'2026-12-31':todayKst});});myMonths.forEach(mm=>{titlesForMonth(me,mm).forEach(t=>{if(t.scope==='monthly')myTitles.push({...t,month:mm});});});return calcPersonalDiamondEarnings({userId:viewerId,reports:performanceReports||[],titles:myTitles,seasonLevel});},[autoObjectives,members,performanceReports,titleLeaderboard,checkinHistory,seasonStatsByMember,profile?.system_role,session?.user?.id,pointsData]);
  const Page=(nextPage)=>{if(nextPage!==pageRef.current){window.history.pushState({okrPage:nextPage,okrNavigation:true},'',window.location.href);pageRef.current=nextPage;N('');}setPage(nextPage);saveActiveTab(nextPage);try{const h=pageHashOf(nextPage);if(window.location.hash!==h)window.history.replaceState(window.history.state,'',h);}catch{}};
  const admin=profile?.system_role==='admin';const teamLeader=profile?.system_role==='team_leader';const canManageObjective=o=>admin||o?.owner_id===session?.user?.id||(teamLeader&&visibleTeamIds.has(o?.team_id));
- useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>S(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT')clearSwrCache();S(s)});if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});return()=>subscription.unsubscribe()},[]);
+ useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>{S(data.session);setOpenerAuthChecked(true);}).catch(()=>setOpenerAuthChecked(true));const{data:{subscription}}=db.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT')clearSwrCache();S(s);setOpenerAuthChecked(true)});if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{
   if(session?.user){
    const uid=session.user.id;
@@ -1509,7 +1514,42 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   window.setTimeout(()=>setClaimBusy(''),350);
  }
 
- if(showOpener)return <div className="app-opener" aria-label="Champions OKR 시작 화면"><div className="opener-brand opener-brand-only">Champions OKR</div><p className="opener-greeting" data-opener-greeting="1">{timeGreetingOf(new Date(),profile?.full_name||'')}</p></div>;
+ const openerGaugeRef=useRef(null);
+ const openerFlagsRef=useRef({});
+ openerFlagsRef.current={imgLoaded:openerImgLoaded,authChecked:openerAuthChecked,hasSession:!!session,hasProfile:!!profile,dataSettled:refreshState==='success'||refreshState==='error'};
+ useEffect(()=>{
+  if(!showOpener)return undefined;
+  if(typeof document!=='undefined'){const tm=document.querySelector('meta[name="theme-color"]');if(tm)tm.setAttribute('content',openerThemeColorOf(openerVariant));}
+  const start=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+  const MIN_MS=1650,MAX_MS=3000;
+  let raf=0,p=4,finished=false,t1=0,t2=0;
+  const paint=v=>{const f=openerGaugeRef.current?openerGaugeRef.current.querySelector('.v55-gauge-fill'):null;if(f)f.style.width=v.toFixed(1)+'%';if(openerGaugeRef.current)openerGaugeRef.current.setAttribute('aria-valuenow',String(Math.round(v)));};
+  paint(p);
+  const finish=()=>{if(finished)return;finished=true;paint(100);t1=window.setTimeout(()=>setOpenerLeaving(true),160);t2=window.setTimeout(()=>setShowOpener(false),160+420);};
+  const tick=ts=>{
+   if(finished)return;
+   const now=typeof ts==='number'?ts:Date.now();
+   const elapsed=now-start;
+   const ramp=Math.max(4,Math.min(100,103*(1-Math.pow(1-Math.min(1,elapsed/(MIN_MS*.9)),2))));
+   let target=Math.min(openerProgressTarget(openerFlagsRef.current),ramp);
+   if(elapsed>=MAX_MS)target=100;
+   if(target>=100&&elapsed<MIN_MS)target=96;
+   p=stepOpenerProgress(p,target);
+   paint(p);
+   if(target>=100&&p>=99.4&&elapsed>=MIN_MS){finish();return;}
+   raf=window.requestAnimationFrame(tick);
+  };
+  raf=window.requestAnimationFrame(tick);
+  return()=>{window.cancelAnimationFrame(raf);window.clearTimeout(t1);window.clearTimeout(t2);};
+ },[showOpener,openerVariant]);
+ useEffect(()=>{if(showOpener||typeof document==='undefined')return;const tm=document.querySelector('meta[name="theme-color"]');if(tm)tm.setAttribute('content',LOBBY_THEME_COLOR);},[showOpener]);
+ if(showOpener)return <div className={'app-opener v55-opener'+(openerLeaving?' is-leaving':'')} data-opener-variant={openerVariant} aria-label="Champions OKR 시작 화면">
+  <div className="v55-stage">
+   <img className="v55-bg" src={OPENER_ASSET[openerVariant]} alt="" draggable={false} decoding="async" fetchpriority="high" onLoad={()=>setOpenerImgLoaded(true)} onError={()=>setOpenerImgLoaded(true)}/>
+   <div className="v55-gauge" ref={openerGaugeRef} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="불러오는 중"><span className="v55-gauge-fill"/></div>
+   <p className="opener-greeting" data-opener-greeting="1">{timeGreetingOf(new Date(),profile?.full_name||'')}</p>
+  </div>
+ </div>;
  if(!db)return <div className="setup"><div className="brand"><Target/> Champions OKR</div><h1>팀의 목표를<br/>하나로 연결합니다.</h1><p>설정을 마치면 바로 시작할 수 있어요. 서비스 연결 설정이 필요해요.</p><ol><li>Supabase 프로젝트 생성</li><li>supabase/schema.sql 실행</li><li>배포 환경변수 VITE_SUPABASE_URL 및 VITE_SUPABASE_PUBLISHABLE_KEY 입력</li></ol><a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">Supabase 열기 ↗</a></div>;
  if(!session)return <div className="auth-wrap"><div className="auth-card"><div className="brand"><Target/> Champions OKR</div><h1>{mode==='login'?'다시 만나서 반가워요':'팀원 가입 신청'}</h1><p className="muted">팀 목표와 실적을 한곳에서 봐요.</p>{mode==='signup'&&<div className="email-verification-guide"><b>이메일 인증 안내</b><p>가입 신청을 보내면 인증 메일이 도착해요. 받은편지함에서 인증 메일을 열고, 메일의 링크를 누르면 인증이 끝나요.</p><ol><li>받은편지함에서 인증 메일을 열어요.</li><li>메일의 링크를 누르면 인증이 끝나요.</li><li>메일이 보이지 않으면 스팸함도 확인해 주세요.</li></ol><small>인증을 마치면 로그인할 수 있고, 관리자가 확인한 뒤 바로 시작할 수 있어요.</small></div>}{mode==='signup'&&<label>이름<input value={name} onChange={e=>Name(e.target.value)} placeholder="이름"/></label>}<label>이메일<input type="email" value={email} onChange={e=>E(e.target.value)} placeholder="이메일 주소"/></label><label>비밀번호<input type="password" value={password} onChange={e=>W(e.target.value)} placeholder="8자 이상"/></label><button className="primary wide" disabled={busy} onClick={auth}>{busy?(mode==='login'?'로그인하는 중…':'가입 신청 보내는 중…'):mode==='login'?'로그인':'가입 신청'}</button><button className="text-btn" onClick={()=>Mode(mode==='login'?'signup':'login')}>{mode==='login'?'처음이신가요? 가입 신청':'로그인으로 돌아가기'}</button>{notice&&<p className="notice">{notice}</p>}</div></div>;
  if(busy&&!profile)return <div className="center">오늘 기록을 불러오고 있어요…</div>;

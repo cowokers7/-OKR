@@ -4,6 +4,10 @@
   "start_url": "/",
   "scope": "/",
   "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "background_color": "#133382",
   "theme_color": "#133382",
   "description": "팀의 목표와 핵심 결과를 한곳에서 관리하는 OKR 플랫폼",

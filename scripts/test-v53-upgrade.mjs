@@ -37,7 +37,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v54'"), 'sw.js team-okr-v54');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v55'"), 'sw.js team-okr-v55');
 assert.ok(main.includes("import './style-v53.css';") && existsSync('src/style-v53.css'), 'v53 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010008_v53_architecture_and_weekend.sql'), 'v53 DB 마이그레이션 존재');
 assert.equal(readdirSync('supabase/migrations').length, 27, '마이그레이션 27개(v53 1개 추가)');
@@ -333,13 +333,15 @@ for (const [f, s] of Object.entries(iconSizes)) {
 assert.ok(!existsSync('public/icon.svg') && !read('public/manifest.webmanifest').includes('icon.svg'), '#7 v54: 구 gold 엠블럼 icon.svg 제거');
 assert.ok(indexHtml.includes('content="#133382"') && indexHtml.includes('apple-touch-icon') && indexHtml.includes('/icon-192.png?v=6'), '#7 v54: index.html 테마 컬러·포우 아이콘 링크');
 assert.ok(sw.includes("'/icon-192.png?v=6'") && sw.includes("'/icon-512.png?v=6'") && sw.includes("'/icon-maskable-512.png?v=6'") && sw.includes("'/apple-touch-icon.png?v=6'"), '#7 v54: sw.js CORE_ASSETS 포우 아이콘');
-// v54: 인앱 오프너는 v52 텍스트 전용 구조로 원복 + v53 딥 로열블루 바탕 유지 + 글자색만 흰색
-assert.ok(main.includes('className="app-opener"') && main.includes('opener-brand opener-brand-only') && main.includes('>Champions OKR</div>'), '#7 v54: 인앱 오프너 v52 텍스트 전용 구조 원복');
+// v55: 인앱 오프너는 4종 시간대 이미지 + 실시간 골드 게이지 (v53 장식은 제거 유지)
+const css55 = read('src/style-v55.css');
+assert.ok(main.includes('app-opener v55-opener') && main.includes('OPENER_ASSET[openerVariant]') && main.includes('className="v55-gauge"'), '#7 v55: 인앱 오프너 4종 시간대 이미지 + 실시간 골드 게이지');
 for (const gone of ['v53-opener', 'opener-v53-emblem', 'opener-v53-word', 'v53-opener-ring', 'v53-opener-glow', 'v53Ring']) {
-  assert.ok(!main.includes(gone) && !css53.includes(gone), '#7 v54: v53 오프너 장식 제거(' + gone + ')');
+  assert.ok(!main.includes(gone) && !css53.includes(gone) && !css55.includes(gone), '#7 v55: v53 오프너 장식 제거(' + gone + ')');
 }
 assert.ok(main.includes('className="opener-greeting"') && main.includes("timeGreetingOf(new Date(),profile?.full_name||'')"), '#7: 오프너 시간대 인사 1줄 유지');
 assert.ok(css53.includes('.app-opener{background:radial-gradient(120% 90% at 50% 28%,#1e4ed8 0%,#12358f 38%,#0b215c 70%,#07173f 100%);color:#ffffff}'), '#7 v54: 오프너 CSS v53 딥 로열블루 바탕 유지');
 assert.ok(css53.includes('.app-opener .opener-brand{color:#ffffff}') && css53.includes('.app-opener .opener-greeting{color:rgba(255,255,255,.86)}'), '#7 v54: 오프너 글자색만 흰색(워드마크 #ffffff · 인사말 rgba(255,255,255,.86))');
+assert.ok(main.includes("import './style-v55.css';"), '#7 v55: style-v55.css 로드');
 
 console.log('✓ v53 upgrade tests passed: B1·B2·B4 + title history + instant reveal + weekend opt-in + new icon (v54 opener)');
