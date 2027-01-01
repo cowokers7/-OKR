@@ -308,10 +308,10 @@ assert.ok(sql.includes("title := '주말 출석'") && sql.includes('reward_point
 assert.ok(sql.includes('weekend_mission_optin') && sql.includes("'rest_day', true") && sql.includes("'weekend_bonus', v_is_weekend"), '#6: v46_daily_board 기본 휴식 유지 + opt_in 분기');
 
 // ---------- 8) #7: 새 아이콘 + 스플래시/오프너 ----------
-assert.equal(manifest.theme_color, '#0b215c', '#7: manifest theme_color #0b215c');
-assert.equal(manifest.background_color, '#0b215c', '#7: manifest background_color #0b215c');
+assert.equal(manifest.theme_color, '#133382', '#7 v54: manifest theme_color = 포우 아이콘 외곽 로열블루 #133382');
+assert.equal(manifest.background_color, '#133382', '#7 v54: manifest background_color = 포우 아이콘 외곽 로열블루 #133382');
 const iconEntries = manifest.icons || [];
-for (const wantIcon of [['/icon-192.png', '192x192', 'any'], ['/icon-512.png', '512x512', 'any'], ['/icon-maskable-192.png', '192x192', 'maskable'], ['/icon-maskable-512.png', '512x512', 'maskable']]) {
+for (const wantIcon of [['/icon-192.png?v=6', '192x192', 'any'], ['/icon-512.png?v=6', '512x512', 'any'], ['/icon-maskable-192.png?v=6', '192x192', 'maskable'], ['/icon-maskable-512.png?v=6', '512x512', 'maskable']]) {
   const it = iconEntries.find(x => x.src === wantIcon[0]);
   assert.ok(it && it.sizes === wantIcon[1] && it.purpose === wantIcon[2] && it.type === 'image/png', '#7: manifest 아이콘 ' + wantIcon.join(' · '));
 }
@@ -329,9 +329,10 @@ for (const [f, s] of Object.entries(iconSizes)) {
   assert.equal(info.h, s, '#7: ' + f + ' 높이 ' + s);
   assert.ok(info.bytes > 3000, '#7: ' + f + ' 고해상도 아이콘(빈 파일 아님)');
 }
-assert.ok(statSync('public/icon.svg').size > 1000 && read('public/icon.svg').includes('linearGradient') && read('public/icon.svg').includes("stroke=\"url(#goldSide)\""), '#7: icon.svg 새 엠블럼 벡터(그라데이션·골드)');
-assert.ok(indexHtml.includes('content="#0b215c"') && indexHtml.includes('apple-touch-icon') && indexHtml.includes('/icon-192.png'), '#7: index.html 테마 컬러·아이콘 링크');
-assert.ok(sw.includes("'/icon-192.png'") && sw.includes("'/icon-512.png'") && sw.includes("'/icon-maskable-512.png'") && sw.includes("'/apple-touch-icon.png'"), '#7: sw.js CORE_ASSETS 새 아이콘');
+// v54: 앱 아이콘 = 3안 3D 포우 마스코트(PNG 5종) — 구 gold 왕관/방패 icon.svg 제거
+assert.ok(!existsSync('public/icon.svg') && !read('public/manifest.webmanifest').includes('icon.svg'), '#7 v54: 구 gold 엠블럼 icon.svg 제거');
+assert.ok(indexHtml.includes('content="#133382"') && indexHtml.includes('apple-touch-icon') && indexHtml.includes('/icon-192.png?v=6'), '#7 v54: index.html 테마 컬러·포우 아이콘 링크');
+assert.ok(sw.includes("'/icon-192.png?v=6'") && sw.includes("'/icon-512.png?v=6'") && sw.includes("'/icon-maskable-512.png?v=6'") && sw.includes("'/apple-touch-icon.png?v=6'"), '#7 v54: sw.js CORE_ASSETS 포우 아이콘');
 // v54: 인앱 오프너는 v52 텍스트 전용 구조로 원복 + v53 딥 로열블루 바탕 유지 + 글자색만 흰색
 assert.ok(main.includes('className="app-opener"') && main.includes('opener-brand opener-brand-only') && main.includes('>Champions OKR</div>'), '#7 v54: 인앱 오프너 v52 텍스트 전용 구조 원복');
 for (const gone of ['v53-opener', 'opener-v53-emblem', 'opener-v53-word', 'v53-opener-ring', 'v53-opener-glow', 'v53Ring']) {
