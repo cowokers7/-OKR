@@ -416,14 +416,35 @@ export default function CharacterTab({
   const [tapFx, setTapFx] = useState(null);
   const tapFxSeqRef = useRef(0);
   const tapPointRef = useRef(null);
+  // v46 튜토리얼: 로비 말풍선·캐릭터를 3번 탭하면 팁을 읽은 것으로 기록
+  // v47: 액션형 말풍선이 다른 화면으로 이동해도 탭 횟수가 이어지도록 localStorage 에 저장(완료 시 정리)
+  // v63: 말풍선 탭 전용이던 카운트를 캐릭터 탭까지 확장 — 어느 쪽을 눌러도 1/3 → 2/3 → 3/3
+  const quoteTapRef = useRef(0);
+  const quoteTapDoneRef = useRef(false);
+  const noteQuoteTap = useCallback(() => {
+    if (!isSelf || quoteTapDoneRef.current) return;
+    let prev = 0;
+    try { prev = Number(localStorage.getItem('champions-tut-quote-taps') || 0) || 0; } catch { prev = 0; }
+    quoteTapRef.current = prev + 1;
+    try { localStorage.setItem('champions-tut-quote-taps', String(quoteTapRef.current)); } catch { /* noop */ }
+    // v48: 코치마크 말풍선 카운터(1/3 → 2/3 → 3/3) 실시간 갱신
+    if (onTutorialQuoteProgress) onTutorialQuoteProgress(Math.min(3, quoteTapRef.current));
+    if (quoteTapRef.current >= 3) {
+      quoteTapDoneRef.current = true;
+      try { localStorage.removeItem('champions-tut-quote-taps'); } catch { /* noop */ }
+      if (onTutorialQuotes) onTutorialQuotes();
+    }
+  }, [isSelf, onTutorialQuotes, onTutorialQuoteProgress]);
   const handleAvatarTap = useCallback(() => {
     if (noticeVisibleRef.current) return;
     if (tapFxItem && tapPointRef.current) {
       tapFxSeqRef.current += 1;
       setTapFx({ key: tapFxSeqRef.current, x: tapPointRef.current.x, y: tapPointRef.current.y, item: tapFxItem });
     }
+    // v63: 캐릭터를 눌러도 다음 팁으로 바뀌고 Step 7 탭 카운트에 포함된다
+    noteQuoteTap();
     showQuoteRef.current({});
-  }, [tapFxItem]);
+  }, [tapFxItem, noteQuoteTap]);
   // v46 튜토리얼: 캐릭터를 좌우로 충분히(반 바퀴=12프레임 누적) 돌리면 1회 알림
   const turnRef = useRef({ last: null, accum: 0, fired: false });
   const handleTurnFrame = useCallback((f) => {
@@ -551,28 +572,14 @@ export default function CharacterTab({
     else if (action === 'upload') onOpenUpload && onOpenUpload();
     else if (action === 'okr') onOpenOkr && onOpenOkr();
   }, [quote, onOpenMissions, onOpenRewardInbox, onOpenUpload, onOpenOkr]);
-  // v46 튜토리얼: 로비 말풍선을 3번 탭하면 팁을 읽은 것으로 기록
-  // v47: 액션형 말풍선이 다른 화면으로 이동해도 탭 횟수가 이어지도록 localStorage 에 저장(완료 시 정리)
-  const quoteTapRef = useRef(0);
-  const quoteTapDoneRef = useRef(false);
+  // v46 튜토리얼: 로비 말풍선을 3번 탭하면 팁을 읽은 것으로 기록(v63: 캐릭터 탭도 같은 noteQuoteTap 로 카운트)
   const handleQuoteTap = useCallback((actionFn) => {
-    if (isSelf && !quoteTapDoneRef.current) {
-      let prev = 0;
-      try { prev = Number(localStorage.getItem('champions-tut-quote-taps') || 0) || 0; } catch { prev = 0; }
-      quoteTapRef.current = prev + 1;
-      try { localStorage.setItem('champions-tut-quote-taps', String(quoteTapRef.current)); } catch { /* noop */ }
-      // v48: 코치마크 말풍선 카운터(1/3 → 2/3 → 3/3) 실시간 갱신
-      if (onTutorialQuoteProgress) onTutorialQuoteProgress(Math.min(3, quoteTapRef.current));
-      if (quoteTapRef.current >= 3) {
-        quoteTapDoneRef.current = true;
-        try { localStorage.removeItem('champions-tut-quote-taps'); } catch { /* noop */ }
-        if (onTutorialQuotes) onTutorialQuotes();
-      }
-      // v48: 연속 가이드 Step 7 에서는 3탭 카운트만 — 다른 화면으로 튀지 않게 액션 이동을 잠시 막는다
-      if (quoteTapOnly) return;
-    }
+    noteQuoteTap();
+    // v48: 연속 가이드 Step 7 에서는 3탭 카운트만 — 다른 화면으로 튀지 않게 액션 이동을 잠시 막는다
+    // v63: 화면 이동만 막고, 팁 멘트는 탭할 때마다 즉시 다음 팁으로 교체한다(탭해도 멈춰 보이던 버그 수정)
+    if (quoteTapOnly) { advanceQuoteRef.current(true); return; }
     if (typeof actionFn === 'function') actionFn();
-  }, [isSelf, onTutorialQuotes, onTutorialQuoteProgress, quoteTapOnly]);
+  }, [noteQuoteTap, quoteTapOnly]);
   const handleQuoteActionTap = useCallback(() => handleQuoteTap(handleQuoteAction), [handleQuoteTap, handleQuoteAction]);
   const handleQuoteNextTap = useCallback(() => handleQuoteTap(() => advanceQuoteRef.current(true)), [handleQuoteTap]);
 

@@ -40,7 +40,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v62'"), 'sw.js team-okr-v62');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v63'"), 'sw.js team-okr-v63');
 assert.ok(main.includes("import './style-v49.css';"), 'v49 CSS 로드');
 assert.ok(existsSync('src/style-v49.css'), 'v49 CSS 파일 존재');
 assert.ok(main.includes("import './style-v48.css';") && main.includes("import './style-v47.css';"), '이전 CSS 유지');
@@ -146,9 +146,9 @@ assert.ok(inbox.includes('아직 받을 보상이 없어요.') && inbox.includes
 assert.ok(v46.includes("title: '캐릭터 돌려보기'") && v46.includes("title: '우리 지점 목표 보기'") && v46.includes("title: '보상함 열어보기'") && v46.includes("title: '내 강점·보완 팁 보기'") && v46.includes("title: '스토어 구경하기'") && v46.includes("title: '도감에서 다음 칭호 보기'") && v46.includes("title: '말풍선 팁 보기'") && v46.includes("title: '+ 일지 창 미리 보기'"), 'v46 튜토리얼 8단계 제목 최종안');
 assert.ok(v46.includes('처음이시죠? 반가워요!') && v46.includes('3분이면 앱 사용법을 다 볼 수 있어요. 다 마치면 800P와 다이아 70을 보상함에서 받아요.') && v46.includes("V48_WELCOME_CTA = '둘러보기 시작'"), 'v46 웰컴 카드 최종안');
 assert.ok(v46.includes("'아직 차례 전'") && v46.includes("'진행 중'") && v46.includes("'받았어요'") && v46.includes("'받으러 가기'"), 'v46 상태 라벨 최종안');
-assert.ok(v46.includes("hint: '여기를 누르면 우리 지점 목표가 펼쳐져요'") && v46.includes("hint: '말풍선을 세 번 누르면 오늘의 팁이 보여요'"), 'v46 코치마크 최종안');
+assert.ok(v46.includes("hint: '여기를 누르면 우리 지점 목표가 펼쳐져요'") && v46.includes("hint: '말풍선을 세 번 누르면 다음 팁으로 바뀌어요'"), 'v46 코치마크 최종안');
 assert.ok(v45.includes('0건인 날 3일 이하로 지키기') && v45.includes('우리 지점 \' + fmtMan(branchTarget) + \'만원 돌파') && v45.includes("'월 목표를 4등분한 이번 주 몫이에요'"), 'v45 최종안');
-assert.ok(feed.includes("PUBLIC_MONTHLY_MASKED_TEXT = '월간 목표 달성!'") && feed.includes("PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 판매!'") && feed.includes('칭호를 받았어요') && feed.includes('를 샀어요') && feed.includes('건 팔았어요'), 'homeFeed 최종안');
+assert.ok(feed.includes("PUBLIC_MONTHLY_MASKED_TEXT = '월간 목표 달성!'") && feed.includes("PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 세일즈!'") && feed.includes('칭호를 받았어요') && feed.includes('를 샀어요') && feed.includes('건 세일즈했어요'), 'homeFeed 최종안');
 assert.ok(points.includes("'아직 도전 중'") && points.includes("'내 화면에서만 받을 수 있어요'") && points.includes("'1월 1일부터 받을 수 있어요'") && points.includes("'받을 포인트 없음'") && points.includes("'실적 집계 중'"), 'points 최종안');
 assert.ok(rewardInbox.includes('캐릭터를 얻었어요') && rewardInbox.includes("n + '개 받았어요!'"), 'rewardInbox 최종안');
 assert.ok(diamonds.includes('에서 \' + item.speciesName + \' 캐릭터가 열려요.') && diamonds.includes('💎 더 있으면 살 수 있어요'), 'diamonds 최종안');
@@ -164,7 +164,7 @@ assert.ok(track.includes('data-v48-tut-card="1"') && track.includes('V48_TUT_CAR
 
 
 // ---------- 7) v49 긴급 실기기 버그 수정: 튜토리얼 Step2 영구 정지(레이스) · 코치마크 점/화살표 · 미니 바 말줄임 ----------
-assert.ok(v46.includes("tut_goal: '목표 화면 확인'") && v46.includes("tut_reward_box: '보상함 열기'") && v46.includes("tut_stats: '스탯 보기'") && v46.includes("tut_store: '스토어 열기'") && v46.includes("tut_titles: '칭호 도감 열기'") && v46.includes("tut_quotes: '말풍선 3번 탭'") && v46.includes("tut_upload: '+ 일지 열기'") && v46.includes("tut_character: '캐릭터 돌려보기'"), 'v49 guided 짧은 액션 라벨 8종');
+assert.ok(v46.includes("tut_goal: '목표 화면 확인'") && v46.includes("tut_reward_box: '보상함 열기'") && v46.includes("tut_stats: '스탯 보기'") && v46.includes("tut_store: '스토어 열기'") && v46.includes("tut_titles: '칭호 도감 열기'") && v46.includes("tut_quotes: '말풍선·캐릭터 3번 탭'") && v46.includes("tut_upload: '+ 일지 열기'") && v46.includes("tut_character: '캐릭터 돌려보기'"), 'v49 guided 짧은 액션 라벨 8종');
 assert.ok(v46.includes('export const V49_STEP_CONFIRM_MS = 650;'), 'v49 화면 기반 단계 0.65초 자동 확인 상수');
 assert.ok(main.includes('V49_GUIDED_LABELS,V49_STEP_CONFIRM_MS') && main.includes("barLabel:V49_GUIDED_LABELS[v48Guided.key]||''"), 'guided 뷰 barLabel 전달');
 assert.ok(overlay.includes('guided.barLabel || guided.hint') && overlay.includes('data-v48-guided-label="1"') && overlay.includes('title={guided.hint || \'\'}'), '미니 바 짧은 라벨 · 전체 힌트는 title');

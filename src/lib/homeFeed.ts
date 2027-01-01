@@ -77,7 +77,7 @@ export function homeFeedDateLabel(epoch: number, now: Date = new Date()): string
 }
 
 export const PUBLIC_MONTHLY_MASKED_TEXT = '월간 목표 달성!';
-export const PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 판매!';
+export const PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 세일즈!';
 
 /** 본인·관리자가 아닌 타인의 소식에서 금액 괄호·원시 건수를 제거한다 */
 export function maskHomeFeedItemForViewer<T extends HomeFeedItem>(item: T, viewerId: string | null | undefined, isAdmin: boolean): T {
@@ -175,7 +175,7 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
   }
   for (const [key, v] of daySales) {
     if (v.sales < 3) continue;
-    push('bigday', v.userId, '🔥', `하루 ${v.sales}건 팔았어요`, dayEpoch(v.date), key);
+    push('bigday', v.userId, '🔥', `하루 ${v.sales}건 세일즈했어요`, dayEpoch(v.date), key);
   }
 
   const rank: Record<HomeFeedKind, number> = { bigday: 0, monthly: 1, shop: 2, title: 3 };

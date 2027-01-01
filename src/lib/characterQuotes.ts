@@ -59,11 +59,11 @@ export const CHARACTER_DEFAULT_QUOTES: Record<string, string[]> = {
     '마지막 인사까지 좋은 인상, 진짜 실력!',
   ],
   panda: [
-    '천천히 가도 괜찮아요, 꾸준히 가요~',
-    '대나무 한 입 삼키고 같이 가요~',
-    '서두르지 말고 같은 페이스로 가요~',
+    '천천히 가도 괜찮아요, 꾸준히 가요.',
+    '대나무 한 입 삼키고 같이 가요.',
+    '서두르지 말고 같은 페이스로 가요.',
     '거절은 내 탓 아니에요. 꾸준히 가요!',
-    '느려도 멈추지 않으면 다 와요~',
+    '느려도 멈추지 않으면 다 와요.',
   ],
   fox: [
     '흐름 좋아요, 오늘 각 잡혔네.',
@@ -96,7 +96,7 @@ export const CHARACTER_DEFAULT_QUOTES: Record<string, string[]> = {
   eagle: [
     '시야 넓게, 오늘은 크게 갑시다!',
     '높은 곳에서 보면 길이 한눈에 보여요!',
-    '결정은 고객이, 시도는 내가! 자신 있게!',
+    '결정은 시민이, 시도는 내가! 자신 있게!',
     '첫 출금 안내까지 챙기면 완벽해요!',
     '말한 뒤엔 잠깐, 상대 대답을 들어요.',
   ],
@@ -246,7 +246,7 @@ export function buildQuoteCandidates(input: QuoteInput): CharacterQuote[] {
   if (yesterdaySales >= 3) {
     data.push({
       id: 'data-sales',
-      text: '어제 ' + yesterdaySales + '건 팔았어요. 오늘도 이 페이스로 가요.',
+      text: '어제 ' + yesterdaySales + '건 세일즈했어요. 오늘도 이 페이스로 가요.',
       action: null,
       source: 'data',
       avatarId: id,

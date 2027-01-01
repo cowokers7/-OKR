@@ -26,7 +26,7 @@ const OLD_TONE = ['무조건 Yes', '9번의 Yes', '가정하기', '26세 이상'
 // 0) 불변 조건: 점검 모드 ON 유지 · sw v43
 const main = read('src/main.jsx');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v62'"), true, 'sw.js team-okr-v62');
+assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v63'"), true, 'sw.js team-okr-v63');
 
 // 1) 로비 말풍선 — BM academy 핵심 포인트를 성격별 1줄에 녹이고, 타인 화면 안전 규칙 유지
 {
@@ -75,7 +75,7 @@ assert.equal(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v62'"), true,
   const byId = Object.fromEntries(c.map((x) => [x.id, x.text]));
   assert.ok(byId['data-mission'].includes('확인할 미션이 3개 있어요.'), '미션 대사 톤(v50: 미션은 확인할 미션으로 안내)');
   assert.ok(byId['data-journal'].includes('오늘 일지 남기고 하루 마무리해요.'), '저녁 일지 대사 자연스러운 톤');
-  assert.ok(byId['data-sales'].includes('어제 4건 팔았어요. 오늘도 이 페이스로 가요.'), '어제 세일즈 대사 자연스러운 톤');
+  assert.ok(byId['data-sales'].includes('어제 4건 세일즈했어요. 오늘도 이 페이스로 가요.'), '어제 세일즈 대사 자연스러운 톤');
   assert.ok(!byId['data-sales'].includes('평균을 이기'), '어제 세일즈 대사에 "평균을 이기" 0건');
   assert.ok(byId['data-monthly'].includes('월간 목표 85%예요. 남은 기간 동안 조금씩 채워요.'), '월간 목표 대사 톤');
   for (const item of c) assert.ok(item.text.length <= 40, '데이터 대사 과도하게 길지 않음: ' + item.text);

@@ -216,7 +216,9 @@ export default function TutorialOverlay({
       const gap = (gesture === 'tap' || gesture === 'multi') && topZone ? Math.max(10, Math.ceil((gestPt || ptr).cy + 77 - hole.bottom + 14)) : 10;
       const above = hole.top - 8;
       const below = vh - hole.bottom - 8;
-      let placeAbove = above >= tipH + gap && above >= below;
+      // v63: Step 7(multi · 말풍선 3탭)은 위 공간이 있으면 항상 말풍선 위쪽에 띄운다 — 툴팁이 캐릭터 얼굴을 가리지 않는다
+      const fitAbove = above >= tipH + gap;
+      let placeAbove = fitAbove && (gesture === 'multi' || above >= below);
       let top = placeAbove ? hole.top - gap - tipH : hole.bottom + gap;
       if (!placeAbove && below < tipH + gap && (above >= tipH + gap || above > below)) {
         placeAbove = true;
@@ -318,7 +320,7 @@ export default function TutorialOverlay({
               <span className="v48-tip-ico" aria-hidden="true">{done ? <IconCheck size={13} /> : <IconBolt size={13} />}</span>
               <span className="v48-tip-txt">{done ? '완료! 다음으로 넘어가요' : hint}</span>
               {gesture === 'multi' && !done && (
-                <span className="v48-tip-count" data-v48-counter={count} aria-label={'말풍선 탭 ' + count + ' / 3'}>
+                <span className="v48-tip-count" data-v48-counter={count} aria-label={'말풍선·캐릭터 탭 ' + count + ' / 3'}>
                   <span className="v48-tip-dots" aria-hidden="true"><i className={count >= 1 ? 'on' : ''} /><i className={count >= 2 ? 'on' : ''} /><i className={count >= 3 ? 'on' : ''} /></span>
                   <b>{count}/3</b>
                 </span>

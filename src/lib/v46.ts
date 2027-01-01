@@ -29,7 +29,7 @@ export const V46_TUTORIAL_MISSIONS: V46TutorialDef[] = [
   { key: 'tut_stats', step: 4, day: 2, title: '내 강점·보완 팁 보기', action: '캐릭터 화면에서 스탯 열기', points: 100, diamonds: 0, icon: 'bolt' },
   { key: 'tut_store', step: 5, day: 2, title: '스토어 구경하기', action: '스토어 열기', points: 100, diamonds: 0, icon: 'coin' },
   { key: 'tut_titles', step: 6, day: 2, title: '도감에서 다음 칭호 보기', action: '칭호 도감 열기', points: 100, diamonds: 0, icon: 'trophy' },
-  { key: 'tut_quotes', step: 7, day: 3, title: '말풍선 팁 보기', action: '로비 말풍선을 3번 탭하기', points: 100, diamonds: 0, icon: 'sparkle' },
+  { key: 'tut_quotes', step: 7, day: 3, title: '말풍선 팁 보기', action: '로비 말풍선·캐릭터를 3번 탭하기', points: 100, diamonds: 0, icon: 'sparkle' },
   { key: 'tut_upload', step: 8, day: 3, title: '+ 일지 창 미리 보기', action: '+ 일지 버튼 누르기', points: 100, diamonds: 0, icon: 'check' },
 ];
 
@@ -55,7 +55,7 @@ export const V46_TUTORIAL_GUIDE: Record<string, V46TutorialGuideDef> = {
   tut_stats: { target: 'stats', hint: '내 강점과 보완 팁이 여기 있어요', gesture: 'tap' },
   tut_store: { target: 'store', hint: '여기를 누르면 스토어가 열려요', gesture: 'tap' },
   tut_titles: { target: 'titles', hint: '여기를 누르면 도감이 열려요', gesture: 'tap' },
-  tut_quotes: { target: 'quotes', hint: '말풍선을 세 번 누르면 오늘의 팁이 보여요', gesture: 'multi' },
+  tut_quotes: { target: 'quotes', hint: '말풍선을 세 번 누르면 다음 팁으로 바뀌어요', gesture: 'multi' },
   tut_upload: { target: 'upload_fab', hint: '여기를 누르면 + 일지 창이 열려요', gesture: 'tap' },
 };
 
@@ -77,7 +77,7 @@ export const V49_GUIDED_LABELS: Record<string, string> = {
   tut_stats: '스탯 보기',
   tut_store: '스토어 열기',
   tut_titles: '칭호 도감 열기',
-  tut_quotes: '말풍선 3번 탭',
+  tut_quotes: '말풍선·캐릭터 3번 탭',
   tut_upload: '+ 일지 열기',
 };
 export const V49_STEP_CONFIRM_MS = 650;

@@ -1,0 +1,3 @@
+/* v63 — 현장 캠페인 용어 통일 + 로비 말풍선 고아 줄바꿈 0 (~ · ! · . 만 다음 줄로 떨어지지 않게) */
+.lobby-quote{text-wrap:balance}
+.lobby-quote .lobby-quote-text{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance;line-height:1.3;text-align:center}

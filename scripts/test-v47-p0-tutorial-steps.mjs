@@ -32,7 +32,7 @@ const mig = read('supabase/migrations/202701010006_v47_p0_hardening.sql');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v62'"), 'sw.js team-okr-v62');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v63'"), 'sw.js team-okr-v63');
 assert.ok(main.includes("import './style-v47.css';"), 'v47 CSS 로드');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 유지');
 assert.ok(existsSync('src/style-v47.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v47 파일 존재');

@@ -180,7 +180,7 @@ export default function GoalBoard({
         <>
           <MilestoneCard
             code="O1" areaId="v45-ms-O1"
-            title={monthNum + '월 지점 매출 이정표'}
+            title={monthNum + '월 지점 개발 이정표'}
             curText={calc.o1.curText} pctRaw={calc.o1.pct} barPct={calc.o1.barPct}
             nodes={calc.o1.nodes} coins={[1000, 2000, 3000]}
             statusText={goalStatusLine(calc.o1.pct, nowDate)}

@@ -7,7 +7,7 @@
 
 /* 로비 말풍선: 23~28자 첫인사가 2줄까지 자연스럽게 — 넘침 0 (320/360/390) */
 .lobby-quote{height:auto;min-height:34px;max-height:58px;max-width:min(292px,calc(100vw - 28px));padding:7px 14px;border-radius:19px;white-space:normal;line-height:1.3}
-.lobby-quote-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3;text-align:center}
+.lobby-quote-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip;white-space:normal;word-break:keep-all;overflow-wrap:break-word;line-height:1.3;text-align:center;text-wrap:balance}
 button.lobby-quote{padding:7px 12px 7px 14px}
 button.lobby-quote.is-next{padding:7px 14px}
 @media(max-width:359px){.lobby-quote{font-size:12px;max-width:calc(100vw - 24px);padding:6px 12px}}

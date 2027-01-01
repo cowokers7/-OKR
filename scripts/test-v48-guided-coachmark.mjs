@@ -32,7 +32,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v62'"), 'sw.js team-okr-v62');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v63'"), 'sw.js team-okr-v63');
 assert.ok(main.includes("import './style-v48.css';"), 'v48 CSS 로드');
 assert.ok(main.includes("import './style-v47.css';") && main.includes("import './style-v46.css';"), '이전 CSS 유지');
 assert.ok(existsSync('src/style-v48.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v48 파일 존재');
@@ -105,7 +105,7 @@ assert.ok(goal.includes("data-v47-guide={c.id === 'O1' ? 'goal' : undefined}") &
 assert.ok(inbox.includes("data-v47-guide={idx === 0 ? 'reward_box' : undefined}") && inbox.includes('data-v47-guide="reward_all"') && inbox.includes('data-v47-guide-alt="reward_box"'), '보상함 첫 보상·[모두 받기] 타깃');
 assert.ok(character.includes('data-v47-guide="upload_fab"') && character.includes('data-v47-guide="character"') && character.includes('data-v47-guide="stats"') && character.includes('data-v47-guide="quotes"'), 'CharacterTab 타깃');
 assert.ok(character.includes('closeSignal') && character.includes('onTutorialQuoteProgress') && character.includes('quoteTapOnly'), 'CharacterTab closeSignal·카운터·탭전용');
-assert.ok(character.includes('if (quoteTapOnly) return;') && character.includes('if (onTutorialQuoteProgress) onTutorialQuoteProgress(Math.min(3, quoteTapRef.current));'), 'Step 7: 3탭 카운트 + 화면 튐 방지');
+assert.ok(character.includes('if (quoteTapOnly) { advanceQuoteRef.current(true); return; }') && character.includes('if (onTutorialQuoteProgress) onTutorialQuoteProgress(Math.min(3, quoteTapRef.current));'), 'Step 7: 3탭 카운트 + 화면 튐 방지 + 탭마다 팁 즉시 교체(v63)');
 
 // ---------- 5) 미션 → 일간: 1장 요약 카드 + 1/4 미리보기 인라인 (8개 카드·토글 제거) ----------
 assert.ok(!track.includes('v46-seg-btn') && !track.includes('TutorialTrack') && !track.includes('v46-tut') && !track.includes('v47-prog-track'), '8개 세부 카드 목록·서브 토글 제거');
