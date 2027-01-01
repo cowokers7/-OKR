@@ -1,0 +1,244 @@
+import React, { useMemo, useState } from 'react';
+import {
+  O2_OBJECTIVE_ID, O3_OBJECTIVE_ID, objectiveById, sharedKrsOf, findO1CommonKr,
+  kstTodayOf, monthRowOf, o1Milestone, o2Milestone, o2Summary, o3Summary, fmtMan, clampPct, num,
+} from '../lib/v45';
+import {
+  IconClose, IconRefresh, IconCheck, IconStar, IconUsers, IconLock, IconCoinP, IconBolt,
+} from './V45Icons';
+
+const CHAPTERS = [
+  { id: 'O1', label: 'O1' },
+  { id: 'O2', label: 'O2' },
+  { id: 'O3', label: 'O3' },
+];
+
+const fmtValue = (v) => {
+  const n = num(v);
+  return Number.isInteger(n) ? n.toLocaleString('en-US') : String(Math.round(n * 100) / 100);
+};
+
+function krPctOf(k) {
+  if (!k) return null;
+  if (k.auto_pending) return 0;
+  const target = Number(k.target_value);
+  const current = Number(k.current_value);
+  if (!Number.isFinite(target) || !Number.isFinite(current)) return null;
+  const lower = k.measurement_direction === 'lower'
+    || (k.baseline_value !== null && k.baseline_value !== undefined && Number(k.target_value) < Number(k.baseline_value));
+  if (lower) {
+    if (current <= target) return 100;
+    const rawStart = k.baseline_value ?? k.start_value;
+    if (rawStart === null || rawStart === undefined || rawStart === '') return null;
+    const start = Number(rawStart);
+    if (!Number.isFinite(start) || start <= target) return null;
+    return Math.min(99, Math.max(0, Math.round(((start - current) / (start - target)) * 10000) / 100));
+  }
+  if (target <= 0) return current >= target ? 100 : 0;
+  return Math.round(Math.max(0, Math.min(100, (current / target) * 100)) * 100) / 100;
+}
+
+function MilestoneCard({ code, title, curText, pctRaw, barPct, nodes, coins, areaId }) {
+  const bubblePos = Math.min(88, Math.max(18, num(pctRaw)));
+  const bubbleText = String(curText).endsWith('%') ? String(curText) : String(curText) + ' · ' + Math.max(0, Math.round(num(pctRaw))) + '%';
+  return (
+    <section className={'v45-ms-card' + (coins ? '' : ' no-coins')} id={areaId} data-v45-card={code}>
+      <div className="v45-ms-head">
+        <span className="v45-o-pill">{code}</span>
+        <span className="v45-ms-title">{title}</span>
+        <span className="v45-ms-badge"><IconRefresh size={12} />자동 집계</span>
+      </div>
+      <div className="v45-ms-area">
+        <div className="v45-ms-track">
+          <div className="v45-ms-bubble" style={{ left: bubblePos + '%' }}><i className="bdot" />{bubbleText}</div>
+          <div className="v45-ms-stem" style={{ left: bubblePos + '%' }} />
+          <div className="v45-ms-line" />
+          <div className="v45-ms-fill" style={{ width: Math.max(0, Math.min(100, num(barPct))) + '%' }} />
+          {nodes.map((n, i) => {
+            const left = ((i + 1) * 100) / nodes.length + '%';
+            return (
+              <React.Fragment key={i}>
+                <div className={'v45-ms-node ' + (n.goal ? 'goal' : n.done ? 'done' : 'todo')} style={{ left }}>
+                  {n.goal ? <IconStar size={11} /> : n.done ? <IconCheck size={11} /> : <i className="v45-ms-dot" />}
+                </div>
+                <div className={'v45-ms-lbl' + (n.goal ? ' goal' : '')} style={{ left }}>{n.label}</div>
+                {coins && (
+                  <div className="v45-ms-coin" style={{ left }}>
+                    <IconCoinP size={13} />+{fmtValue(coins[i])}P
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function KrCard({ k }) {
+  const pct = krPctOf(k);
+  const pctText = (pct === null ? '—' : (Math.round(pct * 10) / 10) + '%');
+  const cur = num(k.current_value);
+  const target = num(k.target_value);
+  const unit = String(k.unit || '');
+  return (
+    <article className="v45-kr-card">
+      <div className="v45-kr-top">
+        <span className={'v45-kr-tag' + (k.auto ? ' is-auto' : '')}>{k.auto ? '자동' : '공통'}</span>
+        <b className="v45-kr-title">{k.title}</b>
+        <span className="v45-kr-pct">{pctText}</span>
+      </div>
+      <div className="v45-kr-bar"><i style={{ width: clampPct(pct === null ? 0 : pct) + '%' }} /></div>
+      <div className="v45-kr-foot">
+        <span>{fmtValue(k.auto_pending ? 0 : cur)}{unit} / {fmtValue(target)}{unit}</span>
+        {k.auto && <small>{k.auto_pending ? (k.auto_month || '') + ' 집계 대기' : (k.auto_label || '자동 집계')}</small>}
+      </div>
+    </article>
+  );
+}
+
+/** v45 목표 탭 — 우리 지점 전광판 (O1 매출 · O2 퀄리티 · O3 운영) */
+export default function GoalBoard({
+  objectives = [], branchSummary = null, publicRoster = [], o1PctRows = [], userId = '', now = null, onClose,
+}) {
+  const [chapter, setChapter] = useState('O1');
+  const nowDate = now || new Date();
+  const today = kstTodayOf(nowDate);
+  const ym = today.slice(0, 7);
+  const monthNum = Number(ym.slice(5, 7)) || 1;
+
+  const calc = useMemo(() => {
+    const o3obj = objectiveById(objectives, O3_OBJECTIVE_ID);
+    const commonKr = findO1CommonKr(objectives);
+    const branchRow = monthRowOf(branchSummary, ym);
+    const o1 = o1Milestone(branchRow.dev_sum, commonKr ? num(commonKr.target_value) : 900);
+    const o2s = o2Summary(branchSummary, ym, objectives);
+    const o2 = o2Milestone(o2s.avgWon);
+    const o3s = o3Summary(branchSummary, today, o3obj?.start_date || (ym + '-01'), objectives);
+    return { o1, o2, o2s, o3: o3s };
+  }, [objectives, branchSummary, ym, today]);
+
+  const board = useMemo(() => {
+    const rosterById = Object.fromEntries((publicRoster || []).map((r) => [r && r.user_id, r]));
+    const rows = Array.isArray(o1PctRows) ? o1PctRows.filter((r) => r && r.user_id) : [];
+    let list;
+    if (rows.length) {
+      list = rows.map((r) => ({
+        id: r.user_id,
+        name: (rosterById[r.user_id] && rosterById[r.user_id].full_name) || '팀원',
+        pct: Math.max(0, Math.round(num(r.pct))),
+      }));
+    } else {
+      list = (publicRoster || [])
+        .filter((r) => r && r.user_id && !['박동혁', '박동주'].includes(String(r.full_name || '')))
+        .map((r) => ({ id: r.user_id, name: r.full_name || '팀원', pct: null }));
+    }
+    return list.sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct) || String(a.name).localeCompare(String(b.name), 'ko'));
+  }, [o1PctRows, publicRoster]);
+
+  const o2Shared = sharedKrsOf(objectives, O2_OBJECTIVE_ID);
+  const o3Shared = sharedKrsOf(objectives, O3_OBJECTIVE_ID);
+
+  return (
+    <div className="v45-screen" data-v45-page="okr">
+      <header className="v45-hdr">
+        <h1 className="v45-hdr-title">목표</h1>
+        <span className="v45-chip-q1">2027 Q1</span>
+        <nav className="v45-chapters" role="tablist" aria-label="목표 챕터">
+          {CHAPTERS.map((c) => (
+            <button
+              key={c.id} type="button" role="tab" aria-selected={chapter === c.id}
+              className={'v45-chap' + (chapter === c.id ? ' on' : '')}
+              onClick={() => setChapter(c.id)}
+            >{c.label}</button>
+          ))}
+        </nav>
+        <button type="button" className="v45-close" onClick={onClose} aria-label="닫기"><IconClose size={20} /></button>
+      </header>
+
+      {chapter === 'O1' && (
+        <>
+          <MilestoneCard
+            code="O1" areaId="v45-ms-O1"
+            title={monthNum + '월 지점 매출 마일스톤'}
+            curText={calc.o1.curText} pctRaw={calc.o1.pct} barPct={calc.o1.barPct}
+            nodes={calc.o1.nodes} coins={[1000, 2000, 3000]}
+          />
+          <div className="v45-team-cap">
+            <span className="v45-team-cap-l"><IconUsers size={14} /><span>팀원 10명 진행률</span></span>
+            <span className="v45-team-cap-r"><IconLock size={11} />금액 비공개 · %만</span>
+          </div>
+          <div className="v45-team-grid" data-v45-team-grid="true">
+            {board.map((m) => {
+              const me = m.id === userId;
+              return (
+                <div key={m.id} className={'v45-mem' + (me ? ' me' : '')} data-user-id={m.id} data-pct={m.pct === null ? '' : String(m.pct)}>
+                  <div className="v45-mem-top">
+                    <span className="v45-mem-name">{m.name}{me && <span className="v45-tag-na">나</span>}</span>
+                    <span className="v45-mem-pct">{m.pct === null ? '—' : m.pct + '%'}</span>
+                  </div>
+                  <div className="v45-mem-bar"><i style={{ width: (m.pct === null ? 0 : Math.min(100, m.pct)) + '%' }} /></div>
+                </div>
+              );
+            })}
+            {!board.length && <p className="v45-empty">진행률 정보를 불러오는 중이에요.</p>}
+          </div>
+        </>
+      )}
+
+      {chapter === 'O2' && (
+        <>
+          <MilestoneCard
+            code="O2" areaId="v45-ms-O2"
+            title={monthNum + '월 지점 건당 평균 마일스톤'}
+            curText={calc.o2.curText} pctRaw={calc.o2.pct} barPct={calc.o2.barPct}
+            nodes={calc.o2.nodes} coins={null}
+          />
+          <div className="v45-gauge-grid">
+            <div className="v45-gauge" data-v45-gauge="zero">
+              <small>지점 제로율</small>
+              <b>{calc.o2s.pending ? '0' : fmtMan(calc.o2s.zeroRate)}%</b>
+              <span>목표 {fmtMan(calc.o2s.zeroTarget)}% 이하</span>
+              <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o2s.zeroPct) + '%' }} /></div>
+            </div>
+            <div className="v45-gauge" data-v45-gauge="quit">
+              <small>즉탈·비고율</small>
+              <b>{fmtMan(calc.o2s.qCurrent)}%</b>
+              <span>목표 {fmtMan(calc.o2s.qTarget)}% 미만</span>
+              <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o2s.qPct) + '%' }} /></div>
+            </div>
+          </div>
+          <div className="v45-sec-cap"><IconBolt size={13} /><span>지점 공통 핵심 결과</span></div>
+          <div className="v45-kr-list">
+            {o2Shared.map((k) => <KrCard key={k.id} k={k} />)}
+            {!o2Shared.length && <p className="v45-empty">표시할 공통 핵심 결과가 없어요.</p>}
+          </div>
+        </>
+      )}
+
+      {chapter === 'O3' && (
+        <>
+          <MilestoneCard
+            code="O3" areaId="v45-ms-O3"
+            title={monthNum + '월 일지 등록률 마일스톤'}
+            curText={calc.o3.rateText} pctRaw={calc.o3.pctRaw} barPct={calc.o3.pct}
+            nodes={calc.o3.nodes} coins={null}
+          />
+          <div className="v45-o3-sum" data-v45-o3-sum="true">
+            <div>
+              <small>이번 달 지점 누적 일지</small>
+              <b>{calc.o3.reportCount}건</b>
+            </div>
+            <span>평일 {calc.o3.weekdays}일 × 대상 {calc.o3.eligible}명 · 등록 {calc.o3.registered}건</span>
+          </div>
+          <div className="v45-sec-cap"><IconBolt size={13} /><span>지점 공통 핵심 결과</span></div>
+          <div className="v45-kr-list">
+            {o3Shared.map((k) => <KrCard key={k.id} k={k} />)}
+            {!o3Shared.length && <p className="v45-empty">표시할 공통 핵심 결과가 없어요.</p>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

@@ -14,7 +14,7 @@ const css = read('src/style-v3.css');
 
 // 0) 절대 불변: 점검 모드 ON 유지 · 관리자 1억 P/원장/보상함은 마이그레이션에서 미변경
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v44'"), 'sw.js team-okr-v44');
+assert.ok(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v45'"), 'sw.js team-okr-v45');
 
 // 1) 보상함 초기 sync 레이스 (#1)
 assert.ok(main.includes('createRewardSyncRunner'), '보상함 sync 직렬 실행기 사용');
@@ -37,7 +37,8 @@ assert.ok(!/insert into public\.(point_ledger|reward_inbox|point_balances)/i.tes
 assert.ok(main.includes("const directoryMembers=useMemo("), '공개 로스터 합친 팀원 디렉터리');
 assert.ok(main.includes("const directoryApprovedMembers=useMemo("), '승인 팀원 디렉터리');
 assert.ok(main.includes('directoryMembers.find(m=>m.id==='), '담당자 이름 조회에 디렉터리 사용');
-assert.ok(main.includes('<option value="">전체 담당자</option>{directoryApprovedMembers.map(m=>'), '담당자별 필터 옵션');
+// v45 목표 탭 전면 개편(지점 전광판)으로 목표 상세 필터 드롭다운은 제거됨 → 담당자 선택 옵션으로 디렉터리 사용을 검증
+assert.ok(main.includes('directoryApprovedMembers.filter(m=>!profile.team_id||m.team_id===profile.team_id||admin).map(m=><option key={m.id} value={m.id}>'), '담당자 선택 옵션에 승인 팀원 디렉터리 사용');
 assert.ok(main.includes('<TitleBookPanel members={directoryApprovedMembers}'), '도감 팀원 선택 = 승인 12명');
 assert.ok(main.includes('branchTeamIds.has(o.team_id)'), '같은 지점(루트 팀) 목표를 클라이언트 스코프에 포함');
 

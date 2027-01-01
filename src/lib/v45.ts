@@ -1,0 +1,459 @@
+// v45 — 목표(우리 지점 전광판) · 미션(내 퀘스트 2안) 순수 계산 라이브러리
+//  - 2027 Q1 O1(매출 900만 분산) · O2(퀄리티) · O3(운영) 마일스톤과 내 퀘스트(일간/주간/월간)를 계산한다.
+//  - 화면에 타인의 금액·건수·포인트를 만들지 않는다. O1 팀원 보드 % 는 서버 RPC(get_branch_o1_progress_pct)만 사용.
+//  - 포인트: DB 룰이 있는 것(일지 +100P · 실행 과제 +500P · KR +3,000P)만 coin 배지를 단다.
+//           신규 퀘스트(주간 페이스·빅 데이·제로일·지점 돌파)는 지급 룰이 아직 없으므로 soon(준비중)로 표시만 한다.
+import { detectAutoMetric, countWeekdays } from './krAuto';
+
+export const O1_OBJECTIVE_ID = '1b51c5b1-bb85-4f5f-b36f-d946c3018be3';
+export const O2_OBJECTIVE_ID = 'f1947a9c-118a-4af6-8789-9b2de4437e6d';
+export const O3_OBJECTIVE_ID = 'bf5ea046-a8bc-4e62-a974-6c720f6574ea';
+
+export interface BranchMonthRow {
+  ym: string; report_count: number; dev_sum: number; sales_sum: number; zero_count: number;
+}
+export interface BranchSummaryLike {
+  eligible_count?: number | null;
+  months?: Array<Partial<BranchMonthRow>> | null;
+  days?: Array<{ d: string; n: number }> | null;
+}
+
+export const num = (v: any): number => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+export const round1 = (v: number) => Math.round(v * 10) / 10;
+export const round2 = (v: number) => Math.round(v * 100) / 100;
+export const clampPct = (v: number) => Math.max(0, Math.min(100, Math.round(num(v))));
+/** 개발액 이상치 단일 규칙(v41): 0 < x < 100 만 정상 개발액(만원) */
+export const normalizeDev = (v: any): number => {
+  const n = num(v);
+  return n > 0 && n < 100 ? n : 0;
+};
+export const fmtMan = (v: number): string => {
+  const r = round1(num(v));
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+};
+export const fmtWon = (v: number): string => Math.round(num(v)).toLocaleString('en-US');
+
+export function kstTodayOf(now: Date = new Date()): string {
+  return new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+export function addDaysStr(dateStr: string, days: number): string {
+  const t = Date.parse(dateStr + 'T00:00:00Z');
+  if (!Number.isFinite(t)) return dateStr;
+  return new Date(t + days * 86400000).toISOString().slice(0, 10);
+}
+
+export function objectiveById(objectives: any[], id: string): any | null {
+  return (objectives || []).find((o) => o && o.id === id) || null;
+}
+export function krsOf(objectives: any[], id: string): any[] {
+  const o = objectiveById(objectives, id);
+  return Array.isArray(o?.key_results) ? o.key_results : [];
+}
+export function sharedKrsOf(objectives: any[], id: string): any[] {
+  return krsOf(objectives, id).filter((k) => k && (k.is_shared === true || k.is_common === true));
+}
+export function findO1CommonKr(objectives: any[]): any | null {
+  return krsOf(objectives, O1_OBJECTIVE_ID).find(
+    (k) => k && (k.is_shared === true || k.is_common === true) && detectAutoMetric(k) === 'branch_monthly_dev'
+  ) || null;
+}
+export function findO1PersonalKr(objectives: any[], uid: string): any | null {
+  if (!uid) return null;
+  return krsOf(objectives, O1_OBJECTIVE_ID).find(
+    (k) => k && k.owner_id === uid && k.is_shared !== true && k.is_common !== true && detectAutoMetric(k) === 'dev_sum'
+  ) || null;
+}
+
+export function monthRowOf(summary: BranchSummaryLike | null | undefined, ym: string): BranchMonthRow {
+  const m = summary && Array.isArray(summary.months)
+    ? summary.months.find((x) => String(x?.ym || '') === ym)
+    : null;
+  return m
+    ? { ym, report_count: num(m.report_count), dev_sum: num(m.dev_sum), sales_sum: num(m.sales_sum), zero_count: num(m.zero_count) }
+    : { ym, report_count: 0, dev_sum: 0, sales_sum: 0, zero_count: 0 };
+}
+
+// ---------------------------------------------------------------------------
+// O1 / O2 / O3 마일스톤
+// ---------------------------------------------------------------------------
+export interface MilestoneNode { value: number; label: string; done: boolean; goal: boolean }
+export function o1Milestone(devMan: number, target: number) {
+  const tgt = num(target) > 0 ? num(target) : 900;
+  const cur = round2(num(devMan));
+  const pctRaw = tgt > 0 ? Math.round((cur / tgt) * 100) : 0;
+  const nodes: MilestoneNode[] = [1, 2, 3].map((i) => {
+    const value = (tgt * i) / 3;
+    return { value, label: fmtMan(value) + '만', done: cur + 1e-9 >= value, goal: i === 3 };
+  });
+  return {
+    cur, target: tgt, pct: Math.max(0, pctRaw), barPct: clampPct(pctRaw),
+    curText: fmtMan(cur) + '만', nodes,
+  };
+}
+
+export function o2Milestone(avgWon: number) {
+  const cur = Math.max(0, Math.round(num(avgWon)));
+  const pctRaw = Math.round((cur / 22000) * 100);
+  const nodes: MilestoneNode[] = [19000, 20500, 22000].map((v, i) => ({
+    value: v, label: fmtWon(v) + '원', done: cur >= v, goal: i === 2,
+  }));
+  return {
+    cur, pct: Math.max(0, pctRaw), barPct: clampPct(pctRaw),
+    curText: fmtWon(cur) + '원', nodes,
+  };
+}
+
+export function o2Summary(branchSummary: BranchSummaryLike | null | undefined, ym: string, objectives: any[]) {
+  const row = monthRowOf(branchSummary, ym);
+  const pending = row.report_count === 0;
+  const avgWon = !pending && row.sales_sum > 0 ? Math.round((row.dev_sum * 10000) / row.sales_sum) : 0;
+  const zeroRate = pending ? 0 : round1((row.zero_count / row.report_count) * 100);
+
+  const zkr = krsOf(objectives, O2_OBJECTIVE_ID).find(
+    (k) => k && k.is_shared === true && detectAutoMetric(k) === 'branch_zero_rate'
+  ) || null;
+  const zeroTarget = zkr ? num(zkr.target_value) : 15;
+  const zeroBaseline = zkr && zkr.baseline_value !== null && zkr.baseline_value !== undefined ? num(zkr.baseline_value) : 24.4;
+  let zeroPct = 0;
+  if (!pending) {
+    if (zeroRate <= zeroTarget) zeroPct = 100;
+    else if (zeroBaseline > zeroTarget) zeroPct = clampPct(((zeroBaseline - zeroRate) / (zeroBaseline - zeroTarget)) * 100);
+  }
+
+  const qkr = krsOf(objectives, O2_OBJECTIVE_ID).find(
+    (k) => k && k.is_shared === true && detectAutoMetric(k) === null && /즉탈|비고/.test(String(k.title || ''))
+  ) || null;
+  const qTarget = qkr ? num(qkr.target_value) : 1;
+  const qCurrent = qkr ? num(qkr.current_value) : 0;
+  const qBaseline = qkr && qkr.baseline_value !== null && qkr.baseline_value !== undefined ? num(qkr.baseline_value) : qCurrent;
+  let qPct = 0;
+  if (qkr) {
+    if (qCurrent <= qTarget) qPct = 100;
+    else if (qBaseline > qTarget) qPct = clampPct(((qBaseline - qCurrent) / (qBaseline - qTarget)) * 100);
+  }
+  return {
+    row, pending, avgWon, zeroRate, zeroTarget, zeroBaseline, zeroPct,
+    qTarget, qCurrent, qBaseline, qPct, qTitle: qkr ? String(qkr.title || '') : '',
+  };
+}
+
+export function o3Summary(
+  branchSummary: BranchSummaryLike | null | undefined,
+  today: string,
+  startDate: string,
+  objectives: any[]
+) {
+  const ym = today.slice(0, 7);
+  const row = monthRowOf(branchSummary, ym);
+  const eligible = num(branchSummary?.eligible_count) || 10;
+  const pstart = startDate || ym + '-01';
+  const weekdays = /^\d{4}-\d{2}-\d{2}$/.test(today) && today >= pstart ? countWeekdays(pstart, today) : [];
+  const dayMap = new Map<string, number>();
+  for (const d of (branchSummary?.days || [])) {
+    if (d && d.d) dayMap.set(String(d.d).slice(0, 10), num(d.n));
+  }
+  let registered = 0;
+  for (const d of weekdays) registered += dayMap.get(d) || 0;
+  const slots = weekdays.length * eligible;
+  const pending = slots === 0;
+  const rate = pending ? 0 : round1((registered / slots) * 100);
+  const rateText = (Number.isInteger(rate) ? String(rate) : rate.toFixed(1)) + '%';
+  const nodes: MilestoneNode[] = [80, 90, 100].map((v, i) => ({
+    value: v, label: v + '%', done: !pending && rate + 1e-9 >= v, goal: i === 2,
+  }));
+  return {
+    row, eligible, weekdays: weekdays.length, registered, slots, pending, rate, rateText,
+    pct: clampPct(rate), pctRaw: Math.round(rate),
+    reportCount: row.report_count, devSum: row.dev_sum, nodes,
+    periodStart: pstart,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 내 퀘스트 (일간 / 주간 / 월간) — 2안 퀘스트 트랙
+// ---------------------------------------------------------------------------
+export type QuestStatus = 'done' | 'now' | 'locked' | 'over';
+export interface QuestView {
+  id: string;
+  status: QuestStatus;
+  statusLabel: string;
+  title: string;
+  /** DB 룰이 있는 실제 포인트(일지·실행 과제·KR)만 숫자. 없으면 null */
+  coin: number | null;
+  /** 지급 룰 미구현 → '준비중' 배지 */
+  soon: boolean;
+  /** '보너스' 문구 표시(지점 돌파) */
+  bonus: boolean;
+  bar: { pct: number; big: boolean } | null;
+  dots: { on: number; total: number } | null;
+  valueMain: string;
+  valueRest: string;
+  valueEm: string;
+  hint: string;
+  /** 완료 시 '보상함으로 →' 버튼 노출 */
+  inbox: boolean;
+  note: string;
+}
+
+export interface QuestBoardInput {
+  uid?: string;
+  name?: string;
+  now?: Date;
+  today?: string;
+  reports?: any[];
+  objectives?: any[];
+  branchSummary?: BranchSummaryLike | null;
+  settings?: any;
+  /** buildMissions 결과(보상함 sync 와 동일한 룰) — 실행 과제 완료 여부 확인용 */
+  missions?: any[];
+}
+
+export interface QuestBoard {
+  today: string;
+  month: string;
+  daily: QuestView[];
+  weekly: QuestView[];
+  monthly: QuestView[];
+}
+
+export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
+  const uid = String(input.uid || '');
+  const name = String(input.name || '').trim() || '내';
+  const today = input.today || kstTodayOf(input.now || new Date());
+  const ym = today.slice(0, 7);
+  const reports = Array.isArray(input.reports) ? input.reports : [];
+  const objectives = Array.isArray(input.objectives) ? input.objectives : [];
+  const settings = input.settings || {};
+  const missions = Array.isArray(input.missions) ? input.missions : [];
+  const summary = input.branchSummary || null;
+  const dailyPoints = num(settings.daily_report_points) || 100;
+  const initiativePoints = num(settings.initiative_points) || 500;
+  const krPoints = num(settings.kr_points) || 3000;
+
+  const myRows = uid ? reports.filter((r) => r && r.author_id === uid) : [];
+  const rowsWithDate = myRows.map((r) => ({ ...r, _d: String(r.report_date || '').slice(0, 10) })).filter((r) => r._d);
+  const monthRows = rowsWithDate.filter((r) => r._d.slice(0, 7) === ym && r._d <= today);
+
+  // 주(월~일) 안에서 이번 달에 속한 구간만 사용 (월 경계에서 지난달 실적을 이번 달 페이스에 넣지 않는다)
+  const weekStartRaw = addDaysStr(today, -(((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7)));
+  const weekEndRaw = addDaysStr(weekStartRaw, 6);
+  const monthFirst = ym + '-01';
+  const weekStart = weekStartRaw < monthFirst ? monthFirst : weekStartRaw;
+  const weekEnd = weekEndRaw > today ? today : weekEndRaw;
+  const weekRows = rowsWithDate.filter((r) => r._d >= weekStart && r._d <= weekEnd && r._d.slice(0, 7) === ym);
+
+  const daySales = (rows: any[]) => {
+    const map = new Map<string, number>();
+    for (const r of rows) map.set(r._d, (map.get(r._d) || 0) + num(r.sales));
+    return map;
+  };
+  const monthSalesDays = daySales(monthRows);
+  const weekSalesDays = daySales(weekRows);
+  const bigDayCount = (m: Map<string, number>) => [...m.values()].filter((v) => v >= 3).length;
+  const zeroDayCount = (rows: any[], m: Map<string, number>) => {
+    const dates = new Set(rows.map((r) => r._d));
+    let z = 0;
+    for (const d of dates) if ((m.get(d) || 0) === 0) z += 1;
+    return z;
+  };
+  const sumDev = (rows: any[]) => round2(rows.reduce((a, r) => a + normalizeDev(r.development_amount), 0));
+
+  // ---------------- 일간 ----------------
+  const doneToday = rowsWithDate.some((r) => r._d === today);
+  const daily: QuestView[] = [
+    {
+      id: 'daily_report',
+      status: doneToday ? 'done' : 'now',
+      statusLabel: doneToday ? '완료' : '진행중',
+      title: '오늘 업무일지 등록',
+      coin: dailyPoints,
+      soon: false,
+      bonus: false,
+      bar: { pct: doneToday ? 100 : 0, big: false },
+      dots: null,
+      valueMain: doneToday ? '1' : '0',
+      valueRest: ' / 1건',
+      valueEm: doneToday ? ' (100%)' : ' (0%)',
+      hint: doneToday ? '' : '오늘 1건',
+      inbox: doneToday,
+      note: doneToday ? '보상함에서 받기' : '',
+    },
+  ];
+
+  // ---------------- 주간 ----------------
+  const weekly: QuestView[] = [];
+  const pkr = findO1PersonalKr(objectives, uid);
+  const monthTarget = pkr ? num(pkr.target_value) : 0;
+  if (monthTarget > 0) {
+    const weeklyTarget = Math.max(1, Math.round(monthTarget / 4));
+    const weekActual = sumDev(weekRows);
+    const pctRaw = Math.round((weekActual / weeklyTarget) * 100);
+    const done = weekActual >= weeklyTarget;
+    weekly.push({
+      id: 'weekly_pace',
+      status: done ? 'done' : 'now',
+      statusLabel: done ? '완료' : '진행중',
+      title: '주간 페이스 달성',
+      coin: null,
+      soon: true,
+      bonus: false,
+      bar: { pct: clampPct(pctRaw), big: false },
+      dots: null,
+      valueMain: fmtMan(weekActual),
+      valueRest: ' / ' + fmtMan(weeklyTarget) + '만',
+      valueEm: ' (' + pctRaw + '%)',
+      hint: '월 목표 ÷ 4',
+      inbox: false,
+      note: '',
+    });
+  }
+  const wBig = bigDayCount(weekSalesDays);
+  weekly.push({
+    id: 'weekly_bigday',
+    status: wBig >= 1 ? 'done' : 'now',
+    statusLabel: wBig >= 1 ? '완료' : '진행중',
+    title: '이번 주 빅 데이 도전',
+    coin: null,
+    soon: true,
+    bonus: false,
+    bar: { pct: wBig >= 1 ? 100 : 0, big: false },
+    dots: null,
+    valueMain: String(wBig),
+    valueRest: ' / 1일',
+    valueEm: wBig >= 1 ? ' (100%)' : ' (0%)',
+    hint: '하루 3건+',
+    inbox: false,
+    note: '',
+  });
+
+  // 실행 과제 (내게 배정된 실행 과제 — 기존 +500P 룰)
+  const taskQuest = (i: any): QuestView => {
+    const completed = i.status === 'completed';
+    const m = missions.find((x) => x && x.kind === 'task' && x.initiativeId === i.id);
+    const reward = m ? num(m.reward) : (i.reward_points !== null && i.reward_points !== undefined ? num(i.reward_points) : initiativePoints);
+    const claimable = completed && !!m && !!m.claimable;
+    const progress = completed ? 100 : i.status === 'in_progress' ? 50 : 0;
+    const due = i.due_date ? String(i.due_date).slice(5).replace('-', '.') : '';
+    return {
+      id: 'task:' + i.id,
+      status: completed ? 'done' : 'now',
+      statusLabel: completed ? '완료' : '진행중',
+      title: String(i.title || '실행 과제'),
+      coin: reward > 0 ? reward : null,
+      soon: false,
+      bonus: false,
+      bar: { pct: progress, big: false },
+      dots: null,
+      valueMain: String(progress) + '%',
+      valueRest: '',
+      valueEm: '',
+      hint: completed ? '' : (due ? '마감 ' + due : ''),
+      inbox: claimable,
+      note: completed ? (claimable ? '보상함에서 받기' : '수령 완료') : '',
+    };
+  };
+  const tasks: QuestView[] = [];
+  for (const o of objectives) {
+    if (!o || o.objective_status === 'completed') continue;
+    for (const k of (o.key_results || [])) {
+      for (const i of (k.initiatives || [])) {
+        if (!i || i.assigned_to !== uid) continue;
+        tasks.push(taskQuest(i));
+      }
+    }
+  }
+  tasks.sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'));
+  weekly.push(...tasks);
+
+  // ---------------- 월간 ----------------
+  const monthly: QuestView[] = [];
+  if (pkr) {
+    const target = num(pkr.target_value);
+    const pending = !!pkr.auto_pending;
+    const cur = pending ? 0 : round2(num(pkr.current_value));
+    const pctRaw = target > 0 ? Math.round((cur / target) * 100) : 0;
+    const done = !pending && target > 0 && cur + 1e-9 >= target;
+    const reward = pkr.reward_points !== null && pkr.reward_points !== undefined ? num(pkr.reward_points) : krPoints;
+    monthly.push({
+      id: 'monthly_kr',
+      status: done ? 'done' : 'now',
+      statusLabel: done ? '완료' : '진행중',
+      title: name + ' 월 매출 ' + fmtMan(target) + '만원',
+      coin: reward > 0 ? reward : null,
+      soon: false,
+      bonus: false,
+      bar: { pct: clampPct(pctRaw), big: true },
+      dots: null,
+      valueMain: fmtMan(cur),
+      valueRest: ' / ' + fmtMan(target) + '만',
+      valueEm: ' (' + pctRaw + '%)',
+      hint: '',
+      inbox: done,
+      note: done ? '보상함에서 받기' : '',
+    });
+  }
+  const mBig = bigDayCount(monthSalesDays);
+  monthly.push({
+    id: 'monthly_bigday',
+    status: mBig >= 3 ? 'done' : 'now',
+    statusLabel: mBig >= 3 ? '완료' : '진행중',
+    title: '빅 데이(하루 3건+) 3회',
+    coin: null,
+    soon: true,
+    bonus: false,
+    bar: { pct: clampPct((mBig / 3) * 100), big: false },
+    dots: null,
+    valueMain: String(mBig),
+    valueRest: ' / 3회',
+    valueEm: '',
+    hint: '',
+    inbox: false,
+    note: '',
+  });
+  const zeroDays = zeroDayCount(monthRows, monthSalesDays);
+  const zeroOver = zeroDays > 3;
+  monthly.push({
+    id: 'monthly_zero',
+    status: zeroOver ? 'over' : 'now',
+    statusLabel: zeroOver ? '초과' : '진행중',
+    title: '제로일 3일 이하 유지',
+    coin: null,
+    soon: true,
+    bonus: false,
+    bar: null,
+    dots: { on: Math.min(zeroDays, 3), total: 3 },
+    valueMain: '현재 ' + zeroDays + '일',
+    valueRest: '',
+    valueEm: '',
+    hint: '한도 3일 이하',
+    inbox: false,
+    note: '',
+  });
+  const commonKr = findO1CommonKr(objectives);
+  const branchTarget = commonKr ? num(commonKr.target_value) : 900;
+  const branchRow = monthRowOf(summary, ym);
+  const branchPctRaw = branchTarget > 0 ? Math.round((branchRow.dev_sum / branchTarget) * 100) : 0;
+  const branchDone = branchTarget > 0 && branchRow.dev_sum + 1e-9 >= branchTarget;
+  monthly.push({
+    id: 'monthly_branch',
+    status: branchDone ? 'done' : 'locked',
+    statusLabel: branchDone ? '달성' : '잠김',
+    title: '지점 ' + fmtMan(branchTarget) + '만원 돌파',
+    coin: null,
+    soon: true,
+    bonus: true,
+    bar: { pct: clampPct(branchPctRaw), big: false },
+    dots: null,
+    valueMain: branchDone ? '돌파 완료' : branchPctRaw + '% 진행 중',
+    valueRest: '',
+    valueEm: '',
+    hint: '',
+    inbox: false,
+    note: '',
+  });
+
+  return { today, month: ym, daily, weekly, monthly };
+}
