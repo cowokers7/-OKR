@@ -1,3 +1,7 @@
 /* v63 — 현장 캠페인 용어 통일 + 로비 말풍선 고아 줄바꿈 0 (~ · ! · . 만 다음 줄로 떨어지지 않게) */
 .lobby-quote{text-wrap:balance}
 .lobby-quote .lobby-quote-text{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance;line-height:1.3;text-align:center}
+
+/* v63 — 스토어 🪙 포인트 탭 히어로 카드: 다이아 히어로(diamond-balance-card)와 톤·패딩·반경 통일 */
+.point-balance-card .point-balance-unit{font-style:normal;font-size:16px;font-weight:900;color:#DBEAFE;margin-left:-1px;letter-spacing:0}
+.point-balance-card .diamond-balance-meta small{font-size:11px;color:#E0F2FE;white-space:nowrap}

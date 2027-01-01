@@ -138,7 +138,23 @@ assert.ok(/const handleQuoteTap = useCallback\(\(actionFn\) => \{\s*noteQuoteTap
 assert.ok(charTab.includes('if (quoteTapOnly) { advanceQuoteRef.current(true); return; }'), 'Step 7: 화면 이동만 막고 팁 멘트는 즉시 교체');
 assert.ok(!charTab.includes('if (quoteTapOnly) return;'), 'Step 7: 멈춤 버그 코드 제거');
 
-// ---------- 6) 빌드 번들(있을 때) 잔여 현장 용어 0 ----------
+// ---------- 6) 스토어 🪙 포인트 탭 히어로 카드(다이아 탭과 통일) ----------
+{
+  const shop = read('src/components/ShopTab.jsx');
+  assert.ok(shop.includes('className="diamond-balance-card point-balance-card"') && shop.includes('aria-label="보유 포인트"'), '포인트 히어로 카드 = diamond-balance-card 톤 재사용');
+  assert.ok(shop.includes('<span className="diamond-shop-kicker">CHAMPIONS · POINT SHOP</span>'), '포인트 히어로 kicker = CHAMPIONS · POINT SHOP');
+  assert.ok(shop.includes('<span>보유 포인트</span>') && shop.includes('<i aria-hidden="true">🪙</i>{formatPoints(balance)}<em className="point-balance-unit">P</em>'), '보유 포인트 + 🪙 {잔액} P');
+  assert.ok(shop.includes('<small>1P = 1원</small>'), '포인트 히어로 1P = 1원');
+  const iCard = shop.indexOf('point-balance-card');
+  const iTop = shop.indexOf('<section className="shop-top">');
+  const iSearch = shop.indexOf('shop-search-row');
+  assert.ok(iCard > 0 && iCard < iTop && iTop < iSearch, '히어로 카드 → [구매 내역] 버튼(shop-top) → 검색 순서(스위치 바로 아래 카드)');
+  assert.ok(shop.indexOf('<Receipt size={13}/> 구매 내역') > iCard, '[구매 내역] 버튼은 히어로 카드 아래');
+  assert.ok(css63.includes('.point-balance-card .point-balance-unit{'), 'v63 CSS: 포인트 단위 P 스타일');
+  assert.ok(read('src/components/DiamondStorePanel.jsx').includes('<section className="diamond-balance-card" aria-label="보유 다이아와 적립 내역">'), '다이아 히어로 카드 원형 유지');
+}
+
+// ---------- 7) 빌드 번들(있을 때) 잔여 현장 용어 0 ----------
 const assetDir = path.join(ROOT, 'dist/assets');
 if (fs.existsSync(assetDir)) {
   const js = fs.readdirSync(assetDir).filter((f) => /\.js$/.test(f)).map((f) => fs.readFileSync(path.join(assetDir, f), 'utf8')).join('\n');
@@ -149,4 +165,4 @@ if (fs.existsSync(assetDir)) {
   assert.ok(js.includes('지금은 판매하지 않는 아이템이에요.'), '번들 스토어 미판매 문구 보존');
 }
 
-console.log('✓ v63 tests passed: 현장 용어 통일(판매→세일즈·고객→시민·계약→약정·매출→개발) · 스토어 문구 보존 · 말풍선 고아 줄바꿈 0 · Step 7 툴팁 말풍선 위 · 캐릭터/말풍선 3탭 카운트 · 탭마다 팁 교체 · sw team-okr-v63');
+console.log('✓ v63 tests passed: 현장 용어 통일(판매→세일즈·고객→시민·계약→약정·매출→개발) · 스토어 문구 보존 · 말풍선 고아 줄바꿈 0 · Step 7 툴팁 말풍선 위 · 캐릭터/말풍선 3탭 카운트 · 탭마다 팁 교체 · 포인트 히어로 카드 · sw team-okr-v63');

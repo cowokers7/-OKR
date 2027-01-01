@@ -677,6 +677,21 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
 
   return (
     <div className="shop-tab">
+      {/* v63: 다이아 탭 히어로 카드(diamond-balance-card)와 톤·패딩·반경 통일 — 포인트 잔액 히어로 */}
+      <section className="diamond-balance-card point-balance-card" aria-label="보유 포인트">
+        <span className="diamond-shop-kicker">CHAMPIONS · POINT SHOP</span>
+        <div className="diamond-balance-top">
+          <div>
+            <span>보유 포인트</span>
+            <strong><i aria-hidden="true">🪙</i>{formatPoints(balance)}<em className="point-balance-unit">P</em></strong>
+          </div>
+          <div className="diamond-balance-meta">
+            <small>1P = 1원</small>
+          </div>
+        </div>
+        <p className="diamond-balance-note">일지·칭호·시즌 보상으로 모은 포인트로 스토어 상품을 구매해요.</p>
+      </section>
+
       <section className="shop-top">
         <div className="shop-top-actions">
           <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('mine'); setOrdersOpen(true); }}><Receipt size={13}/> 구매 내역</button>
