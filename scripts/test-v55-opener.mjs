@@ -23,7 +23,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
 // ---------- 0) sw 캐시 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v58'") && !sw.includes('team-okr-v54'), 'sw.js CACHE_NAME = team-okr-v58');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v59'") && !sw.includes('team-okr-v54'), 'sw.js CACHE_NAME = team-okr-v59');
 for (const v of ['morning', 'day', 'evening', 'night']) {
   assert.ok(sw.includes("'/opener/" + v + ".webp'"), 'sw CORE_ASSETS 오프너 포함: ' + v);
 }
@@ -175,4 +175,4 @@ for (const w of BANNED) {
 // ---------- 7) npm test 포함 ----------
 assert.ok(pkg.scripts.test.includes('scripts/test-v55-opener.mjs'), 'package.json npm test 에 test-v55-opener 포함');
 
-console.log('✓ v55 tests passed: 4종 시간대 오프너 WebP(810×1440·' + Math.round(totalBytes / 1024) + 'KB) · 실시간 골드 게이지 · 하단 인사멘트 · 상단바/하단바 엣지-투-엣지 · sw team-okr-v58 · DB 0건');
+console.log('✓ v55 tests passed: 4종 시간대 오프너 WebP(810×1440·' + Math.round(totalBytes / 1024) + 'KB) · 실시간 골드 게이지 · 하단 인사멘트 · 상단바/하단바 엣지-투-엣지 · sw team-okr-v59 · DB 0건');

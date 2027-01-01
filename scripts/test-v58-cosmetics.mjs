@@ -3,7 +3,7 @@
 //  ② 가격 구간 · 등급 차이 · 기존 오라/파티클 ID 보존
 //  ③ JS 카탈로그 ↔ SQL 마이그레이션 1:1 일치 · RPC 새 슬롯 지원
 //  ④ 신규 슬롯(tap_fx · companion) 구매 → 장착 → 해제 흐름
-//  ⑤ UI 와이어링 · CSS · 금지어/유니코드 이모지 0건 · sw team-okr-v58
+//  ⑤ UI 와이어링 · CSS · 금지어/유니코드 이모지 0건 · sw team-okr-v59
 // Run: node scripts/test-v58-cosmetics.mjs
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -32,7 +32,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v58'"), 'sw.js team-okr-v58');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v59'"), 'sw.js team-okr-v59');
 assert.ok(main.includes("import './style-v58.css';") && existsSync('src/style-v58.css'), 'v58 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010010_v58_cosmetics_60.sql'), 'v58 DB 마이그레이션 존재');
 assert.ok(pkg.scripts.test.includes('test-v58-cosmetics.mjs'), 'npm test 에 v58 테스트 포함');
@@ -128,7 +128,9 @@ for (const it of tapItems) {
   if (it.rarity === 'EPIC' || it.rarity === 'LEGEND') assert.ok(t.glyph, 'EPIC/Legend 중심 문양 ' + it.art);
 }
 for (const it of compItems) {
-  assert.ok(new RegExp('\\b' + it.art.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':').test(compSrc), 'CompanionLayer SVG 모티프 ' + it.art);
+  // v59: 2D SVG 모티프 폐기 → 3D 누끼 WebP 1:1 매칭
+  assert.equal(it.image, '/companions/' + it.id + '.webp', 'companion 3D 에셋 경로 ' + it.id);
+  assert.ok(existsSync('public/companions/' + it.id + '.webp'), 'companion 3D WebP 존재 ' + it.id);
 }
 
 // 가격 차이 — LEGEND 평균이 COMMON 평균보다 5배 이상 (등급 차이 확연)
@@ -213,9 +215,10 @@ assert.ok(profileModal.includes('onClick={fireTapFx}'), 'MemberProfileModal: 프
 assert.ok(storeSrc.includes('DIAMOND_STORE_TABS.map') && storeSrc.includes('TapFxPreview') && storeSrc.includes("item.slot === 'companion' && <CompanionLayer") && storeSrc.includes("item.slot === 'aura' && <AuraLayer"), 'DiamondStorePanel: 5탭 + 카드 실시간 프리뷰');
 assert.ok(storeSrc.includes('data-tab-count={DIAMOND_STORE_TABS.length}'), 'DiamondStorePanel: 탭 수 데이터 속성');
 assert.ok(tapSrc.includes('x={burst.x} y={burst.y}'), 'TapFxOverlay: 탭 좌표 위치 사용');
-assert.ok(tapSrc.includes('TIER_CONFIG') && tapSrc.includes('LEGEND') && tapSrc.includes('tf-rays') && tapSrc.includes('tf-orbit'), 'TapFxOverlay: 등급별 차이(전설 광선·위성 공전)');
-assert.ok(compSrc.includes("tier-' + rarity.toLowerCase()") && compSrc.includes('cp-halo') && compSrc.includes('cp-sats'), 'CompanionLayer: 등급별 차이(후광·위성)');
-assert.ok(auraSrc.includes('au-pillar') && auraSrc.includes('au-pulse') && auraSrc.includes('au-sparks'), 'AuraLayer: 등급별 차이(빛기둥·펄스·입자)');
+const css59 = read('src/style-v59.css');
+assert.ok(tapSrc.includes('TIER_CONFIG') && tapSrc.includes('LEGEND') && tapSrc.includes('tfx-ring') && tapSrc.includes('tfx-bokeh') && css59.includes("url('/vfx/vfx_spark_burst.webp')"), 'TapFxOverlay: v59 시네마틱 VFX 텍스처 등급 차이');
+assert.ok(compSrc.includes("tier-' + tier") && compSrc.includes('cp-halo') && compSrc.includes('cp-spark') && compSrc.includes('/companions/'), 'CompanionLayer: v59 3D 동반자(헤일로·스파크)');
+assert.ok(auraSrc.includes('av-ring') && auraSrc.includes('av-pillar') && auraSrc.includes('av-bokeh') && css59.includes("url('/vfx/vfx_aura_ring.webp')"), 'AuraLayer: v59 VFX 스프라이트 오라');
 assert.ok(css58.includes('.diamond-store-tabs') && css58.includes('overflow-x:auto'), 'CSS: 5탭 가로 스크롤 칩');
 assert.ok(css58.includes('@keyframes tfFly') && css58.includes('@keyframes cpFig8') && css58.includes('@keyframes auSpin') && css58.includes('@keyframes auPulseRing'), 'CSS: 탭이펙트·동반자 8자·오라 회전/펄스');
 assert.ok(css58.includes('prefers-reduced-motion: reduce'), 'CSS: 모션 최소화 대응');
@@ -223,4 +226,4 @@ assert.ok(!css58.includes('url('), 'CSS: 외부 이미지 0KB');
 assert.ok(main.includes('equipped={equippedDiamondsOf(diamondStore,selectedGrowthMemberId,avatarIdOf(selectedGrowthMemberId))}'), 'main: CharacterTab equipped 전달');
 assert.ok(main.includes('equipped={equippedDiamondsOf(diamondStore,profileModalUserId,profileModalMemberOf(profileModalUserId)?.avatarId)}'), 'main: MemberProfileModal equipped 전달');
 
-console.log('✓ v58 cosmetics tests passed: 코스메틱 60종(오라 20 · 동반자 20 · 탭이펙트 20) · C6/R6/E5/L3 · JS↔SQL 1:1 · 신규 슬롯 구매/장착/해제 · sw team-okr-v58');
+console.log('✓ v58 cosmetics tests passed: 코스메틱 60종(오라 20 · 동반자 20 · 탭이펙트 20) · C6/R6/E5/L3 · JS↔SQL 1:1 · 신규 슬롯 구매/장착/해제 · sw team-okr-v59');

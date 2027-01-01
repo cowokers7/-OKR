@@ -1,7 +1,8 @@
-// v58 코스메틱 60종 아트 팔레트 · 형태 정의 (순수 데이터 — CSS/SVG 렌더 전용, 이미지 0KB)
+// v59 코스메틱 60종 아트 정의 — 시네마틱 VFX 스프라이트 텍스처(/vfx/*.webp) + CSS 합성
 //  · AURA_ART[art]   : 발밑 오라 색 (r,g,b 문자열 — CSS var --a1/--a2/--a3 로 주입)
-//  · TAPFX_ART[art]  : 탭 이펙트 파티클 형태 · 색 · 중심 문양
-//  · 동반자 SVG 는 CompanionLayer.jsx 가 art 키로 직접 그린다.
+//  · AURA_FX[art]    : 오라 보조 텍스처(accent)와 회전 속도
+//  · TAPFX_ART[art]  : 탭 이펙트 색 · 형태(어떤 VFX 텍스처를 조합할지 결정)
+//  · 동반자 20종은 3D 렌더 PNG → 누끼 WebP(/companions/{id}.webp) 를 CompanionLayer 가 그대로 그린다.
 
 export interface AuraArt {
   /** 주 색 (r,g,b) */
@@ -39,6 +40,39 @@ export const AURA_ART: Record<string, AuraArt> = {
   celestial: { a1: '253,224,71', a2: '167,139,250', a3: '125,211,252' },
 };
 
+export type AuraAccent = 'none' | 'bokeh' | 'burst' | 'petal';
+
+export interface AuraFx {
+  /** 등급 위에 얹는 시네마틱 VFX 보조 텍스처 */
+  accent: AuraAccent;
+  /** 마법진 회전 주기(초) — 작을수록 빠름 */
+  spin: number;
+}
+
+/** v59 발밑 오라 20종 — VFX 스프라이트 조합 (ring=마법진 · pillar=빛기둥 · bokeh=별가루 · burst=섬광 · petal=결정꽃잎) */
+export const AURA_FX: Record<string, AuraFx> = {
+  default: { accent: 'none', spin: 34 },
+  mint: { accent: 'bokeh', spin: 30 },
+  peach: { accent: 'petal', spin: 28 },
+  azure: { accent: 'bokeh', spin: 26 },
+  sunbeam: { accent: 'burst', spin: 24 },
+  violet: { accent: 'bokeh', spin: 26 },
+  particle_gold: { accent: 'burst', spin: 22 },
+  rose: { accent: 'petal', spin: 24 },
+  gold: { accent: 'burst', spin: 22 },
+  cyan: { accent: 'bokeh', spin: 20 },
+  amber: { accent: 'burst', spin: 20 },
+  ice: { accent: 'petal', spin: 22 },
+  emerald: { accent: 'bokeh', spin: 19 },
+  particle_ember: { accent: 'burst', spin: 16 },
+  thunder: { accent: 'burst', spin: 14 },
+  aurora: { accent: 'petal', spin: 16 },
+  phoenix: { accent: 'burst', spin: 14 },
+  champion: { accent: 'burst', spin: 12 },
+  cosmic: { accent: 'bokeh', spin: 14 },
+  celestial: { accent: 'petal', spin: 12 },
+};
+
 export type TapFxShape =
   | 'spark' | 'dot' | 'ring' | 'bubble' | 'star' | 'petal' | 'leaf'
   | 'glow' | 'crystal' | 'shockwave' | 'blossom' | 'crescent' | 'prism'
@@ -49,7 +83,7 @@ export interface TapFxArt {
   c1: string;
   c2: string;
   c3: string;
-  /** EPIC·LEGEND 중심 문양 */
+  /** EPIC·LEGEND 중심 글로우 색상 키 (텍스처 색조 회전용) */
   glyph?: 'blossom' | 'crescent' | 'prism' | 'snowflake' | 'holo' | 'sun' | 'crown' | 'bolt';
 }
 
@@ -81,3 +115,39 @@ export const TAPFX_ART: Record<string, TapFxArt> = {
 };
 
 export const AURA_DEFAULT_PALETTE: AuraArt = AURA_ART.default;
+export const AURA_DEFAULT_FX: AuraFx = AURA_FX.default;
+
+/** 'r,g,b' 문자열 → 색상환 각도(0~360) */
+export function rgbHue(rgb: unknown): number {
+  const parts = String(rgb || '').split(',').map((v) => Number(v.trim()));
+  if (parts.length < 3 || parts.some((v) => !Number.isFinite(v))) return 200;
+  return hueOfRgb(parts[0], parts[1], parts[2]);
+}
+
+/** '#RRGGBB' → 색상환 각도(0~360) */
+export function hexHue(hex: unknown): number {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || '').trim());
+  if (!m) return 40;
+  return hueOfRgb(parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16));
+}
+
+function hueOfRgb(r: number, g: number, b: number): number {
+  const rr = r / 255, gg = g / 255, bb = b / 255;
+  const mx = Math.max(rr, gg, bb), mn = Math.min(rr, gg, bb);
+  const d = mx - mn;
+  if (d <= 0.0001) return 0;
+  let h = 0;
+  if (mx === rr) h = ((gg - bb) / d) % 6;
+  else if (mx === gg) h = (bb - rr) / d + 2;
+  else h = (rr - gg) / d + 4;
+  h *= 60;
+  return h < 0 ? h + 360 : h;
+}
+
+/** 텍스처 기본 색조 대비 회전각(도, -180~180)으로 정규화 */
+export function hueDelta(targetHue: number, baseHue: number): number {
+  let d = (targetHue - baseHue) % 360;
+  if (d > 180) d -= 360;
+  if (d < -180) d += 360;
+  return Math.round(d);
+}

@@ -150,7 +150,7 @@ assert.equal(S.skinSheetUrl('skin_fox_10'), '/skins/fox/10_sheet.webp');
 
 // 2-c) v32: sw.js — 캐시 v32 · 360° 시트는 사전 캐시(precache)에 절대 넣지 않음
 const swTxt = fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8');
-assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v58'"), 'sw.js CACHE_NAME team-okr-v58');
+assert.ok(swTxt.includes("CACHE_NAME = 'team-okr-v59'"), 'sw.js CACHE_NAME team-okr-v59');
 const coreLine = (swTxt.match(/const CORE_ASSETS = \[([^\]]*)\]/) || [])[1] || '';
 assert.equal(coreLine.includes('_sheet'), false, 'sw.js CORE_ASSETS 에 _sheet 없음');
 assert.equal(coreLine.includes('/skins/'), false, 'sw.js CORE_ASSETS 에 /skins/ 없음');
@@ -281,7 +281,8 @@ assert.equal(storeSrc.includes('isSpeciesUnlocked(sp.id, maxLevelEver)'), false,
 assert.equal(storeSrc.includes("isSpeciesUnlocked(item.species || '', maxLevelEver)"), false, '스킨 카드에 일반 maxLevelEver 직접 사용 잔존 0');
 const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.jsx'), 'utf8');
 assert.ok(mainSrc.includes('const viewerUnlockLevel=admin?100:viewerMaxLevel;'), 'v40 main.jsx 관리자 100레벨 검증 통과');
-assert.equal(mainSrc.split('{maxLevelEver:viewerUnlockLevel}').length - 1, 3, 'v40 구매·장착·토글 3곳 모두 viewerUnlockLevel');
+assert.ok(mainSrc.split('{maxLevelEver:viewerUnlockLevel}').length - 1 >= 3, 'v40 구매·장착·토글 3곳 이상 모두 viewerUnlockLevel');
+assert.ok(mainSrc.includes('purchaseDiamondItem(base,diamondDuidSafe(),itemId,myDiamondEarned,{maxLevelEver:viewerUnlockLevel})') && mainSrc.includes('equipDiamondItem(base,diamondDuidSafe(),itemId,{maxLevelEver:viewerUnlockLevel})') && mainSrc.includes('toggleDiamondItem(base,diamondDuidSafe(),itemId,{maxLevelEver:viewerUnlockLevel})'), 'v40 구매·장착·토글 원형 그대로');
 assert.equal(mainSrc.includes('{maxLevelEver:viewerMaxLevel}'), false, 'v40 일반 maxLevelEver 직접 전달 잔존 0');
 // 다이아 스토어 해금 검증: 관리자에게 넘기는 100레벨이면 10종 100별 전부 구매·장착 가능, 1레벨이면 기존처럼 잠금
 {

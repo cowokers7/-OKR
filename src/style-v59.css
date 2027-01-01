@@ -1,0 +1,461 @@
+/* v59 — 3D 픽사급 동반자 유영(궤도 순환) · 시네마틱 VFX 오라/탭이펙트 · 구매 직후 장착 확인 모달
+   이미지: /companions/*.webp (3D 누끼 20종) · /vfx/*.webp (시네마틱 VFX 스프라이트 5종)
+   등급 차등: COMMON → RARE → EPIC → LEGEND · prefers-reduced-motion 존중 */
+
+/* ============================================================
+   1) 3D 동반자 유영 궤도 (CompanionLayer) — 고정 좌표 폐기, 실제 곡선 궤도
+   ============================================================ */
+.companion-layer.companion-v59{
+  position:absolute;left:50%;top:50%;display:block;pointer-events:none;
+  width:66px;height:66px;margin:0;transform:translate(-50%,-50%);
+  z-index:var(--cp-zb,1);--k:1;--cp-zb:1;--cp-z1:1;--cp-z2:6;
+  --rx:90px;--ry:172px;--ox:0px;--oy:-8px;
+  animation:cpFlyLegend 9.6s linear infinite;will-change:transform;
+}
+.companion-layer.companion-v59.variant-lobby{left:50%;top:50%;bottom:auto;width:66px;height:66px;--k:1;--cp-zb:1;--cp-z1:1;--cp-z2:6}
+.companion-layer.companion-v59.variant-profile{left:50%;top:50%;bottom:auto;width:44px;height:44px;--k:.55;--cp-zb:2;--cp-z1:2;--cp-z2:7}
+.companion-layer.companion-v59.variant-preview,
+.dp .companion-layer.companion-v59.is-preview{
+  left:70%;top:34%;bottom:auto;width:30%;height:auto;aspect-ratio:1/1;
+  --k:.1;--cp-zb:4;--cp-z1:4;--cp-z2:4;
+}
+/* 로비: 캐릭터(아바타)가 항상 동반자 앞·뒤 어느 쪽이든 z-index 로 교차할 수 있게 아바타 z-index 를 고정 */
+.character-tab.lobby .char-avatar-wrap > .avatar-turn,
+.character-tab.lobby .char-avatar-wrap > .avatar-bounce-layer{z-index:2}
+
+/* 등급별 궤도 반경 — COMMON(잔잔한 짧은 곡선) → RARE(넓은 좌우 호) → EPIC(8자 유영) → LEGEND(풀 궤도 순환) */
+.companion-layer.companion-v59.tier-common{--rx:62px;--ry:44px;--ox:-14px;--oy:-64px;animation:cpFlyCommon 6.8s linear infinite}
+.companion-layer.companion-v59.tier-rare{--rx:92px;--ry:68px;--ox:0px;--oy:-58px;animation:cpFlyRare 7.6s linear infinite}
+.companion-layer.companion-v59.tier-epic{--rx:88px;--ry:150px;--ox:0px;--oy:-42px;animation:cpFlyEpic 8.8s linear infinite}
+.companion-layer.companion-v59.tier-legend{--rx:90px;--ry:172px;--ox:0px;--oy:-8px;animation:cpFlyLegend 9.6s linear infinite}
+.companion-layer.companion-v59.is-preview{animation-duration:7.4s}
+
+/* 3D 이미지 본체 — 숨쉬기 스케일 */
+.companion-v59 .cp-img{
+  position:relative;z-index:2;display:block;width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(0 6px 8px rgba(2,8,23,.48)) drop-shadow(0 0 9px rgba(255,255,255,.22));
+  animation:cpBreathe 2.6s ease-in-out infinite alternate;
+}
+.companion-v59.tier-legend .cp-img{animation-duration:2.1s;filter:drop-shadow(0 7px 10px rgba(2,8,23,.5)) drop-shadow(0 0 12px rgba(255,236,170,.55))}
+@keyframes cpBreathe{from{transform:scale(.965)}to{transform:scale(1.045)}}
+
+/* RARE+ 발광 코어 */
+.companion-v59 .cp-glow{
+  position:absolute;left:50%;top:50%;width:156%;height:156%;transform:translate(-50%,-50%);display:block;border-radius:50%;
+  pointer-events:none;z-index:0;filter:blur(7px);opacity:.55;
+  background:radial-gradient(circle,var(--cg) 0,rgba(255,255,255,.28) 26%,transparent 68%);
+  animation:cpGlowPulse 2.6s ease-in-out infinite alternate;
+}
+.companion-v59.tier-epic .cp-glow{opacity:.72;animation-duration:2.1s}
+.companion-v59.tier-legend .cp-glow{opacity:.92;width:190%;height:190%;animation-duration:1.8s}
+@keyframes cpGlowPulse{0%{opacity:.36;transform:translate(-50%,-50%) scale(.9)}100%{opacity:.95;transform:translate(-50%,-50%) scale(1.1)}}
+
+/* EPIC+ 별가루 잔상 (VFX star bokeh) */
+.companion-v59 .cp-trail{
+  position:absolute;left:50%;top:50%;width:250%;aspect-ratio:16/9;transform:translate(-50%,-50%);display:block;z-index:0;pointer-events:none;
+  background:url('/vfx/vfx_star_bokeh.webp') center/contain no-repeat;mix-blend-mode:screen;opacity:.6;
+  animation:cpTrailPulse 2s ease-in-out infinite alternate;
+}
+@keyframes cpTrailPulse{
+  0%{opacity:.28;transform:translate(-50%,-50%) scale(.9) rotate(-6deg)}
+  100%{opacity:.78;transform:translate(-50%,-50%) scale(1.08) rotate(8deg)}
+}
+
+/* LEGEND 회전 골드 헤일로 (VFX aura ring → 골드 색조) */
+.companion-v59 .cp-halo{
+  position:absolute;left:50%;top:50%;width:250%;aspect-ratio:16/9;transform:translate(-50%,-50%);display:block;z-index:1;pointer-events:none;
+  background:url('/vfx/vfx_aura_ring.webp') center/contain no-repeat;mix-blend-mode:screen;opacity:1;
+  filter:hue-rotate(-142deg) saturate(1.45) brightness(1.22) drop-shadow(0 0 8px rgba(253,224,71,.85));
+  animation:cpHaloSpin 5.2s linear infinite;
+}
+@keyframes cpHaloSpin{
+  from{transform:translate(-50%,-50%) scaleY(.72) rotate(0deg)}
+  to{transform:translate(-50%,-50%) scaleY(.72) rotate(360deg)}
+}
+
+/* LEGEND 반짝이 스파크 트레일 (VFX spark burst 3점 트윙클) */
+.companion-v59 .cp-spark{position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
+.companion-v59 .cp-spark b{
+  position:absolute;display:block;width:52%;aspect-ratio:16/9;
+  background:url('/vfx/vfx_spark_burst.webp') center/contain no-repeat;mix-blend-mode:screen;
+  filter:hue-rotate(-138deg) saturate(1.2) brightness(1.2);opacity:0;
+  animation:cpSparkTwinkle 1.6s ease-out infinite;
+}
+.companion-v59 .cp-spark b:nth-child(1){left:-38%;top:64%;animation-delay:0s}
+.companion-v59 .cp-spark b:nth-child(2){left:66%;top:78%;width:40%;animation-delay:.52s}
+.companion-v59 .cp-spark b:nth-child(3){left:14%;top:-30%;width:34%;animation-delay:1.04s}
+@keyframes cpSparkTwinkle{
+  0%{opacity:0;transform:scale(.3) rotate(0deg)}
+  32%{opacity:.95;transform:scale(1) rotate(28deg)}
+  100%{opacity:0;transform:scale(.45) rotate(80deg)}
+}
+
+/* 스토어 카드에서 상위 등급 동반자 카드 강조 */
+.diamond-card[data-slot="companion"].rarity-epic .dp{box-shadow:inset 0 0 0 1px rgba(168,85,247,.4)}
+.diamond-card[data-slot="companion"].rarity-legend .dp{box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.55)}
+
+@keyframes cpFlyCommon{
+0.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-1.0000)) rotate(0.0deg) scale(1.020);z-index:var(--cp-z1)}
+4.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.9659)) rotate(3.1deg) scale(1.032);z-index:var(--cp-z1)}
+8.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.8660)) rotate(6.0deg) scale(1.035);z-index:var(--cp-z1)}
+12.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.7071)) rotate(8.5deg) scale(1.029);z-index:var(--cp-z1)}
+16.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.5000)) rotate(10.4deg) scale(1.015);z-index:var(--cp-z1)}
+20.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2588)) rotate(11.6deg) scale(0.997);z-index:var(--cp-z1)}
+25.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*1.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.0000)) rotate(12.0deg) scale(0.980);z-index:var(--cp-z2)}
+29.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2588)) rotate(11.6deg) scale(0.968);z-index:var(--cp-z2)}
+33.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.5000)) rotate(10.4deg) scale(0.965);z-index:var(--cp-z2)}
+37.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.7071)) rotate(8.5deg) scale(0.971);z-index:var(--cp-z2)}
+41.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.8660)) rotate(6.0deg) scale(0.985);z-index:var(--cp-z2)}
+45.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.9659)) rotate(3.1deg) scale(1.003);z-index:var(--cp-z2)}
+50.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*1.0000)) rotate(0.0deg) scale(1.020);z-index:var(--cp-z2)}
+54.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.9659)) rotate(-3.1deg) scale(1.032);z-index:var(--cp-z2)}
+58.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.8660)) rotate(-6.0deg) scale(1.035);z-index:var(--cp-z2)}
+62.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.7071)) rotate(-8.5deg) scale(1.029);z-index:var(--cp-z2)}
+66.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.5000)) rotate(-10.4deg) scale(1.015);z-index:var(--cp-z2)}
+70.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2588)) rotate(-11.6deg) scale(0.997);z-index:var(--cp-z2)}
+75.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-1.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.0000)) rotate(-12.0deg) scale(0.980);z-index:var(--cp-z2)}
+79.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2588)) rotate(-11.6deg) scale(0.968);z-index:var(--cp-z1)}
+83.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.5000)) rotate(-10.4deg) scale(0.965);z-index:var(--cp-z1)}
+87.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.7071)) rotate(-8.5deg) scale(0.971);z-index:var(--cp-z1)}
+91.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.8660)) rotate(-6.0deg) scale(0.985);z-index:var(--cp-z1)}
+95.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.9659)) rotate(-3.1deg) scale(1.003);z-index:var(--cp-z1)}
+}
+@keyframes cpFlyRare{
+0.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-1.0000)) rotate(0.0deg) scale(1.012);z-index:var(--cp-z1)}
+4.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.9659)) rotate(3.6deg) scale(1.029);z-index:var(--cp-z1)}
+8.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.8660)) rotate(7.0deg) scale(1.039);z-index:var(--cp-z1)}
+12.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.7071)) rotate(9.9deg) scale(1.038);z-index:var(--cp-z1)}
+16.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.5000)) rotate(12.1deg) scale(1.027);z-index:var(--cp-z1)}
+20.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2588)) rotate(13.5deg) scale(1.009);z-index:var(--cp-z1)}
+25.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*1.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.0000)) rotate(14.0deg) scale(0.988);z-index:var(--cp-z2)}
+29.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2588)) rotate(13.5deg) scale(0.971);z-index:var(--cp-z2)}
+33.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.5000)) rotate(12.1deg) scale(0.961);z-index:var(--cp-z2)}
+37.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.7071)) rotate(9.9deg) scale(0.962);z-index:var(--cp-z2)}
+41.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.8660)) rotate(7.0deg) scale(0.973);z-index:var(--cp-z2)}
+45.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.9659)) rotate(3.6deg) scale(0.991);z-index:var(--cp-z2)}
+50.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*1.0000)) rotate(0.0deg) scale(1.012);z-index:var(--cp-z2)}
+54.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.9659)) rotate(-3.6deg) scale(1.029);z-index:var(--cp-z2)}
+58.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.8660)) rotate(-7.0deg) scale(1.039);z-index:var(--cp-z2)}
+62.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.7071)) rotate(-9.9deg) scale(1.038);z-index:var(--cp-z2)}
+66.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.5000)) rotate(-12.1deg) scale(1.027);z-index:var(--cp-z2)}
+70.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2588)) rotate(-13.5deg) scale(1.009);z-index:var(--cp-z2)}
+75.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-1.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.0000)) rotate(-14.0deg) scale(0.988);z-index:var(--cp-z2)}
+79.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2588)) rotate(-13.5deg) scale(0.971);z-index:var(--cp-z1)}
+83.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.5000)) rotate(-12.1deg) scale(0.961);z-index:var(--cp-z1)}
+87.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.7071)) rotate(-9.9deg) scale(0.962);z-index:var(--cp-z1)}
+91.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.8660)) rotate(-7.0deg) scale(0.973);z-index:var(--cp-z1)}
+95.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.9659)) rotate(-3.6deg) scale(0.991);z-index:var(--cp-z1)}
+}
+@keyframes cpFlyEpic{
+0.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.0000)) rotate(11.3deg) scale(1.039);z-index:var(--cp-z2)}
+4.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2500)) rotate(10.7deg) scale(1.049);z-index:var(--cp-z1)}
+8.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.4330)) rotate(8.0deg) scale(1.046);z-index:var(--cp-z1)}
+12.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.5000)) rotate(0.0deg) scale(1.031);z-index:var(--cp-z1)}
+16.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.4330)) rotate(-11.3deg) scale(1.007);z-index:var(--cp-z1)}
+20.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2500)) rotate(-15.3deg) scale(0.982);z-index:var(--cp-z1)}
+25.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*1.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.0000)) rotate(-16.0deg) scale(0.961);z-index:var(--cp-z2)}
+29.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2500)) rotate(-15.3deg) scale(0.951);z-index:var(--cp-z2)}
+33.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.4330)) rotate(-11.3deg) scale(0.954);z-index:var(--cp-z2)}
+37.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.5000)) rotate(-0.0deg) scale(0.969);z-index:var(--cp-z2)}
+41.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.4330)) rotate(8.0deg) scale(0.993);z-index:var(--cp-z2)}
+45.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2500)) rotate(10.7deg) scale(1.018);z-index:var(--cp-z2)}
+50.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.0000)) rotate(11.3deg) scale(1.039);z-index:var(--cp-z2)}
+54.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2500)) rotate(10.7deg) scale(1.049);z-index:var(--cp-z1)}
+58.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.4330)) rotate(8.0deg) scale(1.046);z-index:var(--cp-z1)}
+62.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.5000)) rotate(0.0deg) scale(1.031);z-index:var(--cp-z1)}
+66.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.4330)) rotate(-11.3deg) scale(1.007);z-index:var(--cp-z1)}
+70.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2500)) rotate(-15.3deg) scale(0.982);z-index:var(--cp-z1)}
+75.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-1.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.0000)) rotate(-16.0deg) scale(0.961);z-index:var(--cp-z2)}
+79.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2500)) rotate(-15.3deg) scale(0.951);z-index:var(--cp-z2)}
+83.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.4330)) rotate(-11.3deg) scale(0.954);z-index:var(--cp-z2)}
+87.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.5000)) rotate(-0.0deg) scale(0.969);z-index:var(--cp-z2)}
+91.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.4330)) rotate(8.0deg) scale(0.993);z-index:var(--cp-z2)}
+95.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2500)) rotate(10.7deg) scale(1.018);z-index:var(--cp-z2)}
+}
+@keyframes cpFlyLegend{
+0.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-1.0000)) rotate(0.0deg) scale(1.011);z-index:var(--cp-z1)}
+4.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.9659)) rotate(4.1deg) scale(1.036);z-index:var(--cp-z1)}
+8.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.8660)) rotate(8.0deg) scale(1.052);z-index:var(--cp-z1)}
+12.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.7071)) rotate(11.3deg) scale(1.054);z-index:var(--cp-z1)}
+16.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.5000)) rotate(13.9deg) scale(1.041);z-index:var(--cp-z1)}
+20.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2588)) rotate(15.5deg) scale(1.017);z-index:var(--cp-z1)}
+25.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*1.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.0000)) rotate(16.0deg) scale(0.989);z-index:var(--cp-z2)}
+29.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2588)) rotate(15.5deg) scale(0.964);z-index:var(--cp-z2)}
+33.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.5000)) rotate(13.9deg) scale(0.948);z-index:var(--cp-z2)}
+37.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.7071)) rotate(11.3deg) scale(0.946);z-index:var(--cp-z2)}
+41.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.8660)) rotate(8.0deg) scale(0.959);z-index:var(--cp-z2)}
+45.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.9659)) rotate(4.1deg) scale(0.983);z-index:var(--cp-z2)}
+50.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*0.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*1.0000)) rotate(0.0deg) scale(1.011);z-index:var(--cp-z2)}
+54.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.9659)) rotate(-4.1deg) scale(1.036);z-index:var(--cp-z2)}
+58.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.8660)) rotate(-8.0deg) scale(1.052);z-index:var(--cp-z2)}
+62.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.7071)) rotate(-11.3deg) scale(1.054);z-index:var(--cp-z2)}
+66.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.5000)) rotate(-13.9deg) scale(1.041);z-index:var(--cp-z2)}
+70.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.2588)) rotate(-15.5deg) scale(1.017);z-index:var(--cp-z2)}
+75.0000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-1.0000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*0.0000)) rotate(-16.0deg) scale(0.989);z-index:var(--cp-z2)}
+79.1667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.9659), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.2588)) rotate(-15.5deg) scale(0.964);z-index:var(--cp-z1)}
+83.3333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.8660), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.5000)) rotate(-13.9deg) scale(0.948);z-index:var(--cp-z1)}
+87.5000%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.7071), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.7071)) rotate(-11.3deg) scale(0.946);z-index:var(--cp-z1)}
+91.6667%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.5000), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.8660)) rotate(-8.0deg) scale(0.959);z-index:var(--cp-z1)}
+95.8333%{transform:translate(-50%,-50%) translate(calc(var(--ox)*var(--k) + var(--rx)*var(--k)*-0.2588), calc(var(--oy)*var(--k) + var(--ry)*var(--k)*-0.9659)) rotate(-4.1deg) scale(0.983);z-index:var(--cp-z1)}
+}
+
+/* ============================================================
+   2) 시네마틱 VFX 오라 (AuraLayer) — 캐릭터 발밑(z-index 0), 스프라이트 텍스처 가산 합성
+   ============================================================ */
+.aura-v59{
+  display:block;position:absolute;left:50%;bottom:0.5%;width:92%;height:24%;transform:translateX(-50%);
+  pointer-events:none;z-index:0;overflow:visible;border:0;border-radius:0;filter:none!important;
+  opacity:1;background:none!important;box-shadow:none!important;mix-blend-mode:normal;animation:none!important;
+  --aspin:26s;--aspin2:19s;--ah-ring:0deg;--ah-acc:0deg;--ah-pillar:0deg;
+}
+.character-tab.lobby .aura-v59.char-aura{
+  display:block;position:absolute;left:50%;bottom:-2%;width:100%;height:27%;transform:translateX(-50%);
+  pointer-events:none;z-index:0;opacity:1;filter:none!important;background:none!important;border:0!important;
+  box-shadow:none!important;border-radius:0;overflow:visible;mix-blend-mode:normal;animation:none!important;
+}
+.mpm-stage .mpm-aura.aura-v59{
+  position:absolute;left:50%;bottom:0;width:82%;height:24%;transform:translateX(-50%);z-index:1;
+  filter:none!important;background:none!important;border:0!important;border-radius:0;overflow:visible;
+  mix-blend-mode:normal!important;animation:none!important;opacity:1;
+}
+.dp .aura-v59.dp-aura{
+  position:absolute;left:50%;bottom:0;width:88%;height:30%;transform:translateX(-50%);z-index:3;
+  filter:none!important;background:none!important;border:0!important;border-radius:0;overflow:visible;
+  mix-blend-mode:normal!important;animation:none!important;opacity:1;
+}
+.aura-v59 i{display:block;position:absolute;pointer-events:none}
+
+/* 코어 글로우 (등급별 강도) */
+.aura-v59 .av-core{
+  left:50%;bottom:2%;width:74%;height:92%;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse at center,rgba(var(--a1),.5),rgba(var(--a2),.18) 46%,transparent 72%);
+  filter:blur(9px);opacity:.7;animation:avBreath 2.8s ease-in-out infinite alternate;
+}
+.aura-v59.tier-rare .av-core{opacity:.9;background:radial-gradient(ellipse at center,rgba(var(--a1),.72),rgba(var(--a2),.3) 46%,transparent 72%)}
+.aura-v59.tier-epic .av-core{opacity:.95;background:radial-gradient(ellipse at center,rgba(var(--a1),.82),rgba(var(--a2),.4) 45%,transparent 72%);animation-duration:2.3s}
+.aura-v59.tier-legend .av-core{background:radial-gradient(ellipse at center,rgba(var(--a1),.95),rgba(var(--a2),.5) 42%,rgba(var(--a3),.26) 62%,transparent 78%);animation-duration:2s}
+
+/* 마법진 텍스처 (vfx_aura_ring) — 오라 색상환으로 hue-rotate, 지면 3/4 투영 회전 */
+.aura-v59 .av-ring{
+  left:50%;bottom:-14%;width:106%;aspect-ratio:16/9;transform-origin:50% 50%;
+  background:url('/vfx/vfx_aura_ring.webp') center/contain no-repeat;mix-blend-mode:screen;
+  filter:hue-rotate(var(--ah-ring)) saturate(1.25) brightness(1.06) drop-shadow(0 0 7px rgba(var(--a1),.55));
+  opacity:.8;animation:avRingSpin var(--aspin) linear infinite;
+}
+.aura-v59 .av-ring.r2{
+  width:84%;bottom:-7%;opacity:.5;mix-blend-mode:screen;
+  background:url('/vfx/vfx_aura_ring.webp') center/contain no-repeat;
+  filter:hue-rotate(var(--ah-ring)) hue-rotate(34deg) saturate(1.15) brightness(1.14) drop-shadow(0 0 6px rgba(var(--a2),.55));
+  animation:avRingSpinRev var(--aspin2) linear infinite;
+}
+.aura-v59.tier-common .av-ring{opacity:.6}
+.aura-v59.tier-rare .av-ring{opacity:.78}
+.aura-v59.tier-epic .av-ring{opacity:.9}
+.aura-v59.tier-legend .av-ring.r1{opacity:1;filter:hue-rotate(var(--ah-ring)) saturate(1.35) brightness(1.16) drop-shadow(0 0 10px rgba(var(--a1),.8))}
+.aura-v59.tier-legend .av-ring.r2{opacity:.72}
+@keyframes avRingSpin{from{transform:translateX(-50%) scaleY(.6) rotate(0deg)}to{transform:translateX(-50%) scaleY(.6) rotate(360deg)}}
+@keyframes avRingSpinRev{from{transform:translateX(-50%) scaleY(.6) rotate(360deg)}to{transform:translateX(-50%) scaleY(.6) rotate(0deg)}}
+
+/* EPIC+ 상승 빛기둥 (vfx_aura_pillar) */
+.aura-v59 .av-pillar{
+  left:50%;bottom:18%;width:30%;height:170%;transform:translateX(-50%);transform-origin:50% 100%;
+  background:url('/vfx/vfx_aura_pillar.webp') center bottom/contain no-repeat;mix-blend-mode:screen;
+  filter:hue-rotate(var(--ah-pillar)) saturate(1.15) brightness(1.12) drop-shadow(0 0 10px rgba(var(--a1),.45));
+  opacity:.32;animation:avPillar 2.6s ease-in-out infinite alternate;
+}
+.aura-v59.tier-legend .av-pillar{width:40%;height:200%;opacity:.52;filter:hue-rotate(var(--ah-pillar)) saturate(1.2) brightness(1.25) drop-shadow(0 0 12px rgba(var(--a1),.65))}
+@keyframes avPillar{0%{opacity:.24;transform:translateX(-50%) scaleY(.94)}100%{opacity:.6;transform:translateX(-50%) scaleY(1.05)}}
+
+/* EPIC+ 별가루 (vfx_star_bokeh) */
+.aura-v59 .av-bokeh{
+  left:50%;bottom:-18%;width:128%;aspect-ratio:16/9;transform:translateX(-50%);
+  background:url('/vfx/vfx_star_bokeh.webp') center/contain no-repeat;mix-blend-mode:screen;
+  filter:hue-rotate(var(--ah-ring)) saturate(1.3) brightness(1.1);opacity:.55;
+  animation:avBokehFloat 6.4s ease-in-out infinite alternate;
+}
+@keyframes avBokehFloat{0%{opacity:.28;transform:translateX(-50%) translateY(6px) scale(.96)}100%{opacity:.72;transform:translateX(-50%) translateY(-16px) scale(1.06)}}
+
+/* LEGEND 섬광 폭발 (vfx_spark_burst) */
+.aura-v59 .av-burst{
+  left:50%;bottom:-6%;width:104%;aspect-ratio:16/9;transform:translateX(-50%);
+  background:url('/vfx/vfx_spark_burst.webp') center/contain no-repeat;mix-blend-mode:screen;
+  filter:hue-rotate(var(--ah-ring)) saturate(1.3) brightness(1.12);opacity:.62;
+  animation:avBurst 3.2s ease-in-out infinite alternate;
+}
+@keyframes avBurst{0%{opacity:.42;transform:translateX(-50%) scale(.92) rotate(-4deg)}100%{opacity:.82;transform:translateX(-50%) scale(1.06) rotate(4deg)}}
+
+/* 아이템별 보조 텍스처 (20종 개성 — 꽃잎/섬광/별가루) */
+.aura-v59 .av-accent{
+  left:50%;bottom:0;mix-blend-mode:screen;opacity:.5;
+  filter:hue-rotate(var(--ah-acc)) saturate(1.25) brightness(1.08);
+}
+.aura-v59 .av-accent.is-petal{
+  width:92%;aspect-ratio:1/1;bottom:2%;
+  background:url('/vfx/vfx_petal_ice.webp') center/contain no-repeat;
+  animation:avAccSpin 24s linear infinite;
+}
+.aura-v59 .av-accent.is-burst{
+  width:78%;aspect-ratio:16/9;bottom:4%;
+  background:url('/vfx/vfx_spark_burst.webp') center/contain no-repeat;
+  animation:avAccPulse 2.2s ease-in-out infinite alternate;
+}
+.aura-v59 .av-accent.is-bokeh{
+  width:120%;aspect-ratio:16/9;bottom:-6%;
+  background:url('/vfx/vfx_star_bokeh.webp') center/contain no-repeat;
+  animation:avAccPulse 3.4s ease-in-out infinite alternate;
+}
+.aura-v59.tier-epic .av-accent{opacity:.6}
+.aura-v59.tier-legend .av-accent{opacity:.75}
+@keyframes avAccSpin{from{transform:translateX(-50%) scaleY(.58) rotate(0deg)}to{transform:translateX(-50%) scaleY(.58) rotate(360deg)}}
+@keyframes avAccPulse{0%{opacity:.3;transform:translateX(-50%) scale(.94)}100%{opacity:.8;transform:translateX(-50%) scale(1.06)}}
+@keyframes avBreath{0%{opacity:.72}100%{opacity:1}}
+
+/* 가게 카드 프리뷰(작은 크기)에서 무거운 레이어는 축소·과노출 방지 */
+.dp .aura-v59 .av-pillar{height:150%}
+.dp .aura-v59 .av-ring{bottom:-18%}
+.dp .aura-v59 .av-core{opacity:.45}
+.dp .aura-v59.tier-legend .av-core{opacity:.55}
+.dp .aura-v59 .av-bokeh{opacity:.34}
+.dp .aura-v59 .av-burst{opacity:.42}
+
+/* ============================================================
+   3) 시네마틱 탭 이펙트 (TapFxOverlay) — 렌즈 플레어 + 보케 + 충격파 텍스처 폭발
+   ============================================================ */
+.tapfx-overlay{position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden}
+.tapfx-root{position:fixed;left:0;top:0;width:0;height:0;display:block;pointer-events:none;--px:128px;--dur:760ms}
+.tapfx-root.is-preview{position:absolute;left:0;top:0}
+.tapfx-root i{display:block;position:absolute;pointer-events:none}
+
+.tfx-core{
+  left:0;top:0;width:calc(var(--px) * .62);height:calc(var(--px) * .62);border-radius:50%;
+  background:radial-gradient(circle,#fff 0%,var(--c2) 26%,transparent 68%);
+  mix-blend-mode:screen;opacity:0;filter:blur(2px);transform:translate(-50%,-50%);
+  animation:tfxCore var(--dur) cubic-bezier(.16,.84,.32,1) both;
+}
+.tfx-flare{
+  left:0;top:0;width:calc(var(--px) * 1.5);aspect-ratio:16/9;transform:translate(-50%,-50%);
+  background:url('/vfx/vfx_spark_burst.webp') center/contain no-repeat;mix-blend-mode:screen;
+  filter:hue-rotate(var(--hf1)) saturate(1.25) brightness(1.12);opacity:0;
+  animation:tfxFlare var(--dur) cubic-bezier(.16,.84,.32,1) both;
+}
+.tfx-ring{
+  left:0;top:0;width:calc(var(--px) * 1.3);aspect-ratio:16/9;transform:translate(-50%,-50%) scale(.25);
+  background:url('/vfx/vfx_aura_ring.webp') center/contain no-repeat;mix-blend-mode:screen;
+  filter:hue-rotate(var(--hr1)) saturate(1.3) brightness(1.15);opacity:0;
+  animation:tfxRing var(--dur) cubic-bezier(.16,.84,.32,1) both;
+}
+.tfx-ring.r2{width:calc(var(--px) * 1.75);filter:hue-rotate(var(--hr2)) saturate(1.25) brightness(1.1);animation-delay:60ms;animation-direction:both}
+.tfx-bokeh{
+  left:0;top:0;width:calc(var(--px) * 1.75);aspect-ratio:16/9;transform:translate(-50%,-50%) scale(.4);
+  background:url('/vfx/vfx_star_bokeh.webp') center/contain no-repeat;mix-blend-mode:screen;
+  filter:hue-rotate(var(--hf2)) saturate(1.4) brightness(1.15);opacity:0;
+  animation:tfxBokeh var(--dur) cubic-bezier(.16,.84,.32,1) both;
+}
+.tfx-petal{
+  left:0;top:0;width:calc(var(--px) * 1.1);aspect-ratio:1/1;transform:translate(-50%,-50%) scale(.2);
+  background:url('/vfx/vfx_petal_ice.webp') center/contain no-repeat;mix-blend-mode:screen;
+  filter:hue-rotate(var(--hp1)) saturate(1.3) brightness(1.12);opacity:0;
+  animation:tfxPetal var(--dur) cubic-bezier(.16,.84,.32,1) both;
+}
+.tfx-rays{
+  left:0;top:0;width:calc(var(--px) * 1.55);aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%) scale(.3);
+  background:repeating-conic-gradient(from 0deg,var(--c1) 0deg 2.4deg,transparent 2.4deg 20deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0 30%,rgba(0,0,0,.55) 48%,transparent 74%);
+  mask-image:radial-gradient(circle,#000 0 30%,rgba(0,0,0,.55) 48%,transparent 74%);
+  mix-blend-mode:screen;opacity:0;filter:blur(1px);
+  animation:tfxRays var(--dur) cubic-bezier(.16,.84,.32,1) both;
+}
+.tfx-embers{left:0;top:0;width:0;height:0;display:block}
+.tfx-embers b{
+  position:absolute;left:0;top:0;display:block;width:var(--sz);height:var(--sz);border-radius:50%;
+  background:radial-gradient(circle,#fff 0,var(--pc) 48%,transparent 74%);
+  box-shadow:0 0 8px var(--pc),0 0 16px var(--pc);mix-blend-mode:screen;opacity:0;
+  animation:tfxEmber var(--dur) cubic-bezier(.16,.84,.32,1) var(--d) both;
+}
+@keyframes tfxCore{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}52%{opacity:.75;transform:translate(-50%,-50%) scale(.9)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+@keyframes tfxFlare{0%{opacity:0;transform:translate(-50%,-50%) scale(.15) rotate(-10deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(0deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6) rotate(14deg)}}
+@keyframes tfxRing{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0deg)}20%{opacity:.95;transform:translate(-50%,-50%) scale(.8) rotate(14deg)}62%{opacity:.55;transform:translate(-50%,-50%) scale(1.12) rotate(46deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.45) rotate(84deg)}}
+@keyframes tfxBokeh{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-8deg)}24%{opacity:.95;transform:translate(-50%,-50%) scale(.95) rotate(0deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.4) rotate(16deg)}}
+@keyframes tfxPetal{0%{opacity:0;transform:translate(-50%,-50%) scale(.15) rotate(-24deg)}22%{opacity:.95;transform:translate(-50%,-50%) scale(.95) rotate(6deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5) rotate(64deg)}}
+@keyframes tfxRays{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(0deg)}22%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35) rotate(100deg)}}
+@keyframes tfxEmber{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}
+  14%{opacity:1}
+  62%{opacity:.95}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.05)}
+}
+/* 스토어 카드 프리뷰 — 같은 이펙트가 캐릭터 위에서 반복 재생 */
+.tapfx-root.is-preview{--px:96px}
+.tapfx-root.is-preview .tfx-core,
+.tapfx-root.is-preview .tfx-flare,
+.tapfx-root.is-preview .tfx-ring,
+.tapfx-root.is-preview .tfx-bokeh,
+.tapfx-root.is-preview .tfx-petal,
+.tapfx-root.is-preview .tfx-rays,
+.tapfx-root.is-preview .tfx-embers b{animation-duration:calc(var(--dur) * 1.5);animation-iteration-count:infinite}
+.tapfx-root.is-preview .tfx-flare{filter:hue-rotate(var(--hf1)) saturate(1.25) brightness(1.12) drop-shadow(0 1px 2px rgba(15,23,42,.35))}
+.diamond-card[data-slot="tap_fx"].rarity-epic .dp{box-shadow:inset 0 0 0 1px rgba(168,85,247,.4)}
+.diamond-card[data-slot="tap_fx"].rarity-legend .dp{box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.55)}
+
+/* ============================================================
+   4) 구매 직후 "지금 바로 장착할까요?" 모달 (BuyEquipModal)
+   ============================================================ */
+.beq-bg{position:fixed;inset:0;z-index:98;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,12,40,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.beq-modal{
+  width:min(330px,100%);display:flex;flex-direction:column;gap:8px;padding:16px 16px 14px;border-radius:20px;
+  border:2px solid #1E40AF;background:linear-gradient(180deg,#EAF3FF 0%,#D6E5FF 100%);color:#0F2557;
+  box-shadow:0 6px 0 #1E3A8A,0 20px 44px rgba(2,8,23,.45);animation:beqIn .2s ease-out;
+}
+.beq-modal.rarity-legend{border-color:#B45309;box-shadow:0 6px 0 #78350F,0 20px 44px rgba(2,8,23,.45),0 0 0 4px rgba(253,224,71,.28)}
+@keyframes beqIn{from{transform:translateY(12px) scale(.95);opacity:.35}to{transform:none;opacity:1}}
+.beq-kicker{font-size:9px;font-weight:900;letter-spacing:.14em;color:#1D4ED8}
+.beq-preview{
+  position:relative;display:flex;align-items:center;justify-content:center;height:168px;padding:8px;border-radius:16px;
+  border:2px solid #93C5FD;background:radial-gradient(circle at 50% 42%,#FFFFFF 0%,#DCEBFF 62%,#BFD8FF 100%);overflow:hidden;
+}
+.beq-preview.rarity-epic{border-color:#A855F7;background:radial-gradient(circle at 50% 42%,#FBF5FF 0%,#E9D5FF 64%,#C4B5FD 100%)}
+.beq-preview.rarity-legend{border-color:#F59E0B;background:radial-gradient(circle at 50% 42%,#FFFDF0 0%,#FEF3C7 58%,#FCD34D 100%)}
+.beq-preview .dp{width:100%;max-width:200px;height:auto;aspect-ratio:4/3;border-radius:12px!important;background:linear-gradient(180deg,#EAF3FF 0%,#CFE2FF 100%)!important;border:1.5px solid #93C5FD!important}
+.beq-preview > img{display:block;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(15,23,42,.28))}
+.beq-done-tag{
+  position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;
+  background:linear-gradient(180deg,#34D399,#059669);border:1.5px solid #047857;color:#FFFFFF;font-size:11px;font-weight:900;letter-spacing:-.01em;
+  box-shadow:0 2px 0 #047857;
+}
+.beq-itemrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.beq-slot{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:#1D4ED8;color:#FFFFFF;font-size:10px;font-weight:900;letter-spacing:-.01em}
+.beq-title{margin:0;font-size:18px;font-weight:900;color:#0F172A;letter-spacing:-.02em;line-height:1.28}
+.beq-question{margin:0;font-size:14px;font-weight:800;color:#1E3A8A;letter-spacing:-.01em}
+.beq-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:1.5px solid #93C5FD;background:#F4F8FF}
+.beq-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:900;color:#1E3A8A;font-variant-numeric:tabular-nums}
+.beq-chip.pay{color:#B91C1C}
+.beq-chip.remain{color:#047857}
+.beq-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}
+.beq-btn{height:48px;min-height:48px;border-radius:14px;font-size:14.5px;font-weight:900;font-family:inherit;cursor:pointer}
+.beq-btn.ghost{background:#FFFFFF;border:1.5px solid #93C5FD;color:#1E3A8A;box-shadow:0 2px 0 #BFDBFE}
+.beq-btn.primary{background:linear-gradient(180deg,#3B82F6,#1D4ED8);border:1.5px solid #1E3A8A;color:#FFFFFF;box-shadow:0 3px 0 #1E3A8A}
+.beq-btn.primary:active,.beq-btn.ghost:active{transform:translateY(1px)}
+.beq-btn:focus-visible{outline:3px solid #FBBF24;outline-offset:2px}
+
+/* ============================================================
+   5) 접근성 — 모션 최소화 (동반자는 정지 자세, 이펙트는 정적 발광만)
+   ============================================================ */
+@media (prefers-reduced-motion: reduce){
+  .companion-layer.companion-v59{
+    animation:none!important;
+    transform:translate(-50%,-50%) translate(calc(var(--ox) * var(--k) - var(--rx) * var(--k) * .55), calc(var(--oy) * var(--k) - var(--ry) * var(--k) * .3)) rotate(-5deg);
+    z-index:var(--cp-z2,6);
+  }
+  .companion-v59 .cp-img,.companion-v59 .cp-glow,.companion-v59 .cp-halo,.companion-v59 .cp-trail,.companion-v59 .cp-spark b{animation:none!important}
+  .companion-v59 .cp-spark b{opacity:.7}
+  .companion-v59 .cp-halo,.companion-v59 .cp-trail{opacity:.8}
+  .aura-v59 .av-core,.aura-v59 .av-ring,.aura-v59 .av-pillar,.aura-v59 .av-bokeh,.aura-v59 .av-burst,.aura-v59 .av-accent{animation:none!important}
+  .aura-v59 .av-ring{opacity:.75;transform:translateX(-50%) scaleY(.6)}
+  .aura-v59 .av-ring.r2{opacity:.45}
+  .aura-v59 .av-pillar{opacity:.5;transform:translateX(-50%)}
+  .aura-v59 .av-bokeh{opacity:.5;transform:translateX(-50%)}
+  .aura-v59 .av-accent.is-petal{transform:translateX(-50%) scaleY(.58)}
+  .aura-v59 .av-accent.is-burst,.aura-v59 .av-accent.is-bokeh{transform:translateX(-50%)}
+  .tfx-core,.tfx-flare,.tfx-ring,.tfx-bokeh,.tfx-petal,.tfx-rays,.tfx-embers b{animation:none!important;opacity:.85}
+  .beq-modal{animation:none!important}
+}

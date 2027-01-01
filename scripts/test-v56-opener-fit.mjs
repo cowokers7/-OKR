@@ -21,7 +21,7 @@ const VARIANTS = {
 };
 
 // ---------- 0) sw 캐시 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v58'") && !sw.includes('team-okr-v55'), 'sw.js CACHE_NAME = team-okr-v58');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v59'") && !sw.includes('team-okr-v55'), 'sw.js CACHE_NAME = team-okr-v59');
 for (const v of Object.keys(VARIANTS)) assert.ok(sw.includes("'/opener/" + v + ".webp'"), 'sw 프리캐시 오프너 유지: ' + v);
 
 // ---------- 1) 루트: 시간대별 상·하단 그라데이션 + 블러 배경 풀블리드 ----------
@@ -82,4 +82,4 @@ for (const w of BANNED) assert.ok(!css.includes(w), 'style-v55 금지어 0건: '
 assert.ok(pkg.scripts.test.includes('scripts/test-v56-opener-fit.mjs'), 'package.json npm test 에 test-v56-opener-fit 포함');
 assert.ok(main.indexOf("import './style-v55.css';") > main.indexOf("import './style-v53.css';"), 'style-v55 로드 순서 유지');
 
-console.log('✓ v56 tests passed: 오프너 긴 화면(20:9·22:9) 양옆 잘림 0 — 9:16 contain 스테이지 · 시간대별 상·하단 그라데이션 + 블러 풀블리드 배경 · 게이지/멘트 정렬 유지 · sw team-okr-v58');
+console.log('✓ v56 tests passed: 오프너 긴 화면(20:9·22:9) 양옆 잘림 0 — 9:16 contain 스테이지 · 시간대별 상·하단 그라데이션 + 블러 풀블리드 배경 · 게이지/멘트 정렬 유지 · sw team-okr-v59');

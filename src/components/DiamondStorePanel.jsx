@@ -7,7 +7,7 @@ import {
 import { SKIN_SPECIES, isSpeciesUnlocked } from '../lib/skins';
 import { getAvatar } from '../lib/avatars';
 import DiamondConfirmModal from './DiamondConfirmModal';
-import RewardRevealModal from './RewardRevealModal';
+import BuyEquipModal from './BuyEquipModal';
 import AuraLayer from './AuraLayer';
 import CompanionLayer from './CompanionLayer';
 import { TapFxPreview } from './TapFxOverlay';
@@ -47,14 +47,14 @@ export function ItemPreview({ item, avatar }) {
  * - 구매·장착 버튼 클릭 시 확인 팝업(DiamondConfirmModal)을 거쳐 처리
  */
 export default function DiamondStorePanel({
-  state, uid, avatarId, earnings, balance, onBuy, onToggle, onEquip, isAdmin = false, seasonLevel = 1, maxLevelEver = 1,
+  state, uid, avatarId, earnings, balance, onBuy, onToggle, onEquip, onSkipEquip, isAdmin = false, seasonLevel = 1, maxLevelEver = 1,
   freeItemIds = [],
 }) {
   const [cat, setCat] = useState('skin');
   const [speciesFilter, setSpeciesFilter] = useState('all');
   const [confirm, setConfirm] = useState(null); // { kind: 'buy' | 'equip', itemId }
   const [fx, setFx] = useState(null); // { id, kind: 'buy' | 'equip' | 'off', key }
-  const [revealEntry, setRevealEntry] = useState(null); // ✨ v30 구매 완료 풀스크린 연출
+  const [buyEquip, setBuyEquip] = useState(null); // v59 구매 직후 "지금 바로 장착할까요?" 모달 { itemId, prevId }
   const fxKeyRef = useRef(0);
   const fxTimerRef = useRef(null);
   useEffect(() => () => { if (fxTimerRef.current) clearTimeout(fxTimerRef.current); }, []);
@@ -99,40 +99,50 @@ export default function DiamondStorePanel({
     }
   }
 
-  function buildPurchaseReveal(item) {
-    const isSkin = item.slot === 'skin';
-    return {
-      id: 'buy:' + item.id + ':' + Date.now(),
-      kind: 'purchase',
-      itemId: item.id,
-      itemName: item.name,
-      slotLabel: isSkin ? (item.speciesName || '스킨') : (DIAMOND_SLOT_LABEL[item.slot] || '아이템'),
-      rarity: item.rarity,
-      rarityLabel: DIAMOND_RARITY_LABEL[item.rarity] || item.rarity,
-      price: item.price,
-      imageUrl: isSkin ? (item.image || item.thumb || '') : '',
-      preview: isSkin ? null : <ItemPreview item={item} avatar={avatar}/>,
-      title: '구매 완료',
-      points: 0, diamonds: 0,
-    };
+  function buildBuyPreview(item) {
+    if (item.slot === 'skin') {
+      return <img className="beq-skin-img" src={item.thumb || item.image} alt="" loading="lazy" decoding="async" draggable="false"/>;
+    }
+    return <ItemPreview item={item} avatar={avatar}/>;
   }
 
-  function confirmAction() {
+  async function confirmAction() {
     if (!confirm) return;
     const itemId = confirm.itemId;
     const kind = confirm.kind;
     setConfirm(null);
     if (kind === 'buy') {
-      const res = onBuy(itemId);
+      // v59: 구매 직전 장착 상태를 기억해 두고, "나중에" 선택 시 그 상태로 되돌린다
+      const buyItem = STORE_ITEM_MAP[itemId];
+      const prevId = buyItem
+        ? (buyItem.slot === 'skin'
+          ? equippedSkinIdFor(state, uid, buyItem.species)
+          : ((equipped[buyItem.slot] && equipped[buyItem.slot].id) || ''))
+        : '';
+      const res = await Promise.resolve(onBuy(itemId));
       if (res && res.ok) {
         playFx(itemId, 'buy');
-        // ✨ v30: 구매 확정 직후 같은 풀스크린 연출로 구매 완료! (+ 바로 장착)
-        setRevealEntry(buildPurchaseReveal(STORE_ITEM_MAP[itemId] || res.item));
+        // v59: 구매 완료 직후 "지금 바로 장착할까요?" 모달 ([나중에] / [바로 장착])
+        setBuyEquip({ itemId, prevId: prevId || '' });
       }
     } else {
       const res = onToggle(itemId);
       if (res && res.ok && res.changed) playFx(itemId, res.reverted ? 'off' : 'equip');
     }
+  }
+
+  function handleBuyEquipLater() {
+    const be = buyEquip;
+    setBuyEquip(null);
+    if (be && onSkipEquip) onSkipEquip(be.itemId, be.prevId || '');
+  }
+
+  function handleBuyEquipNow() {
+    const be = buyEquip;
+    setBuyEquip(null);
+    if (!be) return;
+    playFx(be.itemId, 'equip');
+    if (onEquip) onEquip(be.itemId);
   }
 
   const confirmItem = confirm ? STORE_ITEM_MAP[confirm.itemId] || null : null;
@@ -141,6 +151,8 @@ export default function DiamondStorePanel({
       ? <img src={confirmItem.thumb || confirmItem.image} alt="" loading="lazy" decoding="async" draggable="false"/>
       : <ItemPreview item={confirmItem} avatar={avatar}/>)
     : null;
+  const buyEquipItem = buyEquip ? STORE_ITEM_MAP[buyEquip.itemId] || null : null;
+  const buyEquipPreview = buyEquipItem ? buildBuyPreview(buyEquipItem) : null;
 
   return (
     <div className="diamond-store" data-equipped-count={equippedCount} data-store-tab={cat}>
@@ -308,11 +320,14 @@ export default function DiamondStorePanel({
         onConfirm={confirmAction}
       />
 
-      {revealEntry && (
-        <RewardRevealModal
-          entries={[revealEntry]}
-          onClose={() => setRevealEntry(null)}
-          onEquip={onEquip ? (entry) => { const id = entry && entry.itemId; setRevealEntry(null); if (id) onEquip(id); } : undefined}
+      {buyEquipItem && (
+        <BuyEquipModal
+          open={!!buyEquip}
+          item={buyEquipItem}
+          preview={buyEquipPreview}
+          balance={balance}
+          onLater={handleBuyEquipLater}
+          onEquipNow={handleBuyEquipNow}
         />
       )}
     </div>
