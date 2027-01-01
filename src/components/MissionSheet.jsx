@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { formatPoints, POINTS_EPOCH } from '../lib/points';
 import {
   IconCheck, IconTrend, IconStar, IconShield, IconLock, IconBolt, IconRefresh,
@@ -99,6 +99,12 @@ export default function MissionSheet({
 }) {
   const [tab, setTab] = useState('daily');
   const v46Ready = !!(v46 && !v46.missing);
+  const missionBadge = v46 && Number(v46.missionBadge) > 0 ? Math.floor(Number(v46.missionBadge)) : 0;
+  // v47: 미션 → 일간 탭을 열어 확인하면 오늘 날짜가 seen 처리되어 '새 미션' 빨간 배지가 해제된다.
+  useEffect(() => {
+    if (tab !== 'daily' || !v46Ready || viewingOther) return;
+    if (v46 && typeof v46.onDailySeen === 'function') v46.onDailySeen();
+  }, [tab, v46Ready, viewingOther, v46 && v46.onDailySeen]);
   const list = (questBoard && questBoard[tab]) || [];
   const doneCount = list.filter((q) => q.status === 'done').length;
   const readySum = useMemo(() => {
@@ -117,9 +123,12 @@ export default function MissionSheet({
           {TABS.map((t) => (
             <button
               key={t.id} type="button" role="tab" aria-selected={tab === t.id}
-              className={'v45q-tab' + (tab === t.id ? ' on' : '')}
+              className={'v45q-tab' + (tab === t.id ? ' on' : '') + (t.id === 'daily' && missionBadge > 0 ? ' has-badge' : '')}
+              data-v47-tab={t.id} data-v47-badge={t.id === 'daily' ? missionBadge : 0}
               onClick={() => setTab(t.id)}
-            >{t.label}</button>
+            >{t.label}{t.id === 'daily' && missionBadge > 0 && (
+              <i className="v47-badge v47-tab-badge" aria-label={'미션 알림 ' + missionBadge}>{missionBadge > 99 ? '99+' : missionBadge}</i>
+            )}</button>
           ))}
         </nav>
         <button type="button" className="v45q-close" onClick={onClose} aria-label="닫기"><IconClose size={20} /></button>
@@ -159,6 +168,9 @@ export default function MissionSheet({
           dashName={(v46.dashMember && v46.dashMember.full_name) || (v46.dashMember && v46.dashMember.email) || ''}
           dashUserId={v46.dashUserId || ''}
           tutorialKeys={v46.tutorialKeys || []} tutorialInbox={v46.tutorialInbox || {}}
+          tutorialPopKey={v46.tutorialPopKey || ''} onTutorialPopShown={v46.onTutorialPopShown}
+          onTutorialGuide={v46.onTutorialGuide}
+          tutorialRemaining={v46.tutorialRemaining || 0} unseenDaily={!!v46.unseenDaily}
           dailyBoard={v46.dailyBoard} dailyLoading={!!v46.dailyLoading} dailyError={v46.dailyError || ''} dailyMissing={!!v46.dailyMissing}
           initialPreviewDate={v46.initialPreviewDate || ''}
           preview={v46.preview} previewMembers={v46.previewMembers || []} previewMemberId={v46.previewMemberId || ''}

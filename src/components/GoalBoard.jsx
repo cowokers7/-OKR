@@ -141,7 +141,7 @@ export default function GoalBoard({
   const o3Shared = sharedKrsOf(objectives, O3_OBJECTIVE_ID);
 
   return (
-    <div className="v45-screen" data-v45-page="okr">
+    <div className="v45-screen" data-v45-page="okr" data-v47-guide="goal">
       <header className="v45-hdr">
         <h1 className="v45-hdr-title">목표</h1>
         <span className="v45-chip-q1">2027 Q1</span>

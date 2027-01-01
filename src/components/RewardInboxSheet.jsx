@@ -93,7 +93,7 @@ export default function RewardInboxSheet({
   const allBusy = localBusy === '__all__' || (busy && localBusy === '__all__');
   const sheet = (
     <div className="rib-bg" role="presentation" onClick={onClose}>
-      <section className="rib" role="dialog" aria-modal="true" aria-label="보상함" onClick={(e) => e.stopPropagation()}>
+      <section className="rib" role="dialog" aria-modal="true" aria-label="보상함" data-v47-guide="reward_box" onClick={(e) => e.stopPropagation()}>
         <header className="rib-head">
           <h2><span className="rib-head-gift" aria-hidden="true"><i><RewardIcon name="gift" size={22}/></i></span><span className="rib-head-title">보상함</span></h2>
           <button type="button" className="rib-close" onClick={onClose} aria-label="닫기"><X size={22}/></button>

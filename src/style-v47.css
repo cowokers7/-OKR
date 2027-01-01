@@ -1,0 +1,129 @@
+/* ==========================================================================
+   v47 — 튜토리얼 하루 완주(단일 세로 트랙 · 순차 단계 해금) + 순수 CSS/GPU 가속 연출
+        · 스포트라이트 하이라이트 링 + 1줄 안내 칩
+        · 단계 완료 미니 토스트(✓ 완료 · +100P) + 초록 체크 노드 팝
+        · 진행률 바 스프링 채움 + 8/8 완주 축하
+        · 미션 빨간 알림 배지 (보상함 배지와 같은 톤)
+        · prefers-reduced-motion 존중
+   ========================================================================== */
+.v47-tut{display:flex;flex-direction:column;min-width:0;flex:none}
+.v47-tut .v45q-auto-note{height:auto;min-height:36px;padding:8px 12px;white-space:normal;line-height:1.35;text-align:center}
+.v47-tut .v45q-auto-note span{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.v47-tut .v45q-auto-note svg{flex:none}
+
+/* ---------- 튜토리얼 진행률 (0/8 → 8/8 스프링 채움) ---------- */
+.v47-prog{margin-top:10px;padding:9px 12px 11px;border-radius:16px;background:linear-gradient(180deg,#FFFFFF 0%,#F7FBFF 100%);border:2px solid #BFDBFE;box-shadow:0 2.5px 0 rgba(15,23,42,.18),0 4px 8px rgba(2,8,23,.12);display:flex;flex-direction:column;gap:7px;min-width:0}
+.v47-prog-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.v47-prog-label{display:inline-flex;align-items:center;gap:4px;font-size:11.8px;font-weight:900;color:#1D4ED8;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.v47-prog-label svg{flex:none}
+.v47-prog-count{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:900;color:#047857;white-space:nowrap;flex:none}
+.v47-prog-track{position:relative;height:10px;border-radius:999px;background:#DBEAFE;border:1.5px solid #BFDBFE;overflow:hidden}
+.v47-prog-track i{position:absolute;left:0;top:0;bottom:0;display:block;border-radius:999px;background:linear-gradient(90deg,#3B82F6 0%,#22C55E 100%);box-shadow:0 0 8px rgba(34,197,94,.45);transition:width .75s cubic-bezier(.34,1.56,.64,1)}
+.v47-prog.is-complete .v47-prog-track i{background:linear-gradient(90deg,#22C55E 0%,#16A34A 100%)}
+.v47-prog.is-complete .v47-prog-label{color:#047857}
+
+/* ---------- 순차 단계 해금: 현재 활성 단계 1개 강조 ---------- */
+.v47q.now .v45q-card{border-color:#60A5FA;box-shadow:0 3px 0 rgba(37,99,235,.28),0 8px 18px rgba(37,99,235,.20),0 0 0 3px rgba(147,197,253,.35)}
+.v47q.now.is-tap{cursor:pointer}
+.v47q.now.is-tap .v45q-card:active{transform:translateY(1px)}
+.v47q.now .v45q-node.now{animation:v47-node-breathe 2.2s ease-in-out infinite}
+.v47q.now.is-tap .v47q-go{display:inline-flex;align-items:center;gap:2px;height:21px;padding:0 7px;border-radius:999px;background:#EAF3FF;border:1.5px solid #93C5FD;color:#1D4ED8;font-size:10.5px;font-weight:900;white-space:nowrap;margin-left:auto;flex:none}
+
+/* ---------- 잠김 단계: 회색 자물쇠 + dimmed + 탭 시 부드러운 흔들림 ---------- */
+.v47q.locked{opacity:.74}
+.v47q.locked .v45q-card{background:#F8FAFC}
+.v47q.locked .v45q-status.locked{background:#F1F5F9;border-color:#CBD5E1;color:#64748B}
+.v47q.locked .v46q-reason.is-locked{color:#64748B;border-left-color:#CBD5E1}
+.v47q.is-shake .v45q-card{animation:v47-shake .48s cubic-bezier(.36,.07,.19,.97)}
+.v47q.is-shake .v45q-node{animation:v47-shake .48s cubic-bezier(.36,.07,.19,.97)}
+
+/* ---------- 완료 노드 팝 · 다음 단계 잠금 해제 spring pop / glow ---------- */
+.v45q-node.is-pop{animation:v47-node-pop .68s cubic-bezier(.34,1.56,.64,1)}
+.v47q.is-unlock .v45q-card{animation:v47-unlock-pop .9s cubic-bezier(.34,1.56,.64,1)}
+.v47q.is-unlock .v45q-node{animation:v47-unlock-pop .9s cubic-bezier(.34,1.56,.64,1)}
+.v47q.is-unlock .v45q-title{color:#1D4ED8}
+
+/* ---------- 8/8 완주 배너 ---------- */
+.v47-complete-banner{margin-top:12px;display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:16px;background:linear-gradient(180deg,#ECFDF5 0%,#D1FAE5 100%);border:2px solid #34D399;box-shadow:0 2.5px 0 rgba(6,78,59,.26),0 6px 14px rgba(16,185,129,.22);animation:v47-unlock-pop .7s cubic-bezier(.34,1.56,.64,1);min-width:0}
+.v47-complete-ico{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#FDE047 0%,#F59E0B 100%);color:#78350F;box-shadow:0 2px 0 rgba(120,53,15,.30)}
+.v47-complete-txt{display:grid;gap:1px;min-width:0;flex:1}
+.v47-complete-txt b{font-size:12.5px;font-weight:900;color:#065F46;letter-spacing:-.2px;line-height:1.2}
+.v47-complete-txt span{font-size:10.6px;font-weight:700;color:#047857;line-height:1.3}
+.v47-complete-btn{flex:none;display:inline-flex;align-items:center;gap:3px;height:30px!important;min-height:0!important;min-width:0!important;padding:0 10px;border-radius:999px;border:1.5px solid #059669;background:#fff;color:#047857;font-size:11px;font-weight:900;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 rgba(6,78,59,.24)}
+
+/* ---------- 빨간 알림 배지 (보상함 .lobby-rail-badge 와 같은 톤 #EF4444) ---------- */
+.v47-badge{position:absolute;top:-5px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#EF4444;color:#fff;font-style:normal;font-size:10px;font-weight:900;line-height:1;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 1.5px 3px rgba(2,8,23,.35);pointer-events:none;z-index:2;white-space:nowrap}
+.v45q-tab{position:relative;overflow:visible}
+.v47-tab-badge{top:-7px;right:-7px}
+.v46-seg-btn{position:relative;overflow:visible}
+.v46-seg-btn.has-badge{padding-right:15px}
+.v46-seg-btn.has-badge .v47-badge{top:-7px;right:-4px}
+.v46-seg-btn.has-badge.is-alert::after{display:none}
+
+/* ---------- 스포트라이트 하이라이트 링 + 1줄 플로팅 안내 칩 ---------- */
+.v47-spot-layer{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
+.v47-spot-ring{position:fixed;border-radius:20px;border:3px solid #60A5FA;box-shadow:0 0 0 5px rgba(96,165,250,.30),0 0 26px 6px rgba(59,130,246,.55),inset 0 0 18px rgba(147,197,253,.35);animation:v47-ring-pulse 1.35s ease-in-out infinite;pointer-events:none;box-sizing:border-box}
+.v47-spot-chip{position:fixed;display:flex;align-items:center;gap:6px;padding:8px 11px;border-radius:14px;background:#0F172A;color:#fff;font-size:12px;font-weight:800;letter-spacing:-.2px;line-height:1.3;box-shadow:0 8px 22px rgba(2,8,23,.38);border:1.5px solid rgba(147,197,253,.65);animation:v47-chip-in .32s cubic-bezier(.34,1.56,.64,1);pointer-events:none;box-sizing:border-box}
+.v47-spot-chip-ico{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2563EB;color:#fff}
+.v47-spot-chip-txt{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+
+/* ---------- 단계 완료 미니 토스트 (스프링 팝) ---------- */
+.v47-toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147482100;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:linear-gradient(180deg,#FFFFFF 0%,#F0FDF4 100%);border:2px solid #34D399;color:#065F46;box-shadow:0 3px 0 rgba(6,78,59,.26),0 10px 24px rgba(2,8,23,.22);font-size:13px;font-weight:900;white-space:nowrap;animation:v47-toast-in .52s cubic-bezier(.34,1.56,.64,1);max-width:calc(100vw - 24px);box-sizing:border-box}
+.v47-toast-ico{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#10B981;color:#fff}
+.v47-toast-ico svg{stroke:#fff}
+.v47-toast b{letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis}
+.v47-toast-d{display:inline-flex;align-items:center;gap:2px;color:#0369A1;font-size:12px;font-weight:900;flex:none}
+
+/* ---------- 8/8 완주 축하 모달 (보상함으로 연결) ---------- */
+.v47-celebrate-bg{position:fixed;inset:0;z-index:2147482200;background:rgba(15,23,42,.44);display:grid;place-items:center;padding:20px;animation:v47-fade-in .22s ease-out}
+.v47-celebrate{position:relative;width:min(320px,100%);padding:24px 18px 16px;border-radius:24px;background:linear-gradient(180deg,#FFFFFF 0%,#EFF6FF 100%);border:2.5px solid #93C5FD;box-shadow:0 6px 0 rgba(15,23,42,.22),0 24px 54px rgba(2,8,23,.35);text-align:center;animation:v47-celebrate-in .62s cubic-bezier(.34,1.56,.64,1);overflow:hidden;box-sizing:border-box}
+.v47-celebrate-burst{position:absolute;left:50%;top:40px;width:200px;height:200px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(253,224,71,.55) 0%,rgba(147,197,253,.28) 45%,rgba(147,197,253,0) 70%);animation:v47-burst 1.6s ease-out infinite;pointer-events:none}
+.v47-celebrate-ico{position:relative;display:grid;place-items:center;width:56px;height:56px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(180deg,#FDE047 0%,#F59E0B 100%);color:#78350F;box-shadow:0 3px 0 rgba(120,53,15,.30),0 10px 22px rgba(245,158,11,.40)}
+.v47-celebrate h3{position:relative;margin:0 0 4px;font-size:19px;font-weight:900;color:#0F172A;letter-spacing:-.5px}
+.v47-celebrate p{position:relative;margin:0 0 12px;font-size:12.5px;font-weight:700;color:#475569;line-height:1.4}
+.v47-celebrate-chips{position:relative;display:flex;justify-content:center;gap:6px;margin-bottom:14px}
+.v47-celebrate-chip{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:900;white-space:nowrap}
+.v47-celebrate-chip.p{background:#EAF3FF;border:1.5px solid #93C5FD;color:#1D4ED8}
+.v47-celebrate-chip.d{background:#E0F2FE;border:1.5px solid #7DD3FC;color:#0369A1}
+.v47-celebrate-btns{position:relative;display:flex;flex-direction:column;gap:7px}
+.v47-celebrate-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:42px!important;min-height:0!important;border-radius:14px;font-size:13.5px;font-weight:900;cursor:pointer;letter-spacing:-.2px}
+.v47-celebrate-btn.primary{background:linear-gradient(180deg,#3B82F6 0%,#2563EB 100%);color:#fff;border:2px solid #1D4ED8;box-shadow:0 3px 0 rgba(15,23,42,.28)}
+.v47-celebrate-btn.ghost{background:#fff;color:#475569;border:1.5px solid #CBD5E1;height:36px!important;font-size:12.5px}
+.v47-celebrate-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#FDE047;box-shadow:0 0 8px rgba(253,224,71,.9);animation:v47-spark 1.5s ease-in-out infinite;pointer-events:none}
+.v47-celebrate-spark.s1{left:18%;top:18%}
+.v47-celebrate-spark.s2{right:16%;top:26%;animation-delay:.35s;background:#93C5FD}
+.v47-celebrate-spark.s3{left:28%;top:56%;animation-delay:.7s;background:#34D399}
+
+/* ---------- keyframes (transform / opacity / box-shadow 만 — GPU 가속) ---------- */
+@keyframes v47-node-pop{0%{transform:translateX(-50%) scale(1)}42%{transform:translateX(-50%) scale(1.34)}100%{transform:translateX(-50%) scale(1)}}
+@keyframes v47-unlock-pop{0%{transform:scale(.93)}55%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes v47-shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+@keyframes v47-node-breathe{0%,100%{box-shadow:0 0 0 3.5px rgba(255,255,255,.30),0 3px 0 rgba(15,23,42,.22),0 0 0 0 rgba(96,165,250,.45)}50%{box-shadow:0 0 0 3.5px rgba(255,255,255,.30),0 3px 0 rgba(15,23,42,.22),0 0 0 8px rgba(96,165,250,0)}}
+@keyframes v47-ring-pulse{0%,100%{box-shadow:0 0 0 4px rgba(96,165,250,.34),0 0 22px 4px rgba(59,130,246,.50),inset 0 0 16px rgba(147,197,253,.30)}50%{box-shadow:0 0 0 10px rgba(96,165,250,.14),0 0 34px 10px rgba(59,130,246,.62),inset 0 0 22px rgba(147,197,253,.42)}}
+@keyframes v47-chip-in{0%{opacity:0;transform:translateY(-6px) scale(.94)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes v47-toast-in{0%{opacity:0;transform:translate(-50%,-18px) scale(.82)}55%{opacity:1;transform:translate(-50%,3px) scale(1.04)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes v47-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes v47-celebrate-in{0%{opacity:0;transform:scale(.62)}60%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@keyframes v47-burst{0%{opacity:.95;transform:translate(-50%,-50%) scale(.72)}100%{opacity:.25;transform:translate(-50%,-50%) scale(1.22)}}
+@keyframes v47-spark{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
+
+/* ---------- prefers-reduced-motion: 모션 최소화 ---------- */
+@media (prefers-reduced-motion: reduce){
+  .v47-tut *,.v47-spot-layer *,.v47-toast,.v47-celebrate-bg,.v47-celebrate,.v47-prog-track i{animation:none!important;transition:none!important}
+}
+
+/* ---------- 좁은 화면(320~359px) — 겹침 0 ---------- */
+@media(max-width:359px){
+  .v47-tut .v46-banner{align-items:flex-start}
+  .v47-tut .v46-banner-l span{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere}
+  .v47-prog{padding:8px 10px 10px}
+  .v47-prog-label{font-size:10.6px}
+  .v47-prog-count{font-size:10px}
+  .v47q.now.is-tap .v47q-go{font-size:9.8px;padding:0 6px}
+  .v47-complete-banner{padding:9px 9px;gap:6px}
+  .v47-complete-txt b{font-size:11.6px}
+  .v47-complete-txt span{font-size:9.8px}
+  .v47-complete-btn{font-size:10px;padding:0 8px;height:28px!important}
+  .v47-toast{font-size:12px;padding:0 12px;height:38px}
+  .v47-spot-chip{font-size:11px;padding:7px 9px}
+}

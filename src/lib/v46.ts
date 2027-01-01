@@ -12,6 +12,7 @@ export type V46RewardIconKey = 'unlock' | 'target' | 'gift' | 'bolt' | 'coin' | 
 
 export interface V46TutorialDef {
   key: string;
+  step: number;
   day: 1 | 2 | 3;
   title: string;
   action: string;
@@ -20,31 +21,47 @@ export interface V46TutorialDef {
   icon: V46RewardIconKey;
 }
 
-/** 1/1~1/3 튜토리얼 8종 — 서버 스펙(private.v46_tutorial_spec)과 1:1 */
+/** 첫 시작 튜토리얼 — 순차 단계별 해금(Step 1 → … → 8 → 올클리어), 서버 스펙(private.v46_tutorial_spec)과 1:1 */
 export const V46_TUTORIAL_MISSIONS: V46TutorialDef[] = [
-  { key: 'tut_character', day: 1, title: '캐릭터 360° 돌려보기', action: '캐릭터 화면에서 좌우로 돌려보기', points: 100, diamonds: 0, icon: 'unlock' },
-  { key: 'tut_goal', day: 1, title: '목표 열어 O1 보드 확인', action: '목표 화면 열기', points: 100, diamonds: 0, icon: 'target' },
-  { key: 'tut_reward_box', day: 1, title: '보상함 열어 첫 보상 확인', action: '보상함 열기', points: 100, diamonds: 20, icon: 'gift' },
-  { key: 'tut_stats', day: 2, title: '스탯 열어 강점·보완 팁 확인', action: '캐릭터 화면에서 스탯 열기', points: 100, diamonds: 0, icon: 'bolt' },
-  { key: 'tut_store', day: 2, title: '스토어 구경 · 포인트·다이아 확인', action: '스토어 열기', points: 100, diamonds: 0, icon: 'coin' },
-  { key: 'tut_titles', day: 2, title: '도감 열어 다음 칭호 1개 확인', action: '칭호 도감 열기', points: 100, diamonds: 0, icon: 'trophy' },
-  { key: 'tut_quotes', day: 3, title: '로비 말풍선 3번 탭해 팁 보기', action: '로비 말풍선을 3번 탭하기', points: 100, diamonds: 0, icon: 'sparkle' },
-  { key: 'tut_upload', day: 3, title: '+ 일지 창 열어 작성법 미리 보기', action: '+ 일지 버튼 누르기', points: 100, diamonds: 0, icon: 'check' },
+  { key: 'tut_character', step: 1, day: 1, title: '캐릭터 360° 돌려보기', action: '캐릭터 화면에서 좌우로 돌려보기', points: 100, diamonds: 0, icon: 'unlock' },
+  { key: 'tut_goal', step: 2, day: 1, title: '목표 열어 O1 보드 확인', action: '목표 화면 열기', points: 100, diamonds: 0, icon: 'target' },
+  { key: 'tut_reward_box', step: 3, day: 1, title: '보상함 열어 첫 보상 확인', action: '보상함 열기', points: 100, diamonds: 20, icon: 'gift' },
+  { key: 'tut_stats', step: 4, day: 2, title: '스탯 열어 강점·보완 팁 확인', action: '캐릭터 화면에서 스탯 열기', points: 100, diamonds: 0, icon: 'bolt' },
+  { key: 'tut_store', step: 5, day: 2, title: '스토어 구경 · 포인트·다이아 확인', action: '스토어 열기', points: 100, diamonds: 0, icon: 'coin' },
+  { key: 'tut_titles', step: 6, day: 2, title: '도감 열어 다음 칭호 1개 확인', action: '칭호 도감 열기', points: 100, diamonds: 0, icon: 'trophy' },
+  { key: 'tut_quotes', step: 7, day: 3, title: '로비 말풍선 3번 탭해 팁 보기', action: '로비 말풍선을 3번 탭하기', points: 100, diamonds: 0, icon: 'sparkle' },
+  { key: 'tut_upload', step: 8, day: 3, title: '+ 일지 창 열어 작성법 미리 보기', action: '+ 일지 버튼 누르기', points: 100, diamonds: 0, icon: 'check' },
 ];
 
 export const V46_TUTORIAL_ALL_CLEAR: V46TutorialDef = {
-  key: 'tut_all_clear', day: 3, title: '튜토리얼 올클리어 보너스', action: '8개 모두 완료하면 자동 적립', points: 0, diamonds: 50, icon: 'diamond',
+  key: 'tut_all_clear', step: 9, day: 3, title: '튜토리얼 올클리어 보너스', action: '8개 모두 완료하면 자동 적립', points: 0, diamonds: 50, icon: 'diamond',
 };
 
-export const V46_TUTORIAL_DAYS: Array<{ day: 1 | 2 | 3; date: string; label: string; subtitle: string }> = [
-  { day: 1, date: '2027-01-01', label: '1/1 금', subtitle: '앱 첫 만남' },
-  { day: 2, date: '2027-01-02', label: '1/2 토', subtitle: '내 데이터 & 보상 둘러보기' },
-  { day: 3, date: '2027-01-03', label: '1/3 일', subtitle: '1/4 월 출격 준비' },
-];
+/** 상단 배너 문구 — 하루 완주(3분) 안내 */
+export const V46_TUTORIAL_BANNER = '첫 시작 튜토리얼 · 3분 만에 끝내고 800P · 다이아 70 받아 가요!';
+export const V46_TUTORIAL_BANNER_MAIN = '첫 시작 튜토리얼';
+export const V46_TUTORIAL_BANNER_SUB = '3분 만에 끝내고 800P · 다이아 70 받아 가요!';
+export const V46_TUTORIAL_LOCKED_HINT = '이전 단계를 완료하면 열려요';
+
+/** 스포트라이트 가이드 — 튜토리얼 카드 탭 시 이동할 화면과 하이라이트 대상(data-v47-guide) */
+export interface V46TutorialGuideDef { target: string; hint: string }
+export const V46_TUTORIAL_GUIDE: Record<string, V46TutorialGuideDef> = {
+  tut_character: { target: 'character', hint: '캐릭터를 좌우로 돌려 보세요' },
+  tut_goal: { target: 'goal', hint: '목표 화면에서 O1 보드와 팀원 보드를 확인해 보세요' },
+  tut_reward_box: { target: 'reward_box', hint: '보상함에서 받을 보상을 확인해 보세요' },
+  tut_stats: { target: 'stats', hint: '스탯 버튼을 눌러 강점과 보완 팁을 확인해 보세요' },
+  tut_store: { target: 'store', hint: '스토어에서 포인트·다이아 보상을 둘러보세요' },
+  tut_titles: { target: 'titles', hint: '도감에서 다음에 받을 칭호를 확인해 보세요' },
+  tut_quotes: { target: 'quotes', hint: '로비 말풍선을 3번 탭해 오늘의 팁을 보세요' },
+  tut_upload: { target: 'upload', hint: '+ 일지 버튼을 눌러 업무일지 작성법을 미리 보세요' },
+};
 
 export const V46_TUTORIAL_CORE_KEYS = V46_TUTORIAL_MISSIONS.map((m) => m.key);
 export const V46_TUTORIAL_ALL_KEYS = [...V46_TUTORIAL_CORE_KEYS, V46_TUTORIAL_ALL_CLEAR.key];
 export const V46_TUTORIAL_TOTAL = { points: 800, diamonds: 70 };
+
+/** v47: 미션 빨간 알림 배지 — 마지막으로 확인한 일간 미션 날짜(localStorage) */
+export const V47_DAILY_SEEN_KEY = 'last_seen_daily_mission_date';
 
 export function tutorialEventKey(uid: string, key: string): string {
   return 'tutorial:' + String(uid || '') + ':' + String(key || '');
@@ -112,7 +129,8 @@ export interface V46QuestCard {
   id: string;
   slot?: number;
   key?: string;
-  status: 'done' | 'now';
+  step?: number;
+  status: 'done' | 'now' | 'locked';
   statusLabel: string;
   title: string;
   /** 진행 값/목표 (예: '0h' / '3.6h') */
@@ -128,6 +146,9 @@ export interface V46QuestCard {
   inboxStatus: 'pending' | 'claimed' | '';
   note: string;
   icon: V46RewardIconKey;
+  locked?: boolean;
+  guideTarget?: string;
+  guideKey?: string;
 }
 
 function pointsText(n: number): string { return formatPoints(Math.max(0, Math.round(Number(n) || 0))); }
@@ -159,45 +180,72 @@ export function rewardLabelText(points: number, diamonds: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// 튜토리얼 트랙 (1/1~1/3 · 1인 평생 1회)
+// 튜토리얼 트랙 (하루 완주 · 1인 평생 1회 · 순차 단계별 해금)
+//   - 완료된 단계: done(초록 체크 + 보상함으로)
+//   - 현재 활성 단계 딱 1개: now(진행중 · 탭 시 스포트라이트 가이드 이동)
+//   - 이후 단계: locked(잠김 · 자물쇠 · 탭 시 흔들림 안내)
 // ---------------------------------------------------------------------------
-export interface V46TutorialDayView {
-  day: 1 | 2 | 3; date: string; label: string; subtitle: string;
-  quests: V46QuestCard[];
+export type V46TutorialStatus = 'done' | 'now' | 'locked';
+
+/** 아직 완료하지 않은 첫 단계 키 (= 순차 해금 현재 활성 단계) */
+export function nextTutorialKey(progressKeys: string[]): string {
+  const have = new Set((progressKeys || []).map(String));
+  return V46_TUTORIAL_CORE_KEYS.find((k) => !have.has(k)) || '';
 }
+
+export function tutorialRemainingCount(progressKeys: string[]): number {
+  const have = new Set((progressKeys || []).map(String));
+  return V46_TUTORIAL_CORE_KEYS.filter((k) => !have.has(k)).length;
+}
+
+export function tutorialStepOf(key: string): number {
+  const m = V46_TUTORIAL_MISSIONS.find((x) => x.key === key);
+  return m ? m.step : 0;
+}
+
 export interface V46TutorialView {
-  days: V46TutorialDayView[];
+  quests: V46QuestCard[];
   allClear: V46QuestCard & { doneCount: number; total: number };
   doneCount: number;
   total: number;
   complete: boolean;
   totalPoints: number;
   totalDiamonds: number;
+  activeKey: string;
+  activeStep: number;
+  progressPct: number;
+  lockedCount: number;
 }
 
 export function buildTutorialView(progressKeys: string[], inboxStatus: Record<string, 'pending' | 'claimed'> = {}): V46TutorialView {
   const have = new Set((progressKeys || []).map(String));
+  const activeKey = nextTutorialKey(progressKeys);
   const cardOf = (def: V46TutorialDef, bonus = false): V46QuestCard => {
     const done = have.has(def.key);
+    const locked = !done && def.key !== activeKey;
+    const status: V46TutorialStatus = done ? 'done' : locked ? 'locked' : 'now';
     const ib = inboxStatus[def.key] || '';
+    const guide = V46_TUTORIAL_GUIDE[def.key];
     return {
-      id: def.key, key: def.key, status: done ? 'done' : 'now', statusLabel: done ? '완료' : '진행중',
+      id: def.key, key: def.key, step: def.step, status, statusLabel: done ? '완료' : locked ? '잠김' : '진행중',
       title: def.title, valueMain: def.action, valueRest: '', valueEm: '', pct: done ? 100 : 0, bar: false,
-      hint: '', rewardPoints: def.points, rewardDiamonds: def.diamonds, bonus,
-      inboxStatus: done ? (ib || 'pending') : '', note: done ? (ib === 'claimed' ? '수령 완료' : '보상함에서 받기') : '', icon: def.icon,
+      hint: locked ? V46_TUTORIAL_LOCKED_HINT : (guide ? guide.hint : ''),
+      rewardPoints: def.points, rewardDiamonds: def.diamonds, bonus,
+      inboxStatus: done ? (ib || 'pending') : '', note: done ? (ib === 'claimed' ? '수령 완료' : '보상함에서 받기') : '',
+      icon: def.icon, locked, guideTarget: guide ? guide.target : '', guideKey: done || locked ? '' : def.key,
     };
   };
-  const days: V46TutorialDayView[] = V46_TUTORIAL_DAYS.map((d) => ({
-    ...d,
-    quests: V46_TUTORIAL_MISSIONS.filter((m) => m.day === d.day).map((m) => cardOf(m)),
-  }));
+  const quests: V46QuestCard[] = V46_TUTORIAL_MISSIONS.map((m) => cardOf(m));
   const doneCount = V46_TUTORIAL_CORE_KEYS.filter((k) => have.has(k)).length;
   const allDone = doneCount >= 8;
   const allInbox = inboxStatus[V46_TUTORIAL_ALL_CLEAR.key] || '';
+  const activeDef = V46_TUTORIAL_MISSIONS.find((m) => m.key === activeKey);
   const allClear = {
     ...cardOf(V46_TUTORIAL_ALL_CLEAR, true),
-    status: (allDone ? 'done' : 'now') as 'done' | 'now',
-    statusLabel: allDone ? '완료' : '진행중',
+    status: (allDone ? 'done' : 'locked') as V46TutorialStatus,
+    statusLabel: allDone ? '완료' : '잠김',
+    locked: !allDone, guideTarget: '', guideKey: '',
+    hint: allDone ? '' : '8개 튜토리얼을 모두 완료하면 열려요',
     bar: true, pct: Math.round((doneCount / 8) * 100),
     valueMain: doneCount + ' / 8개', valueRest: '', valueEm: allDone ? ' (100%)' : ' (' + Math.round((doneCount / 8) * 100) + '%)',
     inboxStatus: allDone ? (allInbox || 'pending') : '',
@@ -205,10 +253,35 @@ export function buildTutorialView(progressKeys: string[], inboxStatus: Record<st
     doneCount, total: 8,
   };
   return {
-    days, allClear, doneCount, total: 8, complete: allDone,
+    quests, allClear, doneCount, total: 8, complete: allDone,
     totalPoints: V46_TUTORIAL_TOTAL.points,
     totalDiamonds: V46_TUTORIAL_TOTAL.diamonds,
+    activeKey: allDone ? '' : activeKey,
+    activeStep: allDone ? 8 : (activeDef ? activeDef.step : 0),
+    progressPct: Math.round((doneCount / 8) * 100),
+    lockedCount: Math.max(0, 8 - doneCount - (allDone ? 0 : 1)),
   };
+}
+
+// ---------------------------------------------------------------------------
+// v47: 미션 빨간 알림 배지 (새 일간 미션 · 미완료 튜토리얼)
+//   · 보상함 배지(수령 대기 보상 수)와 별개로 '미션' 버튼·일간 탭·튜토리얼 토글에 점등
+//   · 미션 → 일간 탭을 열어 확인하면 오늘 날짜가 last_seen_daily_mission_date 로 seen 처리
+// ---------------------------------------------------------------------------
+export function isDailyMissionUnseen(
+  board: { active?: boolean; date?: string; assignments?: any[] } | null | undefined,
+  seenDate: string,
+): boolean {
+  if (!board || board.active !== true) return false;
+  const d = String(board.date || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  if (!Array.isArray(board.assignments) || board.assignments.length === 0) return false;
+  return String(seenDate || '').slice(0, 10) !== d;
+}
+
+export function missionAlertCount(remainingTutorial: number, unseenDaily: boolean): number {
+  const t = Math.max(0, Math.floor(Number(remainingTutorial) || 0));
+  return t + (unseenDaily ? 1 : 0);
 }
 
 // ---------------------------------------------------------------------------

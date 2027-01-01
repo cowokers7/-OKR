@@ -498,13 +498,18 @@ export default function CharacterTab({
     else if (action === 'okr') onOpenOkr && onOpenOkr();
   }, [quote, onOpenMissions, onOpenUpload, onOpenOkr]);
   // v46 튜토리얼: 로비 말풍선을 3번 탭하면 팁을 읽은 것으로 기록
+  // v47: 액션형 말풍선이 다른 화면으로 이동해도 탭 횟수가 이어지도록 localStorage 에 저장(완료 시 정리)
   const quoteTapRef = useRef(0);
   const quoteTapDoneRef = useRef(false);
   const handleQuoteTap = useCallback((actionFn) => {
     if (isSelf && !quoteTapDoneRef.current) {
-      quoteTapRef.current += 1;
+      let prev = 0;
+      try { prev = Number(localStorage.getItem('champions-tut-quote-taps') || 0) || 0; } catch { prev = 0; }
+      quoteTapRef.current = prev + 1;
+      try { localStorage.setItem('champions-tut-quote-taps', String(quoteTapRef.current)); } catch { /* noop */ }
       if (quoteTapRef.current >= 3) {
         quoteTapDoneRef.current = true;
+        try { localStorage.removeItem('champions-tut-quote-taps'); } catch { /* noop */ }
         if (onTutorialQuotes) onTutorialQuotes();
       }
     }
@@ -598,6 +603,7 @@ export default function CharacterTab({
             className={'lobby-quote is-action' + (quoteLeaving ? ' is-leaving' : '')}
             onClick={handleQuoteActionTap}
             aria-label={quote.text + ' · 바로 열기'}
+            data-v47-guide="quotes"
             data-quote-id={quote.id}
             data-quote-action={quote.action}
             data-quote-source={quote.source}
@@ -613,6 +619,7 @@ export default function CharacterTab({
             onClick={handleQuoteNextTap}
             aria-label={quote.text + ' · 다음 멘트 보기'}
             aria-live="polite"
+            data-v47-guide="quotes"
             data-quote-id={quote.id}
             data-quote-action=""
             data-quote-source={quote.source}
@@ -630,6 +637,7 @@ export default function CharacterTab({
         <div className="char-particles" aria-hidden="true">{[...Array(12)].map((_, i) => <i key={i}/>)}</div>
         <div
           className={'char-avatar-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}
+          data-v47-guide="character"
           onPointerDownCapture={() => setLobbyDragging(true)}
           onPointerUpCapture={() => setLobbyDragging(false)}
           onPointerCancelCapture={() => setLobbyDragging(false)}
@@ -684,7 +692,7 @@ export default function CharacterTab({
 
       <nav className="lobby-rail lobby-rail-left" aria-label="내 정보 메뉴">
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenTitleBook && onOpenTitleBook()} aria-label="칭호 도감 열기"><span className="lobby-rail-ico" aria-hidden="true">🏆</span><span className="lobby-rail-lbl">도감</span></button>
-        {!publicMode && <button type="button" className="lobby-rail-btn" onClick={openStatSheet} aria-label="스탯 보기"><span className="lobby-rail-ico" aria-hidden="true">📊</span><span className="lobby-rail-lbl">스탯</span></button>}
+        {!publicMode && <button type="button" className="lobby-rail-btn" data-v47-guide="stats" data-v47-guide-action="stats" onClick={openStatSheet} aria-label="스탯 보기"><span className="lobby-rail-ico" aria-hidden="true">📊</span><span className="lobby-rail-lbl">스탯</span></button>}
         {isSelf && <button type="button" className="lobby-rail-btn" onClick={() => { setPickerOpen(true); pushSheetHistory(); }} aria-label="캐릭터 변경"><span className="lobby-rail-ico" aria-hidden="true">✨</span><span className="lobby-rail-lbl">캐릭터</span></button>}
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenOkr && onOpenOkr()} aria-label="목표 열기"><span className="lobby-rail-ico" aria-hidden="true">🎯</span><span className="lobby-rail-lbl">목표</span></button>
       </nav>
@@ -693,9 +701,9 @@ export default function CharacterTab({
           <span className="lobby-rail-ico" aria-hidden="true">🎁</span><span className="lobby-rail-lbl">보상함</span>
           {rewardInboxBadge > 0 && <i className="lobby-rail-badge" aria-hidden="true">{rewardInboxBadge > 99 ? '99+' : rewardInboxBadge}</i>}
         </button>
-        <button type="button" className="lobby-rail-btn" onClick={() => onOpenMissions && onOpenMissions()} aria-label={missionBadge > 0 ? '미션 열기 · 받을 보상 ' + missionBadge + '개' : '미션 열기'}>
+        <button type="button" className="lobby-rail-btn lobby-mission-btn" onClick={() => onOpenMissions && onOpenMissions()} aria-label={missionBadge > 0 ? '미션 열기 · 새 미션 ' + missionBadge + '개' : '미션 열기'} data-v47-mission-badge={missionBadge > 0 ? missionBadge : 0}>
           <span className="lobby-rail-ico" aria-hidden="true">📋</span><span className="lobby-rail-lbl">미션</span>
-          {missionBadge > 0 && <i className="lobby-rail-badge" aria-hidden="true">{missionBadge > 99 ? '99+' : missionBadge}</i>}
+          {missionBadge > 0 && <i className="lobby-rail-badge v47-lobby-badge" aria-hidden="true">{missionBadge > 99 ? '99+' : missionBadge}</i>}
         </button>
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenNews && onOpenNews()} aria-label="소식 열기"><span className="lobby-rail-ico" aria-hidden="true">📰</span><span className="lobby-rail-lbl">소식</span></button>
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenStore && onOpenStore()} aria-label="스토어 열기"><span className="lobby-rail-ico" aria-hidden="true">🛍️</span><span className="lobby-rail-lbl">스토어</span></button>

@@ -28,7 +28,7 @@ const mig = read('supabase/migrations/202701010005_v46_tutorial_and_dynamic_dail
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v46'"), 'sw.js team-okr-v46');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v47'"), 'sw.js team-okr-v47');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 로드');
 assert.ok(existsSync('src/style-v46.css') && existsSync('src/components/DailyMissionTrack.jsx') && existsSync('src/lib/v46.ts'), 'v46 파일 존재');
 
@@ -98,41 +98,51 @@ assert.equal(V.isMissingV46Error({ code: 'PGRST202' }), true);
 assert.equal(V.isMissingV46Error({ message: 'Could not find the function public.get_my_daily_missions' }), true);
 assert.equal(V.isMissingV46Error({ code: '23505', message: 'duplicate key' }), false);
 
-// ---------- 5) 튜토리얼 카드 뷰 ----------
+// ---------- 5) 튜토리얼 카드 뷰 (v47: 단일 세로 트랙 · 순차 단계 해금) ----------
 {
   const v0 = V.buildTutorialView([]);
-  assert.equal(v0.days.length, 3, 'Day 1~3');
-  assert.equal(v0.days.reduce((s, d) => s + d.quests.length, 0), 8, '퀘스트 8종');
+  assert.equal(v0.quests.length, 8, '퀘스트 8종 단일 트랙');
   assert.equal(v0.doneCount, 0);
   assert.equal(v0.complete, false);
   assert.equal(v0.totalPoints, 800);
   assert.equal(v0.totalDiamonds, 70);
-  assert.equal(v0.allClear.status, 'now', '올클리어 미달성');
+  assert.equal(v0.activeKey, 'tut_character', 'Step 1 활성');
+  assert.equal(v0.activeStep, 1);
+  assert.equal(v0.progressPct, 0);
+  assert.equal(v0.quests[0].status, 'now');
+  assert.ok(v0.quests.slice(1).every((q) => q.status === 'locked' && q.statusLabel === '잠김' && q.locked && q.hint === V.V46_TUTORIAL_LOCKED_HINT), 'Step 2~8 잠김');
+  assert.equal(v0.allClear.status, 'locked', '8/8 전 올클리어 잠김');
   assert.equal(v0.allClear.rewardDiamonds, 50);
-  assert.ok(v0.days[0].quests.every((q) => q.status === 'now' && q.statusLabel === '진행중'));
+  assert.equal(v0.lockedCount, 7);
+  assert.equal(v0.quests[0].guideKey, 'tut_character', '활성 카드만 가이드 키');
 
   const eight = [...V.V46_TUTORIAL_CORE_KEYS];
   const v1 = V.buildTutorialView(eight.slice(0, 7));
   assert.equal(v1.doneCount, 7);
   assert.equal(v1.complete, false);
-  assert.equal(v1.allClear.status, 'now', '7개면 올클리어 아직');
+  assert.equal(v1.activeKey, 'tut_upload', 'Step 8 활성');
+  assert.equal(v1.quests[7].status, 'now');
+  assert.equal(v1.allClear.status, 'locked', '7개면 올클리어 아직');
+  assert.equal(v1.progressPct, 88);
 
   const v2 = V.buildTutorialView(eight, { tut_all_clear: 'pending', tut_character: 'pending', tut_reward_box: 'claimed' });
   assert.equal(v2.doneCount, 8);
   assert.equal(v2.complete, true);
+  assert.equal(v2.progressPct, 100);
   assert.equal(v2.allClear.status, 'done');
   assert.equal(v2.allClear.inboxStatus, 'pending');
   assert.equal(v2.allClear.note, '보상함에서 받기');
   assert.equal(v2.allClear.pct, 100);
-  const rb = v2.days[0].quests.find((q) => q.key === 'tut_reward_box');
+  const rb = v2.quests.find((q) => q.key === 'tut_reward_box');
   assert.equal(rb.status, 'done');
   assert.equal(rb.inboxStatus, 'claimed');
   assert.equal(rb.note, '수령 완료', '이미 수령한 보상은 수령 완료 표시');
   assert.equal(rb.rewardPoints, 100);
   assert.equal(rb.rewardDiamonds, 20);
-  const nc = v2.days[0].quests.find((q) => q.key === 'tut_character');
+  const nc = v2.quests.find((q) => q.key === 'tut_character');
   assert.equal(nc.inboxStatus, 'pending');
   assert.equal(nc.note, '보상함에서 받기');
+  assert.equal(v2.activeKey, '');
 }
 
 // ---------- 6) 보상함 매핑 ----------
