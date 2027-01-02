@@ -3,7 +3,7 @@
 //  · DB 202701020013: cosmetic_items.nameplate 9종 · user_cosmetic_store.nameplate_text + CHECK
 //    · private.cosmetic_state_json(nameplateText) · buy/equip/migrate 슬롯 확장 · set_nameplate_text RPC
 //    · get_branch_public_roster 에 nameplate jsonb { id, text } 추가 (publicMode 타인 로비 노출)
-//  · sw team-okr-v76 · 점검 모드 ON 유지 · 불변 테이블 무변경
+//  · sw team-okr-v77 · 점검 모드 ON 유지 · 불변 테이블 무변경
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,11 +33,11 @@ const css = read('src/style-v74.css');
 const cosmeticLib = read('src/lib/cosmetics.ts');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v76'"), 'sw.js team-okr-v76');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw.js team-okr-v77');
 assert.ok(!sw.includes('team-okr-v73'), 'sw.js v73 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v74.mjs'), 'package.json test 에 v74 포함');
-assert.equal(readdirSync('supabase/migrations').length, 43, '마이그레이션 42개 (v74 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 44, '마이그레이션 42개 (v74 1개 추가)');
 assert.ok(main.includes("import './style-v74.css';"), 'main.jsx: style-v74.css import');
 assert.ok(existsSync('src/components/Nameplate.jsx') && existsSync('src/components/BgLiveFx.jsx') && existsSync('src/style-v74.css'), '신규 컴포넌트·CSS 존재');
 
@@ -101,9 +101,9 @@ for (const it of NPS.filter((x) => x.price > 0)) {
   if (it.rarity === 'EPIC') assert.equal(it.price, 1000, 'EPIC 1000💎 ' + it.id);
   if (it.rarity === 'LEGEND') assert.equal(it.price, 2000, 'LEGEND 2000💎 ' + it.id);
 }
-assert.deepEqual(D.DIAMOND_SLOT_ORDER, ['bg', 'ambient', 'tap_fx', 'nameplate']);
+assert.deepEqual(D.DIAMOND_SLOT_ORDER, ['bg', 'ambient', 'tap_fx', 'nameplate', 'bubble']);
 assert.equal(D.DIAMOND_SLOT_LABEL.nameplate, '명패');
-assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '날씨효과', '탭이펙트', '명패']);
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '날씨효과', '탭이펙트', '명패', '말풍선']);
 assert.equal(D.DIAMOND_STORE_TABS.some((t) => t.slot === 'nameplate'), true, '스토어 명패 탭');
 
 // ---------- 3) 명패 구매·장착·해제·문구 로컬 로직 ----------
@@ -147,7 +147,7 @@ assert.ok(charTab.includes('<BgLiveFx live={bgLive} variant="lobby" />'), 'Chara
 assert.ok(!charTab.includes("className={'bg-live-fx is-' + bgLive}"), '구 5 i 인라인 bg-live-fx 제거');
 // 보관함 6탭 + 명패 편집기
 assert.ok(closet.includes("{ slot: 'nameplate', label: '명패' }"), '보관함 6탭 명패');
-assert.ok(closet.includes('closet-segment-6') && closet.includes('aria-label="보관함 6탭: 캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패"'), '보관함 6탭 세그먼트');
+assert.ok(closet.includes('closet-segment-7') && closet.includes('aria-label="보관함 7탭: 캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패 · 말풍선"'), '보관함 7탭 세그먼트');
 assert.ok(closet.includes('data-np-editor="1"') && closet.includes('np-editor-input') && closet.includes('maxLength={NAMEPLATE_MAX_LEN}') && closet.includes('np-editor-save') && closet.includes('saveNameplateText'), '명패 문구 입력·저장 UI');
 assert.ok(closet.includes('<Nameplate item={nameplateItem} text={npDraft} fallback={npFallback} variant="editor" />'), '실시간 미리보기(입력값)');
 assert.ok(closet.includes('<Nameplate item={nameplateItem} text={npDraft || nameplateText} fallback={npFallback} variant="preview" />'), '보관함 프리뷰 명패');
@@ -211,4 +211,4 @@ for (const line of newUi.split('\n')) {
   assert.ok(!EMOJI.test(line.replace(/\/\/.*$/, '')), '신규 UI 이모지 0: ' + line.slice(0, 40));
 }
 
-console.log('✓ v74 tests passed: 명패 9종(무료 1 + 유료 8 · 200/500/1000/2000💎 · LEGEND 시머·스파클) · 문구 12자 RPC+CHECK · 공개 로스터 nameplate · 골드 컨페티 86개(2.5배)+골드 무대 조명 · 노을 테라스·골드 스테이지 라이브 강화 · sw team-okr-v76');
+console.log('✓ v74 tests passed: 명패 9종(무료 1 + 유료 8 · 200/500/1000/2000💎 · LEGEND 시머·스파클) · 문구 12자 RPC+CHECK · 공개 로스터 nameplate · 골드 컨페티 86개(2.5배)+골드 무대 조명 · 노을 테라스·골드 스테이지 라이브 강화 · sw team-okr-v77');

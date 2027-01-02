@@ -218,7 +218,7 @@ function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox, 
   );
 }
 
-function PreviewTrack({ view, loading, error, date, members, memberId, admin, viewingOther, onPreviewMember, onOpenRewardInbox }) {
+function PreviewTrack({ view, loading, error, date, members, memberId, viewingOther, onPreviewMember, onOpenRewardInbox }) {
   const label = v46DateLabel(view.date || date);
   if (view.restDay) {
     return (
@@ -243,7 +243,8 @@ function PreviewTrack({ view, loading, error, date, members, memberId, admin, vi
         </div>
         <span className="v46-banner-r">미리보기</span>
       </div>
-      {admin && members.length > 1 && !viewingOther && (
+      {/* v76: 서버(get_daily_mission_preview_members)가 권한 범위 내 멤버만 내려줌 — 관리자·리더 모두 노출 */}
+      {members.length > 1 && !viewingOther && (
         <div className="v46-members" role="tablist" aria-label="미리볼 팀원">
           {members.map((m) => (
             <button
@@ -311,7 +312,8 @@ export default function DailyMissionTrack({
   const previewDate = viewingOther
     ? (String(todayKst || '') >= V46_DAILY_START ? String(todayKst).slice(0, 10) : V46_PREVIEW_DATE)
     : (initialPreviewDate || (tutorialWindow ? V46_PREVIEW_DATE : String(todayKst || '').slice(0, 10)));
-  const targetMember = viewingOther ? (dashUserId || '') : (admin ? (previewMemberId || '') : '');
+  // v76: 하위 팀원 보유 리더도 이름 칩으로 하위 팀원 미리보기 조회 — 범위 검증은 서버 RPC(preview_daily_missions)가 최종 판정
+  const targetMember = viewingOther ? (dashUserId || '') : (previewMemberId || '');
   const showPreview = viewingOther || tutorialWindow;
 
   useEffect(() => {
@@ -357,7 +359,7 @@ export default function DailyMissionTrack({
           )}
           <PreviewTrack
             view={previewView} loading={preview.loading} error={preview.error} date={previewDate}
-            members={previewMembers} memberId={admin ? (previewMemberId || '') : ''} admin={admin} viewingOther={viewingOther}
+            members={previewMembers} memberId={previewMemberId || ''} viewingOther={viewingOther}
             onPreviewMember={onPreviewMember} onOpenRewardInbox={onOpenRewardInbox}
           />
         </>

@@ -4,7 +4,7 @@
 //  · DB 202701020014: user_cosmetic_store.nameplate_x/y + CHECK(0~100·쌍) · private.cosmetic_state_json(nameplateX/Y)
 //    · public.set_nameplate_pos(p_x, p_y) RPC(둘 다 NULL 리셋·서버 클램프·PT422) · get_branch_public_roster nameplate {id,text,x,y}
 //    · private.v46_tutorial_spec 표시 문구 '로비에서' 정비
-//  · sw team-okr-v76 · 점검 모드 ON 유지 · 불변 테이블 무변경
+//  · sw team-okr-v77 · 점검 모드 ON 유지 · 불변 테이블 무변경
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,14 +32,14 @@ const v46 = read('src/lib/v46.ts');
 const v74test = read('scripts/test-v74.mjs');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v76'"), 'sw.js team-okr-v76');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw.js team-okr-v77');
 assert.ok(!sw.includes('team-okr-v74'), 'sw.js v74 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v75.mjs'), 'package.json test 에 v75 포함');
-assert.equal(readdirSync('supabase/migrations').length, 43, '마이그레이션 43개 (v75 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 44, '마이그레이션 43개 (v75 1개 추가)');
 assert.ok(main.includes("import './style-v75.css';"), 'main.jsx: style-v75.css import');
 assert.ok(existsSync('src/style-v75.css') && existsSync('scripts/test-v75.mjs'), 'v75 CSS·테스트 존재');
-assert.ok(v74test.includes("CACHE_NAME = 'team-okr-v76'"), '기존 테스트 sw 버전 동기화');
+assert.ok(v74test.includes("CACHE_NAME = 'team-okr-v77'"), '기존 테스트 sw 버전 동기화');
 
 // ---------- 1) 마이그레이션 — 위치 컬럼·RPC·공개 로스터·표시 문구 ----------
 for (const needle of [
@@ -220,4 +220,4 @@ for (const f of ['src/style-v75.css', 'supabase/migrations/202701020014_v75_name
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어 ' + w + ' in ' + f);
 }
 
-console.log('✓ v75 tests passed: 명패 꾹 눌러서(450ms) 이동 모드·10px 취소·pointer capture·안전 클램프(HUD/도크/레일/말풍선)·놓으면 set_nameplate_pos 저장·실패 복귀·타인 로비 읽기 전용 · 공개 로스터 nameplate{x,y} · 명패 z25(로비 직속 · 배경·날씨·말풍선 위, 시트 아래) · 보관함 라벨 문구 정비 · v75.1 드롭 즉시 편집 종료·저장 토스트·보관함 기본 위치로 · sw team-okr-v76');
+console.log('✓ v75 tests passed: 명패 꾹 눌러서(450ms) 이동 모드·10px 취소·pointer capture·안전 클램프(HUD/도크/레일/말풍선)·놓으면 set_nameplate_pos 저장·실패 복귀·타인 로비 읽기 전용 · 공개 로스터 nameplate{x,y} · 명패 z25(로비 직속 · 배경·날씨·말풍선 위, 시트 아래) · 보관함 라벨 문구 정비 · v75.1 드롭 즉시 편집 종료·저장 토스트·보관함 기본 위치로 · sw team-okr-v77');

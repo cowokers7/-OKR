@@ -12,6 +12,7 @@ import BuyEquipModal from './BuyEquipModal';
 import AmbientWeatherLayer from './AmbientWeatherLayer';
 import { TapFxPreview } from './TapFxOverlay';
 import Nameplate from './Nameplate';
+import Bubble, { BUBBLE_ART_FALLBACK } from './Bubble';
 import BgLiveFx from './BgLiveFx';
 
 const visualIdOf = (item) => item.slot + '-' + (item.art || item.id);
@@ -33,6 +34,15 @@ export function ItemPreview({ item, avatar, nameplateText = '', nameplateFallbac
       <div className={'dp dp-nameplate-preview np-prev-' + (item.art || 'white_acrylic') + ' np-prev-' + rar} aria-hidden="true">
         <span className="np-prev-glow"/>
         <Nameplate item={item} text={nameplateText} fallback={nameplateFallback || '챔피언 지점'} variant="card"/>
+      </div>
+    );
+  }
+  // v76: 말풍선 디자인 미리보기 — 카드·보관함·확인/장착 모달 공용
+  if (item.slot === 'bubble') {
+    return (
+      <div className={'dp dp-bubble-preview bq-prev-' + (item.art || BUBBLE_ART_FALLBACK) + ' bq-prev-' + rar} aria-hidden="true">
+        <span className="bq-prev-glow"/>
+        <Bubble item={item} variant="card"/>
       </div>
     );
   }
@@ -72,10 +82,19 @@ export default function DiamondStorePanel({
   freeItemIds = [], initialCat = '', nameplateText = '', nameplateFallback = '',
 }) {
   const [cat, setCat] = useState('skin');
+  const storeTabsRef = useRef(null);
   // v62: 보관함에서 [스토어 구경하기] 로 들어오면 그 슬롯 탭(배경·날씨효과·탭이펙트)을 바로 열어 준다
   useEffect(() => {
     if (initialCat && DIAMOND_STORE_TABS.some((t) => t.slot === initialCat)) setCat(initialCat);
   }, [initialCat]);
+  // v76: 6탭 횡스크롤 — 선택한 탭이 항상 화면 가운데로 부드럽게 정렬
+  useEffect(() => {
+    const box = storeTabsRef.current;
+    const el = box && box.querySelector('button.active');
+    if (el && typeof el.scrollIntoView === 'function') {
+      try { el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch { /* noop */ }
+    }
+  }, [cat]);
   const [speciesFilter, setSpeciesFilter] = useState('all');
   const [confirm, setConfirm] = useState(null); // { kind: 'buy' | 'equip', itemId }
   const [fx, setFx] = useState(null); // { id, kind: 'buy' | 'equip' | 'off', key }
@@ -207,9 +226,18 @@ export default function DiamondStorePanel({
         </p>
       </section>
 
-      <div className="diamond-chips diamond-store-tabs" role="tablist" aria-label="꾸미기 카테고리" data-tab-count={DIAMOND_STORE_TABS.length}>
+      <div className="diamond-chips diamond-store-tabs" role="tablist" aria-label="꾸미기 카테고리 (6탭: 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패 · 말풍선)" data-tab-count={DIAMOND_STORE_TABS.length} ref={storeTabsRef}>
         {DIAMOND_STORE_TABS.map((c) => (
-          <button type="button" key={c.slot} role="tab" aria-selected={cat === c.slot} className={cat === c.slot ? 'active' : ''} onClick={() => setCat(c.slot)}>{c.label}</button>
+          <button
+            type="button" key={c.slot} role="tab" aria-selected={cat === c.slot}
+            className={cat === c.slot ? 'active' : ''} data-store-seg={c.slot}
+            onClick={(e) => {
+              setCat(c.slot);
+              if (e.currentTarget && typeof e.currentTarget.scrollIntoView === 'function') {
+                try { e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch { /* noop */ }
+              }
+            }}
+          >{c.label}</button>
         ))}
       </div>
 
@@ -333,7 +361,7 @@ export default function DiamondStorePanel({
           );
         })}
       </div>
-      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·날씨효과·탭이펙트·명패는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
+      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·날씨효과·탭이펙트·명패·말풍선은 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
 
       <DiamondConfirmModal
         open={!!confirm}

@@ -1,0 +1,255 @@
+/* v76 —
+   1) 로비 말풍선 디자인 9종 (무료 기본 1 = 클래식 화이트 = 현행 로비 말풍선 그대로 + 유료 8종)
+   2) 보관함 7탭 · 다이아 스토어 6탭 부드러운 횡스크롤 탭 (넉넉한 폭 · 페이드 엣지 · 스크롤바 숨김)
+   3) 구매 확인/장착 모달(.dc-preview · .beq-preview) 공용 미리보기(.dp) 배경·캐릭터 레이어 버그 수정
+   · 순수 CSS(DOM) · 이미지 0KB · transform/opacity/background-position 위주 · prefers-reduced-motion 존중 */
+
+/* ==========================================================================
+   1) 말풍선 디자인 9종 — 로비(.lobby-quote) + 미리보기(.bq) 공용
+   · 클래식 화이트(white_classic)는 기존 .lobby-quote 스타일을 그대로 쓰고 아무것도 덮지 않는다.
+   ========================================================================== */
+
+/* 미리보기용 기본 말풍선 — 클래식 화이트와 100% 같은 배경·폰트·테두리·꼬리 */
+.bq{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  max-width:100%;padding:7px 14px;border-radius:19px;box-sizing:border-box;
+  border:1.5px solid rgba(255,255,255,.9);background:rgba(255,255,255,.92);color:#0F172A;
+  font-size:12.5px;font-weight:800;letter-spacing:-.03em;line-height:1.3;
+  box-shadow:0 3px 0 rgba(15,23,42,.16),0 8px 18px rgba(2,8,23,.22),inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);
+  text-align:center;font-family:inherit;
+}
+.bq .bq-text{
+  position:relative;z-index:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;text-overflow:clip;white-space:normal;word-break:keep-all;overflow-wrap:break-word;
+  line-height:1.3;text-align:center;text-wrap:balance;
+}
+.bq .bq-tail{
+  position:absolute;left:50%;bottom:-6.5px;width:10px;height:10px;z-index:0;pointer-events:none;
+  background:rgba(255,255,255,.92);border-right:1.5px solid rgba(255,255,255,.9);border-bottom:1.5px solid rgba(255,255,255,.9);
+  border-radius:0 0 3px 0;transform:translateX(-50%) rotate(45deg);box-shadow:2px 2px 3px rgba(2,8,23,.10);
+}
+.bq-v-card{font-size:11.5px;padding:7px 12px;max-width:min(150px,100%);box-shadow:0 2px 0 rgba(15,23,42,.14),0 5px 12px rgba(2,8,23,.22),inset 0 1px 0 rgba(255,255,255,.9)}
+.bq-v-preview{font-size:13px;padding:9px 18px;max-width:min(260px,calc(100% - 26px))}
+
+/* 로비 말풍선 텍스트·화살표는 장식 레이어 위(z1) */
+.lobby-quote[data-bubble-art] > .lobby-quote-text,
+.lobby-quote[data-bubble-art] > .lobby-quote-chev{position:relative;z-index:1}
+
+/* --- 2. 소프트 크림 페이퍼 (COMMON · 200💎) --- */
+.lobby-quote[data-bubble-art="soft_cream"],.bq[data-bubble-art="soft_cream"]{
+  background:
+    repeating-linear-gradient(0deg,rgba(170,132,74,.07) 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,#FFFBF1 0%,#FFF3DC 55%,#F7E6C4 100%);
+  border-color:#E6CE9E;color:#4A3520;
+  box-shadow:0 3px 0 rgba(120,86,40,.22),0 8px 18px rgba(2,8,23,.18),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.lobby-quote[data-bubble-art="soft_cream"]::after,.bq[data-bubble-art="soft_cream"] .bq-tail{background:#F7E6C4;border-color:#E6CE9E}
+
+/* --- 3. 쿨 미스트 그레이 (COMMON · 200💎) --- */
+.lobby-quote[data-bubble-art="cool_mist"],.bq[data-bubble-art="cool_mist"]{
+  background:linear-gradient(180deg,#F8FBFD 0%,#E8EFF5 55%,#D6E1EB 100%);
+  border-color:#BFCDDB;color:#1E2A3A;
+  box-shadow:0 3px 0 rgba(71,85,105,.22),0 8px 18px rgba(2,8,23,.18),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.lobby-quote[data-bubble-art="cool_mist"]::after,.bq[data-bubble-art="cool_mist"] .bq-tail{background:#D6E1EB;border-color:#BFCDDB}
+
+/* --- 4. 네이비 슬레이트 (RARE · 500💎) — 화이트 텍스트 + 실버 테두리 --- */
+.lobby-quote[data-bubble-art="navy_slate"],.bq[data-bubble-art="navy_slate"]{
+  background:linear-gradient(180deg,#253351 0%,#1A2540 55%,#111A2F 100%);
+  border-color:#C9D4E3;color:#FFFFFF;text-shadow:0 1px 2px rgba(0,0,0,.5);
+  box-shadow:0 3px 0 rgba(6,12,28,.5),0 8px 18px rgba(2,8,23,.35),inset 0 1px 0 rgba(226,232,240,.55);
+}
+.lobby-quote[data-bubble-art="navy_slate"]::after,.bq[data-bubble-art="navy_slate"] .bq-tail{background:#111A2F;border-color:#C9D4E3}
+
+/* --- 5. 챔피언 스카이 (RARE · 500💎) --- */
+.lobby-quote[data-bubble-art="champion_sky"],.bq[data-bubble-art="champion_sky"]{
+  background:linear-gradient(180deg,#EAF5FF 0%,#C6E0FF 55%,#9CC6FF 100%);
+  border-color:#3B82F6;color:#0B2A66;
+  box-shadow:0 3px 0 rgba(29,78,216,.3),0 8px 18px rgba(2,8,23,.18),inset 0 1px 0 rgba(255,255,255,.85);
+}
+.lobby-quote[data-bubble-art="champion_sky"]::after,.bq[data-bubble-art="champion_sky"] .bq-tail{background:#9CC6FF;border-color:#3B82F6}
+
+/* --- 6. 샴페인 아이보리 골드 (EPIC · 1,000💎) --- */
+.lobby-quote[data-bubble-art="champagne_ivory"],.bq[data-bubble-art="champagne_ivory"]{
+  --bq-sheen:rgba(255,255,255,.55);
+  background:linear-gradient(180deg,#FFFDF7 0%,#FBF1DA 52%,#F0DEB8 100%);
+  border-color:#D4AF62;color:#3E2C0D;
+  box-shadow:0 3px 0 rgba(120,86,20,.24),0 8px 18px rgba(2,8,23,.2),0 0 12px rgba(245,200,90,.25),inset 0 1px 0 rgba(255,250,230,.95);
+}
+.lobby-quote[data-bubble-art="champagne_ivory"]::after,.bq[data-bubble-art="champagne_ivory"] .bq-tail{background:#F0DEB8;border-color:#D4AF62}
+
+/* --- 7. 다크 차콜 헤어라인 (EPIC · 1,000💎) — 화이트/골드 텍스트 --- */
+.lobby-quote[data-bubble-art="dark_charcoal"],.bq[data-bubble-art="dark_charcoal"]{
+  --bq-sheen:rgba(255,231,168,.28);
+  background:
+    repeating-linear-gradient(115deg,rgba(255,255,255,.055) 0 1px,transparent 1px 5px),
+    linear-gradient(180deg,#272B33 0%,#1C2026 55%,#14171C 100%);
+  border-color:#7C8698;color:#F8E7BC;text-shadow:0 1px 1px rgba(0,0,0,.5);
+  box-shadow:0 3px 0 rgba(0,0,0,.45),0 8px 18px rgba(2,8,23,.32),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.lobby-quote[data-bubble-art="dark_charcoal"]::after,.bq[data-bubble-art="dark_charcoal"] .bq-tail{background:#14171C;border-color:#7C8698}
+
+/* --- 8. 블랙×골드 리미티드 (LEGEND · 2,000💎) — 리얼 블랙 글로스 + 골드 테두리 --- */
+.lobby-quote[data-bubble-art="black_gold_ltd"],.bq[data-bubble-art="black_gold_ltd"]{
+  --bq-sheen:rgba(255,215,120,.42);
+  background:
+    radial-gradient(120% 150% at 18% 0%,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 44%),
+    linear-gradient(180deg,#191A20 0%,#0B0C10 55%,#000000 100%);
+  border-color:#E8B54D;color:#FFE1A0;text-shadow:0 1px 2px rgba(0,0,0,.7);
+  box-shadow:0 3px 0 rgba(0,0,0,.55),0 8px 18px rgba(2,8,23,.4),0 0 12px rgba(232,181,77,.4),inset 0 0 0 1px rgba(255,215,120,.35),inset 0 1px 0 rgba(255,240,200,.5);
+}
+.lobby-quote[data-bubble-art="black_gold_ltd"]::after,.bq[data-bubble-art="black_gold_ltd"] .bq-tail{background:#000000;border-color:#E8B54D}
+
+/* --- 9. 풀 골드 크라운 버블 (LEGEND · 2,000💎) — 브러시드 골드 그라데이션 --- */
+.lobby-quote[data-bubble-art="full_gold_crown"],.bq[data-bubble-art="full_gold_crown"]{
+  --bq-sheen:rgba(255,255,255,.6);
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,rgba(120,70,0,.06) 1px 3px),
+    linear-gradient(115deg,#B98524 0%,#E6BE5A 22%,#FBE9A8 42%,#E2B44C 58%,#B8841E 78%,#EFD27C 100%);
+  border-color:#FFF3C4;color:#2B1A02;text-shadow:0 1px 0 rgba(255,246,200,.55);
+  box-shadow:0 3px 0 rgba(92,52,0,.35),0 8px 18px rgba(2,8,23,.3),0 0 14px rgba(250,210,100,.5),inset 0 1px 0 rgba(255,250,220,.9),inset 0 -2px 4px rgba(92,52,0,.35);
+}
+.lobby-quote[data-bubble-art="full_gold_crown"]::after,.bq[data-bubble-art="full_gold_crown"] .bq-tail{background:#E2B44C;border-color:#FFF3C4}
+
+/* --- EPIC · LEGEND 광택 스윕 (::before 레이어 · transform 대신 background-position) --- */
+.lobby-quote[data-bubble-art="champagne_ivory"]::before,
+.lobby-quote[data-bubble-art="dark_charcoal"]::before,
+.lobby-quote[data-bubble-art="black_gold_ltd"]::before,
+.lobby-quote[data-bubble-art="full_gold_crown"]::before,
+.bq[data-bubble-art="champagne_ivory"]::before,
+.bq[data-bubble-art="dark_charcoal"]::before,
+.bq[data-bubble-art="black_gold_ltd"]::before,
+.bq[data-bubble-art="full_gold_crown"]::before{
+  content:'';position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+  background-image:linear-gradient(115deg,transparent 40%,var(--bq-sheen,rgba(255,255,255,.45)) 50%,transparent 60%);
+  background-size:260% 100%;background-repeat:no-repeat;background-position:220% 0;
+  animation:bqSheenSweep 3.8s ease-in-out infinite;
+}
+@keyframes bqSheenSweep{
+  0%{background-position:220% 0}
+  52%,100%{background-position:-120% 0}
+}
+.lobby-quote.bq-legend[data-bubble-art]::before,.bq.bq-legend::before{animation-duration:3.1s}
+
+/* --- LEGEND 스파클 + 풀 골드 크라운 엠블럼 --- */
+.lobby-quote .bq-sparkles,.bq .bq-sparkles{
+  position:absolute;inset:0;z-index:2;display:block;pointer-events:none;border-radius:inherit;overflow:hidden;
+}
+.bq-sparkles i{
+  position:absolute;display:block;width:3px;height:3px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,#fffde8 0%,#ffe28a 46%,rgba(250,196,72,0) 100%);
+  box-shadow:0 0 5px 1px rgba(255,236,170,.95),0 0 10px 2px rgba(250,196,72,.55);
+  animation:bqTwinkle 2.8s ease-in-out infinite;
+}
+.bq-sparkles i:nth-child(1){left:8%;top:24%;animation-delay:.15s}
+.bq-sparkles i:nth-child(2){left:21%;top:66%;animation-delay:-.9s;animation-duration:3.2s}
+.bq-sparkles i:nth-child(3){left:39%;top:18%;animation-delay:-1.7s;animation-duration:2.9s}
+.bq-sparkles i:nth-child(4){left:61%;top:72%;animation-delay:-.5s;animation-duration:3.4s}
+.bq-sparkles i:nth-child(5){left:79%;top:26%;animation-delay:-2.1s}
+.bq-sparkles i:nth-child(6){left:92%;top:60%;animation-delay:-1.3s;animation-duration:3s}
+@keyframes bqTwinkle{
+  0%,100%{opacity:0;transform:scale(.5)}
+  18%{opacity:1;transform:scale(1.25)}
+  36%{opacity:.3;transform:scale(.9)}
+  54%{opacity:.95;transform:scale(1.05)}
+  72%{opacity:0;transform:scale(.6)}
+}
+.lobby-quote .bq-emblem,.bq .bq-emblem{
+  position:relative;z-index:1;flex:none;display:inline-block;width:14px;height:10px;
+  background:linear-gradient(180deg,#FFF6C9 0%,#E2A72E 100%);
+  -webkit-clip-path:polygon(0 100%,0 32%,24% 62%,50% 0,76% 62%,100% 32%,100% 100%);
+  clip-path:polygon(0 100%,0 32%,24% 62%,50% 0,76% 62%,100% 32%,100% 100%);
+  filter:drop-shadow(0 1px 1px rgba(60,36,0,.55));
+}
+
+/* --- 말풍선 카드 미리보기 (.dp.dp-bubble-preview) — 명패 미리보기와 같은 무대 --- */
+.dp.dp-bubble-preview,
+.content.is-v3sheet .dp.dp-bubble-preview{
+  position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:14px 8px 16px;
+  background:radial-gradient(ellipse 84% 84% at 50% 36%,#1d3a86 0%,#122a63 52%,#0a173a 100%)!important;
+  border:1.5px solid #2f4fa8!important;
+}
+.bq-prev-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 66% 58% at 50% 46%,rgba(147,197,253,.28),rgba(147,197,253,0) 72%)}
+.dp.dp-bubble-preview .bq{position:relative;z-index:1}
+.dp.dp-bubble-preview.bq-prev-rare,
+.content.is-v3sheet .dp.dp-bubble-preview.bq-prev-rare{background:radial-gradient(ellipse 84% 84% at 50% 36%,#1c3a78 0%,#102350 54%,#0a1430 100%)!important;border-color:#5f8fe0!important}
+.dp.dp-bubble-preview.bq-prev-epic,
+.content.is-v3sheet .dp.dp-bubble-preview.bq-prev-epic{background:radial-gradient(ellipse 84% 84% at 50% 34%,#2d2558 0%,#17173a 54%,#0b1230 100%)!important;border-color:#8b7cf0!important}
+.dp.dp-bubble-preview.bq-prev-epic .bq-prev-glow{background:radial-gradient(ellipse 70% 62% at 50% 46%,rgba(196,181,253,.3),rgba(139,124,240,0) 74%)}
+.dp.dp-bubble-preview.bq-prev-legend,
+.content.is-v3sheet .dp.dp-bubble-preview.bq-prev-legend{
+  background:radial-gradient(ellipse 86% 86% at 50% 34%,#4d3612 0%,#1d1509 50%,#07060a 100%)!important;border-color:#b8892b!important;
+  box-shadow:inset 0 0 0 1px rgba(251,191,36,.4),0 0 14px rgba(250,196,72,.25)!important;
+}
+.dp.dp-bubble-preview.bq-prev-legend .bq-prev-glow{background:radial-gradient(ellipse 72% 64% at 50% 44%,rgba(255,214,120,.36),rgba(255,196,84,0) 74%)}
+.diamond-card[data-slot="bubble"].rarity-legend .dp{box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.65)}
+.diamond-card[data-slot="bubble"].rarity-epic .dp{box-shadow:inset 0 0 0 1px rgba(168,85,247,.45)}
+.diamond-slot-badge.slot-bubble{background:#1d4ed8}
+
+/* 확인/장착 모달에서는 말풍선을 조금 더 크게 */
+.dc-preview .bq-v-card,.beq-preview .bq-v-card{font-size:13px;padding:8px 16px;max-width:min(210px,100%)}
+.beq-preview .dp.dp-bubble-preview{aspect-ratio:16/10}
+
+/* ==========================================================================
+   2) 보관함 7탭 · 다이아 스토어 6탭 — 부드러운 횡스크롤 탭
+   · 넉넉한 폭(white-space:nowrap; flex:0 0 auto;) · 스크롤바 숨김 · 우측 페이드 엣지로 다음 탭 인지
+   ========================================================================== */
+.closet-segment.closet-segment-7{
+  display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:5px;
+  overflow-x:auto;overflow-y:hidden;max-width:100%;box-sizing:border-box;
+  -webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;
+  scrollbar-width:none;-ms-overflow-style:none;padding:4px 10px 4px 5px;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
+}
+.closet-segment-7::-webkit-scrollbar{display:none;height:0}
+.closet-segment.closet-segment-7 .closet-seg-btn{
+  flex:0 0 auto;min-width:0;width:auto;height:36px;padding:0 11px;
+  font-size:12.5px;letter-spacing:-.02em;white-space:nowrap;scroll-snap-align:center;
+}
+@media(max-width:359px){
+  .closet-segment.closet-segment-7{gap:4px;padding:4px 8px 4px 4px}
+  .closet-segment.closet-segment-7 .closet-seg-btn{padding:0 9px;font-size:12px;height:34px}
+}
+
+.diamond-chips.diamond-store-tabs[data-tab-count="6"]{
+  display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:6px;
+  overflow-x:auto;overflow-y:hidden;max-width:100%;box-sizing:border-box;
+  -webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;
+  scrollbar-width:none;-ms-overflow-style:none;padding:2px 12px 4px 2px;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);
+}
+.diamond-store-tabs[data-tab-count="6"]::-webkit-scrollbar{display:none;height:0}
+.diamond-store-tabs[data-tab-count="6"] button{
+  flex:0 0 auto;min-width:0;width:auto;height:36px;min-height:36px;padding:0 14px;
+  font-size:12.5px;letter-spacing:-.02em;white-space:nowrap;scroll-snap-align:center;
+}
+@media(max-width:359px){
+  .diamond-chips.diamond-store-tabs[data-tab-count="6"]{gap:5px;padding:2px 10px 4px 2px}
+  .diamond-store-tabs[data-tab-count="6"] button{padding:0 12px;font-size:12px;height:34px;min-height:34px}
+}
+
+/* ==========================================================================
+   3) 구매 확인/장착 모달 공용 미리보기(.dp) 레이어 정상화
+   · 원인: .dc-preview img { width:auto; height:100% } 가 .dp-bg-art(100%/cover)를 덮어
+     배경 사진이 왼쪽 절반에만 붙고 캐릭터가 오른쪽 빈 공간에 밀리던 버그
+   · 배경은 relative 컨테이너(.dp) 안 absolute inset:0 100% cover · 캐릭터는 중앙 정렬
+   ========================================================================== */
+.dc-preview .dp,.beq-preview .dp{position:relative;overflow:hidden;height:100%;width:auto;max-width:100%;max-height:100%;aspect-ratio:4/3}
+.dc-preview .dp.dp-bgcard,.dc-preview .dp.dp-ambient-preview,.dc-preview .dp.dp-nameplate-preview,.dc-preview .dp.dp-bubble-preview,
+.beq-preview .dp.dp-bgcard,.beq-preview .dp.dp-ambient-preview,.beq-preview .dp.dp-nameplate-preview,.beq-preview .dp.dp-bubble-preview{aspect-ratio:16/10}
+.dc-preview .dp img.dp-bg-art,.beq-preview .dp img.dp-bg-art{
+  position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  object-fit:cover;object-position:50% 60%;display:block;z-index:0;border-radius:0;
+}
+.dc-preview .dp img.dp-char,.beq-preview .dp img.dp-char{left:50%;transform:translateX(-50%);max-width:none;max-height:none;object-fit:contain}
+.dc-preview .dp img.dp-amb-char,.beq-preview .dp img.dp-amb-char{left:50%;transform:translateX(-50%);max-width:none;max-height:none;object-fit:contain}
+.dc-preview .dp img.dp-tapfx-char,.beq-preview .dp img.dp-tapfx-char{left:50%;transform:translateX(-50%);max-width:none;max-height:none;object-fit:contain}
+
+/* 접근성 — 모션 최소화 */
+@media (prefers-reduced-motion: reduce){
+  .lobby-quote[data-bubble-art]::before,.bq[data-bubble-art]::before{animation:none!important;background-position:-120% 0;opacity:.4}
+  .bq-sparkles i{animation:none!important;opacity:.55}
+}

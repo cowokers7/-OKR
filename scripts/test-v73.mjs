@@ -3,7 +3,7 @@
 //  · DB 202701020012: evaluate_goal_milestones 확장 — O2 5/10/15일 · O3 100/150/200회
 //    대상 10명 reward_inbox 자동 적립 · milestone:o2:/o3: 네임스페이스 · ON CONFLICT DO NOTHING
 //  · 2027-01-01 이전 소급 0 · 실 DB 판정(클라이언트 숫자 입력 없음) · O1 주간/월간 v69 배점 유지
-//  · sw team-okr-v76 · 점검 모드 ON 유지 · 불변 테이블 무변경
+//  · sw team-okr-v77 · 점검 모드 ON 유지 · 불변 테이블 무변경
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,11 +32,11 @@ const pkg = read('package.json');
 const mig = read('supabase/migrations/202701020012_v73_o2_o3_milestone_rewards.sql');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v76'"), 'sw.js team-okr-v76');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw.js team-okr-v77');
 assert.ok(!sw.includes('team-okr-v72'), 'sw.js v72 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v73.mjs'), 'package.json test 에 v73 포함');
-assert.equal(readdirSync('supabase/migrations').length, 43, '마이그레이션 41개 (v73 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 44, '마이그레이션 41개 (v73 1개 추가)');
 
 // ---------- 1) 마이그레이션 — O2·O3 마일스톤 지급 스펙 ----------
 for (const needle of [
@@ -108,12 +108,12 @@ const wBlock = closet.slice(closet.indexOf('const WARDROBE_TABS = ['), closet.in
 const closetTabsBlock = closet.slice(closet.indexOf('const CLOSET_TABS = ['), closet.indexOf('];', closet.indexOf('const CLOSET_TABS = [')));
 assert.ok(closetTabsBlock.includes("{ slot: 'character', label: '캐릭터' }") && closetTabsBlock.includes('...WARDROBE_TABS'), 'CLOSET_TABS = 캐릭터 + 4탭');
 let pos = -1;
-for (const label of ['스킨', '배경', '날씨효과', '탭이펙트', '명패']) {
+for (const label of ['스킨', '배경', '날씨효과', '탭이펙트', '명패', '말풍선']) {
   const at = wBlock.indexOf("label: '" + label + "'");
   assert.ok(at > pos, '보관함 5탭 순서: ' + label);
   pos = at;
 }
-assert.ok(closet.includes('closet-segment-6') && closet.includes('CLOSET_TABS.map'), '상단 6탭 세그먼트 하나로 통합(v74)');
+assert.ok(closet.includes('closet-segment-7') && closet.includes('CLOSET_TABS.map'), '상단 7탭 세그먼트 하나로 통합(v76)');
 assert.ok(!closet.includes('className="closet-tabs"'), '중복 4탭 줄 제거');
 assert.ok(closet.includes("tab === 'character' ?") && closet.includes('<AvatarPickerBody'), '캐릭터 탭 = 기존 10종 선택(AvatarPickerBody) 유지');
 assert.ok(closet.includes('<h2>보관함</h2>') && closet.includes('aria-label="보관함"'), '시트 제목 보관함');
@@ -132,4 +132,4 @@ for (const needle of [
 assert.ok(css64.includes('.lobby .char-title-badge.lobby-hpill{font-size:11px!important;padding:0 7px!important;letter-spacing:-.02em}'), 'style-v64.css: 320px 하단 도크 말줄임 0 — 칭호 알약 미세 조정');
 assert.ok(css64.includes('.lobby-log-btn{padding:0 9px;font-size:13px}'), 'style-v64.css: 320px 하단 도크 + 일지 폭 확보');
 
-console.log('✓ v73 tests passed: O2 5/10/15일 · O3 100/150/200회 = 315P·💎15 / 440P·💎20 / 625P·💎45 (풀 1,380P·💎80 = O1 월간 50·75·100%) · 보상함 자동 지급·멱등·소급 0 · 보관함 5탭(캐릭터 포함) · sw team-okr-v76');
+console.log('✓ v73 tests passed: O2 5/10/15일 · O3 100/150/200회 = 315P·💎15 / 440P·💎20 / 625P·💎45 (풀 1,380P·💎80 = O1 월간 50·75·100%) · 보상함 자동 지급·멱등·소급 0 · 보관함 5탭(캐릭터 포함) · sw team-okr-v77');

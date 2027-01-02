@@ -13,21 +13,21 @@ await build({ entryPoints: ['src/lib/diamonds.ts'], bundle: true, format: 'esm',
 const D = await import(pathToFileURL(outFile).href);
 rmSync(outDir, { recursive: true, force: true });
 
-// 1) catalog v74: 배경 9(무료 기본 1 + 유료 8) · 날씨효과 8 · 탭이펙트 8 · 명패 9(무료 기본 1 + 유료 8) = 34종 · 5탭
-assert.equal(D.DIAMOND_ITEMS.length, 34);
+// 1) catalog v76: 배경 9(무료 기본 1 + 유료 8) · 날씨효과 8 · 탭이펙트 8 · 명패 9(무료 기본 1 + 유료 8) · 말풍선 9(무료 기본 1 + 유료 8) = 43종 · 6탭
+assert.equal(D.DIAMOND_ITEMS.length, 43);
 const bySlot = D.DIAMOND_ITEMS.reduce((m, it) => { m[it.slot] = (m[it.slot] || 0) + 1; return m; }, {});
-assert.deepEqual(bySlot, { bg: 9, ambient: 8, tap_fx: 8, nameplate: 9 });
+assert.deepEqual(bySlot, { bg: 9, ambient: 8, tap_fx: 8, nameplate: 9, bubble: 9 });
 assert.equal(bySlot.aura, undefined, 'v60: 오라 카탈로그 제외');
 assert.equal(bySlot.companion, undefined, 'v60: 동반자 카탈로그 제외');
 assert.equal(bySlot.frame, undefined, 'v57: 프레임 카탈로그 삭제');
 assert.equal(bySlot.particle, undefined, 'v58: 파티클 슬롯은 오라로 편입');
 for (const fid of ['frame_default', 'frame_neon', 'frame_gold', 'particle_none']) assert.equal(D.DIAMOND_ITEM_MAP[fid], undefined);
-assert.deepEqual([...D.DIAMOND_SLOT_ORDER].sort(), ['ambient', 'bg', 'nameplate', 'tap_fx']);
+assert.deepEqual([...D.DIAMOND_SLOT_ORDER].sort(), ['ambient', 'bg', 'bubble', 'nameplate', 'tap_fx']);
 assert.equal(D.DIAMOND_ITEMS.some((it) => it.slot === 'badge'), false);
-assert.equal(D.ALL_STORE_ITEMS.length, 134); // 스킨 100 + 꾸미기 34
+assert.equal(D.ALL_STORE_ITEMS.length, 143); // 스킨 100 + 꾸미기 43
 assert.equal(D.SKIN_STORE_ITEMS.length, 100);
-assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '날씨효과', '탭이펙트', '명패']);
-assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.slot), ['skin', 'bg', 'ambient', 'tap_fx', 'nameplate']);
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '날씨효과', '탭이펙트', '명패', '말풍선']);
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.slot), ['skin', 'bg', 'ambient', 'tap_fx', 'nameplate', 'bubble']);
 const price = (id) => D.DIAMOND_ITEM_MAP[id].price;
 const rarity = (id) => D.DIAMOND_ITEM_MAP[id].rarity;
 const item = (id) => D.DIAMOND_ITEM_MAP[id];
@@ -69,8 +69,18 @@ assert.equal(price('np_brushed_gold'), 1000); assert.equal(rarity('np_brushed_go
 assert.equal(price('np_champion_blue_edge'), 1000); assert.equal(rarity('np_champion_blue_edge'), 'EPIC');
 assert.equal(price('np_black_gold_ltd'), 2000); assert.equal(rarity('np_black_gold_ltd'), 'LEGEND');
 assert.equal(price('np_full_gold_crown'), 2000); assert.equal(rarity('np_full_gold_crown'), 'LEGEND');
+// 말풍선 9종 (v76) — 무료 기본 1 + 등급별 2종
+assert.equal(price('bubble_white_classic'), 0); assert.equal(rarity('bubble_white_classic'), 'COMMON');
+assert.equal(price('bubble_soft_cream'), 200); assert.equal(rarity('bubble_soft_cream'), 'COMMON');
+assert.equal(price('bubble_cool_mist'), 200); assert.equal(rarity('bubble_cool_mist'), 'COMMON');
+assert.equal(price('bubble_navy_slate'), 500); assert.equal(rarity('bubble_navy_slate'), 'RARE');
+assert.equal(price('bubble_champion_sky'), 500); assert.equal(rarity('bubble_champion_sky'), 'RARE');
+assert.equal(price('bubble_champagne_ivory'), 1000); assert.equal(rarity('bubble_champagne_ivory'), 'EPIC');
+assert.equal(price('bubble_dark_charcoal'), 1000); assert.equal(rarity('bubble_dark_charcoal'), 'EPIC');
+assert.equal(price('bubble_black_gold'), 2000); assert.equal(rarity('bubble_black_gold'), 'LEGEND');
+assert.equal(price('bubble_full_gold'), 2000); assert.equal(rarity('bubble_full_gold'), 'LEGEND');
 // 등급별 2종씩 정확히
-for (const [slot, free] of [['bg', 1], ['ambient', 0], ['tap_fx', 0], ['nameplate', 1]]) {
+for (const [slot, free] of [['bg', 1], ['ambient', 0], ['tap_fx', 0], ['nameplate', 1], ['bubble', 1]]) {
   const list = D.DIAMOND_ITEMS.filter((it) => it.slot === slot && it.price > 0);
   for (const rar of ['COMMON', 'RARE', 'EPIC', 'LEGEND']) {
     assert.equal(list.filter((it) => it.rarity === rar).length, 2, slot + ' ' + rar + ' 정확히 2종');
@@ -87,6 +97,8 @@ for (const id of ['bg_default','bg_studio_royal','bg_ivory_lounge','bg_seongsu_c
 for (const it of D.DIAMOND_ITEMS) assert.ok(['COMMON','RARE','EPIC','LEGEND'].includes(it.rarity), it.id + ' rarity');
 assert.equal(D.DIAMOND_DEFAULTS.bg, 'bg_default');
 assert.equal(D.DIAMOND_DEFAULTS.nameplate, 'np_white_acrylic');
+assert.equal(D.DIAMOND_DEFAULTS.bubble, 'bubble_white_classic');
+assert.equal(D.equippedDiamondsOf(D.emptyDiamondStore(), 'u1').bubble.id, 'bubble_white_classic', 'v76: 기본 말풍선 = 클래식 화이트');
 assert.equal(D.DIAMOND_DEFAULTS.tap_fx, ''); assert.equal(D.DIAMOND_DEFAULTS.ambient, '');
 assert.equal(price(D.DIAMOND_DEFAULTS.bg), 0);
 // 레거시(오라·동반자·구 배경·구 탭이펙트)는 활성 맵에 없고 보존 목록에만 있다
@@ -367,4 +379,4 @@ assert.equal(D.purchaseDiamondItem(legacyCleaned, 'u1', 'bg_purple', 99999).ok, 
 // 레거시 보유는 사용 다이아 합계에 그대로 반영 (DB spent 와 동일)
 assert.equal(D.diamondSpentOf(legacyCleaned, 'u1'), 650, '레거시 aura_gold 500 + companion_star 150 = 사용액 보존');
 
-console.log('diamonds tests passed: 8 groups (v74)');
+console.log('diamonds tests passed: 8 groups (v76)');

@@ -4,7 +4,7 @@
 //  ③ 판타지 제거: AuraLayer·CompanionLayer·public/companions·public/vfx·public/cosmetics 삭제 · 로비/스토어 렌더 0
 //  ④ AmbientWeatherLayer 8종 · TapFxOverlay 8종 (절제된 크기·입자 수) · CSS (배경 라이브 모션 · 접지 그림자 · reduced-motion)
 //  ⑤ 스토어 4탭 + 실제 배경 썸네일 / 날씨효과 미니 라이브 / 탭이펙트 미니 프리뷰 + BuyEquipModal 유지
-//  ⑥ SW team-okr-v76 · 금지어 0 · 신규 UI 유니코드 이모지 0
+//  ⑥ SW team-okr-v77 · 금지어 0 · 신규 UI 유니코드 이모지 0
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -160,7 +160,7 @@ for (const [, name, body] of kfBlocks) {
 }
 
 // ---------- ⑤ 스토어 4탭 · 미리보기 · 모달 ----------
-assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '날씨효과', '탭이펙트', '명패']);
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '날씨효과', '탭이펙트', '명패', '말풍선']);
 assert.ok(store.includes("if (item.slot === 'ambient')") && store.includes('<AmbientWeatherLayer item={item} variant="preview" part="back" />') && store.includes('part="front"'), '스토어: 날씨효과 미니 라이브 프리뷰');
 assert.ok(store.includes('dp-bgcard') && store.includes('<img className="dp-bg-art" src={item.image}'), '스토어: 배경 실제 사진 썸네일');
 assert.ok(store.includes('<TapFxPreview item={item} avatar={avatar}/>'), '스토어: 탭이펙트 미니 프리뷰');
@@ -177,7 +177,7 @@ assert.ok(mainSrc.includes("import './style-v60.css';"), 'main.jsx: style-v60.cs
 
 // ---------- ⑥ SW · 금지어 · 이모지 ----------
 const sw = read('public/sw.js');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v76'"), 'sw team-okr-v76');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw team-okr-v77');
 assert.ok(sw.includes("'/bg/bg_default.webp'"), 'sw CORE_ASSETS: 기본 배경 프리캐시');
 assert.ok(!sw.includes("'/bg/bg_award_stage.webp'"), 'sw: 유료 배경은 프리캐시 제외(런타임 lazy)');
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{FE0F}]/u;
@@ -201,4 +201,4 @@ for (const f of [...newUiFiles, 'src/lib/diamonds.ts', 'src/components/Character
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어 ' + w + ' in ' + f);
 }
 
-console.log('✓ v60 tests passed: 현실 배경 9종 WebP(' + Math.round(bgTotal / 1024) + 'KB) · 날씨효과 8종 · 절제 탭이펙트 8종 · JS↔SQL 25종 1:1 · 판타지 제거 · 스토어 4탭 · sw team-okr-v76');
+console.log('✓ v60 tests passed: 현실 배경 9종 WebP(' + Math.round(bgTotal / 1024) + 'KB) · 날씨효과 8종 · 절제 탭이펙트 8종 · JS↔SQL 25종 1:1 · 판타지 제거 · 스토어 4탭 · sw team-okr-v77');

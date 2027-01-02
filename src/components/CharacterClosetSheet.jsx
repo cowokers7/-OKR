@@ -20,12 +20,14 @@ import { DIAMOND_ITEMS, SKIN_STORE_ITEMS, DIAMOND_SLOT_LABEL, equippedSkinIdFor,
 //   · 캐릭터 탭 = 기존 10종 캐릭터 선택·장착(AvatarPickerBody) 그대로
 //   · 나머지 4탭 = 옷장(보유 아이템만 갈아입기) · 기본 진입 탭은 'skin'
 // v74: '명패' 탭 추가 → 6탭(캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패) + 명패 문구 직접 입력·저장·실시간 미리보기
+// v76: '말풍선' 탭 추가 → 7탭 횡스크롤(캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패 · 말풍선)
 const WARDROBE_TABS = [
   { slot: 'skin', label: '스킨' },
   { slot: 'bg', label: '배경' },
   { slot: 'ambient', label: '날씨효과' },
   { slot: 'tap_fx', label: '탭이펙트' },
   { slot: 'nameplate', label: '명패' },
+  { slot: 'bubble', label: '말풍선' },
 ];
 const CLOSET_TABS = [
   { slot: 'character', label: '캐릭터' },
@@ -43,6 +45,16 @@ export default function CharacterClosetSheet({
   nameplatePos = null, onSaveNameplatePos,
 }) {
   const [tab, setTab] = useState(initialTab || 'skin');
+  const closetTabsRef = useRef(null);
+  // v76: 보관함 7탭 횡스크롤 — 선택한 탭이 항상 화면 가운데로 부드럽게 정렬
+  useEffect(() => {
+    if (!open) return;
+    const box = closetTabsRef.current;
+    const el = box && box.querySelector('button.active');
+    if (el && typeof el.scrollIntoView === 'function') {
+      try { el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch { /* noop */ }
+    }
+  }, [tab, open]);
   const cat = tab === 'character' ? 'skin' : tab;
   const [busyId, setBusyId] = useState('');
   const [flash, setFlash] = useState(null);
@@ -158,7 +170,7 @@ export default function CharacterClosetSheet({
 
   if (!open) return null;
 
-  const totalOwned = ownedSkins.length + DIAMOND_ITEMS.filter((it) => (it.slot === 'bg' || it.slot === 'ambient' || it.slot === 'tap_fx' || it.slot === 'nameplate') && isDiamondOwned(diamondStore, uid, it.id)).length;
+  const totalOwned = ownedSkins.length + DIAMOND_ITEMS.filter((it) => (it.slot === 'bg' || it.slot === 'ambient' || it.slot === 'tap_fx' || it.slot === 'nameplate' || it.slot === 'bubble') && isDiamondOwned(diamondStore, uid, it.id)).length;
 
   const preview = (
     <section
@@ -342,7 +354,7 @@ export default function CharacterClosetSheet({
       )}
 
       <p className="closet-foot">
-        스킨은 동물마다 한 벌씩, 배경·날씨효과·탭이펙트·명패는 종류마다 하나씩 장착돼요. 새 아이템은 <b>스토어</b>에서 사고, 여기서는 가진 아이템만 갈아입어요.
+        스킨은 동물마다 한 벌씩, 배경·날씨효과·탭이펙트·명패·말풍선은 종류마다 하나씩 장착돼요. 새 아이템은 <b>스토어</b>에서 사고, 여기서는 가진 아이템만 갈아입어요.
       </p>
     </div>
   );
@@ -360,13 +372,18 @@ export default function CharacterClosetSheet({
           </div>
           <button type="button" className="v3-sheet-close" onClick={onClose} aria-label="닫기"><X size={26}/></button>
         </header>
-        <div className="closet-segment closet-segment-6" role="tablist" aria-label="보관함 6탭: 캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패">
+        <div className="closet-segment closet-segment-7" role="tablist" aria-label="보관함 7탭: 캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패 · 말풍선" ref={closetTabsRef}>
           {CLOSET_TABS.map((t) => (
             <button
               type="button" key={t.slot} role="tab" aria-selected={tab === t.slot}
               className={'closet-seg-btn' + (tab === t.slot ? ' active' : '')}
               data-closet-seg={t.slot}
-              onClick={() => setTab(t.slot)}
+              onClick={(e) => {
+                setTab(t.slot);
+                if (e.currentTarget && typeof e.currentTarget.scrollIntoView === 'function') {
+                  try { e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch { /* noop */ }
+                }
+              }}
             >{t.label}</button>
           ))}
         </div>

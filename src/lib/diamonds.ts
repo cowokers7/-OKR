@@ -11,7 +11,8 @@ import { SKINS, SKIN_SPECIES_MAP, isSkinUnlocked, skinById } from './skins';
 
 // v60: 활성 슬롯 = skin · bg · ambient(날씨효과) · tap_fx · (레거시 보존용 aura · companion 은 비활성)
 // v74: nameplate(팀 이름 명패) 슬롯 추가
-export type DiamondSlot = 'skin' | 'bg' | 'ambient' | 'tap_fx' | 'nameplate' | 'aura' | 'companion';
+// v76: bubble(로비 말풍선 디자인) 슬롯 추가
+export type DiamondSlot = 'skin' | 'bg' | 'ambient' | 'tap_fx' | 'nameplate' | 'bubble' | 'aura' | 'companion';
 export type DiamondRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGEND';
 
 export interface DiamondItem {
@@ -64,21 +65,26 @@ export const DIAMOND_SLOT_LABEL: Record<DiamondSlot, string> = {
   ambient: '날씨효과',
   tap_fx: '탭이펙트',
   nameplate: '명패',
+  bubble: '말풍선',
   aura: '오라',
   companion: '동반자',
 };
 
-/** 꾸미기 활성 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) · v60: 배경 · 날씨효과 · 탭이펙트 · v74: 명패 */
-export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'ambient', 'tap_fx', 'nameplate'];
+/** 꾸미기 활성 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) · v60: 배경 · 날씨효과 · 탭이펙트 · v74: 명패 · v76: 말풍선 */
+export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'ambient', 'tap_fx', 'nameplate', 'bubble'];
 
-/** 스토어 다이아 탭 — 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패 (5탭 · v74) */
-export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'ambient' | 'tap_fx' | 'nameplate'; label: string }> = [
+/** 스토어 다이아 탭 — 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패 · 말풍선 (6탭 · v76) */
+export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'ambient' | 'tap_fx' | 'nameplate' | 'bubble'; label: string }> = [
   { slot: 'skin', label: '스킨' },
   { slot: 'bg', label: '배경' },
   { slot: 'ambient', label: '날씨효과' },
   { slot: 'tap_fx', label: '탭이펙트' },
   { slot: 'nameplate', label: '명패' },
+  { slot: 'bubble', label: '말풍선' },
 ];
+
+/** v76: 말풍선 미리보기 기본 문구 (로비 말풍선과 같은 톤 · 2줄 이내) */
+export const BUBBLE_SAMPLE_TEXT = '오늘도 힘차게 시작해 볼까요?';
 
 /** v74: 명패 직접 기입 문구 최대 길이 (서버 set_nameplate_text · DB CHECK 와 동일) */
 export const NAMEPLATE_MAX_LEN = 12;
@@ -154,6 +160,22 @@ export const DIAMOND_ITEMS: DiamondItem[] = [
   // LEGEND 2 (2,000💎) — 한눈에 확 티나는 메탈릭 + 광택 스윕 + 골드 스파클
   { id: 'np_black_gold_ltd', slot: 'nameplate', art: 'black_gold_ltd', name: '블랙×골드 리미티드', price: 2000, rarity: 'LEGEND', desc: '블랙 글로스 위 골드 메탈 테두리, 대각선 광택 스윕과 골드 스파클' },
   { id: 'np_full_gold_crown', slot: 'nameplate', art: 'full_gold_crown', name: '풀 골드 크라운 플레이트', price: 2000, rarity: 'LEGEND', desc: '전체 골드 메탈 플레이트에 크라운 엠블럼, 광택 스윕과 골드 스파클' },
+
+  // ===== 로비 말풍선 디자인 9종 (v76 · slot 'bubble' · 무료 기본 1 + 유료 4등급 각 2종) =====
+  // 무료 기본 1 (COMMON · 0💎) — 지금 로비 말풍선 디자인·배경·폰트·꼬리 100% 그대로 동일
+  { id: 'bubble_white_classic', slot: 'bubble', art: 'white_classic', name: '클래식 화이트', price: 0, rarity: 'COMMON', desc: '지금 로비 말풍선 그대로 — 화이트 글래스에 또렷한 글씨' },
+  // COMMON 2 (200💎)
+  { id: 'bubble_soft_cream', slot: 'bubble', art: 'soft_cream', name: '소프트 크림 페이퍼', price: 200, rarity: 'COMMON', desc: '따뜻한 크림빛 종이 질감의 부드러운 말풍선' },
+  { id: 'bubble_cool_mist', slot: 'bubble', art: 'cool_mist', name: '쿨 미스트 그레이', price: 200, rarity: 'COMMON', desc: '서늘한 미스트 그레이 그라데이션의 차분한 말풍선' },
+  // RARE 2 (500💎)
+  { id: 'bubble_navy_slate', slot: 'bubble', art: 'navy_slate', name: '네이비 슬레이트', price: 500, rarity: 'RARE', desc: '짙은 네이비 슬레이트 위 화이트 글씨와 실버 테두리' },
+  { id: 'bubble_champion_sky', slot: 'bubble', art: 'champion_sky', name: '챔피언 스카이', price: 500, rarity: 'RARE', desc: '로열 블루 하늘빛 그라데이션과 또렷한 블루 테두리' },
+  // EPIC 2 (1,000💎)
+  { id: 'bubble_champagne_ivory', slot: 'bubble', art: 'champagne_ivory', name: '샴페인 아이보리 골드', price: 1000, rarity: 'EPIC', desc: '샴페인빛 아이보리에 골드 라인과 은은한 광택 스윕' },
+  { id: 'bubble_dark_charcoal', slot: 'bubble', art: 'dark_charcoal', name: '다크 차콜 헤어라인', price: 1000, rarity: 'EPIC', desc: '다크 차콜 헤어라인 질감 위 화이트·골드 글씨' },
+  // LEGEND 2 (2,000💎) — 리얼 블랙 글로스 + 골드 테두리 + 시머 스윕 + 스파클 / 브러시드 골드 + 광택 스윕 + 스파클
+  { id: 'bubble_black_gold', slot: 'bubble', art: 'black_gold_ltd', name: '블랙×골드 리미티드', price: 2000, rarity: 'LEGEND', desc: '블랙 글로스 위 골드 테두리, 대각선 시머 스윕과 미세 스파클' },
+  { id: 'bubble_full_gold', slot: 'bubble', art: 'full_gold_crown', name: '풀 골드 크라운 버블', price: 2000, rarity: 'LEGEND', desc: '브러시드 골드 그라데이션 위 광택 스윕과 골드 스파클' },
 ];
 
 /** v60 비활성(보존용) 레거시 카탈로그 — 오라 20 · 동반자 20 · 구 탭이펙트 20 · 구 배경 10.
@@ -266,13 +288,13 @@ export const SKIN_STORE_ITEMS: DiamondItem[] = SKINS.map((s) => ({
   sheetUrl: s.sheetUrl,
 }));
 
-/** 스토어 전체(활성: 스킨 100 + 꾸미기 25 = 125종) — 스킨이 앞 (해금 순) */
+/** 스토어 전체(활성: 스킨 100 + 꾸미기 43 = 143종) — 스킨이 앞 (해금 순) */
 export const ALL_STORE_ITEMS: DiamondItem[] = [...SKIN_STORE_ITEMS, ...DIAMOND_ITEMS];
 
 /** 구 버전 배경 ID — localStorage에 남아 있으면 알 수 없는 아이템으로 안전 무시(기본 배경으로 대체) */
 export const LEGACY_DIAMOND_IDS = ['bg_cyan', 'bg_gold', 'bg_purple'] as const;
 
-/** 활성 판매·장착 카탈로그(배경·날씨효과·탭이펙트 25종) — 스토어 표시·장착 검증용 */
+/** 활성 판매·장착 카탈로그(배경·날씨효과·탭이펙트·명패·말풍선 43종) — 스토어 표시·장착 검증용 */
 export const DIAMOND_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries(DIAMOND_ITEMS.map(it => [it.id, it]));
 export const SKIN_STORE_ITEM_MAP: Record<string, DiamondItem> = Object.fromEntries(SKIN_STORE_ITEMS.map(it => [it.id, it]));
 /** 스킨 + 활성 꾸미기 + 비활성 레거시(보유·사용액 계산용) 전체 조회 */
@@ -289,6 +311,7 @@ export const DIAMOND_DEFAULTS: Record<DiamondSlot, string> = {
   ambient: '', // v60: 기본 날씨효과 없음 (미장착)
   tap_fx: '', // 기본 탭 이펙트 없음 (미장착)
   nameplate: 'np_white_acrylic', // v74: 무료 기본 = 화이트 아크릴 명패
+  bubble: 'bubble_white_classic', // v76: 무료 기본 = 클래식 화이트 (현행 로비 말풍선 그대로)
   aura: '', // v60: 오라 비활성
   companion: '', // v60: 동반자 비활성
 };
@@ -460,6 +483,7 @@ const SLOT_ALIASES: Record<string, DiamondSlot> = {
   tap_fx: 'tap_fx', tapfx: 'tap_fx', tapseffect: 'tap_fx',
   skin: 'skin', outfit: 'skin', costume: 'skin',
   nameplate: 'nameplate', name_plate: 'nameplate', plaque: 'nameplate',
+  bubble: 'bubble', speech_bubble: 'bubble', speechbubble: 'bubble', quote: 'bubble',
   // v60: aura · companion 은 비활성(레거시) — 저장값은 알 수 없는 슬롯으로 안전하게 무시한다
   // v58: 구 particle 슬롯은 오라로 편입 · frame 은 v57 에서 삭제
 };

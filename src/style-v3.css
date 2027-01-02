@@ -837,7 +837,7 @@ button.lobby-quote:focus-visible{outline:2px solid #1D4ED8;outline-offset:2px}
 .dc-title{margin:0;font-size:19px;font-weight:900;color:#0F172A;letter-spacing:-.02em}
 .dc-preview{display:flex;align-items:center;justify-content:center;height:156px;padding:8px;border-radius:14px;border:2px solid #93C5FD;background:linear-gradient(180deg,#F2F7FF 0%,#D9E8FF 100%);overflow:hidden}
 .dc-preview.rarity-legend{border-color:#F59E0B;background:linear-gradient(180deg,#FFF8DC 0%,#FDE68A 100%)}
-.dc-preview img{display:block;max-width:100%;max-height:100%;object-fit:contain;width:auto;height:100%}
+.dc-preview > img{display:block;max-width:100%;max-height:100%;object-fit:contain;width:auto;height:100%}
 .dc-preview .dp{width:100%;max-width:190px;height:auto;aspect-ratio:4/3;background:linear-gradient(180deg,#E6F0FF 0%,#D3E4FF 100%)!important;border:1.5px solid #93C5FD!important}
 .dc-item{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .dc-name{font-size:15px;font-weight:900;color:#0F172A}

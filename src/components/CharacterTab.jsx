@@ -7,6 +7,7 @@ import TitleDetailModal from './TitleDetailModal';
 import AmbientWeatherLayer from './AmbientWeatherLayer';
 import TapFxOverlay from './TapFxOverlay';
 import Nameplate from './Nameplate';
+import { BubbleLobbyFx } from './Bubble';
 import BgLiveFx from './BgLiveFx';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
 import { skinFit, fitVars, CHAR_SCALE_TARGET } from '../lib/charScale';
@@ -263,6 +264,11 @@ export default function CharacterTab({
   const tapFxItem = (equipped && equipped.tap_fx) || null;
   const nameplateItem = (equipped && equipped.nameplate) || null;
   const nameplateFallback = (selected && selected.teamName) || displayName || 'CHAMPIONS';
+  // v76: 로비 말풍선 디자인 9종 — 장착 말풍선이 없으면 클래식 화이트(현행 그대로)
+  const bubbleItem = (equipped && equipped.bubble && equipped.bubble.slot === 'bubble') ? equipped.bubble : null;
+  const bubbleArt = (bubbleItem && bubbleItem.art) || 'white_classic';
+  const bubbleId = (bubbleItem && bubbleItem.id) || 'bubble_white_classic';
+  const bubbleRarity = String((bubbleItem && bubbleItem.rarity) || 'COMMON').toUpperCase();
   const bgLive = (bgItem && BG_LIVE[bgItem.id]) || '';
   const arenaTone = ARENA_TONES[suffix(bgItem?.id || 'bg_default', 'bg')] || 'blue';
 
@@ -921,22 +927,26 @@ export default function CharacterTab({
           <button
             type="button"
             key={quote.key}
-            className={'lobby-quote is-action' + (quoteLeaving ? ' is-leaving' : '')}
+            className={'lobby-quote is-action bq-art-' + bubbleArt + ' bq-' + bubbleRarity.toLowerCase()}
             onClick={handleQuoteActionTap}
             aria-label={quote.text + ' · 바로 열기'}
             data-v47-guide="quotes"
             data-quote-id={quote.id}
             data-quote-action={quote.action}
             data-quote-source={quote.source}
+            data-bubble-id={bubbleId}
+            data-bubble-art={bubbleArt}
+            data-bubble-rarity={bubbleRarity}
           >
             <span className="lobby-quote-text">{quote.text}</span>
             <span className="lobby-quote-chev" aria-hidden="true">›</span>
+            <BubbleLobbyFx item={bubbleItem} />
           </button>
         ) : (
           <button
             type="button"
             key={quote.key}
-            className={'lobby-quote is-next' + (quoteLeaving ? ' is-leaving' : '')}
+            className={'lobby-quote is-next bq-art-' + bubbleArt + ' bq-' + bubbleRarity.toLowerCase()}
             onClick={handleQuoteNextTap}
             aria-label={quote.text + ' · 다음 멘트 보기'}
             aria-live="polite"
@@ -944,8 +954,12 @@ export default function CharacterTab({
             data-quote-id={quote.id}
             data-quote-action=""
             data-quote-source={quote.source}
+            data-bubble-id={bubbleId}
+            data-bubble-art={bubbleArt}
+            data-bubble-rarity={bubbleRarity}
           >
             <span className="lobby-quote-text">{quote.text}</span>
+            <BubbleLobbyFx item={bubbleItem} />
           </button>
         )
       )}

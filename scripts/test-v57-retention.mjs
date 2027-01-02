@@ -36,7 +36,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v76'") || sw.includes("CACHE_NAME = 'team-okr-v76'"), 'sw.js v57 이상 캐시 이름');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'") || sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw.js v57 이상 캐시 이름');
 assert.ok(main.includes("import './style-v57.css';") && existsSync('src/style-v57.css'), 'v57 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010009_v57_retention_engine.sql'), 'v57 DB 마이그레이션 존재');
 assert.ok(pkg.scripts.test.includes('test-v57-retention.mjs'), 'npm test 에 v57 테스트 포함');
@@ -267,11 +267,11 @@ assert.ok(!/delete from/i.test(sql), '마이그레이션: 삭제 0건');
 
 // ---------- 8) 로비 프레임 삭제 (박동혁님 지시 2027-01-01) ----------
 assert.equal(D.DIAMOND_STORE_TABS.some((t) => t.label === '프레임'), false, '다이아 스토어 탭: 프레임 제거');
-assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '날씨효과', '탭이펙트', '명패'], 'v74: 다이아 스토어 5탭 (오라·동반자 제거 · 명패 추가)');
+assert.deepEqual(D.DIAMOND_STORE_TABS.map((t) => t.label), ['스킨', '배경', '날씨효과', '탭이펙트', '명패', '말풍선'], 'v76: 다이아 스토어 6탭 (오라·동반자 제거 · 명패·말풍선 추가)');
 assert.equal(D.DIAMOND_ITEMS.some((it) => it.slot === 'frame'), false, '프레임 카탈로그 0종');
-assert.equal(D.DIAMOND_ITEMS.length, 34, 'v74: 꾸미기 34종 (배경 9 · 날씨효과 8 · 탭이펙트 8 · 명패 9)');
+assert.equal(D.DIAMOND_ITEMS.length, 43, 'v76: 꾸미기 43종 (배경 9 · 날씨효과 8 · 탭이펙트 8 · 명패 9 · 말풍선 9)');
 assert.equal(D.DIAMOND_SLOT_ORDER.includes('frame'), false, '장착 슬롯 순서에서 프레임 제외');
-assert.equal(D.ALL_STORE_ITEMS.length, 134, 'v74: 스토어 전체 134종 (스킨 100 + 꾸미기 34)');
+assert.equal(D.ALL_STORE_ITEMS.length, 143, 'v76: 스토어 전체 143종 (스킨 100 + 꾸미기 43)');
 for (const fid of ['frame_default', 'frame_neon', 'frame_gold']) {
   assert.equal(D.DIAMOND_ITEM_MAP[fid], undefined, '프레임 카탈로그 제거: ' + fid);
   assert.equal(D.purchaseDiamondItem(D.emptyDiamondStore(), 'u1', fid, 99999).ok, false, '프레임 신규 구매 차단: ' + fid);
@@ -299,4 +299,4 @@ const rewardInboxSrc = read('src/lib/rewardInbox.ts');
 assert.equal(rewardInboxSrc.includes('frame_neon') || rewardInboxSrc.includes('frame_gold'), false, 'rewardInbox: 프레임 보상 항목 제거');
 assert.ok(rewardInboxSrc.includes('{ level: 50, diamonds: 100, itemId: null, itemName: null }') && rewardInboxSrc.includes('{ level: 100, diamonds: 500, itemId: null, itemName: null }'), 'rewardInbox: Lv.50·100 다이아 보상 유지');
 
-console.log('✓ v57 retention tests passed: 연속 칭호 배지 ×2·×3+·×6+ · Lv.100 오버레벨 상자(300 XP) · 시즌 XP 140(20% 완화) · 주말 스페셜 칭호 2종(75종) · sw team-okr-v76');
+console.log('✓ v57 retention tests passed: 연속 칭호 배지 ×2·×3+·×6+ · Lv.100 오버레벨 상자(300 XP) · 시즌 XP 140(20% 완화) · 주말 스페셜 칭호 2종(75종) · sw team-okr-v77');

@@ -26,6 +26,7 @@ import './style-v66.css';
 import './style-v68.css';
 import './style-v74.css';
 import './style-v75.css';
+import './style-v76.css';
 import {calculateFieldTitles,selectRepresentativeTitle,pickNextTitle,isMonthlyCutoffTitle,titleDefById,titlesFromUnlockedIds,TITLE_DEFS} from './lib/titles';
 import {AVATARS,getAvatar,assignAvatars,resolveAvatarId,loadAvatarOverrides,recordAvatarOverride,resolveEquippedAvatarId,isAvatarSelectable} from './lib/avatars';
 import {computeMemberSeasonStats,computeSeasonStatsByMember,defaultSeasonStats,SEASON_EPOCH,getCurrentSeason,seasonStatsFromPublic} from './lib/season';
@@ -225,6 +226,8 @@ function App(){
  const [v46DailyMissing,setV46DailyMissing]=useState(false);
  const [v46Preview,setV46Preview]=useState({date:'',memberId:'',loading:false,board:null,error:''});
  const [v46PreviewMember,setV46PreviewMember]=useState('');
+ // v76: 미리보기 이름 칩 목록 — 서버(get_daily_mission_preview_members)가 권한 범위 내 승인 팀원만 내려준다
+ const [v46PreviewMembersDb,setV46PreviewMembersDb]=useState(null);
  const [v46InitialPreviewDate]=useState(()=>parseV46PreviewDate(typeof window!=='undefined'?window.location.search:''));
  const v46TutKeysRef=useRef([]);v46TutKeysRef.current=v46TutKeys;
  const v46TutBusyRef=useRef('');
@@ -1550,6 +1553,16 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   }catch(err){console.error(err);setV46DailyError(pointErrorMessage(err));return null;}
   finally{setV46DailyLoading(false);}
  }
+ async function refreshV46PreviewMembers(){
+  if(!db||!v46Uid)return null;
+  try{
+   const{data,error}=await db.rpc('get_daily_mission_preview_members');
+   if(error){setV46PreviewMembersDb(null);return null;}
+   const rows=Array.isArray(data)?data:(data?[data]:[]);
+   setV46PreviewMembersDb(rows.map(r=>({id:String(r.user_id||r.id||''),name:r.full_name||'팀원',teamName:r.team_name||'',isSelf:r.is_self===true})).filter(r=>r.id));
+   return rows;
+  }catch(err){setV46PreviewMembersDb(null);return null;}
+ }
  async function requestV46Preview(date,memberId){
   if(!db||!v46Uid||!date)return;
   const mid=String(memberId||'');
@@ -1572,8 +1585,10 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  useEffect(()=>{
   if(!v46Uid)return;
   v46PreviewReqRef.current='';
+  setV46PreviewMember('');
   loadV46Tutorial();
   refreshV46Daily();
+  refreshV46PreviewMembers();
  },[v46Uid]);
  // v50: 화면이 열렸다는 이유만으로 튜토리얼 단계를 자동 완료하지 않는다(목표·스토어·보상함·도감·일지 모두 실제 클릭 시 완료)
  // v48: 보상함을 닫으면 [모두 받기] 코치마크도 함께 해제(완주 후 1회 클릭/닫기 시 종료)
@@ -1812,9 +1827,10 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
   updateDiamondStore(mergeDbUserCosmetics(diamondStoreRef.current,uid,r.data));
   return {ok:true,nameplateX:clean.x,nameplateY:clean.y};
  }
+ const publicBubbleOf=id=>{const row=id?publicRosterById[id]:null;const b=row&&row.bubble;if(typeof b==='string'){const it=DIAMOND_ITEM_MAP[b];if(it&&it.slot==='bubble')return it;}return null;};
  const publicNameplateOf=id=>{const row=id?publicRosterById[id]:null;const pn=row&&row.nameplate;if(pn&&typeof pn==='object'&&pn.id){const it=DIAMOND_ITEM_MAP[pn.id];if(it&&it.slot==='nameplate'){const pos=sanitizeNameplatePos(pn.x,pn.y);return{id:it.id,text:typeof pn.text==='string'?sanitizeNameplateText(pn.text):'',x:pos.x,y:pos.y};}}return null;};
  const nameplatePosFor=id=>{if(!id)return null;if(id===diamondUid){const st=userDiamondStore(diamondStore,id);return (st.nameplateX!=null&&st.nameplateY!=null)?{x:st.nameplateX,y:st.nameplateY}:null;}const pn=publicNameplateOf(id);return (pn&&pn.x!=null&&pn.y!=null)?{x:pn.x,y:pn.y}:null;};
- const equippedForMember=id=>{const eq=equippedDiamondsOf(diamondStore,id,avatarIdOf(id));if(id&&id!==diamondUid){const pn=publicNameplateOf(id);if(pn)eq.nameplate=DIAMOND_ITEM_MAP[pn.id];}return eq;};
+ const equippedForMember=id=>{const eq=equippedDiamondsOf(diamondStore,id,avatarIdOf(id));if(id&&id!==diamondUid){const pn=publicNameplateOf(id);if(pn)eq.nameplate=DIAMOND_ITEM_MAP[pn.id];const pb=publicBubbleOf(id);if(pb)eq.bubble=pb;}return eq;};
  const nameplateTextFor=id=>{if(!id)return '';if(id===diamondUid)return userDiamondStore(diamondStore,id).nameplateText||'';const pn=publicNameplateOf(id);return pn?pn.text:'';};
  const teamNameOfMemberId=id=>{const mm=(approvedTitleMembers||[]).find(m=>m.id===id)||(members||[]).find(m=>m.id===id);return (mm&&mm.teams&&mm.teams.name)||(mm&&mm.team_name)||'';};
  async function handleSkipEquip(itemId,prevId){
@@ -1850,8 +1866,9 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  const v45QuestBoard=buildQuestBoard({uid:dashUserId,name:(dashMember&&dashMember.full_name)||(profile&&profile.full_name)||'내',now:new Date(),reports:performanceReports,objectives:autoObjectives,branchSummary:branchAutoSummary,settings:pointSettings,missions:pMissions});
  const v45Sheet=page==='okr'||page==='home';
  // v46 미리보기 대상 (관리자: 팀원 선택 / 일반: 본인) · 미리보기는 실지급 0건
- const v46PreviewMembers=admin?approvedTitleMembers.filter(m=>m.id!==v46Uid&&m.team_id).map(m=>({id:m.id,name:m.full_name||m.email||'팀원',teamName:teamNameOf(m.team_id)})).sort((a,b)=>String(a.teamName).localeCompare(String(b.teamName),'ko')||String(a.name).localeCompare(String(b.name),'ko')):[];
- const v46PreviewMemberId=admin?(v46PreviewMember||(v46PreviewMembers[0]&&v46PreviewMembers[0].id)||''):'';
+ // v76: 서버 목록(관리자=전원 · 팀장·리더=본인+하위 팀 재귀 · 일반=본인 1명) 우선 · RPC 미적용 DB 는 기존 관리자 계산으로 폴백
+ const v46PreviewMembers=Array.isArray(v46PreviewMembersDb)?v46PreviewMembersDb:(admin?approvedTitleMembers.filter(m=>m.id!==v46Uid&&m.team_id).map(m=>({id:m.id,name:m.full_name||m.email||'팀원',teamName:teamNameOf(m.team_id)})).sort((a,b)=>String(a.teamName).localeCompare(String(b.teamName),'ko')||String(a.name).localeCompare(String(b.name),'ko')):[]);
+ const v46PreviewMemberId=v46PreviewMembers.length?(v46PreviewMembers.some(m=>m.id===v46PreviewMember)?v46PreviewMember:v46PreviewMembers[0].id):'';
  const v46Prop={todayKst:pToday,admin,viewingOther,dashMember,dashUserId,tutorialKeys:v46TutKeys,tutorialInbox:v46TutInbox,dailyBoard:v46Daily,dailyLoading:v46DailyLoading,dailyError:v46DailyError,dailyMissing:v46DailyMissing,initialPreviewDate:v46InitialPreviewDate,preview:v46Preview,previewMembers:v46PreviewMembers,previewMemberId:v46PreviewMemberId,onPreviewMember:id=>setV46PreviewMember(String(id||'')),onRequestPreview:requestV46Preview,onRefreshDaily:refreshV46Daily,tutorialPopKey:v47TutPopKey,onTutorialPopShown:()=>setV47TutPopKey([]),onTutorialGuide:startV47TutorialGuide,tutorialRemaining:v47TutRemaining,unseenDaily:v47UnseenDaily,missionBadge:v47MissionBadge,onDailySeen:markV47DailySeen,onOptInWeekend:optInWeekendMission,onTutorialReplay:v48StartPractice};
  // ===== 🔗 v48: 연속 가이드 뷰 + 첫 접속 웰컴 카드 조건 =====
  const v48GuidedView=v48Guided?{key:v48Guided.key,step:tutorialStepOf(v48Guided.key),total:8,practice:!!v48Guided.practice,doneCount:v48Guided.practice?Math.max(0,tutorialStepOf(v48Guided.key)-1):V46_TUTORIAL_CORE_KEYS.filter(k=>v46TutKeys.includes(k)).length,hint:(V46_TUTORIAL_GUIDE[v48Guided.key]||{}).hint||'',barLabel:V49_GUIDED_LABELS[v48Guided.key]||''}:null;
