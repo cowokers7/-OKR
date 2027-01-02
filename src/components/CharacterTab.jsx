@@ -182,6 +182,8 @@ export default function CharacterTab({
   // v3 메인 로비 크롬
   pointBalance = 0, pointsLoading = false, missionBadge = 0,
   rewardInboxBadge = 0, onOpenRewardInbox,
+  // v65: 관리자 전용 미처리 주문(status='paid') 건수 — 로비 스토어 버튼 빨간 배지
+  storeOrderBadge = 0,
   onOpenPoints, onOpenDiamonds, onOpenStore, onOpenMissions, onOpenNews, onOpenOkr, onOpenAdmin, onOpenUpload,
   onOpenCloset, onOpenWeekly, onSignOut,
   // 💬 실데이터 말풍선용 (본인 화면에서만 사용)
@@ -786,7 +788,10 @@ export default function CharacterTab({
           {missionBadge > 0 && <i className="lobby-rail-badge v47-lobby-badge" aria-hidden="true">{missionBadge > 99 ? '99+' : missionBadge}</i>}
         </button>
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenNews && onOpenNews()} aria-label="소식 열기"><span className="lobby-rail-ico" aria-hidden="true">📰</span><span className="lobby-rail-lbl">소식</span></button>
-        <button type="button" className="lobby-rail-btn" onClick={() => onOpenStore && onOpenStore()} aria-label="스토어 열기"><span className="lobby-rail-ico" aria-hidden="true">🛍️</span><span className="lobby-rail-lbl">스토어</span></button>
+        <button type="button" className="lobby-rail-btn lobby-store-btn" data-store-order-badge={storeOrderBadge > 0 ? storeOrderBadge : 0} onClick={() => onOpenStore && onOpenStore()} aria-label={storeOrderBadge > 0 ? '스토어 열기 · 새 주문 ' + storeOrderBadge + '건' : '스토어 열기'}>
+          <span className="lobby-rail-ico" aria-hidden="true">🛍️</span><span className="lobby-rail-lbl">스토어</span>
+          {storeOrderBadge > 0 && <i className="lobby-rail-badge" aria-hidden="true">{storeOrderBadge > 99 ? '99+' : storeOrderBadge}</i>}
+        </button>
       </nav>
 
       <footer className="char-bottombar lobby-bottom" ref={lobbyBottomRef}>

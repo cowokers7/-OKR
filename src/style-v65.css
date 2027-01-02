@@ -1,0 +1,48 @@
+/* ==========================================================================
+   v65 — 포인트 스토어 안전·UX 패치
+   · 품절 상품 카드(품절 배지 + 회색 톤 + 구매 비활성)
+   · canceled 상태(취소·환불 완료/취소·환불됨) 배지·환불 사유
+   · 관리자 새 주문 빨간 배지(로비 스토어 · 스토어 포인트 탭 · 구매 내역/주문 관리)
+   · 반려·환불 사유 입력 모달
+   ========================================================================== */
+
+/* 품절 상품 카드: 사진·가격 회색 톤, 품절 배지 */
+.shop-card.is-soldout .shop-photo{background:#eef2f7}
+.shop-card.is-soldout .shop-photo img{filter:grayscale(.9);opacity:.5}
+.shop-card.is-soldout .shop-art{filter:grayscale(.8);opacity:.55}
+.shop-card.is-soldout .shop-price{color:#94a3b8}
+.shop-card.is-soldout .shop-buy.is-off{background:#e5e7eb;color:#64748b;font-weight:800}
+.shop-soldout{font-style:normal;font-size:13px;letter-spacing:.02em}
+.shop-card.is-soldout .shop-soldout{inset:auto 0 auto 0;top:50%;transform:translateY(-50%);background:rgba(15,23,42,.72);padding:7px 0}
+
+/* 관리자 새 주문 배지 */
+.shop-orders-btn{position:relative}
+.shop-orders-badge{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#EF4444;color:#fff;font-style:normal;font-size:10px;font-weight:900;line-height:1;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 1.5px 3px rgba(2,8,23,.35);pointer-events:none;white-space:nowrap;z-index:2}
+.store-segment button{position:relative}
+.store-seg-badge{position:absolute;top:4px;right:8px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#EF4444;color:#fff;font-style:normal;font-size:10px;font-weight:900;line-height:1;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 1.5px 3px rgba(2,8,23,.35);pointer-events:none;white-space:nowrap;z-index:2}
+.store-wrap.is-diamond .store-segment button .store-seg-badge{color:#fff}
+
+/* 취소·환불 주문 */
+.shop-order-status.canceled{background:#fee2e2;color:#b91c1c}
+.shop-order-row.is-canceled{background:#fef2f2;border-color:#fecaca}
+.shop-order-row.is-canceled .shop-order-main b{color:#64748b}
+.shop-order-refund{display:block;grid-column:1/-1;margin-top:3px;font-size:10.5px;font-weight:700;color:#b91c1c;line-height:1.45;word-break:keep-all}
+.shop-order-refund b{color:#b91c1c}
+.shop-refund-btn{border:1px solid #fecaca!important;background:#fef2f2!important;color:#b91c1c!important;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+
+/* 반려·환불 확인 모달 */
+.shop-refund-modal{width:min(100%,430px);max-height:88vh;overflow:auto}
+.shop-refund-modal .modal-head h3{display:inline-flex;align-items:center;gap:6px}
+.shop-refund-summary{display:grid;gap:3px;margin:12px 0 10px;padding:11px 12px;border:1px solid var(--ui-border);border-radius:12px;background:#f8fafc}
+.shop-refund-summary b{font-size:13.5px;color:#0f172a}
+.shop-refund-summary small{font-size:11.5px;color:#64748b;font-weight:700;line-height:1.4;word-break:keep-all}
+.shop-refund-info{margin:0 0 6px;padding:10px 12px;border:1.5px solid #FECACA;border-radius:12px;background:#FEF2F2;color:#7F1D1D;font-size:12px;line-height:1.5;word-break:keep-all}
+.shop-refund-info p{margin:0}
+.shop-refund-info p+p{margin-top:3px}
+.shop-refund-info b{font-weight:900}
+.shop-refund-modal .shop-refund-reason{margin:12px 0 2px;display:grid;gap:6px;font-size:12px;font-weight:800;color:#334155}
+.shop-refund-modal .shop-refund-reason textarea{width:100%;min-height:76px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;line-height:1.45;resize:vertical;background:#fff;color:#0f172a}
+.shop-refund-count{margin:0 0 10px;text-align:right;font-size:10.5px;color:#94a3b8;font-weight:700}
+.shop-refund-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:4px}
+.shop-refund-actions .secondary{height:44px;border-radius:12px;padding:0 16px;font-weight:800}
+.shop-refund-submit{height:44px;border-radius:12px;font-size:13px;font-weight:900}

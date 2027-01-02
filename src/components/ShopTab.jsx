@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Plus, Receipt, PackageCheck, Pencil, Trash2, Search, Copy, Download, Truck } from 'lucide-react';
+import { X, Plus, Receipt, PackageCheck, Pencil, Trash2, Search, Copy, Download, Truck, RotateCcw } from 'lucide-react';
 import {
   formatPoints, pointErrorMessage, shopItemState, shopCategoryOf, normalizeDeliveryType,
   SHOP_DELIVERY_LABEL, fetchShopItemsPage, SHOP_PAGE_SIZE, SHOP_CATEGORY_LIST, kstDateString,
@@ -243,8 +243,46 @@ function csvEscape(v) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export default function ShopTab({ db, session, admin, loading, ready, reason, orders, balance, members, onRefresh, notify }) {
+// ---------- v65: 스토어 안전·UX 헬퍼 ----------
+/** 휴대폰 번호(공백·하이픈 허용, 숫자만 남겨 01X + 7~8자리) */
+export const SHOP_PHONE_RE = /^01[016789][0-9]{7,8}$/;
+export function isValidShopPhone(value) {
+  const digits = String(value || '').replace(/[^0-9]/g, '');
+  return SHOP_PHONE_RE.test(digits);
+}
+/** 구매 확인 모달을 열 때 1회 발급하는 멱등키 (같은 태스크 2연타·재시도에서도 주문 1건) */
+export function newShopRequestId() {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  } catch { /* 아래 폴백 */ }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : ((r & 0x3) | 0x8);
+    return v.toString(16);
+  });
+}
+/** 주문 상태 배지: paid | fulfilled | canceled (v65 canceled 해석) */
+export function shopOrderStatusInfo(order, isAdminView) {
+  const status = String(order?.status || 'paid');
+  if (status === 'canceled') return { key: 'canceled', label: isAdminView ? '취소·환불됨' : '취소·환불 완료', cls: 'canceled' };
+  if (status === 'fulfilled') return { key: 'fulfilled', label: isAdminView ? '지급 완료' : '전달 완료', cls: 'done' };
+  return { key: 'paid', label: isAdminView ? '지급 대기' : '확인 중', cls: 'wait' };
+}
+/** 환불 금액: 환불 기록이 있으면 그 값, 없으면 스냅샷 주문 금액 */
+export function shopRefundAmountOf(order) {
+  const refund = Number(order?.refund_amount);
+  if (Number.isFinite(refund) && refund > 0) return refund;
+  const total = Number(order?.total_price);
+  return Number.isFinite(total) ? total : 0;
+}
+
+export default function ShopTab({ db, session, admin, loading, ready, reason, orders, balance, members, pendingCount = 0, onRefresh, notify }) {
   const [confirmItem, setConfirmItem] = useState(null);
+  const [refundOrder, setRefundOrder] = useState(null);
+  const [refundReason, setRefundReason] = useState('');
+  const [refundBusy, setRefundBusy] = useState(false);
+  const submitInFlightRef = useRef(false);
+  const requestIdRef = useRef('');
   const [orderReveal, setOrderReveal] = useState(null); // ✨ v30 실물 상품 구매 완료 연출
   const [ship, setShip] = useState(EMPTY_SHIP);
   const [busy, setBusy] = useState('');
@@ -482,6 +520,8 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
 
   function openConfirm(item) {
     const saved = readSavedDelivery();
+    requestIdRef.current = newShopRequestId();
+    submitInFlightRef.current = false;
     setShip({
       recipient_name: saved.recipient_name || '',
       phone: saved.phone || '',
@@ -496,6 +536,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
 
   function closeConfirm() {
     setAddrOpen(false); setAddrStatus('idle');
+    requestIdRef.current = '';
     setConfirmItem(null);
   }
 
@@ -538,14 +579,20 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
   }, [addrOpen]);
 
   async function buy(item) {
-    if (!item || busy) return;
+    // v65: 같은 태스크 2연타도 1회만 — state(busy) 반영 전에 ref 로 동기 차단
+    if (!item || busy || submitInFlightRef.current) return;
     const dt = normalizeDeliveryType(item);
     const rec = ship.recipient_name.trim();
     const phone = ship.phone.trim();
     const mainAddr = ship.address_main.trim();
     if (!rec) { notify('받는 분 이름을 넣어 주세요.'); return; }
     if (!phone) { notify('휴대폰 번호를 넣어 주세요.'); return; }
+    if (!isValidShopPhone(phone)) { notify('휴대폰 번호를 정확히 넣어 주세요. (예: 010-0000-0000)'); return; }
     if (dt === 'shipping' && !mainAddr) { notify('기본 주소를 넣어 주세요.'); return; }
+    if (dt === 'shipping' && mainAddr.length > 120) { notify('기본 주소는 120자 이내로 넣어 주세요.'); return; }
+    submitInFlightRef.current = true;
+    if (!requestIdRef.current) requestIdRef.current = newShopRequestId();
+    const requestId = requestIdRef.current;
     setBusy('buy');
     try {
       const fullPayload = {
@@ -557,15 +604,15 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
         p_address_main: dt === 'shipping' ? mainAddr : null,
         p_address_detail: dt === 'shipping' ? (ship.address_detail.trim() || null) : null,
         p_delivery_memo: dt === 'shipping' ? (ship.delivery_memo.trim() || null) : null,
+        p_request_id: requestId,
       };
       let data = null;
       let { data: d1, error } = await db.rpc('purchase_shop_item', fullPayload);
-      let deliverySaved = true;
       if (error && isMissingFunctionError(error)) {
-        // 마이그레이션 전(2인자 RPC만 존재) → 배송 정보 없이 기존 RPC로 구매
-        const legacy = await db.rpc('purchase_shop_item', { p_item_id: item.id, p_quantity: 1 });
+        // 마이그레이션 전(9인자 RPC 없음) → 같은 배송 정보로 기존 RPC 구매(배송지 없는 2인자 호출은 하지 않는다)
+        const { p_request_id: _omit, ...legacyPayload } = fullPayload;
+        const legacy = await db.rpc('purchase_shop_item', legacyPayload);
         d1 = legacy.data; error = legacy.error;
-        deliverySaved = false;
       }
       if (error) throw error;
       data = d1;
@@ -577,6 +624,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
         address_detail: ship.address_detail.trim(), delivery_memo: ship.delivery_memo.trim(),
       });
       notify(`🛒 ${item.name} 구매 완료! -${formatPoints(paid)}P · 잔액 ${formatPoints(after)}P`);
+      requestIdRef.current = '';
       setConfirmItem(null);
       // ✨ v30: 구매 확정 직후 같은 풀스크린 연출로 신청 완료!
       setOrderReveal({
@@ -594,11 +642,12 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
       await onRefresh();
     } catch (err) {
       notify(pointErrorMessage(err));
-    } finally { setBusy(''); }
+    } finally { submitInFlightRef.current = false; setBusy(''); }
   }
 
   async function toggleFulfill(order) {
     if (!admin) return;
+    if (order.status === 'canceled') { notify('취소·환불된 주문은 지급 상태로 바꿀 수 없어요.'); return; }
     const next = order.status !== 'fulfilled';
     setBusy('order-' + order.id);
     try {
@@ -611,8 +660,40 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
     } finally { setBusy(''); }
   }
 
+  function openRefund(order) {
+    if (!admin || !order || order.status === 'canceled') return;
+    setRefundOrder(order);
+    setRefundReason('');
+    setRefundBusy(false);
+  }
+
+  function closeRefund() {
+    if (refundBusy) return;
+    setRefundOrder(null);
+    setRefundReason('');
+  }
+
+  async function submitRefund() {
+    if (!admin || !refundOrder || refundBusy) return;
+    const reason = refundReason.trim();
+    if (!reason) { notify('반려·환불 사유를 넣어 주세요.'); return; }
+    setRefundBusy(true);
+    try {
+      const { error } = await db.rpc('admin_refund_order', { p_order_id: refundOrder.id, p_reason: reason });
+      if (error) throw error;
+      const amount = shopRefundAmountOf(refundOrder);
+      notify(`반려·환불 완료 · ${refundOrder.item_name} · ${formatPoints(amount)}P 환불`);
+      setRefundOrder(null);
+      setRefundReason('');
+      await onRefresh();
+    } catch (err) {
+      notify(shopRpcError(err));
+    } finally { setRefundBusy(false); }
+  }
+
   async function saveTracking(order) {
     if (!admin) return;
+    if (order.status === 'canceled') { notify('취소·환불된 주문은 송장을 저장할 수 없어요.'); return; }
     const edit = trackEdits[order.id] || {};
     const carrier = String(edit.carrier ?? order.carrier ?? '').trim();
     const tracking = String(edit.tracking_number ?? order.tracking_number ?? '').trim();
@@ -694,8 +775,14 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
 
       <section className="shop-top">
         <div className="shop-top-actions">
-          <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('mine'); setOrdersOpen(true); }}><Receipt size={13}/> 구매 내역</button>
-          {admin && <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('all'); setOrdersOpen(true); }}><PackageCheck size={13}/> 주문 관리</button>}
+          <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('mine'); setOrdersOpen(true); }}>
+            <Receipt size={13}/> 구매 내역
+            {admin && pendingCount > 0 && <i className="shop-orders-badge" aria-label={`새 주문 ${pendingCount}건`}>{pendingCount > 99 ? '99+' : pendingCount}</i>}
+          </button>
+          {admin && <button type="button" className="secondary shop-orders-btn" onClick={() => { setOrdersScope('all'); setOrdersOpen(true); }}>
+            <PackageCheck size={13}/> 주문 관리
+            {pendingCount > 0 && <i className="shop-orders-badge" aria-label={`새 주문 ${pendingCount}건`}>{pendingCount > 99 ? '99+' : pendingCount}</i>}
+          </button>}
           {admin && ready && <button type="button" className="primary shop-orders-btn shop-add-icon" onClick={openCreate}><Plus size={14}/> 등록</button>}
         </div>
       </section>
@@ -754,9 +841,9 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
               {listItems.map(item => {
                 const st = shopItemState(item, balance);
                 const dt = normalizeDeliveryType(item);
-                if (st.soldOut) return null;
+                // v65: 품절 상품도 카드에 '품절' 배지 + 회색 톤 + 구매 비활성으로 정상 노출(총 N개와 카드 수 일치)
                 return (
-                  <article className={'shop-card' + (st.soldOut ? ' is-soldout' : '')} key={item.id}>
+                  <article className={'shop-card' + (st.soldOut ? ' is-soldout' : '')} key={item.id} data-sold-out={st.soldOut ? '1' : '0'}>
                     <div className="shop-photo">
                       {item.image_url
                         ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async"/>
@@ -769,7 +856,8 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
                             </div>
                           );
                         })()}
-                      {dt === 'gifticon' && <span className="shop-delivery-badge">기프티콘</span>}
+                      {st.soldOut && <span className="shop-soldout" aria-label="품절">품절</span>}
+                      {dt === 'gifticon' && !st.soldOut && <span className="shop-delivery-badge">기프티콘</span>}
                       {admin && (
                         <div className="shop-card-admin">
                           <button type="button" aria-label="상품 수정" title="수정" onClick={() => openEdit(item)} disabled={!!busy}><Pencil size={12}/></button>
@@ -781,8 +869,8 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
                       <b className="shop-name" title={item.name}>{item.name}</b>
                       <div className="shop-card-foot">
                         <b className="shop-price">{formatPoints(st.price)}<small>P</small></b>
-                        <button type="button" className={'shop-buy' + (st.canBuy ? '' : ' is-off')} disabled={!st.canBuy || !!busy} onClick={() => st.canBuy && openConfirm(item)} title={st.canBuy ? `${formatPoints(st.price)}P로 구매` : `${formatPoints(st.short)}P만 더 있으면 살 수 있어요`}>
-                          {st.canBuy ? '구매' : formatPoints(st.short) + ' P 더'}
+                        <button type="button" className={'shop-buy' + (st.canBuy ? '' : ' is-off')} disabled={!st.canBuy || !!busy} onClick={() => st.canBuy && openConfirm(item)} title={st.soldOut ? '품절된 상품이에요' : st.canBuy ? `${formatPoints(st.price)}P로 구매` : `${formatPoints(st.short)}P만 더 있으면 살 수 있어요`}>
+                          {st.soldOut ? '품절' : st.canBuy ? '구매' : formatPoints(st.short) + ' P 더'}
                         </button>
                       </div>
                     </div>
@@ -857,7 +945,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
                         value={ship.address_main}
                         onChange={e => setShip(s => ({ ...s, address_main: e.target.value }))}
                         placeholder={addrDirect ? '도로명 · 지번 주소를 직접 입력해 주세요' : '주소 검색을 누르면 자동으로 채워져요'}
-                        maxLength={160}
+                        maxLength={120}
                         autoComplete="street-address"
                         readOnly={!addrDirect}
                         onClick={() => { if (!addrDirect) openAddressSearch(); }}
@@ -871,7 +959,7 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
               </div>
               {confirmDt === 'gifticon' && <p className="shop-confirm-note">기프티콘은 받는 분 이름과 휴대폰 번호로 보내드려요.</p>}
               <p className="shop-confirm-note">구매하면 포인트가 바로 차감돼요. 취소·환불은 관리자에게 말씀해 주세요.</p>
-              <button type="button" className="primary wide shop-confirm-btn" disabled={busy === 'buy' || !st.canBuy} onClick={() => buy(confirmItem)}>
+              <button type="button" className="primary wide shop-confirm-btn" disabled={busy === 'buy' || !!busy || !st.canBuy} onClick={() => buy(confirmItem)}>
                 {busy === 'buy' ? '구매 처리 중…' : `즉시 구매 · -${formatPoints(price)}P`}
               </button>
             </div>
@@ -939,8 +1027,12 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
                   const dt = normalizeDeliveryType(o);
                   const edit = trackEdits[o.id] || { carrier: o.carrier || '', tracking_number: o.tracking_number || '' };
                   const hasDelivery = o.recipient_name || o.phone || o.address_main;
+                  const canceled = o.status === 'canceled';
+                  const isAdminView = !!(admin && ordersScope === 'all');
+                  const stInfo = shopOrderStatusInfo(o, isAdminView);
+                  const refundAmt = shopRefundAmountOf(o);
                   return (
-                    <div className={'shop-order-row' + (o.status === 'fulfilled' ? ' is-fulfilled' : '')} key={o.id}>
+                    <div className={'shop-order-row' + (o.status === 'fulfilled' ? ' is-fulfilled' : '') + (canceled ? ' is-canceled' : '')} key={o.id} data-order-status={o.status || 'paid'}>
                       <div className="shop-order-thumb">{o.item_image_url ? <img src={o.item_image_url} alt="" loading="lazy"/> : <span>{shopItemEmoji({ name: o.item_name })}</span>}</div>
                       <div className="shop-order-main">
                         <b>{o.item_name}</b>
@@ -955,8 +1047,14 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
                             </>
                           ) : <span className="muted">배송 정보 없음</span>}
                           {(o.carrier || o.tracking_number) && <span className="track"><Truck size={11}/> {o.carrier || '택배사'} {o.tracking_number || ''}</span>}
+                          {canceled && (
+                            <span className="shop-order-refund">
+                              <b>환불 {formatPoints(refundAmt)}P</b> · 사유: {o.cancel_reason || '관리자 반려'}
+                              {o.canceled_at ? ` · ${dateFull(o.canceled_at)}` : ''}
+                            </span>
+                          )}
                         </div>
-                        {admin && (
+                        {admin && !canceled && (
                           <form className="shop-track-form" onSubmit={e => { e.preventDefault(); saveTracking(o); }}>
                             <input aria-label="택배사" placeholder="택배사" value={edit.carrier} maxLength={40} onChange={e => setTrackEdits(p => ({ ...p, [o.id]: { ...edit, carrier: e.target.value } }))}/>
                             <input aria-label="송장번호" placeholder="송장번호" value={edit.tracking_number} maxLength={60} onChange={e => setTrackEdits(p => ({ ...p, [o.id]: { ...edit, tracking_number: e.target.value } }))}/>
@@ -965,11 +1063,16 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
                         )}
                       </div>
                       <div className="shop-order-side">
-                        <span className={'shop-order-status ' + (o.status === 'fulfilled' ? 'done' : 'wait')}>{o.status === 'fulfilled' ? (admin && ordersScope === 'all' ? '지급 완료' : '전달 완료') : (admin && ordersScope === 'all' ? '지급 대기' : '확인 중')}</span>
-                        {admin && (
-                          <button type="button" className="small-btn" disabled={busy === 'order-' + o.id} onClick={() => toggleFulfill(o)}>
-                            {busy === 'order-' + o.id ? '처리 중…' : o.status === 'fulfilled' ? '지급 대기로' : '지급 완료'}
-                          </button>
+                        <span className={'shop-order-status ' + stInfo.cls}>{stInfo.label}</span>
+                        {admin && !canceled && (
+                          <>
+                            <button type="button" className="small-btn" disabled={busy === 'order-' + o.id || ordersBusy === o.id} onClick={() => toggleFulfill(o)}>
+                              {busy === 'order-' + o.id ? '처리 중…' : o.status === 'fulfilled' ? '지급 대기로' : '지급 완료'}
+                            </button>
+                            <button type="button" className="small-btn shop-refund-btn" disabled={busy === 'order-' + o.id || ordersBusy === o.id} onClick={() => openRefund(o)}>
+                              <RotateCcw size={11} aria-hidden="true"/> 반려·환불
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -977,6 +1080,36 @@ export default function ShopTab({ db, session, admin, loading, ready, reason, or
                 })}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {refundOrder && (
+        <div className="modal-bg shop-refund-bg" onClick={closeRefund}>
+          <div className="modal shop-refund-modal" role="dialog" aria-modal="true" aria-label="반려·환불 확인" onClick={e => e.stopPropagation()}>
+            <div className="modal-head">
+              <h3><RotateCcw size={17}/> 반려·환불 확인</h3>
+              <button type="button" onClick={closeRefund} aria-label="닫기" disabled={refundBusy}><X size={18}/></button>
+            </div>
+            <div className="shop-refund-summary">
+              <b>{refundOrder.item_name}</b>
+              <small>{ordererName(refundOrder.user_id)} · {formatPoints(refundOrder.unit_price)}P × {refundOrder.quantity} = {formatPoints(refundOrder.total_price)}P</small>
+              {refundOrder.recipient_name && <small>{refundOrder.recipient_name} · {refundOrder.phone || '연락처 없음'}</small>}
+            </div>
+            <div className="shop-refund-info" role="note">
+              <p>주문 금액 <b>{formatPoints(shopRefundAmountOf(refundOrder))}P</b>를 주문자에게 되돌리고, 재고 <b>{refundOrder.quantity}개</b>를 복구해요.</p>
+              <p>주문 상태는 <b>취소·환불됨</b>으로 바뀌고 되돌릴 수 없어요.</p>
+            </div>
+            <label className="shop-refund-reason">반려·환불 사유 *
+              <textarea value={refundReason} onChange={e => setRefundReason(e.target.value)} maxLength={200} rows={3} placeholder="예: 상품 품절로 인한 주문 취소" disabled={refundBusy}/>
+            </label>
+            <div className="shop-refund-count">{refundReason.length} / 200</div>
+            <div className="shop-refund-actions">
+              <button type="button" className="secondary" onClick={closeRefund} disabled={refundBusy}>닫기</button>
+              <button type="button" className="primary shop-refund-submit" onClick={submitRefund} disabled={refundBusy || !refundReason.trim()}>
+                {refundBusy ? '환불 처리 중…' : `반려·환불 · +${formatPoints(shopRefundAmountOf(refundOrder))}P`}
+              </button>
+            </div>
           </div>
         </div>
       )}

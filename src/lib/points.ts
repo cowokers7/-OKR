@@ -216,6 +216,7 @@ export const POINT_KIND_LABEL: Record<string, string> = {
   manual: '관리자 조정',
   adjust: '관리자 조정',
   purchase: '샵 구매',
+  refund: '주문 취소 환불',
 };
 
 /** 포인트 원장 한 줄 표시용 */

@@ -23,7 +23,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
 // ---------- 0) sw 캐시 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v64'") && !sw.includes('team-okr-v54'), 'sw.js CACHE_NAME = team-okr-v64');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v65'") && !sw.includes('team-okr-v54'), 'sw.js CACHE_NAME = team-okr-v65');
 for (const v of ['morning', 'day', 'evening', 'night']) {
   assert.ok(sw.includes("'/opener/" + v + ".webp'"), 'sw CORE_ASSETS 오프너 포함: ' + v);
 }
@@ -162,7 +162,7 @@ assert.ok(indexHtml.includes('name="apple-mobile-web-app-status-bar-style" conte
 // ---------- 6) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.equal(readdirSync('supabase/migrations').length, 32, '마이그레이션 32개(v64 RLS·RPC 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 33, '마이그레이션 33개(v65 스토어 안전 1개 추가)');
 assert.ok(main.includes('fetchPendingRewardInbox') && main.includes('migrateMyCosmetics') && main.includes('buildRewardCandidates'), 'v53 보상함·꾸미기 DB 이관 유지');
 assert.ok(css53.includes('.v53-weekend-optin{') && read('src/components/DailyMissionTrack.jsx').includes('v53-weekend-optin'), 'v53 주말 [오늘 나가요] 유지');
 assert.ok(main.includes('opener-brand') === false, 'v52 텍스트 워드마크 클래스 제거됨');
@@ -175,4 +175,4 @@ for (const w of BANNED) {
 // ---------- 7) npm test 포함 ----------
 assert.ok(pkg.scripts.test.includes('scripts/test-v55-opener.mjs'), 'package.json npm test 에 test-v55-opener 포함');
 
-console.log('✓ v55 tests passed: 4종 시간대 오프너 WebP(810×1440·' + Math.round(totalBytes / 1024) + 'KB) · 실시간 골드 게이지 · 하단 인사멘트 · 상단바/하단바 엣지-투-엣지 · sw team-okr-v64 · DB 0건');
+console.log('✓ v55 tests passed: 4종 시간대 오프너 WebP(810×1440·' + Math.round(totalBytes / 1024) + 'KB) · 실시간 골드 게이지 · 하단 인사멘트 · 상단바/하단바 엣지-투-엣지 · sw team-okr-v65 · DB 0건');
