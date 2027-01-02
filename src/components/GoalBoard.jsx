@@ -255,7 +255,7 @@ export default function GoalBoard({
         <>
           <MilestoneCard
             code="O3" areaId="v45-ms-O3"
-            title={monthNum + '월 업무일지 등록 인·일'}
+            title={monthNum + '월 업무일지 등록'}
             curText={calc.o3.pending ? '집계 전' : calc.o3m.curText} pctRaw={calc.o3m.pct} barPct={calc.o3.pending ? 0 : calc.o3m.barPct}
             nodes={calc.o3m.nodes} coins={null} pending={calc.o3.pending}
             statusText={calc.o3.pending ? '이번 달 평일이 시작되면 집계돼요.' : goalStatusLine(calc.o3.pctRaw, nowDate)}
