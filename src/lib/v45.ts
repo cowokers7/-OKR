@@ -191,17 +191,17 @@ export function o2Milestone(avgDays: number, target: number = 15) {
   };
 }
 
-/** v71 O3 누적 이정표 — 업무일지 등록 인·일 (반·3/4·목표) */
+/** v71 O3 누적 이정표 — 업무일지 등록 횟수 (회 · 반·3/4·목표) */
 export function o3Milestone(personDays: number, target: number = 200) {
   const tgt = num(target) > 0 ? num(target) : 200;
   const cur = Math.max(0, Math.round(num(personDays)));
   const pctRaw = tgt > 0 ? Math.round((cur / tgt) * 100) : 0;
   const nodes: MilestoneNode[] = [tgt / 2, (tgt * 3) / 4, tgt].map((value, i) => ({
-    value, label: fmtMan(value) + '인·일', done: cur + 1e-9 >= value, goal: i === 2,
+    value, label: fmtMan(value) + '회', done: cur + 1e-9 >= value, goal: i === 2,
   }));
   return {
     cur, target: tgt, pct: Math.max(0, pctRaw), barPct: clampPct(pctRaw),
-    curText: cur + '인·일', nodes,
+    curText: cur + '회', nodes,
   };
 }
 

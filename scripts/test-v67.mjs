@@ -2,7 +2,7 @@
 //  · DB 마이그레이션: private.compute_daily_missions 배점(평일 50/75/100/50 + 💎5/10/10/10, 주말 75/150/0 + 💎10/15/10)
 //    · point_settings.daily_report_points 100 → 50 (1회성 · 멱등) · 기존 보상 행 불변 · 권한 재확인
 //  · 프론트: v46.ts 는 DB reward_points/reward_diamonds 를 그대로 표시(하드코딩 100P·5💎 제거) · 다이아 인라인 SVG · 이모지 0
-//  · 포인트 기본값 50 정합( points.ts · v45.ts · v62.ts · main.jsx ) · sw team-okr-v71 · 점검 모드 유지
+//  · 포인트 기본값 50 정합( points.ts · v45.ts · v62.ts · main.jsx ) · sw team-okr-v72 · 점검 모드 유지
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,10 +35,10 @@ const mig = read(migPath);
 const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v71'"), 'sw.js team-okr-v71');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v72'"), 'sw.js team-okr-v72');
 assert.ok(!sw.includes('team-okr-v66'), 'sw.js v66 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(readdirSync('supabase/migrations').length, 39, '마이그레이션 38개(v68 2개 + v69 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 40, '마이그레이션 38개(v68 2개 + v69 1개 추가)');
 assert.ok(pkg.includes('node scripts/test-v67.mjs'), 'package.json test 에 v67 포함');
 
 // ---------- 1) 마이그레이션 계약 ----------
@@ -160,4 +160,4 @@ assert.equal(P.normalizePointSettings(null).daily_report_points, 50, 'normalize 
 assert.deepEqual(V62.pointsEarnGuide({}), [{ key: 'daily_report', label: '일지 쓰기', points: 50, diamonds: 0 }, { key: 'initiative', label: '실행 과제 완료', points: 250, diamonds: 25 }, { key: 'kr', label: '핵심 결과 달성', points: 3000, diamonds: 150 }], '안내 기본 50P · v69 KR 3,000P·💎150');
 assert.ok(main.includes("points:{amount:Number.isFinite(dailyPoints)?dailyPoints:50"), 'main.jsx 일지 보상 폴백 50P');
 
-console.log('✓ v67 tests passed: 일간 미션 포인트 절반 → 다이아 전환 (평일 275P·💎35 / 주말 225P·💎35 · 전환 10P≈1.1💎) · 일지 기본 50P · sw team-okr-v71');
+console.log('✓ v67 tests passed: 일간 미션 포인트 절반 → 다이아 전환 (평일 275P·💎35 / 주말 225P·💎35 · 전환 10P≈1.1💎) · 일지 기본 50P · sw team-okr-v72');

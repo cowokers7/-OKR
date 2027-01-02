@@ -1,10 +1,10 @@
 -- v71 — O2 · O3 공통 KR을 "매일 0% → 100%로 차오르는 누적형"으로 전환
---   O2 ① 탈제로 성공일 누적 (제로율 24% 이하)         : target 152 인·일 (평일 sales>0 인·일 누적)
+--   O2 ① 탈제로 성공일 누적 (제로율 24% 이하)         : target 152 회 (평일 sales>0 회 누적)
 --   O2 ② 정상 유지 누적 (즉탈·비고율 2.5% 이하)       : target 390 건    (평일 sales 합 누적)
 --        ※ daily_performance_reports 에 비고/즉탈 구분 컬럼이 없어 세일즈 건수(sales) 기준으로 집계한다.
 --   O2 ③ 건당 평균 19,000원+ 달성일 누적              : target 15 일     (평일 지점 avg >= 19,000원인 날 수 누적)
---   O3 ① 업무일지 등록 200인·일 (100%)                : target 200 인·일 (평일 등록 (작성자,날짜) 누적)
---   O3 ② 평일 출근 완료 200인·일 (100%)               : target 200 인·일 (평일 field_hours>0 근무 기록 누적)
+--   O3 ① 업무일지 등록 200회 (100%)                : target 200 회 (평일 등록 (작성자,날짜) 누적)
+--   O3 ② 평일 출근 완료 200회 (100%)               : target 200 회 (평일 field_hours>0 근무 기록 누적)
 --   · 대상 10명: approved · non-admin · team_id 있음 · 이름 not in ('곽병훈','박동혁')
 --   · 기존 O2 개인 KR 7건 · O3 개인 KR 3건 · initiatives 8건 · O1 · 보상/포인트 테이블은 삭제/변경 없음
 --   · 멱등: 제목(구/신) + objective 제목 기준 매칭 (UUID 하드코딩 없음)
@@ -14,12 +14,12 @@
 -- 1) objective 설명 갱신
 -- ---------------------------------------------------------------------------
 update public.objectives o
-   set description = '탈제로 성공일 152인·일(제로율 24%↓) · 정상 유지 390건(비고율 2.5%↓) · 평균 19,000원+ 15일'
+   set description = '탈제로 성공일 152회(제로율 24%↓) · 정상 유지 390건(비고율 2.5%↓) · 평균 19,000원+ 15일'
  where o.period = '2027-Q1'
    and o.title = '건당 어마운트·퀄리티 끌어올리기';
 
 update public.objectives o
-   set description = '업무일지 등록 200인·일(100%) · 평일 출근 완료 200인·일(100%)'
+   set description = '업무일지 등록 200회(100%) · 평일 출근 완료 200회(100%)'
  where o.period = '2027-Q1'
    and o.title = '누락 제로(0) 운영 체계';
 
@@ -30,7 +30,7 @@ update public.key_results k
    set title = '탈제로 성공일 누적 (제로율 24% 이하)',
        target_value = 152,
        current_value = 0,
-       unit = '인·일',
+       unit = '회',
        measurement_direction = 'higher',
        baseline_value = null,
        start_date = date '2027-01-01',
@@ -78,10 +78,10 @@ update public.key_results k
 -- 3) O3 공통 KR 2건 — 누적형 수치로 갱신 (기존 행 그대로, 삭제 없음)
 -- ---------------------------------------------------------------------------
 update public.key_results k
-   set title = '업무일지 등록 200인·일 (100%)',
+   set title = '업무일지 등록 200회 (100%)',
        target_value = 200,
        current_value = 0,
-       unit = '인·일',
+       unit = '회',
        measurement_direction = 'higher',
        baseline_value = null,
        start_date = date '2027-01-01',
@@ -91,13 +91,13 @@ update public.key_results k
    and o.period = '2027-Q1'
    and o.title = '누락 제로(0) 운영 체계'
    and coalesce(k.is_shared, false) = true
-   and k.title in ('업무일지 등록률 100%', '업무일지 등록 200인·일 (100%)');
+   and k.title in ('업무일지 등록률 100%', '업무일지 등록 200회 (100%)');
 
 update public.key_results k
-   set title = '평일 출근 완료 200인·일 (100%)',
+   set title = '평일 출근 완료 200회 (100%)',
        target_value = 200,
        current_value = 0,
-       unit = '인·일',
+       unit = '회',
        measurement_direction = 'higher',
        baseline_value = null,
        start_date = date '2027-01-01',
@@ -107,7 +107,7 @@ update public.key_results k
    and o.period = '2027-Q1'
    and o.title = '누락 제로(0) 운영 체계'
    and coalesce(k.is_shared, false) = true
-   and k.title in ('출퇴근·일지 당일 작성률 100%', '평일 출근 완료 200인·일 (100%)');
+   and k.title in ('출퇴근·일지 당일 작성률 100%', '평일 출근 완료 200회 (100%)');
 
 -- ---------------------------------------------------------------------------
 -- 4) private.kr_auto_detect — v71 누적형 지표 5종 추가 (기존 패턴은 그대로 유지)
@@ -208,11 +208,11 @@ from public.daily_performance_reports r
 where to_char(r.report_date, 'YYYY-MM') = v_month;
 
 -- v71: O2·O3 누적형(0% → 100%) — 해당 월 평일, 오늘까지 누적 · 대상 10명
---   branch_zero_clear_days          = 평일 sales>0 (작성자,날짜) 인·일 누적 (탈제로 성공일)
+--   branch_zero_clear_days          = 평일 sales>0 (작성자,날짜) 회 누적 (탈제로 성공일)
 --   branch_normal_sales             = 평일 sales 합 누적 (비고/즉탈 컬럼 없음 → 정상 세일즈 건수 기준)
 --   branch_avg_target_days          = 평일 지점 건당 평균 >= 19,000원 인 날짜 수 누적
---   report_registration_person_days = 평일 업무일지 등록 (작성자,날짜) 인·일 누적
---   weekday_attendance_person_days  = 평일 field_hours>0 근무 기록 (작성자,날짜) 인·일 누적
+--   report_registration_person_days = 평일 업무일지 등록 (작성자,날짜) 회 누적
+--   weekday_attendance_person_days  = 평일 field_hours>0 근무 기록 (작성자,날짜) 회 누적
 if v_metric in ('branch_zero_clear_days','branch_normal_sales','branch_avg_target_days','report_registration_person_days','weekday_attendance_person_days') then
   v_mstart := (v_month || '-01')::date;
   v_mend := (v_mstart + interval '1 month - 1 day')::date;

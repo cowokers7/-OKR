@@ -1,5 +1,5 @@
 // v70 — 링커스 현장 용어 반영 (빅 데이 → 공 스매셔 · 2건=벨링어 / 3건=공 스매셔 / 4건=4공 / 5건=혼 / 6건+=N혼)
-//  · DB 무변경(쓰기 SQL 0건) · 점검 모드 ON 유지 · sw team-okr-v71
+//  · DB 무변경(쓰기 SQL 0건) · 점검 모드 ON 유지 · sw team-okr-v72
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,11 +29,11 @@ const sw = read('public/sw.js');
 const pkg = read('package.json');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v71'"), 'sw.js team-okr-v71');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v72'"), 'sw.js team-okr-v72');
 assert.ok(!sw.includes('team-okr-v69'), 'sw.js v69 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v70.mjs'), 'package.json test 에 v70 포함');
-assert.equal(readdirSync('supabase/migrations').length, 39, '마이그레이션 38개 (v70 DB 변경 0건)');
+assert.equal(readdirSync('supabase/migrations').length, 40, '마이그레이션 38개 (v70 DB 변경 0건)');
 
 // ---------- 1) salesCountLabel 매핑 ----------
 assert.equal(V45.salesCountLabel(0), '', '0건 → 빈 라벨');
@@ -127,4 +127,4 @@ const distJs = existsSync('dist/assets') ? readdirSync('dist/assets').filter((f)
 if (distJs) assert.equal(/빅\s*데이|빅데이/.test(distJs), false, 'dist 번들 빅 데이 잔여 0건');
 assert.ok(quotes.includes('공 스매셔') || feed.includes('공 스매셔'), 'v70 용어 반영 확인');
 
-console.log('✓ v70 tests passed: 링커스 현장 용어(2건=벨링어 · 3건=공 스매셔 · 4건=4공 · 5건=혼 · 6건+=N혼) · 주간/월간 퀘스트 · 소식 피드 · 일지 요약 · 빅 데이 0건 · DB 무변경 · sw team-okr-v71');
+console.log('✓ v70 tests passed: 링커스 현장 용어(2건=벨링어 · 3건=공 스매셔 · 4건=4공 · 5건=혼 · 6건+=N혼) · 주간/월간 퀘스트 · 소식 피드 · 일지 요약 · 빅 데이 0건 · DB 무변경 · sw team-okr-v72');

@@ -1,7 +1,7 @@
 // v71 — O2·O3 공통 KR 누적형(0% → 100%) 전환 + DB 마이그레이션 202701020010
 //  · O2: 탈제로 성공일 152인·일 · 정상 유지 390건 · 건당 평균 19,000원+ 달성일 15일
-//  · O3: 업무일지 등록 200인·일 · 평일 출근 완료 200인·일
-//  · sw team-okr-v71 · 점검 모드 ON 유지 · 기존 개인 KR/initiatives/O1/보상 테이블 무변경
+//  · O3: 업무일지 등록 200회 · 평일 출근 완료 200회 (v72 단위 '회' 통일)
+//  · sw team-okr-v72 · 점검 모드 ON 유지 · 기존 개인 KR/initiatives/O1/보상 테이블 무변경
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,18 +30,18 @@ const pkg = read('package.json');
 const mig = read('supabase/migrations/202701020010_v71_o2_o3_targets.sql');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v71'"), 'sw.js team-okr-v71');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v72'"), 'sw.js team-okr-v72');
 assert.ok(!sw.includes('team-okr-v70'), 'sw.js v70 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v71.mjs'), 'package.json test 에 v71 포함');
-assert.equal(readdirSync('supabase/migrations').length, 39, '마이그레이션 39개 (v71 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 40, '마이그레이션 39개 (v71 1개 추가)');
 
 // ---------- 1) 마이그레이션 — 누적형 제목/목표/지표, 삭제 없음 ----------
 for (const needle of [
-  "'탈제로 성공일 누적 (제로율 24% 이하)'", 'target_value = 152', "unit = '인·일'",
+  "'탈제로 성공일 누적 (제로율 24% 이하)'", 'target_value = 152', "unit = '회'",
   "'정상 유지 누적 (즉탈·비고율 2.5% 이하)'", 'target_value = 390', "unit = '건'",
   "'건당 평균 19,000원+ 달성일 누적'", 'target_value = 15', "unit = '일'",
-  "'업무일지 등록 200인·일 (100%)'", "'평일 출근 완료 200인·일 (100%)'", 'target_value = 200',
+  "'업무일지 등록 200회 (100%)'", "'평일 출근 완료 200회 (100%)'", 'target_value = 200',
   "'branch_zero_clear_days'", "'branch_normal_sales'", "'branch_avg_target_days'",
   "'report_registration_person_days'", "'weekday_attendance_person_days'",
   "btrim(coalesce(p.full_name, '')) not in ('곽병훈', '박동혁')",
@@ -136,8 +136,8 @@ assert.equal(m15.pct, 100);
 assert.deepEqual(m15.nodes.map((n) => n.done), [true, true, true]);
 const m200 = V.o3Milestone(200, 200);
 assert.equal(m200.pct, 100);
-assert.equal(m200.curText, '200인·일');
-assert.deepEqual(m200.nodes.map((n) => n.label), ['100인·일', '150인·일', '200인·일']);
+assert.equal(m200.curText, '200회');
+assert.deepEqual(m200.nodes.map((n) => n.label), ['100회', '150회', '200회']);
 const o3Pend = V.o3Summary({ eligible_count: 10, months: [], days: [] }, '2026-12-31', '2027-01-01', newObjectives, new Date('2026-12-31T10:00:00+09:00'));
 assert.equal(o3Pend.pending, true, '기간 시작 전이면 집계 전');
 const o2Pend = V.o2Summary({ eligible_count: 10, months: [], days: [] }, '2026-12', newObjectives, new Date('2026-12-31T10:00:00+09:00'));
@@ -154,4 +154,4 @@ for (const old of ['22,000', '15% 이하', '1% 미만', "개발액 18,500", 'dat
 assert.ok(goal.includes("calc.o2s.pending ? '집계 전'") && goal.includes("calc.o2s.pending ? '—'"), 'O2 pending 표시 유지');
 assert.ok(goal.includes('o3Milestone(o3s.reportPd, o3s.reportTarget)'), 'O3 누적 이정표 연결');
 
-console.log('✓ v71 tests passed: O2 3건·O3 2건 누적형(0%→100%) · DB 202701020010 · krAuto↔kr_auto_eval 5지표 1:1 · 1/2 0 클린 시작 · 단조 증가 · 구수치 0 · sw team-okr-v71');
+console.log('✓ v71 tests passed: O2 3건·O3 2건 누적형(0%→100%) · DB 202701020010 · krAuto↔kr_auto_eval 5지표 1:1 · 1/2 0 클린 시작 · 단조 증가 · 구수치 0 · sw team-okr-v72');

@@ -230,8 +230,8 @@ export default function GoalBoard({
           <div className="v45-gauge-grid">
             <div className="v45-gauge" data-v45-gauge="clear">
               <small>탈제로 성공일</small>
-              <b>{calc.o2s.pending ? '—' : fmtValue(calc.o2s.zeroClear) + '인·일'}</b>
-              <span>목표 {fmtValue(calc.o2s.zeroClearTarget)}인·일</span>
+              <b>{calc.o2s.pending ? '—' : fmtValue(calc.o2s.zeroClear) + '회'}</b>
+              <span>목표 {fmtValue(calc.o2s.zeroClearTarget)}회</span>
               <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o2s.zeroClearPct) + '%' }} /></div>
             </div>
             <div className="v45-gauge" data-v45-gauge="normal">
@@ -263,14 +263,14 @@ export default function GoalBoard({
           <div className="v45-gauge-grid">
             <div className="v45-gauge" data-v45-gauge="report">
               <small>업무일지 등록</small>
-              <b>{calc.o3.pending ? '—' : fmtValue(calc.o3.reportPd) + '인·일'}</b>
-              <span>목표 {fmtValue(calc.o3.reportTarget)}인·일</span>
+              <b>{calc.o3.pending ? '—' : fmtValue(calc.o3.reportPd) + '회'}</b>
+              <span>목표 {fmtValue(calc.o3.reportTarget)}회</span>
               <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o3.reportPct) + '%' }} /></div>
             </div>
             <div className="v45-gauge" data-v45-gauge="attend">
               <small>평일 출근 완료</small>
-              <b>{calc.o3.pending ? '—' : fmtValue(calc.o3.attendPd) + '인·일'}</b>
-              <span>목표 {fmtValue(calc.o3.attendTarget)}인·일</span>
+              <b>{calc.o3.pending ? '—' : fmtValue(calc.o3.attendPd) + '회'}</b>
+              <span>목표 {fmtValue(calc.o3.attendTarget)}회</span>
               <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o3.attendPct) + '%' }} /></div>
             </div>
           </div>

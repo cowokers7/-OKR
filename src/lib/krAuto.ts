@@ -121,7 +121,7 @@ export function detectAutoMetric(kr: any): AutoMetric | null {
     if (/탈제로\s*성공일/.test(t)) return 'branch_zero_clear_days';
     if (/정상\s*유지\s*누적/.test(t)) return 'branch_normal_sales';
     if (/건당\s*평균.*달성일|달성일\s*누적/.test(t)) return 'branch_avg_target_days';
-    if (/업무일지\s*등록\s*(누적|[0-9]+\s*인)/.test(t)) return 'report_registration_person_days';
+    if (/업무일지\s*등록\s*(누적|[0-9]+\s*(?:회|인))/.test(t)) return 'report_registration_person_days';
     if (/평일\s*출근\s*(완료|누적)/.test(t)) return 'weekday_attendance_person_days';
     if (/월\s*누적\s*(원금\s*)?개발|원금\s*개발/.test(t)) return 'branch_monthly_dev';
     if (/제로율/.test(t)) return 'branch_zero_rate';
@@ -289,8 +289,8 @@ export function computeAutoKr(kr: any, objective: any, ctx: AutoContext = {}): A
     const pending = weekdays.length === 0 || eligibleCount === 0;
     if (metric === 'branch_zero_clear_days') {
       return make(zeroClear, pending,
-        '평일 업무일지 중 세일즈 1건 이상인 (작성자·날짜) 인·일 누적',
-        `${month} 평일 ${weekdays.length}일 경과 · 탈제로 ${zeroClear}인·일`);
+        '평일 업무일지 중 세일즈 1건 이상인 (작성자·날짜) 누적',
+        `${month} 평일 ${weekdays.length}일 경과 · 탈제로 ${zeroClear}회`);
     }
     if (metric === 'branch_normal_sales') {
       return make(normalSales, pending,
@@ -304,12 +304,12 @@ export function computeAutoKr(kr: any, objective: any, ctx: AutoContext = {}): A
     }
     if (metric === 'report_registration_person_days') {
       return make(reportPd, pending,
-        '경과 평일 × 대상 인원의 업무일지 등록 (작성자·날짜) 인·일 누적',
-        `${month} 평일 ${weekdays.length}일 × 대상 ${eligibleCount}명 · 등록 ${reportPd}인·일`);
+        '경과 평일 × 대상 인원의 업무일지 등록 (작성자·날짜) 누적',
+        `${month} 평일 ${weekdays.length}일 × 대상 ${eligibleCount}명 · 등록 ${reportPd}회`);
     }
     return make(attendPd, pending,
-      '경과 평일 × 대상 인원의 현장 근무 기록(field_hours>0) 인·일 누적',
-      `${month} 평일 ${weekdays.length}일 × 대상 ${eligibleCount}명 · 출근 ${attendPd}인·일`);
+      '경과 평일 × 대상 인원의 현장 근무 기록(field_hours>0) 누적',
+      `${month} 평일 ${weekdays.length}일 × 대상 ${eligibleCount}명 · 출근 ${attendPd}회`);
   }
 
   // ---- 개인 KR: owner_id 본인 기록만 ----

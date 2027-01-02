@@ -2,7 +2,7 @@
 //  · 반려·취소·환불 RPC(admin_refund_order) + 관리자 fulfill 부활 차단
 //  · 이중 주문 차단(멱등키 request_id) + 배송지 없는 레거시 호출 차단
 //  · 품절 상품 카드 정상 노출(품절 배지) · canceled 상태 해석 · 새 주문 빨간 배지
-//  · 입력 검증(휴대폰·주소 120자) · 천단위 콤마 · sw team-okr-v71 · 점검 모드 유지
+//  · 입력 검증(휴대폰·주소 120자) · 천단위 콤마 · sw team-okr-v72 · 점검 모드 유지
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +21,7 @@ const mig = fs.existsSync('supabase/migrations/202701020004_v65_shop_safety.sql'
 const dist = fs.existsSync('dist/assets') ? fs.readdirSync('dist/assets').map(f => read('dist/assets/' + f)).join('\n') : '';
 
 // 0) 불변 조건 — 점검 모드 ON 유지 · v65 캐시
-assert.ok(sw.includes("const CACHE_NAME = 'team-okr-v71';"), 'sw.js team-okr-v71');
+assert.ok(sw.includes("const CACHE_NAME = 'team-okr-v72';"), 'sw.js team-okr-v72');
 assert.ok(!sw.includes('team-okr-v64'), 'sw.js v64 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'v65: 점검 모드 ON 유지');
 assert.ok(main.includes("import './style-v65.css';"), 'main.jsx: style-v65.css import');
