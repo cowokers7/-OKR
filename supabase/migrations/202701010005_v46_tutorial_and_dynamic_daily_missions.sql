@@ -104,10 +104,10 @@ create or replace function private.v46_tutorial_spec(p_key text)
 returns table (mission_key text, points integer, diamonds integer, title text, description text, icon text)
 language sql immutable as $$
   select * from (values
-    ('tut_character',  100,  0, '캐릭터 360° 돌려보기',            '캐릭터 화면에서 내 캐릭터를 좌우로 돌려 보세요',                'unlock'),
+    ('tut_character',  100,  0, '캐릭터 360° 돌려보기',            '로비에서 내 캐릭터를 좌우로 돌려 보세요',                'unlock'),
     ('tut_goal',       100,  0, '목표 열어 O1 보드 확인',          '목표 화면에서 우리 지점 O1 목표와 팀원 보드를 확인해 보세요',     'target'),
     ('tut_reward_box', 100, 20, '보상함 열어 첫 보상 확인',        '보상함을 열어 오늘 받을 보상을 확인해 보세요',                    'gift'),
-    ('tut_stats',      100,  0, '스탯 열어 강점·보완 팁 확인',     '캐릭터 화면에서 스탯을 열어 강점과 보완 팁을 확인해 보세요',       'bolt'),
+    ('tut_stats',      100,  0, '스탯 열어 강점·보완 팁 확인',     '로비에서 스탯을 열어 강점과 보완 팁을 확인해 보세요',       'bolt'),
     ('tut_store',      100,  0, '스토어 구경 · 포인트·다이아 확인', '스토어에서 포인트와 다이아로 받을 수 있는 보상을 둘러보세요',     'coin'),
     ('tut_titles',     100,  0, '도감 열어 다음 칭호 1개 확인',    '칭호 도감을 열어 다음에 받을 칭호를 확인해 보세요',               'trophy'),
     ('tut_quotes',     100,  0, '로비 말풍선 3번 탭해 팁 보기',    '로비 말풍선을 세 번 탭해 오늘의 팁을 확인해 보세요',              'sparkle'),

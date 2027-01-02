@@ -25,10 +25,10 @@ export interface V46TutorialDef {
 // v68: 포인트 절반(100P → 50P) + 다이아 전환(단계마다 💎5 · 3단계 tut_reward_box 는 기존 💎20 + 💎5 = 💎25)
 //      합계 8×50P = 400P · 💎(5×7 + 25 + 50) = 💎110 (DB private.v46_tutorial_spec 과 1:1)
 export const V46_TUTORIAL_MISSIONS: V46TutorialDef[] = [
-  { key: 'tut_character', step: 1, day: 1, title: '캐릭터 돌려보기', action: '캐릭터 화면에서 좌우로 돌려보기', points: 50, diamonds: 5, icon: 'unlock' },
+  { key: 'tut_character', step: 1, day: 1, title: '캐릭터 돌려보기', action: '로비에서 캐릭터를 좌우로 돌려보기', points: 50, diamonds: 5, icon: 'unlock' },
   { key: 'tut_goal', step: 2, day: 1, title: '우리 지점 목표 보기', action: '목표 화면 열기', points: 50, diamonds: 5, icon: 'target' },
   { key: 'tut_reward_box', step: 3, day: 1, title: '보상함 열어보기', action: '보상함 열기', points: 50, diamonds: 25, icon: 'gift' },
-  { key: 'tut_stats', step: 4, day: 2, title: '내 강점·보완 팁 보기', action: '캐릭터 화면에서 스탯 열기', points: 50, diamonds: 5, icon: 'bolt' },
+  { key: 'tut_stats', step: 4, day: 2, title: '내 강점·보완 팁 보기', action: '로비에서 스탯 열기', points: 50, diamonds: 5, icon: 'bolt' },
   { key: 'tut_store', step: 5, day: 2, title: '스토어 구경하기', action: '스토어 열기', points: 50, diamonds: 5, icon: 'coin' },
   { key: 'tut_titles', step: 6, day: 2, title: '도감에서 다음 칭호 보기', action: '칭호 도감 열기', points: 50, diamonds: 5, icon: 'trophy' },
   { key: 'tut_quotes', step: 7, day: 3, title: '말풍선 팁 보기', action: '로비 말풍선·캐릭터를 3번 탭하기', points: 50, diamonds: 5, icon: 'sparkle' },

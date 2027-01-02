@@ -40,7 +40,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v74'"), 'sw.js team-okr-v74');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v75'"), 'sw.js team-okr-v75');
 assert.ok(main.includes("import './style-v49.css';"), 'v49 CSS 로드');
 assert.ok(existsSync('src/style-v49.css'), 'v49 CSS 파일 존재');
 assert.ok(main.includes("import './style-v48.css';") && main.includes("import './style-v47.css';"), '이전 CSS 유지');

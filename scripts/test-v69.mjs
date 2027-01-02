@@ -4,7 +4,7 @@
 //      KR 3,000P·💎150 · 칭호 75종 549,375P (×1.35 · 5P 단위) · 💎40,690 유지 · 반복 25% 하한 170P
 //      point_settings kr 3,000 · 제목 등급 기본값 340/1,015/2,700/6,750
 //      일간 미션·튜토리얼·실행 과제·오버레벨·다이아 스토어는 현행 유지
-//  · sw team-okr-v74 · 점검 모드 ON · 기존 보상 행 불변(소급 0원)
+//  · sw team-okr-v75 · 점검 모드 ON · 기존 보상 행 불변(소급 0원)
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,10 +35,10 @@ assert.ok(existsSync(migPath), 'v69 마이그레이션 존재');
 const mig = read(migPath);
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v74'"), 'sw.js team-okr-v74');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v75'"), 'sw.js team-okr-v75');
 assert.ok(!sw.includes('team-okr-v68'), 'sw.js v68 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(readdirSync('supabase/migrations').length, 42, '마이그레이션 38개');
+assert.equal(readdirSync('supabase/migrations').length, 43, '마이그레이션 38개');
 assert.ok(pkg.includes('node scripts/test-v69.mjs'), 'package.json test 에 v69 포함');
 
 // ---------- 1) 마이그레이션 계약 ----------
@@ -195,4 +195,4 @@ assert.ok(adminPanel.includes('settings?.kr_points ?? 3000') && adminPanel.inclu
 assert.ok(adminPanel.includes('settings?.kr_points ?? 3000') && !adminPanel.includes('kr_points ?? 1500'), 'AdminPointsPanel 1,500 잔존 0');
 assert.ok(!main.includes('||1500,claimable'), 'main.jsx KR 1,500 폴백 제거');
 
-console.log('✓ v69 tests passed: 연 400만 예산 재설계 — 주간 755P·💎45(65/125/190/375) · 월간 2,070P·💎140(190/315/440/625/500) · KR 3,000P·💎150 · 칭호 75종 549,375P·💎40,690(×1.35) · 반복 하한 170P · sw team-okr-v74');
+console.log('✓ v69 tests passed: 연 400만 예산 재설계 — 주간 755P·💎45(65/125/190/375) · 월간 2,070P·💎140(190/315/440/625/500) · KR 3,000P·💎150 · 칭호 75종 549,375P·💎40,690(×1.35) · 반복 하한 170P · sw team-okr-v75');

@@ -49,7 +49,7 @@ const css62 = read('src/style-v62.css');
 const sw = read('public/sw.js');
 
 // ---------- 0) 배포·기본 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v74'") && !sw.includes('team-okr-v61'), 'sw.js CACHE_NAME = team-okr-v74');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v75'") && !sw.includes('team-okr-v61'), 'sw.js CACHE_NAME = team-okr-v75');
 assert.ok(main.includes("import './style-v62.css';"), 'main.jsx: style-v62.css import');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'MAINTENANCE_LOCK_NON_ADMIN=true 유지');
 
@@ -262,4 +262,4 @@ for (const f of [...newFiles, 'src/components/CharacterTab.jsx', 'src/components
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어 ' + w + ' in ' + f);
 }
 
-console.log('✓ v62 tests passed: 13대 패치 — 보관함(옷장) 4탭 · 기본 배경 소프트 그레이 · 첫눈/함박눈 · 축소 잔상 0 · 1P=1원 · 알약 팝업 대칭 · O1 달성률 기준 · 도감 팀원 필터 삭제 · O1→프로필 · 말풍선 귀 위 18px · 월간 리뉴얼 · 주간 전용 팝업 · 도감 4탭/보유 대비 · sw team-okr-v74');
+console.log('✓ v62 tests passed: 13대 패치 — 보관함(옷장) 4탭 · 기본 배경 소프트 그레이 · 첫눈/함박눈 · 축소 잔상 0 · 1P=1원 · 알약 팝업 대칭 · O1 달성률 기준 · 도감 팀원 필터 삭제 · O1→프로필 · 말풍선 귀 위 18px · 월간 리뉴얼 · 주간 전용 팝업 · 도감 4탭/보유 대비 · sw team-okr-v75');

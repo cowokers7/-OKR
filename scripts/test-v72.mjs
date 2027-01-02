@@ -2,7 +2,7 @@
 //  · O2: 탈제로 성공일 누적 unit '회' (0 / 152회 · 목표 152회)
 //  · O3: 업무일지 등록 200회 (100%) · 평일 출근 완료 200회 (100%) · 이정표 100회 / 150회 / 200회
 //  · 집계 로직·목표 숫자·O1·v69/v70 배점/용어·점검 모드 ON·불변 테이블 무변경
-//  · src/·public/·신규 마이그레이션에 '인·일' 0건 · sw team-okr-v74
+//  · src/·public/·신규 마이그레이션에 '인·일' 0건 · sw team-okr-v75
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,11 +32,11 @@ const mig = read('supabase/migrations/202701020011_v72_unit_hoe.sql');
 const OLD = '인\u00b7일'; // '인·일'
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v74'"), 'sw.js team-okr-v74');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v75'"), 'sw.js team-okr-v75');
 assert.ok(!sw.includes('team-okr-v71'), 'sw.js v71 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v72.mjs'), 'package.json test 에 v72 포함');
-assert.equal(readdirSync('supabase/migrations').length, 42, '마이그레이션 40개 (v72 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 43, '마이그레이션 40개 (v72 1개 추가)');
 
 // ---------- 1) 마이그레이션 — 단위 '회' 통일, 숫자·집계 로직·행 불변 ----------
 for (const needle of [
@@ -136,4 +136,4 @@ for (const [name, text] of Object.entries({ goal, v45, krAuto, sw })) {
 }
 assert.ok(!read('src/lib/characterQuotes.ts').includes(OLD), 'characterQuotes 구 단위 0건');
 
-console.log("✓ v72 tests passed: O2·O3 단위 '회' 통일(152회 · 200회 · 100/150/200회) · DB 202701020011 · 숫자/집계 로직 불변 · krAuto↔kr_auto_detect 5지표 1:1 · src/public 구 단위 0건 · sw team-okr-v74");
+console.log("✓ v72 tests passed: O2·O3 단위 '회' 통일(152회 · 200회 · 100/150/200회) · DB 202701020011 · 숫자/집계 로직 불변 · krAuto↔kr_auto_detect 5지표 1:1 · src/public 구 단위 0건 · sw team-okr-v75");

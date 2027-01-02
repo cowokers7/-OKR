@@ -1,0 +1,60 @@
+/* v75 — 로비 팀 이름 명패 꾹 눌러서(long-press) 드래그 위치 변경 + DB 저장
+   + 명패 레이어를 배경 라이브 효과·날씨효과(안개광·서리 비네트·눈/컨페티 입자)·스테이지 그라데이션보다 위로 */
+
+/* ==========================================================================
+   1) 명패 레이어 스택 상승 — .char-stage 밖(로비 직속 자식)으로 꺼내 z25
+   - .char-stage(z1) 안의 bg-live-fx(z1) · amb back(z2) · 캐릭터(z3) · amb front(z4) ·
+     char-stage::after 그라데이션(z9) 은 모두 스테이지 스태킹 컨텍스트 안 → 명패가 확실히 위
+   - 좌우 레일(z15) · 상단 HUD(z20) · 하단 도크(z20) · 말풍선(z24) 보다 위, 시트/모달/팝업(z75+)보다는 아래
+   ========================================================================== */
+.character-tab.lobby > .lobby-nameplate-layer{z-index:25}
+.lobby-nameplate-layer.is-np-editable{pointer-events:auto;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.lobby-nameplate-layer.is-np-editing{cursor:grabbing}
+.lobby-nameplate-layer.is-np-editing .nameplate{
+  box-shadow:0 15px 28px rgba(2,8,23,.58),0 0 0 2.5px #FDE047,0 0 20px rgba(253,224,71,.78);
+  transition:box-shadow .14s ease;
+}
+.lobby-nameplate-layer.is-np-editing .np-label{text-shadow:0 1px 2px rgba(2,8,23,.35)}
+
+/* 이동 모드 안내 — 상단 HUD 바로 아래 (말풍선은 잠시 숨김) */
+.np-edit-hint{
+  position:absolute;left:50%;transform:translateX(-50%);z-index:30;transition:left .12s ease,top .12s ease;
+  display:inline-flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);
+  padding:7px 9px 7px 14px;border-radius:999px;
+  border:1.5px solid rgba(253,224,71,.95);background:rgba(9,20,54,.93);color:#FFFFFF;
+  font-size:11.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;
+  box-shadow:0 4px 0 rgba(2,8,23,.45),0 10px 22px rgba(2,8,23,.36);
+  pointer-events:none;
+}
+.np-edit-hint-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.np-edit-reset{
+  pointer-events:auto;flex:none;height:28px;padding:0 11px;border-radius:999px;
+  border:1.5px solid #FDE047;background:linear-gradient(180deg,#FEF08A,#FACC15);color:#422006;
+  font-size:11px;font-weight:900;font-family:inherit;letter-spacing:-.02em;
+  box-shadow:0 2px 0 #B45309;
+}
+.np-edit-reset:active{transform:translateY(1px);box-shadow:none}
+.np-edit-reset:disabled{opacity:.45;box-shadow:none}
+@media (max-width:359px){
+  .np-edit-hint{font-size:10.5px;padding:6px 8px 6px 11px;gap:6px}
+  .np-edit-reset{height:26px;padding:0 9px;font-size:10.5px}
+}
+
+/* 안전 영역 점선 가이드 — 상단 HUD 아래 · 하단 도크 위 · 좌우 화면 안쪽 */
+.np-safe-guide{
+  position:absolute;z-index:22;pointer-events:none;
+  border:1.5px dashed rgba(253,224,71,.92);border-radius:20px;
+  background:radial-gradient(ellipse at 50% 50%,rgba(253,224,71,.07) 0%,rgba(253,224,71,0) 74%);
+  box-shadow:inset 0 0 0 1px rgba(2,8,23,.20),0 0 18px rgba(253,224,71,.20);
+}
+.character-tab.lobby.is-np-editing .lobby-quote{visibility:hidden!important;pointer-events:none!important}
+.character-tab.lobby.is-np-editing .avatar-turn-hint{visibility:hidden!important}
+
+/* reduced-motion 존중 — 이동 모드 그림자 전환만 유지 */
+@media (prefers-reduced-motion: reduce){
+  .lobby-nameplate-layer.is-np-editing .nameplate{transition:none}
+}
+
+/* 편집 모드 바깥 탭 = 편집 종료 (명패·안내·가이드보다 아래, 스테이지 안만 덮는다) */
+.np-edit-backdrop{position:absolute;inset:0;z-index:21;background:transparent;pointer-events:auto}
+.np-edit-hint{z-index:30}

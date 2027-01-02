@@ -3,7 +3,7 @@
 //      칭호 75종 절반(406,900P) + reward_diamonds(💎40,690 · 10P=1💎) · point_settings 절반
 //      주간/월간 마일스톤 · KR 1,500P·💎150 · 과제 250P·💎25 · 튜토리얼 400P·💎110 · v53 반복 하한 125P
 //  · 프론트: points.ts · v45.ts · v46.ts · v62.ts · MissionSheet · TitleDetailModal · TutorialOverlay · main.jsx · AdminPointsPanel
-//  · sw team-okr-v74 · 점검 모드 유지 · 과거 보상 행 불변(마이그레이션에 UPDATE/DELETE 없음)
+//  · sw team-okr-v75 · 점검 모드 유지 · 과거 보상 행 불변(마이그레이션에 UPDATE/DELETE 없음)
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,10 +40,10 @@ const mig = read(migPath);
 const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v74'"), 'sw.js team-okr-v74');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v75'"), 'sw.js team-okr-v75');
 assert.ok(!sw.includes('team-okr-v67'), 'sw.js v67 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(readdirSync('supabase/migrations').length, 42, '마이그레이션 38개(v68 2개 + v69 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 43, '마이그레이션 38개(v68 2개 + v69 1개 추가)');
 assert.ok(pkg.includes('node scripts/test-v68.mjs'), 'package.json test 에 v68 포함');
 
 // ---------- 1) 마이그레이션 계약 ----------
@@ -291,4 +291,4 @@ assert.ok(pointsModal.includes('g.diamonds') && pointsModal.includes('RewardIcon
 assert.ok(goalTrack.includes('IconGem') && !EMOJI_RE.test(goalTrack), 'GoalMilestoneTrack 다이아 인라인 SVG');
 assert.ok(read('src/style-v68.css').includes('.v45q-reward-gem') && main.includes("import './style-v68.css'"), 'style-v68.css 로드');
 
-console.log('✓ v68 tests passed (v69 갱신): v69 칭호 549,375P·💎40,690 · 주간 755P·💎45 · 월간 2,070P·💎140 · KR 3,000P·💎150 · 과제 250P·💎25 · 튜토리얼 400P·💎110 · sw team-okr-v74');
+console.log('✓ v68 tests passed (v69 갱신): v69 칭호 549,375P·💎40,690 · 주간 755P·💎45 · 월간 2,070P·💎140 · KR 3,000P·💎150 · 과제 250P·💎25 · 튜토리얼 400P·💎110 · sw team-okr-v75');

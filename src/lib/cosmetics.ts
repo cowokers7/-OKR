@@ -7,7 +7,7 @@ export function isMissingCosmeticsError(err: any): boolean {
   const code = String(err?.code || '');
   const msg = String(err?.message || err || '');
   return ['PGRST202', 'PGRST205', '42883', '42P01', '42703', 'PGRST204'].includes(code)
-    || /get_my_cosmetics|migrate_cosmetics|buy_cosmetic_item|equip_cosmetic_item|user_cosmetic_store|cosmetic_items|Could not find the function/i.test(msg);
+    || /get_my_cosmetics|migrate_cosmetics|buy_cosmetic_item|equip_cosmetic_item|set_nameplate_text|set_nameplate_pos|user_cosmetic_store|cosmetic_items|Could not find the function/i.test(msg);
 }
 
 function rpcRow(data: any): any {
@@ -57,6 +57,16 @@ export function equipCosmeticItemDb(db: any, itemId: string, toggle = false): Pr
 /** v74: 명패 직접 기입 문구 저장 (서버 set_nameplate_text — 최대 12자 검증 · DB nameplate_text 정본) */
 export function setNameplateTextDb(db: any, text: string): Promise<CosmeticsRpcResult> {
   return callCosmeticsRpc(db, 'set_nameplate_text', { p_text: String(text == null ? '' : text) });
+}
+
+/** v75: 로비 명패 위치(%) 저장 — 둘 다 null 이면 기본 위치 리셋 · 서버 set_nameplate_pos 가 정본 */
+export function setNameplatePosDb(db: any, x: number | null, y: number | null): Promise<CosmeticsRpcResult> {
+  const px = x == null ? null : Number(x);
+  const py = y == null ? null : Number(y);
+  return callCosmeticsRpc(db, 'set_nameplate_pos', {
+    p_x: px == null || !Number.isFinite(px) ? null : px,
+    p_y: py == null || !Number.isFinite(py) ? null : py,
+  });
 }
 
 /** 서버 꾸미기 RPC 오류 → 사용자용 문구 (PT402/403/404/409 한국어 메시지 우선) */

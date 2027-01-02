@@ -420,6 +420,21 @@ export interface UserDiamondStore {
   equippedSkinsBySpecies: Record<string, string>;
   /** v74: 명패 직접 기입 문구 (최대 12자 · 빈칸이면 팀명 표시) — DB nameplate_text 가 정본 */
   nameplateText: string;
+  /** v75: 명패 중심 위치(%) — null 이면 기본 위치(하단 도크 바로 위 중앙) · DB nameplate_x/y 가 정본 */
+  nameplateX: number | null;
+  nameplateY: number | null;
+}
+
+/** v75: 명패 위치(%) 안전값 — 두 값이 모두 0~100 숫자일 때만 반환, 아니면 기본 위치(null) */
+export function sanitizeNameplatePos(x: unknown, y: unknown): { x: number | null; y: number | null } {
+  if (x == null || y == null || x === '' || y === '') return { x: null, y: null };
+  const nx = Number(x);
+  const ny = Number(y);
+  if (!Number.isFinite(nx) || !Number.isFinite(ny)) return { x: null, y: null };
+  return {
+    x: Math.round(Math.max(0, Math.min(100, nx)) * 100) / 100,
+    y: Math.round(Math.max(0, Math.min(100, ny)) * 100) / 100,
+  };
 }
 
 export interface DiamondStoreState {
@@ -432,7 +447,7 @@ export function emptyDiamondStore(): DiamondStoreState {
 }
 
 export function emptyUserDiamondStore(): UserDiamondStore {
-  return { owned: [], equipped: {}, equippedSkinsBySpecies: {}, nameplateText: '' };
+  return { owned: [], equipped: {}, equippedSkinsBySpecies: {}, nameplateText: '', nameplateX: null, nameplateY: null };
 }
 
 /**
@@ -511,7 +526,8 @@ export function normalizeUserStore(raw: any): UserDiamondStore {
     ...Object.values(equipped).filter(Boolean) as string[],
     ...Object.values(equippedSkinsBySpecies),
   ]);
-  return { owned: [...ownedSet], equipped, equippedSkinsBySpecies, nameplateText: sanitizeNameplateText(raw?.nameplateText ?? raw?.nameplate_text ?? '') };
+  const npPos = sanitizeNameplatePos(raw?.nameplateX ?? raw?.nameplate_x, raw?.nameplateY ?? raw?.nameplate_y);
+  return { owned: [...ownedSet], equipped, equippedSkinsBySpecies, nameplateText: sanitizeNameplateText(raw?.nameplateText ?? raw?.nameplate_text ?? ''), nameplateX: npPos.x, nameplateY: npPos.y };
 }
 
 /** 전체 스토어 상태 정규화 (localStorage 오염·구버전 상태 복구용) */
@@ -600,6 +616,8 @@ function withUser(state: DiamondStoreState, uid: string, updater: (st: UserDiamo
     equipped: normalizeEquipped(prev.equipped),
     equippedSkinsBySpecies: { ...(prev.equippedSkinsBySpecies || {}) },
     nameplateText: sanitizeNameplateText(prev.nameplateText || ''),
+    nameplateX: prev.nameplateX,
+    nameplateY: prev.nameplateY,
   });
   return { ...state, version: 1, users: { ...state.users, [uid]: normalizeUserStore(next) } };
 }
@@ -659,7 +677,7 @@ export interface DiamondActionResult {
   reverted?: boolean;
 }
 
-/** 구매 → 보유 추가 + 바로 장착 (구매 즉시 캐릭터 탭에 실시간 반영) */
+/** 구매 → 보유 추가 + 바로 장착 (구매 즉시 보관함 캐릭터 탭·로비에 실시간 반영) */
 export function purchaseDiamondItem(
   state: DiamondStoreState,
   uid: string | null | undefined,
@@ -758,6 +776,8 @@ export function mergeDbUserCosmetics(state: DiamondStoreState, uid: string | nul
       ? raw.equippedSkins
       : (raw.equippedSkinsBySpecies && typeof raw.equippedSkinsBySpecies === 'object' ? raw.equippedSkinsBySpecies : {}),
     nameplateText: raw.nameplateText ?? raw.nameplate_text ?? '',
+    nameplateX: raw.nameplateX ?? raw.nameplate_x ?? null,
+    nameplateY: raw.nameplateY ?? raw.nameplate_y ?? null,
   });
   return { ...prev, version: 1, users: { ...prev.users, [uid]: user } };
 }
@@ -767,6 +787,13 @@ export function withNameplateText(state: DiamondStoreState, uid: string | null |
   if (!uid) return normalizeDiamondStore(state);
   const clean = sanitizeNameplateText(text);
   return withUser(state, uid, s => { s.nameplateText = clean; return s; });
+}
+
+/** v75: 명패 위치(%)를 로컬 스토어에 낙관적 반영 (x·y 모두 null 이면 기본 위치) */
+export function withNameplatePos(state: DiamondStoreState, uid: string | null | undefined, x: unknown, y: unknown): DiamondStoreState {
+  if (!uid) return normalizeDiamondStore(state);
+  const pos = sanitizeNameplatePos(x, y);
+  return withUser(state, uid, s => { s.nameplateX = pos.x; s.nameplateY = pos.y; return s; });
 }
 
 /**

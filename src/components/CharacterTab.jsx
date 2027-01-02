@@ -179,6 +179,8 @@ export default function CharacterTab({
   monthlyProgress, weeklyGoalProgress, onOpenGoalBasis, equipped,
   selectedGrowthMonth, availableMonths, onSelectMonth, memberName, diamondBalance,
   nameplateText = '',
+  // v75: 명패 꾹 눌러서 이동 — 저장된 위치(%) 와 저장 핸들러 (본인 로비에서만 편집)
+  nameplatePos = null, onSaveNameplatePos,
   seasonStats, isAdmin = false, isTeamLeader = false,
   pointsReady = false, pointSettings, titleRewards, claimedKeys, baselineIds,
   todayMonth = '', onClaimTitle, claimBusy, onEquipTitle,
@@ -191,7 +193,7 @@ export default function CharacterTab({
   onOpenCloset, onOpenWeekly, onSignOut,
   // 💬 실데이터 말풍선용 (본인 화면에서만 사용)
   hasTodayReport = true, yesterdaySales = 0, todayKst = '', noticeVisible = false,
-  // 🎓 v46 튜토리얼 미션 훅 (본인 캐릭터 화면에서만 동작 · 서버 기록은 main.jsx 가 처리)
+  // 🎓 v46 튜토리얼 미션 훅 (본인 로비에서만 동작 · 서버 기록은 main.jsx 가 처리)
   onTutorialRotate, onTutorialStats, onTutorialQuotes,
   // v48 연속 가이드: main 이 시트를 강제로 닫을 때 쓰는 신호 + 말풍선 3탭 진행 카운터
   closeSignal = 0, onTutorialQuoteProgress, quoteTapOnly = false,
@@ -353,6 +355,7 @@ export default function CharacterTab({
   // --lobby-top-safe = 상단 HUD bottom + 여백, --lobby-bottom-safe = 하단 도크 높이 + 여백.
   // CSS 쪽에서 + env(safe-area-inset-*) 을 더하므로 실측값에서 safe-area 를 빼 둔다.
   // v44: 말풍선(.lobby-quote)·알림 토스트(.notice-bar)가 떠 있으면 항상 그 아래로 프레임 상단을 내린다.
+  const npRemeasureRef = useRef(null); // v75: 말풍선 위치가 갱신될 때 명패 안전 클램프를 다시 계산
   const lobbyRootRef = useRef(null);
   const lobbyTopRef = useRef(null);
   const lobbyBottomRef = useRef(null);
@@ -407,6 +410,7 @@ export default function CharacterTab({
       const bottomSafe = rootRect.bottom - bottomRect.top - sab;
       root.style.setProperty('--lobby-top-safe', Math.round(topSafe + GAP) + 'px');
       root.style.setProperty('--lobby-bottom-safe', Math.round(bottomSafe + GAP) + 'px');
+      if (npRemeasureRef.current) npRemeasureRef.current(); // v75: 말풍선이 옮겨간 뒤 명패 클램프 재계산
     };
     measure();
     const raf = requestAnimationFrame(measure);
@@ -419,6 +423,240 @@ export default function CharacterTab({
       window.removeEventListener('resize', measure);
     };
   }, [quote && quote.key, noticeVisible, publicMode, isSelf, selectedMemberId, avatarId]);
+  // ===== v75: 명패 꾹 눌러서(450ms) 이동 모드 + 드래그 위치 저장 =====
+  //  · 본인 로비(publicMode false)에서만 편집 · 타인 로비는 저장된 위치 읽기 전용
+  //  · 상단 HUD 아래 · 하단 도크 위 · 좌우 화면 안쪽 + 레일 버튼·말풍선 장애물을 피해 안전 클램프
+  const NP_LONG_PRESS_MS = 450;
+  const [npEditing, setNpEditing] = useState(false);
+  const [npDragPos, setNpDragPos] = useState(null);
+  const [npBox, setNpBox] = useState(null);
+  const npLayerRef = useRef(null);
+  const npBoxRef = useRef(null);
+  const npDragPosRef = useRef(null);
+  const npEditingRef = useRef(false);
+  const npPressRef = useRef(null);
+  const npEditable = !!(isSelf && !publicMode && nameplateItem && typeof onSaveNameplatePos === 'function');
+  const npHasCustomPos = !!(nameplatePos && nameplatePos.x != null && nameplatePos.y != null);
+
+  const measureNpSafe = useCallback(() => {
+    const root = lobbyRootRef.current;
+    const layer = npLayerRef.current;
+    if (!root || !layer) return;
+    const rr = root.getBoundingClientRect();
+    if (!rr.width || !rr.height) return;
+    const topEl = lobbyTopRef.current;
+    const bottomEl = lobbyBottomRef.current;
+    let topBound = (topEl ? topEl.getBoundingClientRect().bottom - rr.top : 0) + 8;
+    let bottomBound = (bottomEl ? bottomEl.getBoundingClientRect().top - rr.top : rr.height) - 8;
+    const halfW = (layer.offsetWidth || 0) / 2;
+    const halfH = (layer.offsetHeight || 0) / 2;
+    const side = 8;
+    let minX = side + halfW;
+    let maxX = rr.width - side - halfW;
+    if (minX > maxX) { minX = rr.width / 2; maxX = minX; }
+    let minY = topBound + halfH;
+    let maxY = bottomBound - halfH;
+    if (minY > maxY) { minY = (topBound + bottomBound) / 2; maxY = minY; }
+    const box = { W: rr.width, H: rr.height, minX, maxX, minY, maxY, topBound, bottomBound, halfW, halfH };
+    npBoxRef.current = box;
+    setNpBox(box);
+  }, []);
+  // 장애물 — 좌우 레일 버튼 + 말풍선(버튼): 명패가 버튼 뒤에 숨지 않게 밀어낸다 (말풍선은 문구마다 크기가 바뀌어 매번 현재 DOM 기준으로 잰다)
+  useEffect(() => {
+    npRemeasureRef.current = () => { measureNpSafe(); setNpBox((b) => (b ? { ...b } : b)); };
+    return () => { npRemeasureRef.current = null; };
+  }, [measureNpSafe]);
+  // 장애물 — 좌우 레일 버튼: 명패가 버튼 뒤에 숨지 않게 밀어낸다 (말풍선 z24 보다 명패가 위(z25)라 말풍선은 장애물에서 뺀다)
+  const collectNpObstacles = useCallback(() => {
+    const root = lobbyRootRef.current;
+    const out = [];
+    if (!root) return out;
+    const rr = root.getBoundingClientRect();
+    root.querySelectorAll('.lobby-rail .lobby-rail-btn').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) out.push({ left: r.left - rr.left, right: r.right - rr.left, top: r.top - rr.top, bottom: r.bottom - rr.top });
+    });
+    return out;
+  }, []);
+  const resolveNpPos = useCallback((px, py) => {
+    const b = npBoxRef.current;
+    if (!b) return { x: px, y: py };
+    const clampX = (v) => Math.max(b.minX, Math.min(b.maxX, v));
+    const clampY = (v) => Math.max(b.minY, Math.min(b.maxY, v));
+    const cx = clampX(px), cy = clampY(py);
+    const PAD = 5;
+    // 장애물에 명패 반지름+여백을 부풀린 '중심 금지 영역' — 이 안에 중심이 들어가면 버튼과 겹친다
+    const forb = collectNpObstacles().map((ob) => ({
+      l: ob.left - PAD - b.halfW, r: ob.right + PAD + b.halfW,
+      t: ob.top - PAD - b.halfH, b: ob.bottom + PAD + b.halfH,
+    }));
+    const hits = (x, y) => {
+      for (const f of forb) { if (x > f.l && x < f.r && y > f.t && y < f.b) return true; }
+      return false;
+    };
+    if (!hits(cx, cy)) return { x: cx, y: cy };
+    // 가장 가까운 겹침 없는 자리: 금지 영역 경계·화면 한계 격자에서 최단 거리 후보를 고른다 (결정적)
+    const xsSet = new Set([cx, b.minX, b.maxX]);
+    const ysSet = new Set([cy, b.minY, b.maxY]);
+    for (const f of forb) {
+      [f.l, f.r].forEach((v) => { const c = clampX(v); if (Math.abs(c - v) < 0.01) xsSet.add(c); });
+      [f.t, f.b].forEach((v) => { const c = clampY(v); if (Math.abs(c - v) < 0.01) ysSet.add(c); });
+    }
+    const xs = [...xsSet], ys = [...ysSet];
+    let best = null, bestD = Infinity;
+    for (const x of xs) for (const y of ys) {
+      if (hits(x, y)) continue;
+      const d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (d < bestD) { bestD = d; best = { x, y }; }
+    }
+    return best || { x: cx, y: cy };
+  }, [collectNpObstacles]);
+  useLayoutEffect(() => {
+    if (!nameplateItem) return;
+    measureNpSafe();
+  }, [nameplateItem && nameplateItem.id, nameplateText, nameplatePos && nameplatePos.x, nameplatePos && nameplatePos.y, npEditing, quote && quote.key, measureNpSafe]);
+  useEffect(() => {
+    if (!nameplateItem) return undefined;
+    let raf = 0;
+    const run = () => { if (raf) cancelAnimationFrame(raf); raf = requestAnimationFrame(measureNpSafe); };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(run) : null;
+    if (ro) { if (lobbyRootRef.current) ro.observe(lobbyRootRef.current); if (npLayerRef.current) ro.observe(npLayerRef.current); }
+    window.addEventListener('resize', run);
+    return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); window.removeEventListener('resize', run); };
+  }, [nameplateItem && nameplateItem.id, measureNpSafe]);
+  useEffect(() => () => { const p = npPressRef.current; if (p && p.timer) clearTimeout(p.timer); }, []);
+
+  const npStopPress = useCallback(() => {
+    const p = npPressRef.current;
+    if (p && p.timer) clearTimeout(p.timer);
+    npPressRef.current = null;
+  }, []);
+  const npSetDrag = useCallback((pos) => {
+    npDragPosRef.current = pos;
+    setNpDragPos(pos);
+  }, []);
+  const npExitEditing = useCallback(() => {
+    npEditingRef.current = false;
+    setNpEditing(false);
+    npSetDrag(null);
+  }, [npSetDrag]);
+  const npCenterPx = useCallback(() => {
+    const root = lobbyRootRef.current, layer = npLayerRef.current;
+    if (!root || !layer) return null;
+    const rr = root.getBoundingClientRect();
+    const lr = layer.getBoundingClientRect();
+    if (!lr.width || !lr.height) return null;
+    return { x: lr.left + lr.width / 2 - rr.left, y: lr.top + lr.height / 2 - rr.top };
+  }, []);
+  const npStartDrag = useCallback((pointerId, clientX, clientY) => {
+    const root = lobbyRootRef.current, layer = npLayerRef.current;
+    if (!root || !layer) return;
+    const rr = root.getBoundingClientRect();
+    const c = npCenterPx();
+    if (!c) return;
+    try { if (layer.setPointerCapture) layer.setPointerCapture(pointerId); } catch { /* noop */ }
+    const press = npPressRef.current || {};
+    press.pointerId = pointerId;
+    press.dragging = true;
+    press.offsetX = c.x - (clientX - rr.left);
+    press.offsetY = c.y - (clientY - rr.top);
+    npPressRef.current = press;
+    npEditingRef.current = true;
+    setNpEditing(true);
+    npSetDrag(resolveNpPos(c.x, c.y));
+    try { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(20); } catch { /* noop */ }
+  }, [npCenterPx, npSetDrag, resolveNpPos]);
+  const onNpPointerDown = (e) => {
+    if (!npEditable) return;
+    if (npEditingRef.current) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      npStartDrag(e.pointerId, e.clientX, e.clientY);
+      return;
+    }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    npStopPress();
+    const press = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, timer: 0, dragging: false, offsetX: 0, offsetY: 0 };
+    const pointerId = e.pointerId;
+    press.timer = setTimeout(() => {
+      const p = npPressRef.current;
+      if (!p || p.pointerId !== pointerId || p.dragging) return;
+      p.timer = 0;
+      if (Math.hypot(p.lastX - p.startX, p.lastY - p.startY) >= 10) { npPressRef.current = null; return; }
+      npStartDrag(p.pointerId, p.lastX, p.lastY);
+    }, NP_LONG_PRESS_MS);
+    npPressRef.current = press;
+  };
+  const onNpPointerMove = (e) => {
+    const p = npPressRef.current;
+    if (!p || p.pointerId !== e.pointerId) return;
+    if (!p.dragging) {
+      p.lastX = e.clientX; p.lastY = e.clientY;
+      if (Math.hypot(e.clientX - p.startX, e.clientY - p.startY) >= 10) npStopPress();
+      return;
+    }
+    const root = lobbyRootRef.current;
+    if (!root) return;
+    if (e.cancelable) e.preventDefault();
+    const rr = root.getBoundingClientRect();
+    npSetDrag(resolveNpPos(e.clientX - rr.left + p.offsetX, e.clientY - rr.top + p.offsetY));
+  };
+  const onNpPointerUp = (e) => {
+    const p = npPressRef.current;
+    if (!p || p.pointerId !== e.pointerId) return;
+    const wasDragging = !!p.dragging;
+    if (p.timer) clearTimeout(p.timer);
+    npPressRef.current = null;
+    const layer = npLayerRef.current;
+    try { if (wasDragging && layer && layer.releasePointerCapture) layer.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+    if (!wasDragging) return;
+    const b = npBoxRef.current;
+    const cur = npDragPosRef.current;
+    if (b && cur && typeof onSaveNameplatePos === 'function') {
+      const xPct = Math.round(Math.max(0, Math.min(100, (cur.x / b.W) * 100)) * 100) / 100;
+      const yPct = Math.round(Math.max(0, Math.min(100, (cur.y / b.H) * 100)) * 100) / 100;
+      onSaveNameplatePos(xPct, yPct);
+    }
+    // v75: 손을 떼면 즉시 저장하되 편집 모드는 유지 — '기본 위치로' 버튼을 누르거나 바깥을 탭하면 끝난다
+    npSetDrag(null);
+  };
+  const npFinishEditing = () => {
+    npStopPress();
+    npExitEditing();
+  };
+  const onNpPointerCancel = (e) => {
+    const p = npPressRef.current;
+    if (!p || p.pointerId !== e.pointerId) return;
+    if (p.timer) clearTimeout(p.timer);
+    npPressRef.current = null;
+    if (p.dragging) npExitEditing();
+  };
+  const npResetPos = () => {
+    npStopPress();
+    npExitEditing();
+    if (typeof onSaveNameplatePos === 'function') onSaveNameplatePos(null, null);
+  };
+  const npPosPx = (() => {
+    if (!npBox) return null;
+    if (npDragPos) return npDragPos;
+    if (npHasCustomPos) return resolveNpPos((Number(nameplatePos.x) / 100) * npBox.W, (Number(nameplatePos.y) / 100) * npBox.H);
+    return null;
+  })();
+  const npLayerStyle = npPosPx
+    ? { left: npPosPx.x + 'px', top: npPosPx.y + 'px', bottom: 'auto', transform: 'translate(-50%, -50%)' + (npEditing ? ' scale(1.06)' : '') }
+    : (npEditing ? { transform: 'translateX(-50%) scale(1.06)' } : undefined);
+  const npEditingNow = npEditable && npEditing;
+  // v75: 안내 알약은 명패 옆(위/아래)에 붙어 다닌다 — 드래그 중인 명패를 가리지 않게, 화면 좌우 안쪽으로 클램프
+  const npHintPos = (() => {
+    if (!npEditingNow || !npPosPx || !npBox) return null;
+    const HINT_W = Math.min(286, npBox.W - 16);
+    const HINT_H = 42;
+    const cx = Math.max(8 + HINT_W / 2, Math.min(npBox.W - 8 - HINT_W / 2, npPosPx.x));
+    const below = (npPosPx.y - npBox.topBound) < (npBox.bottomBound - npPosPx.y);
+    const top = below
+      ? Math.min(npBox.bottomBound - HINT_H, npPosPx.y + npBox.halfH + 9)
+      : Math.max(npBox.topBound, npPosPx.y - npBox.halfH - 9 - HINT_H);
+    return { left: cx, top };
+  })();
   // v58: 캐릭터를 톡 누른 실제 탭 좌표(clientX, clientY)에 장착한 탭 이펙트를 터뜨린다
   const [tapFx, setTapFx] = useState(null);
   const tapFxSeqRef = useRef(0);
@@ -608,6 +846,7 @@ export default function CharacterTab({
 
   // 안드로이드 뒤로가기: 로비 위에 열린 내부 시트(팀원 로스터·스탯·캐릭터·시즌·대표 칭호)만 닫고 로비로 복귀
   const lobbySheetOpen = memberSheet || statSheet || seasonOpen || titleOpen;
+  useEffect(() => { if (lobbySheetOpen && npEditingRef.current) { npStopPress(); npExitEditing(); } }, [lobbySheetOpen, npStopPress, npExitEditing]);
   // ===== v44: 말풍선 자동 순환 타이머 — 드래그·시트/모달·백그라운드 탭·상단 알림 중에는 일시정지 =====
   // 대사가 바뀌거나(탭·전환) 일시정지가 풀리면 항상 7.5초를 새로 센다.
   const quotePaused = lobbySheetOpen || docHidden || lobbyDragging || noticeVisible;
@@ -645,7 +884,7 @@ export default function CharacterTab({
   const diamondText = compactNumber(Number(diamondBalance) || 0);
 
   return (
-    <div className={'character-tab lobby' + (nameplateItem ? ' has-nameplate' : '')} data-arena-tone={arenaTone} ref={lobbyRootRef}>
+    <div className={'character-tab lobby' + (nameplateItem ? ' has-nameplate' : '') + (npEditing ? ' is-np-editing' : '')} data-arena-tone={arenaTone} ref={lobbyRootRef}>
       <header className="lobby-top" ref={lobbyTopRef}>
         <button
           type="button"
@@ -769,13 +1008,39 @@ export default function CharacterTab({
         </div>
         {/* v60 날씨효과 — 전경 아웃포커싱 보케(캐릭터 앞) */}
         <AmbientWeatherLayer item={ambientItem} variant="lobby" part="front" />
+      </section>
+
         {/* v74 팀 이름 명패 — 캐릭터·버튼·말풍선을 가리지 않는 하단 도크 바로 위 센터 */}
+        {/* v75: 꾹 눌러서(450ms) 이동 모드 → 드래그로 위치 변경 · 놓으면 저장 · 배경·날씨 레이어 위(z25) */}
+        {npEditingNow && (
+          <div className="np-edit-backdrop" data-np-backdrop="1" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); npFinishEditing(); }} />
+        )}
+        {npEditingNow && npBox && (
+          <div className="np-safe-guide" aria-hidden="true" data-np-guide="1" style={{ left: '8px', top: npBox.topBound + 'px', width: Math.max(0, npBox.W - 16) + 'px', height: Math.max(0, npBox.bottomBound - npBox.topBound) + 'px' }} />
+        )}
         {nameplateItem && (
-          <div className="lobby-nameplate-layer">
+          <div
+            className={'lobby-nameplate-layer' + (npEditable ? ' is-np-editable' : '') + (npEditing ? ' is-np-editing' : '') + (npHasCustomPos ? ' is-np-custom' : '')}
+            ref={npLayerRef}
+            style={npLayerStyle}
+            data-np-editing={npEditing ? '1' : '0'}
+            data-np-pos={npHasCustomPos ? nameplatePos.x + ',' + nameplatePos.y : ''}
+            data-np-safe={npBox ? [npBox.W, npBox.H, npBox.minX, npBox.maxX, npBox.minY, npBox.maxY].map((v) => Math.round(v)).join(',') : ''}
+            onPointerDown={npEditable ? onNpPointerDown : undefined}
+            onPointerMove={npEditable ? onNpPointerMove : undefined}
+            onPointerUp={npEditable ? onNpPointerUp : undefined}
+            onPointerCancel={npEditable ? onNpPointerCancel : undefined}
+            onContextMenu={npEditable ? (e) => e.preventDefault() : undefined}
+          >
             <Nameplate item={nameplateItem} text={nameplateText} fallback={nameplateFallback} variant="lobby" />
           </div>
         )}
-      </section>
+        {npEditingNow && (
+          <div className={'np-edit-hint' + (npHintPos ? '' : ' is-fallback')} role="status" data-np-hint="1" style={npHintPos ? { left: npHintPos.left + 'px', top: npHintPos.top + 'px' } : { left: '50%', top: (npBox ? Math.max(6, npBox.topBound - 2) : 60) + 'px' }}>
+            <span className="np-edit-hint-text">원하는 곳으로 옮기고 놓아주세요</span>
+            <button type="button" className="np-edit-reset" onPointerDown={(e) => e.stopPropagation()} onClick={npResetPos} disabled={!npHasCustomPos}>기본 위치로</button>
+          </div>
+        )}
 
       <TapFxOverlay burst={tapFx} onDone={(k) => setTapFx((prev) => (prev && prev.key === k ? null : prev))} />
 
