@@ -2,7 +2,7 @@
 //  · evaluate_goal_milestones RPC(서버 판정 · 멱등 키 · 소급 차단 · anon 차단)
 //  · v45.ts 마일스톤 스펙(JS ↔ SQL 1:1) · 정규화 · 로컬 폴백
 //  · GoalMilestoneTrack 4상태(claimed/reached/next/locked) + 목표 미설정 안내 + main 훅(로드·미션 열기·일지 저장)
-//  · sw team-okr-v66 · 점검 모드 유지 · v64 R-1 줄바꿈 문구 유지 · 금지어/이모지 0
+//  · sw team-okr-v67 · 점검 모드 유지 · v64 R-1 줄바꿈 문구 유지 · 금지어/이모지 0
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,7 +31,7 @@ const pkg = read('package.json');
 const mig = read('supabase/migrations/202701020005_v66_goal_milestones.sql');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("const CACHE_NAME = 'team-okr-v66';"), 'sw.js team-okr-v66');
+assert.ok(sw.includes("const CACHE_NAME = 'team-okr-v67';"), 'sw.js team-okr-v67');
 assert.ok(!sw.includes('team-okr-v65'), 'sw.js v65 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'v66: 점검 모드 ON 유지');
 assert.ok(main.includes("import './style-v66.css';"), 'main.jsx: style-v66.css import');
@@ -234,4 +234,4 @@ if (existsSync('dist/assets')) {
 // ---------- 8) 패키지 test 체인 ----------
 assert.ok(pkg.includes('node scripts/test-v66.mjs'), 'package.json: test-v66 체인 등록');
 
-console.log('✓ v66 tests passed: 주간·월간 마일스톤 스펙(JS↔SQL 1:1) · evaluate_goal_milestones 멱등/소급 차단 · GoalMilestoneTrack 4상태 · 목표 미설정 안내 · sw team-okr-v66');
+console.log('✓ v66 tests passed: 주간·월간 마일스톤 스펙(JS↔SQL 1:1) · evaluate_goal_milestones 멱등/소급 차단 · GoalMilestoneTrack 4상태 · 목표 미설정 안내 · sw team-okr-v67');

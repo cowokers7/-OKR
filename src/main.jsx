@@ -783,7 +783,7 @@ async function saveDailyReportCore(e){
         season:{shortLabel:afterStats.shortLabel,seasonLabel:afterStats.seasonLabel,beforeLevel:beforeStats.level,afterLevel:afterStats.level,beforeInLevel:beforeStats.currentInLevel,afterInLevel:afterStats.currentInLevel,beforePct:beforeStats.progressPct,afterPct:afterStats.progressPct,stepXp:afterStats.stepXp,maxed:afterStats.maxed,overlevelBoxes:afterStats.overlevelBoxes,boxProgressPct:afterStats.boxProgressPct,xpToNextBox:afterStats.xpToNextBox,beforePctMaxed:beforeStats.maxed?beforeStats.boxProgressPct:beforeStats.progressPct,afterPctMaxed:afterStats.maxed?afterStats.boxProgressPct:afterStats.progressPct},
         levelUp,gainedLevels:Math.max(0,afterStats.level-beforeStats.level),unlockedAvatars,
         diamonds:{total:diaAttendance+diaContacts+diaCloses,attendance:diaAttendance,contacts:diaContacts,closes:diaCloses,applied:diaOk},
-        points:{amount:Number.isFinite(dailyPoints)?dailyPoints:100,eligible:dateStr>=POINTS_EPOCH},
+        points:{amount:Number.isFinite(dailyPoints)?dailyPoints:50,eligible:dateStr>=POINTS_EPOCH},
         salesCount:salesN,
         hourKst:kstHourOf(new Date()),
       });

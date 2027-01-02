@@ -37,10 +37,10 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v66'"), 'sw.js team-okr-v66');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'"), 'sw.js team-okr-v67');
 assert.ok(main.includes("import './style-v53.css';") && existsSync('src/style-v53.css'), 'v53 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010008_v53_architecture_and_weekend.sql'), 'v53 DB 마이그레이션 존재');
-assert.equal(readdirSync('supabase/migrations').length, 34, '마이그레이션 34개(v66 마일스톤 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 35, '마이그레이션 35개(v67 다이아 전환 1개 추가)');
 
 // ---------- 1) 금지어 · 신규 UI 유니코드 이모지 0건 ----------
 for (const w of BANNED) {
@@ -281,8 +281,8 @@ assert.equal(V46.V53_WEEKEND_OPTIN_LABEL, '오늘 나가요', '#6: 버튼 라벨
   const restView = V46.buildDailyView(rest);
   assert.equal(restView.restDay, true); assert.equal(restView.weekendBonus, false); assert.equal(restView.quests.length, 0);
   const rawBonus = { ok: true, active: true, preview: false, rest_day: false, weekend_optin: true, weekend_bonus: true, date: '2027-01-09', name: '정건영', granted: 3, all_clear_done: true, assignments: [
-    { slot: 1, mission_key: 'weekend_m:u:2027-01-09:1', title: '주말 출석', metric: 'report_exists', target_value: 1, reward_points: 150, reward_diamonds: 0, reason: '주말에 일지를 1건 등록하면 자동 달성 (+150P)', meta: { icon: 'check', source: 'weekend_mission' }, progress_value: 1, achieved: true, pct: 100, inbox_status: 'pending' },
-    { slot: 2, mission_key: 'weekend_m:u:2027-01-09:2', title: '오늘 1건+ 달성', metric: 'sales', target_value: 1, reward_points: 300, reward_diamonds: 0, reason: '주말에 세일즈 1건 이상 기록하면 자동 달성 (+300P)', meta: { icon: 'target', source: 'weekend_mission' }, progress_value: 1, achieved: true, pct: 100, inbox_status: 'pending' },
+    { slot: 1, mission_key: 'weekend_m:u:2027-01-09:1', title: '주말 출석', metric: 'report_exists', target_value: 1, reward_points: 75, reward_diamonds: 10, reason: '주말에 일지를 1건 등록하면 자동 달성 (+75P · 다이아 10)', meta: { icon: 'check', source: 'weekend_mission' }, progress_value: 1, achieved: true, pct: 100, inbox_status: 'pending' },
+    { slot: 2, mission_key: 'weekend_m:u:2027-01-09:2', title: '오늘 1건+ 달성', metric: 'sales', target_value: 1, reward_points: 150, reward_diamonds: 15, reason: '주말에 세일즈 1건 이상 기록하면 자동 달성 (+150P · 다이아 15)', meta: { icon: 'target', source: 'weekend_mission' }, progress_value: 1, achieved: true, pct: 100, inbox_status: 'pending' },
     { slot: 4, mission_key: 'weekend_m:u:2027-01-09:4', title: '주말 올클리어 보너스', metric: 'all_clear', target_value: 2, reward_points: 0, reward_diamonds: 10, reason: '주말 보너스 미션 2개를 모두 달성하면 자동 적립 (+10 다이아)', meta: { icon: 'sparkle', source: 'weekend_mission' }, progress_value: 2, achieved: true, pct: 100, inbox_status: 'pending' },
   ] };
   const board = V46.normalizeDailyBoard(rawBonus);
@@ -291,7 +291,8 @@ assert.equal(V46.V53_WEEKEND_OPTIN_LABEL, '오늘 나가요', '#6: 버튼 라벨
   assert.equal(view.restDay, false); assert.equal(view.weekendBonus, true);
   assert.equal(view.quests.length, 2, '#6: 주말 보너스 퀘스트 2개 + 올클리어 보너스 1개');
   assert.equal(view.total, 2); assert.equal(view.doneCount, 2); assert.equal(view.allClearDone, true);
-  assert.equal(view.quests[0].rewardPoints, 150); assert.equal(view.quests[1].rewardPoints, 300);
+  assert.equal(view.quests[0].rewardPoints, 75); assert.equal(view.quests[1].rewardPoints, 150);
+  assert.equal(view.quests[0].rewardDiamonds, 10); assert.equal(view.quests[1].rewardDiamonds, 15);
   assert.equal(view.bonus.rewardDiamonds, 10); assert.equal(view.bonus.status, 'done');
   const pendingView = V46.buildDailyView({ ...board, assignments: board.assignments.map(a => ({ ...a, achieved: false, progress_value: 0, inbox_status: null })), all_clear_done: false });
   assert.equal(pendingView.doneCount, 0); assert.equal(pendingView.allClearDone, false); assert.equal(pendingView.bonus.status, 'now');

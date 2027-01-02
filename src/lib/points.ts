@@ -19,7 +19,8 @@ export interface PointSettings {
 }
 
 export const DEFAULT_POINT_SETTINGS: PointSettings = {
-  daily_report_points: 100,
+  // v67: 일간 미션 포인트 절반 → 다이아 전환 (DB point_settings.daily_report_points = 50)
+  daily_report_points: 50,
   initiative_points: 500,
   kr_points: 3000,
   title_normal_points: 500,

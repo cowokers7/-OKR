@@ -331,7 +331,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
   const settings = input.settings || {};
   const missions = Array.isArray(input.missions) ? input.missions : [];
   const summary = input.branchSummary || null;
-  const dailyPoints = num(settings.daily_report_points) || 100;
+  const dailyPoints = num(settings.daily_report_points) || 50; // v67: 일지 기본 100P → 50P
   const initiativePoints = num(settings.initiative_points) || 500;
   const krPoints = num(settings.kr_points) || 3000;
 

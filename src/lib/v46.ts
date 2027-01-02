@@ -427,7 +427,7 @@ export function buildDailyView(board: V46DailyBoard | null | undefined): V46Dail
     bonus = {
       id: 'all_clear', slot: 4, status: 'now', statusLabel: '진행 중', title: '오늘 3개 다 달성하면 보너스',
       valueMain: doneCount + ' / 3개', valueRest: '', valueEm: '', pct: Math.round((doneCount / 3) * 100), bar: true,
-      hint: '3개 모두 달성하면 자동으로 받아요', rewardPoints: 100, rewardDiamonds: 5, bonus: true,
+      hint: '3개 모두 달성하면 자동으로 받아요', rewardPoints: 50, rewardDiamonds: 10, bonus: true,
       inboxStatus: '', note: '', icon: 'sparkle',
     };
   }

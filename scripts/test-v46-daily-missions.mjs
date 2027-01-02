@@ -28,7 +28,7 @@ const mig = read('supabase/migrations/202701010005_v46_tutorial_and_dynamic_dail
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v66'"), 'sw.js team-okr-v66');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'"), 'sw.js team-okr-v67');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 로드');
 assert.ok(existsSync('src/style-v46.css') && existsSync('src/components/DailyMissionTrack.jsx') && existsSync('src/lib/v46.ts'), 'v46 파일 존재');
 
@@ -166,10 +166,10 @@ const sampleBoard = {
   ok: true, active: true, preview: true, date: '2027-01-04', today: '2027-01-01', name: '박민석', new_hire: false,
   window: { from: '2026-12-21', to: '2027-01-03', days: 5 }, granted: 0, all_clear_done: false,
   assignments: [
-    { slot: 1, mission_key: 'daily_m:u:2027-01-04:1', title: '오늘 업무일지 등록', metric: 'report_exists', target_value: 1, baseline_value: null, reward_points: 100, reward_diamonds: 0, reason: '업무일지 1건을 등록하면 자동 달성', meta: { icon: 'check', role: 'habit' }, progress_value: 0, achieved: false, pct: 0, event_key: 'daily_m:u:2027-01-04:1', inbox_status: null },
-    { slot: 4, mission_key: 'daily_m:u:2027-01-04:4', title: '일간 미션 올클리어 보너스', metric: 'all_clear', target_value: 3, baseline_value: null, reward_points: 100, reward_diamonds: 5, reason: '오늘 미션 3종을 모두 달성하면 자동 적립', meta: { icon: 'sparkle', role: 'bonus' }, progress_value: 0, achieved: false, pct: 0, event_key: 'daily_m:u:2027-01-04:4', inbox_status: null },
-    { slot: 3, mission_key: 'daily_m:u:2027-01-04:3', title: '개발액 +5%', metric: 'development_amount', target_value: 8.8, baseline_value: 8.4, reward_points: 200, reward_diamonds: 0, reason: '최근 14일 평균 8.4만 → 오늘 8.8만 (+5%)', meta: { icon: 'target', role: 'growth' }, progress_value: 0, achieved: false, pct: 0, event_key: 'daily_m:u:2027-01-04:3', inbox_status: null },
-    { slot: 2, mission_key: 'daily_m:u:2027-01-04:2', title: '컨택 +5%', metric: 'contacts', target_value: 30, baseline_value: 28, reward_points: 150, reward_diamonds: 0, reason: '최근 14일 평균 28.0명 → 오늘 30명 (+5% · 상한 50명)', meta: { icon: 'bolt', role: 'foundation' }, progress_value: 0, achieved: false, pct: 0, event_key: 'daily_m:u:2027-01-04:2', inbox_status: null },
+    { slot: 1, mission_key: 'daily_m:u:2027-01-04:1', title: '오늘 업무일지 등록', metric: 'report_exists', target_value: 1, baseline_value: null, reward_points: 50, reward_diamonds: 5, reason: '업무일지 1건을 등록하면 자동 달성', meta: { icon: 'check', role: 'habit' }, progress_value: 0, achieved: false, pct: 0, event_key: 'daily_m:u:2027-01-04:1', inbox_status: null },
+    { slot: 4, mission_key: 'daily_m:u:2027-01-04:4', title: '일간 미션 올클리어 보너스', metric: 'all_clear', target_value: 3, baseline_value: null, reward_points: 50, reward_diamonds: 10, reason: '오늘 미션 3종을 모두 달성하면 자동 적립', meta: { icon: 'sparkle', role: 'bonus' }, progress_value: 0, achieved: false, pct: 0, event_key: 'daily_m:u:2027-01-04:4', inbox_status: null },
+    { slot: 3, mission_key: 'daily_m:u:2027-01-04:3', title: '개발액 +5%', metric: 'development_amount', target_value: 8.8, baseline_value: 8.4, reward_points: 100, reward_diamonds: 10, reason: '최근 14일 평균 8.4만 → 오늘 8.8만 (+5%)', meta: { icon: 'target', role: 'growth' }, progress_value: 0, achieved: false, pct: 0, event_key: 'daily_m:u:2027-01-04:3', inbox_status: null },
+    { slot: 2, mission_key: 'daily_m:u:2027-01-04:2', title: '컨택 +5%', metric: 'contacts', target_value: 30, baseline_value: 28, reward_points: 75, reward_diamonds: 10, reason: '최근 14일 평균 28.0명 → 오늘 30명 (+5% · 상한 50명)', meta: { icon: 'bolt', role: 'foundation' }, progress_value: 0, achieved: false, pct: 0, event_key: 'daily_m:u:2027-01-04:2', inbox_status: null },
   ],
 };
 {
@@ -182,8 +182,8 @@ const sampleBoard = {
   assert.equal(v.quests.length, 3, '개인 맞춤 3종');
   assert.equal(v.total, 3);
   assert.equal(v.doneCount, 0);
-  assert.equal(v.totalPoints, 550, '100+150+200+100 = 550P');
-  assert.equal(v.totalDiamonds, 5, '+5다이아');
+  assert.equal(v.totalPoints, 275, 'v67: 50+75+100+50 = 275P');
+  assert.equal(v.totalDiamonds, 35, 'v67: 💎5+10+10+10 = 35다이아');
   assert.equal(v.bonus.slot, 4);
   assert.equal(v.bonus.bonus, true);
   const [q1, q2, q3] = v.quests;
@@ -197,7 +197,7 @@ const sampleBoard = {
   assert.equal(q3.valueMain, '0만원');
   assert.equal(q3.valueRest, ' / 8.8만원');
   assert.equal(v.bonus.valueMain, '0 / 3개');
-  assert.equal(v.bonus.rewardDiamonds, 5);
+  assert.equal(v.bonus.rewardDiamonds, 10);
 }
 
 // 달성 상태(보상함 대기/수령 완료/legacy 지급) + 신입 건수 미션
@@ -205,10 +205,10 @@ const doneBoard = {
   ok: true, active: true, preview: false, date: '2027-01-04', today: '2027-01-04', name: '이도건', new_hire: true,
   window: { from: '2026-12-21', to: '2027-01-03', days: 5 }, granted: 4, all_clear_done: true,
   assignments: [
-    { slot: 1, mission_key: 'daily_m:e:2027-01-04:1', title: '오늘 업무일지 등록', metric: 'report_exists', target_value: 1, baseline_value: null, reward_points: 100, reward_diamonds: 0, reason: '업무일지 1건을 등록하면 자동 달성', meta: { icon: 'check' }, progress_value: 1, achieved: true, pct: 100, event_key: 'daily_m:e:2027-01-04:1', inbox_status: 'pending' },
-    { slot: 2, mission_key: 'daily_m:e:2027-01-04:2', title: '컨택 +5%', metric: 'contacts', target_value: 30, baseline_value: 28.2, reward_points: 150, reward_diamonds: 0, reason: '최근 14일 평균 28.2명 → 오늘 30명 (+5% · 상한 50명)', meta: { icon: 'bolt' }, progress_value: 35, achieved: true, pct: 100, event_key: 'daily_m:e:2027-01-04:2', inbox_status: 'claimed' },
-    { slot: 3, mission_key: 'daily_m:e:2027-01-04:3', title: '오늘 1건+ 유지', metric: 'sales', target_value: 1, baseline_value: 2, reward_points: 200, reward_diamonds: 0, reason: '신입 · 평균 2.0건 페이스 → 오늘 1건+ 유지', meta: { icon: 'target' }, progress_value: 2, achieved: true, pct: 100, event_key: 'daily_m:e:2027-01-04:3', inbox_status: 'pending' },
-    { slot: 4, mission_key: 'daily_m:e:2027-01-04:4', title: '일간 미션 올클리어 보너스', metric: 'all_clear', target_value: 3, baseline_value: null, reward_points: 100, reward_diamonds: 5, reason: '오늘 미션 3종을 모두 달성하면 자동 적립', meta: { icon: 'sparkle' }, progress_value: 3, achieved: true, pct: 100, event_key: 'daily_m:e:2027-01-04:4', inbox_status: 'pending' },
+    { slot: 1, mission_key: 'daily_m:e:2027-01-04:1', title: '오늘 업무일지 등록', metric: 'report_exists', target_value: 1, baseline_value: null, reward_points: 50, reward_diamonds: 5, reason: '업무일지 1건을 등록하면 자동 달성', meta: { icon: 'check' }, progress_value: 1, achieved: true, pct: 100, event_key: 'daily_m:e:2027-01-04:1', inbox_status: 'pending' },
+    { slot: 2, mission_key: 'daily_m:e:2027-01-04:2', title: '컨택 +5%', metric: 'contacts', target_value: 30, baseline_value: 28.2, reward_points: 75, reward_diamonds: 10, reason: '최근 14일 평균 28.2명 → 오늘 30명 (+5% · 상한 50명)', meta: { icon: 'bolt' }, progress_value: 35, achieved: true, pct: 100, event_key: 'daily_m:e:2027-01-04:2', inbox_status: 'claimed' },
+    { slot: 3, mission_key: 'daily_m:e:2027-01-04:3', title: '오늘 1건+ 유지', metric: 'sales', target_value: 1, baseline_value: 2, reward_points: 100, reward_diamonds: 10, reason: '신입 · 평균 2.0건 페이스 → 오늘 1건+ 유지', meta: { icon: 'target' }, progress_value: 2, achieved: true, pct: 100, event_key: 'daily_m:e:2027-01-04:3', inbox_status: 'pending' },
+    { slot: 4, mission_key: 'daily_m:e:2027-01-04:4', title: '일간 미션 올클리어 보너스', metric: 'all_clear', target_value: 3, baseline_value: null, reward_points: 50, reward_diamonds: 10, reason: '오늘 미션 3종을 모두 달성하면 자동 적립', meta: { icon: 'sparkle' }, progress_value: 3, achieved: true, pct: 100, event_key: 'daily_m:e:2027-01-04:4', inbox_status: 'pending' },
   ],
 };
 {

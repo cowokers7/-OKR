@@ -212,7 +212,7 @@ export function pointsEarnGuide(settings: any): Array<{ key: string; label: stri
   const s = settings || {};
   const n = (v: any, def: number) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v)) : def);
   return [
-    { key: 'daily_report', label: '일지 쓰기', points: n(s.daily_report_points, 100) },
+    { key: 'daily_report', label: '일지 쓰기', points: n(s.daily_report_points, 50) },
     { key: 'initiative', label: '실행 과제 완료', points: n(s.initiative_points, 500) },
     { key: 'kr', label: '핵심 결과 달성', points: n(s.kr_points, 3000) },
   ];

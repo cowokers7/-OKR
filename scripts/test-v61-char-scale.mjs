@@ -4,7 +4,7 @@
 //  ③ 모든 fit 이 같은 기준선·키로 수렴 (검산 오차 ≤ 0.05px @427px box) · 타이07 은 항등변환(s=1, ty=0)
 //  ④ 로비(CharacterTab/AvatarTurntable) · 미니 프로필(MemberProfileModal) · 스토어 카드(DiamondStorePanel) 적용 배선
 //  ⑤ CSS .char-norm 이 숨쉬기(.avatar-turn)·탭 바운스(.avatar-bounce-layer)·360° 회전과 transform 충돌 0
-//  ⑥ sw team-okr-v66 · 금지어 0 · 신규 UI 이모지 0
+//  ⑥ sw team-okr-v67 · 금지어 0 · 신규 UI 이모지 0
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -157,7 +157,7 @@ assert.ok(!/import .*react|document\.|window\./.test(scaleSrc), 'charScale.ts: �
 
 // ---------- ⑥ SW · 금지어 · 이모지 ----------
 const sw = read('public/sw.js');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v66'"), 'sw team-okr-v66');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'"), 'sw team-okr-v67');
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{FE0F}]/u;
 const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
 for (const f of ['src/lib/charScale.ts', 'src/style-v61.css']) {
@@ -172,4 +172,4 @@ for (const f of ['src/lib/charScale.ts', 'src/style-v61.css', 'scripts/test-v61-
 const pkg = JSON.parse(read('package.json'));
 assert.ok(pkg.scripts.test.includes('test-v61-char-scale.mjs'), 'package.json test 에 v61 등록');
 
-console.log(`✓ v61 char-scale tests passed: 10종 아바타 ×2 + 100벌 스킨 ×3 = ${checked} fit · 기준 top ${T.top.toFixed(5)} bottom ${T.bottom.toFixed(5)} height ${T.height.toFixed(5)} · 최대 오차 ${maxErrPx.toFixed(4)}px@427 · 타이07 항등 · 로비/프로필/스토어 적용 · sw team-okr-v66`);
+console.log(`✓ v61 char-scale tests passed: 10종 아바타 ×2 + 100벌 스킨 ×3 = ${checked} fit · 기준 top ${T.top.toFixed(5)} bottom ${T.bottom.toFixed(5)} height ${T.height.toFixed(5)} · 최대 오차 ${maxErrPx.toFixed(4)}px@427 · 타이07 항등 · 로비/프로필/스토어 적용 · sw team-okr-v67`);

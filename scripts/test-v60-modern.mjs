@@ -4,7 +4,7 @@
 //  ③ 판타지 제거: AuraLayer·CompanionLayer·public/companions·public/vfx·public/cosmetics 삭제 · 로비/스토어 렌더 0
 //  ④ AmbientWeatherLayer 8종 · TapFxOverlay 8종 (절제된 크기·입자 수) · CSS (배경 라이브 모션 · 접지 그림자 · reduced-motion)
 //  ⑤ 스토어 4탭 + 실제 배경 썸네일 / 날씨효과 미니 라이브 / 탭이펙트 미니 프리뷰 + BuyEquipModal 유지
-//  ⑥ SW team-okr-v66 · 금지어 0 · 신규 UI 유니코드 이모지 0
+//  ⑥ SW team-okr-v67 · 금지어 0 · 신규 UI 유니코드 이모지 0
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -177,7 +177,7 @@ assert.ok(mainSrc.includes("import './style-v60.css';"), 'main.jsx: style-v60.cs
 
 // ---------- ⑥ SW · 금지어 · 이모지 ----------
 const sw = read('public/sw.js');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v66'"), 'sw team-okr-v66');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'"), 'sw team-okr-v67');
 assert.ok(sw.includes("'/bg/bg_default.webp'"), 'sw CORE_ASSETS: 기본 배경 프리캐시');
 assert.ok(!sw.includes("'/bg/bg_award_stage.webp'"), 'sw: 유료 배경은 프리캐시 제외(런타임 lazy)');
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{FE0F}]/u;
@@ -201,4 +201,4 @@ for (const f of [...newUiFiles, 'src/lib/diamonds.ts', 'src/components/Character
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어 ' + w + ' in ' + f);
 }
 
-console.log('✓ v60 tests passed: 현실 배경 9종 WebP(' + Math.round(bgTotal / 1024) + 'KB) · 날씨효과 8종 · 절제 탭이펙트 8종 · JS↔SQL 25종 1:1 · 판타지 제거 · 스토어 4탭 · sw team-okr-v66');
+console.log('✓ v60 tests passed: 현실 배경 9종 WebP(' + Math.round(bgTotal / 1024) + 'KB) · 날씨효과 8종 · 절제 탭이펙트 8종 · JS↔SQL 25종 1:1 · 판타지 제거 · 스토어 4탭 · sw team-okr-v67');
