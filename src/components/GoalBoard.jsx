@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import {
   resolveCoreObjectives, sharedKrsOfObjective, findO1CommonKr,
   kstTodayOf, kstQuarterOf, monthRowOf, o1Milestone, o2Milestone, o3Milestone, o2Summary, o3Summary, fmtMan, clampPct, num,
+  O2_MILESTONE_REWARDS, O3_MILESTONE_REWARDS,
 } from '../lib/v45';
 import {
-  IconClose, IconRefresh, IconCheck, IconStar, IconUsers, IconLock, IconCoinP, IconBolt,
+  IconClose, IconRefresh, IconCheck, IconStar, IconUsers, IconLock, IconCoinP, IconGem, IconBolt,
 } from './V45Icons';
 
 const CHAPTERS = [
@@ -53,11 +54,12 @@ export function goalStatusLine(pctRaw, nowDate) {
   return '지금까지 ' + pct + '%예요. 남은 기간 페이스를 맞춰 봐요.';
 }
 
-function MilestoneCard({ code, title, curText, pctRaw, barPct, nodes, coins, areaId, statusText, onPick, pending = false }) {
+function MilestoneCard({ code, title, curText, pctRaw, barPct, nodes, coins, rewards, areaId, statusText, onPick, pending = false }) {
   const bubblePos = Math.min(88, Math.max(18, num(pctRaw)));
   const bubbleText = pending ? String(curText) : (String(curText).endsWith('%') ? String(curText) : String(curText) + ' · ' + Math.max(0, Math.round(num(pctRaw))) + '%');
+  const hasBadge = (coins && coins.length) || (rewards && rewards.length);
   return (
-    <section className={'v45-ms-card' + (coins ? '' : ' no-coins') + (pending ? ' is-pending' : '')} id={areaId} data-v45-card={code} onClick={onPick}>
+    <section className={'v45-ms-card' + (hasBadge ? '' : ' no-coins') + (rewards && rewards.length ? ' is-bundle' : '') + (pending ? ' is-pending' : '')} id={areaId} data-v45-card={code} onClick={onPick}>
       <div className="v45-ms-head">
         <span className="v45-o-pill">{code}</span>
         <span className="v45-ms-title">{title}</span>
@@ -80,6 +82,12 @@ function MilestoneCard({ code, title, curText, pctRaw, barPct, nodes, coins, are
                 {coins && (
                   <div className="v45-ms-coin" style={{ left }}>
                     <IconCoinP size={13} />+{fmtValue(coins[i])}P
+                  </div>
+                )}
+                {rewards && rewards[i] && (
+                  <div className="v45-ms-coin is-bundle" style={{ left }} data-v45-ms-reward={i} aria-label={'+' + fmtValue(rewards[i].points) + 'P · 다이아 +' + fmtValue(rewards[i].diamonds)}>
+                    <span className="v45-ms-pt"><IconCoinP size={11} />+{fmtValue(rewards[i].points)}P</span>
+                    <em className="v45-ms-gem"><IconGem size={9} />+{fmtValue(rewards[i].diamonds)}</em>
                   </div>
                 )}
               </React.Fragment>
@@ -224,7 +232,7 @@ export default function GoalBoard({
             code="O2" areaId="v45-ms-O2"
             title={monthNum + '월 19,000원+ 달성일'}
             curText={calc.o2s.pending ? '집계 전' : calc.o2.curText} pctRaw={calc.o2.pct} barPct={calc.o2s.pending ? 0 : calc.o2.barPct}
-            nodes={calc.o2.nodes} coins={null} pending={calc.o2s.pending}
+            nodes={calc.o2.nodes} rewards={O2_MILESTONE_REWARDS} pending={calc.o2s.pending}
             statusText={calc.o2s.pending ? '이번 달 평일이 시작되면 집계돼요.' : goalStatusLine(calc.o2.pct, nowDate)}
           />
           <div className="v45-gauge-grid">
@@ -257,7 +265,7 @@ export default function GoalBoard({
             code="O3" areaId="v45-ms-O3"
             title={monthNum + '월 업무일지 등록'}
             curText={calc.o3.pending ? '집계 전' : calc.o3m.curText} pctRaw={calc.o3m.pct} barPct={calc.o3.pending ? 0 : calc.o3m.barPct}
-            nodes={calc.o3m.nodes} coins={null} pending={calc.o3.pending}
+            nodes={calc.o3m.nodes} rewards={O3_MILESTONE_REWARDS} pending={calc.o3.pending}
             statusText={calc.o3.pending ? '이번 달 평일이 시작되면 집계돼요.' : goalStatusLine(calc.o3.pctRaw, nowDate)}
           />
           <div className="v45-gauge-grid">

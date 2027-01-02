@@ -3,6 +3,8 @@
 //  - 화면에 타인의 금액·건수·포인트를 만들지 않는다. O1 팀원 보드 % 는 서버 RPC(get_branch_o1_progress_pct)만 사용.
 //  - 포인트: DB 룰이 있는 것(일지 +100P · 실행 과제 +500P · KR +3,000P)만 coin 배지를 단다.
 //           주간 페이스·월간 KR 은 v66 마일스톤(evaluate_goal_milestones RPC)이 단계별 보상을 지급한다.
+//           v73 부터 O2(19,000원+ 달성일 5·10·15일) · O3(업무일지 등록 100·150·200회) 지점 공통
+//           마일스톤도 같은 RPC 가 대상 10명 보상함에 자동 적립한다(O1 월간 50·75·100% 와 동일 배점).
 //           공 스매셔·제로일·지점 돌파는 지급 룰이 아직 없으므로 soon(준비중)로 표시만 한다.
 import { detectAutoMetric, countWeekdays } from './krAuto';
 import { KR_REWARD_DIAMONDS, INITIATIVE_REWARD_DIAMONDS } from './points';
@@ -675,6 +677,19 @@ export const MONTHLY_MILESTONE_SPEC: MilestoneTierSpec[] = [
   { tier: 75, points: 440, diamonds: 20 },
   { tier: 100, points: 625, diamonds: 45 },
   { tier: 120, points: 500, diamonds: 50 },
+];
+// v73: 지점 공통 O2·O3 마일스톤 보상 — v69 O1 월간 50·75·100% 와 동일 배점 (풀 1,380P·💎80)
+//   O2 5일 / 10일 / 15일  ·  O3 100회 / 150회 / 200회  (DB evaluate_goal_milestones 와 1:1)
+export interface BranchMilestoneReward { points: number; diamonds: number }
+export const O2_MILESTONE_REWARDS: BranchMilestoneReward[] = [
+  { points: 315, diamonds: 15 },
+  { points: 440, diamonds: 20 },
+  { points: 625, diamonds: 45 },
+];
+export const O3_MILESTONE_REWARDS: BranchMilestoneReward[] = [
+  { points: 315, diamonds: 15 },
+  { points: 440, diamonds: 20 },
+  { points: 625, diamonds: 45 },
 ];
 export type MilestoneTierStatus = 'locked' | 'reached' | 'claimed';
 export interface MilestoneTier {

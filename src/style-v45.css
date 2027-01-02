@@ -230,3 +230,18 @@
   .v45q-hint{font-size:10.5px}
   .v45q-auto-note{font-size:11px}
 }
+
+/* ---------- v73: O2·O3 지점 공통 마일스톤 보상 배지 (+315P / 💎+15) ----------
+   O1 미션 마일스톤(v66)과 같은 언어: 포인트 줄 + 다이아 줄을 한 캡슐에 세로 2줄로 쌓아
+   390px·320px 모두에서 노드끼리 겹침 0 · 카드 넘침 0 (폭 ~57px). */
+.v45-ms-card.is-bundle .v45-ms-area{height:138px}
+.v45-ms-card.is-bundle .v45-ms-coin{top:92px;flex-direction:column;gap:1px;height:auto;min-height:34px;padding:3px 7px;border-radius:12px;line-height:1}
+.v45-ms-pt{display:inline-flex;align-items:center;gap:3px;line-height:1;white-space:nowrap}
+.v45-ms-gem{display:inline-flex;align-items:center;gap:1.5px;font-style:normal;font-size:10px;font-weight:900;color:#0369A1;letter-spacing:-.1px;line-height:1;white-space:nowrap}
+.v45-ms-gem svg{display:block;flex:none}
+@media(max-width:359px){
+  .v45-ms-card.is-bundle .v45-ms-area{height:132px}
+  .v45-ms-card.is-bundle .v45-ms-coin{top:90px;min-height:30px;padding:2px 5px;border-radius:11px;gap:0}
+  .v45-ms-pt{font-size:10px;gap:2px}
+  .v45-ms-gem{font-size:9.5px}
+}

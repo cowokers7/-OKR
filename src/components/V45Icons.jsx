@@ -51,6 +51,14 @@ export function IconCoinP({ className, size }) {
     </svg>
   );
 }
+export function IconGem({ className, size }) {
+  return (
+    <svg className={className || undefined} width={size || 10} height={size || 10} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M6.2 3.2h11.6L22 9 12 21 2 9l4.2-5.8Z" fill="#7DD3FC" stroke="#0369A1" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M2 9h20M9.2 3.4 12 9l2.8-5.6M12 9v11.4" fill="none" stroke="#0369A1" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 export function IconClose({ className, size }) {
   return <svg {...base(className, size || 20)} strokeWidth={3.2}><path d="M6 6l12 12M18 6L6 18" /></svg>;
 }

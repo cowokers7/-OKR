@@ -19,12 +19,12 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v72'"), 'sw.js team-okr-v72');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v73'"), 'sw.js team-okr-v73');
 assert.ok(main.includes("import './style-v51.css';") && existsSync('src/style-v51.css'), 'v51 CSS 로드');
 assert.ok(main.includes("import './style-v49.css';") && existsSync('src/style-v49.css'), 'v49 CSS 로드 유지');
 assert.ok(!existsSync('supabase/migrations/202701010007_v51.sql') && !existsSync('supabase/migrations/202701010008_v51.sql'), 'v51 DB 마이그레이션 0건');
 // v52: 202701010007_v52_rookie_fixes.sql 추가 → 26개 · v53 → 27개 · v57 → 28개 · v58 → 29개 · v64 → 32개 · v65 → 33개 (v51 파일은 0건 유지)
-assert.equal(readdirSync('supabase/migrations').length, 40, '마이그레이션 38개(v68 2개 + v69 예산 재설계 1개)');
+assert.equal(readdirSync('supabase/migrations').length, 41, '마이그레이션 38개(v68 2개 + v69 예산 재설계 1개)');
 assert.equal((main.match(/complete_tutorial_mission/g) || []).length, 3, 'complete_tutorial_mission 언급 = 주석 2 + RPC 1 (연습 모드 RPC 추가 0)');
 assert.equal((main.match(/\.rpc\('complete_tutorial_mission'/g) || []).length, 1, 'complete_tutorial_mission RPC 호출 지점 1곳뿐');
 

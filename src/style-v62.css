@@ -91,8 +91,9 @@ button.v45-mem:active{transform:translateY(1px)}
 .closet-sheet-head{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .closet-head-avatar{overflow:hidden}
 .closet-head-avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.closet-segment{flex:none;display:flex;gap:6px;margin:10px 14px 0;padding:5px;border-radius:999px;border:1.5px solid rgba(147,197,253,.55);background:rgba(9,20,54,.42);max-width:732px;width:calc(100% - 28px);align-self:center;box-sizing:border-box}
-.closet-seg-btn{flex:1 1 0;min-width:0;height:38px;border-radius:999px;border:1.5px solid transparent;background:transparent;color:#DBEAFE;font-size:13px;font-weight:900;font-family:inherit;letter-spacing:-.02em}
+.closet-segment{flex:none;display:flex;gap:4px;margin:10px 14px 0;padding:4px;border-radius:999px;border:1.5px solid rgba(147,197,253,.55);background:rgba(9,20,54,.42);max-width:732px;width:calc(100% - 28px);align-self:center;box-sizing:border-box}
+/* v73: 보관함 5탭(캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트) 한 줄 — 390px·320px 넘침/말줄임 0 */
+.closet-seg-btn{flex:1 1 0;min-width:0;height:36px;padding:0 2px;border-radius:999px;border:1.5px solid transparent;background:transparent;color:#DBEAFE;font-size:12px;font-weight:900;font-family:inherit;letter-spacing:-.03em;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
 .closet-seg-btn.active{background:linear-gradient(180deg,#FFFFFF 0%,#DBEAFE 100%);color:#1E3A8A;border-color:#93C5FD;box-shadow:0 2px 0 rgba(2,8,23,.35)}
 .closet-sheet .closet-sheet-body{display:block}
 .closet-picker{display:block}
@@ -155,6 +156,8 @@ button.v45-mem:active{transform:translateY(1px)}
 .closet-foot{margin:2px 0 0;font-size:10.5px;line-height:1.5;color:#BFD4FF;text-align:center}
 .closet-foot b{color:#FFFFFF}
 @media(max-width:359px){
+  .closet-segment{gap:2px;padding:4px 3px;width:calc(100% - 20px);margin:8px 10px 0}
+  .closet-seg-btn{font-size:10.5px;height:32px;padding:0 1px;letter-spacing:-.04em}
   .closet-tab{font-size:10.5px;height:32px}
   .closet-card-info b{font-size:11.5px}
   .closet-char-wrap{height:168px}

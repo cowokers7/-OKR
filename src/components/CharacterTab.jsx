@@ -775,7 +775,7 @@ export default function CharacterTab({
       <nav className="lobby-rail lobby-rail-left" aria-label="내 정보 메뉴">
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenTitleBook && onOpenTitleBook()} aria-label="칭호 도감 열기"><span className="lobby-rail-ico" aria-hidden="true">🏆</span><span className="lobby-rail-lbl">도감</span></button>
         {!publicMode && <button type="button" className="lobby-rail-btn" data-v47-guide="stats" data-v47-guide-action="stats" onClick={openStatSheet} aria-label="스탯 보기"><span className="lobby-rail-ico" aria-hidden="true">📊</span><span className="lobby-rail-lbl">스탯</span></button>}
-        {isSelf && <button type="button" className="lobby-rail-btn" onClick={() => { if (onOpenCloset) onOpenCloset(); }} aria-label="캐릭터 · 보관함 열기"><span className="lobby-rail-ico" aria-hidden="true">✨</span><span className="lobby-rail-lbl">캐릭터</span></button>}
+        {isSelf && <button type="button" className="lobby-rail-btn lobby-closet-btn" onClick={() => { if (onOpenCloset) onOpenCloset(); }} aria-label="보관함 열기"><span className="lobby-rail-ico" aria-hidden="true">✨</span><span className="lobby-rail-lbl">보관함</span></button>}
         <button type="button" className="lobby-rail-btn" onClick={() => onOpenOkr && onOpenOkr()} aria-label="목표 열기"><span className="lobby-rail-ico" aria-hidden="true">🎯</span><span className="lobby-rail-lbl">목표</span></button>
       </nav>
       <nav className="lobby-rail lobby-rail-right" aria-label="게임 메뉴">

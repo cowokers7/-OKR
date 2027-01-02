@@ -14,29 +14,36 @@ import { DIAMOND_ITEMS, SKIN_STORE_ITEMS, DIAMOND_SLOT_LABEL, equippedSkinIdFor,
 //   · 보관함 4탭: 스킨 · 배경 · 날씨효과 · 탭이펙트 (보유 중인 아이템만 · 무료 기본 포함)
 //   · 상단 실시간 캐릭터 프리뷰 — v61 키·발바닥 기준선(charScale) 그대로
 //   · 원터치 장착/해제 · 보유 아이템이 0개인 슬롯은 안내 + [스토어 구경하기]
+// v73: 로비 '보관함' 버튼 → 이 시트 하나로 통합. 상단 세그먼트 5탭 = 캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트
+//   · 캐릭터 탭 = 기존 10종 캐릭터 선택·장착(AvatarPickerBody) 그대로
+//   · 나머지 4탭 = 옷장(보유 아이템만 갈아입기) · 기본 진입 탭은 'skin'
 const WARDROBE_TABS = [
   { slot: 'skin', label: '스킨' },
   { slot: 'bg', label: '배경' },
   { slot: 'ambient', label: '날씨효과' },
   { slot: 'tap_fx', label: '탭이펙트' },
 ];
+const CLOSET_TABS = [
+  { slot: 'character', label: '캐릭터' },
+  ...WARDROBE_TABS,
+];
 
 const BG_LIVE = { bg_award_stage: 'award', bg_paris_terrace: 'paris' };
 
 export default function CharacterClosetSheet({
-  open, initialTab = 'character', onClose,
+  open, initialTab = 'skin', onClose,
   avatarId, memberName, seasonStats, maxLevelEver, isAdmin = false, shortLabel,
   onPickAvatar, diamondStore, uid, equipped, onToggle, onGoStore,
 }) {
-  const [tab, setTab] = useState(initialTab);
-  const [cat, setCat] = useState('skin');
+  const [tab, setTab] = useState(initialTab || 'skin');
+  const cat = tab === 'character' ? 'skin' : tab;
   const [busyId, setBusyId] = useState('');
   const [flash, setFlash] = useState(null);
   const flashTimerRef = useRef(0);
   const [tapFx, setTapFx] = useState(null);
   const tapSeqRef = useRef(0);
 
-  useEffect(() => { if (open) { setTab(initialTab || 'character'); setFlash(null); setBusyId(''); } }, [open, initialTab]);
+  useEffect(() => { if (open) { setTab(initialTab || 'skin'); setFlash(null); setBusyId(''); } }, [open, initialTab]);
   useEffect(() => () => { if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current); }, []);
   useEffect(() => {
     if (!open) return undefined;
@@ -161,19 +168,6 @@ export default function CharacterClosetSheet({
           <ShoppingBag size={14} aria-hidden="true"/><span>스토어</span>
         </button>
       </div>
-      <div className="closet-tabs" role="tablist" aria-label="보관함 아이템 종류">
-        {WARDROBE_TABS.map((t) => (
-          <button
-            type="button" key={t.slot} role="tab" aria-selected={cat === t.slot}
-            className={'closet-tab' + (cat === t.slot ? ' active' : '')}
-            data-closet-tab-btn={t.slot}
-            onClick={() => setCat(t.slot)}
-          >
-            {t.label}
-            <em>{t.slot === 'skin' ? ownedSkins.length : DIAMOND_ITEMS.filter((it) => it.slot === t.slot && isDiamondOwned(diamondStore, uid, it.id)).length}</em>
-          </button>
-        ))}
-      </div>
       {flash && <div className={'closet-flash' + (flash.ok ? '' : ' is-error')} role="status">{flash.text}</div>}
 
       {cat === 'skin' && (
@@ -267,24 +261,30 @@ export default function CharacterClosetSheet({
 
   const sheet = (
     <div className="v3-sheet-bg closet-sheet-bg" role="presentation" onClick={onClose}>
-      <section className="v3-fullsheet closet-sheet" role="dialog" aria-modal="true" aria-label="캐릭터 · 보관함" onClick={(e) => e.stopPropagation()}>
+      <section className="v3-fullsheet closet-sheet" role="dialog" aria-modal="true" aria-label="보관함" onClick={(e) => e.stopPropagation()}>
         <header className="v3-sheet-head closet-sheet-head">
           <div className="v3-sheet-title">
             <span className="v3-sheet-icon closet-head-avatar" aria-hidden="true"><img src={avatarHeadUrl(avatar.id)} alt="" draggable="false" decoding="async"/></span>
             <div>
-              <span className="v3-kicker">CHAMPIONS · CHARACTER</span>
-              <h2>캐릭터</h2>
+              <span className="v3-kicker">CHAMPIONS · LOCKER</span>
+              <h2>보관함</h2>
             </div>
           </div>
           <button type="button" className="v3-sheet-close" onClick={onClose} aria-label="닫기"><X size={26}/></button>
         </header>
-        <div className="closet-segment" role="tablist" aria-label="캐릭터 · 보관함">
-          <button type="button" role="tab" aria-selected={tab === 'character'} className={'closet-seg-btn' + (tab === 'character' ? ' active' : '')} data-closet-seg="character" onClick={() => setTab('character')}>캐릭터</button>
-          <button type="button" role="tab" aria-selected={tab === 'wardrobe'} className={'closet-seg-btn' + (tab === 'wardrobe' ? ' active' : '')} data-closet-seg="wardrobe" onClick={() => setTab('wardrobe')}>보관함</button>
+        <div className="closet-segment closet-segment-5" role="tablist" aria-label="보관함 5탭: 캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트">
+          {CLOSET_TABS.map((t) => (
+            <button
+              type="button" key={t.slot} role="tab" aria-selected={tab === t.slot}
+              className={'closet-seg-btn' + (tab === t.slot ? ' active' : '')}
+              data-closet-seg={t.slot}
+              onClick={() => setTab(t.slot)}
+            >{t.label}</button>
+          ))}
         </div>
         <div className="v3-sheet-body closet-sheet-body">
           {tab === 'character' ? (
-            <div className="closet-picker">
+            <div className="closet-picker" data-closet-tab="character">
               <AvatarPickerBody
                 currentId={avatar.id}
                 onPick={(id) => { if (onPickAvatar) onPickAvatar(id); }}
