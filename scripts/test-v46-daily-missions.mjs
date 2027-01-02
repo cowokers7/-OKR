@@ -28,7 +28,7 @@ const mig = read('supabase/migrations/202701010005_v46_tutorial_and_dynamic_dail
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw.js team-okr-v77');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v78'"), 'sw.js team-okr-v78');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 로드');
 assert.ok(existsSync('src/style-v46.css') && existsSync('src/components/DailyMissionTrack.jsx') && existsSync('src/lib/v46.ts'), 'v46 파일 존재');
 
@@ -84,10 +84,13 @@ assert.equal(V.tutorialEventKey('u1', 'tut_goal'), 'tutorial:u1:tut_goal');
 assert.equal(V.dailyMissionEventKey('u1', '2027-01-04', 2), 'daily_m:u1:2027-01-04:2');
 
 // ---------- 4) 기간 판정 ----------
+// v77: 튜토리얼 날짜 마감(1/1~1/3) 제거 — 계정당 1회 상시 오픈 (2027-06-15 합류 신입도 동일)
+assert.equal(V.isV46TutorialOpen('2027-01-01'), true);
 assert.equal(V.isV46TutorialWindow('2027-01-01'), true);
 assert.equal(V.isV46TutorialWindow('2027-01-03'), true);
-assert.equal(V.isV46TutorialWindow('2027-01-04'), false, '1/4 부터 일간 미션');
-assert.equal(V.isV46TutorialWindow('2026-12-31'), false);
+assert.equal(V.isV46TutorialWindow('2027-01-04'), true, 'v77: 1/4 이후에도 튜토리얼 상시 오픈');
+assert.equal(V.isV46TutorialWindow('2026-12-31'), true);
+assert.equal(V.isV46TutorialWindow('2027-06-15'), true, 'v77: 미래 합류 신입도 상시 오픈');
 assert.equal(V.isV46DailyActive('2027-01-03'), false);
 assert.equal(V.isV46DailyActive('2027-01-04'), true);
 assert.equal(V.parseV46PreviewDate('?preview_date=2027-01-04'), '2027-01-04');

@@ -3,7 +3,7 @@
 //  · DB 202701020013: cosmetic_items.nameplate 9종 · user_cosmetic_store.nameplate_text + CHECK
 //    · private.cosmetic_state_json(nameplateText) · buy/equip/migrate 슬롯 확장 · set_nameplate_text RPC
 //    · get_branch_public_roster 에 nameplate jsonb { id, text } 추가 (publicMode 타인 로비 노출)
-//  · sw team-okr-v77 · 점검 모드 ON 유지 · 불변 테이블 무변경
+//  · sw team-okr-v78 · 점검 모드 ON 유지 · 불변 테이블 무변경
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,11 +33,11 @@ const css = read('src/style-v74.css');
 const cosmeticLib = read('src/lib/cosmetics.ts');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw.js team-okr-v77');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v78'"), 'sw.js team-okr-v78');
 assert.ok(!sw.includes('team-okr-v73'), 'sw.js v73 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v74.mjs'), 'package.json test 에 v74 포함');
-assert.equal(readdirSync('supabase/migrations').length, 44, '마이그레이션 42개 (v74 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 45, '마이그레이션 42개 (v74 1개 추가)');
 assert.ok(main.includes("import './style-v74.css';"), 'main.jsx: style-v74.css import');
 assert.ok(existsSync('src/components/Nameplate.jsx') && existsSync('src/components/BgLiveFx.jsx') && existsSync('src/style-v74.css'), '신규 컴포넌트·CSS 존재');
 
@@ -211,4 +211,4 @@ for (const line of newUi.split('\n')) {
   assert.ok(!EMOJI.test(line.replace(/\/\/.*$/, '')), '신규 UI 이모지 0: ' + line.slice(0, 40));
 }
 
-console.log('✓ v74 tests passed: 명패 9종(무료 1 + 유료 8 · 200/500/1000/2000💎 · LEGEND 시머·스파클) · 문구 12자 RPC+CHECK · 공개 로스터 nameplate · 골드 컨페티 86개(2.5배)+골드 무대 조명 · 노을 테라스·골드 스테이지 라이브 강화 · sw team-okr-v77');
+console.log('✓ v74 tests passed: 명패 9종(무료 1 + 유료 8 · 200/500/1000/2000💎 · LEGEND 시머·스파클) · 문구 12자 RPC+CHECK · 공개 로스터 nameplate · 골드 컨페티 86개(2.5배)+골드 무대 조명 · 노을 테라스·골드 스테이지 라이브 강화 · sw team-okr-v78');

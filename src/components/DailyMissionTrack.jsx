@@ -4,12 +4,13 @@ import {
   IconCheck, IconTrend, IconStar, IconBolt, IconRefresh, IconInbox, IconArrowRight,
   IconCalendar, IconCheckCircle, IconCoinP, IconLock,
 } from './V45Icons';
+import ParticipationCard from './ParticipationCard';
 import {
   V46_DAILY_START, V46_PREVIEW_DATE, V46_TUTORIAL_TOTAL, V46_TUTORIAL_LOCKED_HINT,
-  V48_TUT_CARD_TITLE,
+  V46_TUTORIAL_ALWAYS_NOTE, V48_TUT_CARD_TITLE,
   V53_WEEKEND_OPTIN_LABEL, V53_WEEKEND_OPTIN_BUSY, V53_WEEKEND_OPTIN_HINT,
   V53_WEEKEND_BONUS_TITLE, V53_WEEKEND_BONUS_SUB,
-  isV46TutorialWindow, buildTutorialView, buildDailyView, v46DateLabel, nextWeekdayMissionLabel,
+  isV46DailyActive, buildTutorialView, buildDailyView, v46DateLabel, nextWeekdayMissionLabel,
 } from '../lib/v46';
 import { formatPoints } from '../lib/points';
 
@@ -110,7 +111,7 @@ function TutorialSummaryCard({ view, onStart, onReplay }) {
           <span className={'v48-tut-state ' + (complete ? 'done' : 'now')}>{complete ? '완료' : '진행중'}</span>
           <b className="v48-tut-title">{V48_TUT_CARD_TITLE}</b>
         </div>
-        <div className="v48-tut-sub" data-v48-tut-sub="1">{complete ? ('8 / 8 완료 · 총 ' + formatPoints(V46_TUTORIAL_TOTAL.points) + 'P · 다이아 ' + V46_TUTORIAL_TOTAL.diamonds) : (done + ' / 8 진행중 · 총 ' + formatPoints(V46_TUTORIAL_TOTAL.points) + 'P · 다이아 ' + V46_TUTORIAL_TOTAL.diamonds)}</div>
+        <div className="v48-tut-sub" data-v48-tut-sub="1">{complete ? ('8 / 8 완료 · 총 ' + formatPoints(V46_TUTORIAL_TOTAL.points) + 'P · 다이아 ' + V46_TUTORIAL_TOTAL.diamonds) : (V46_TUTORIAL_ALWAYS_NOTE + ' · ' + done + ' / 8 진행중 · 총 ' + formatPoints(V46_TUTORIAL_TOTAL.points) + 'P · 다이아 ' + V46_TUTORIAL_TOTAL.diamonds)}</div>
         <div className="v48-tut-track" role="progressbar" aria-label="튜토리얼 완료 진행률" aria-valuemin="0" aria-valuemax="8" aria-valuenow={done}><i style={{ width: pct + '%' }} /></div>
       </div>
       {complete ? (
@@ -149,7 +150,7 @@ function RestCard({ date, canOptIn = false, onOptIn, busy = false }) {
   );
 }
 
-function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox, onOptInWeekend, optInBusy }) {
+function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox, onOptInWeekend, optInBusy, onSubmitParticipation }) {
   if (view.restDay) {
     return (
       <div className="v46-daily v52-rest" data-v46-daily="1" data-v52-rest="1" data-v52-rest-date={view.date || ''}>
@@ -197,11 +198,13 @@ function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox, 
         <span className="v46-banner-r">자동으로 세어요</span>
       </div>
       <div className="v45q-cap">
-        <span className="v45q-cap-l"><IconBolt size={14} /><span>{weekend ? '오늘의 주말 보너스' : '오늘의 퀘스트'}</span></span>
+        <span className="v45q-cap-l"><IconBolt size={14} /><span>{weekend ? '오늘의 주말 보너스' : '오늘의 미션 3종'}</span></span>
         <span className="v45q-cap-r"><IconCheck size={11} />{view.doneCount} / {view.total} 완료</span>
       </div>
       <div className="v45q-quests">
-        {view.quests.map((q) => <V46Card key={q.id} q={q} onOpenRewardInbox={onOpenRewardInbox} />)}
+        {view.quests.map((q) => (q.special === 'participation'
+          ? <ParticipationCard key={q.id} q={q} part={view.participation} preview={false} onOpenRewardInbox={onOpenRewardInbox} onSubmit={onSubmitParticipation} />
+          : <V46Card key={q.id} q={q} onOpenRewardInbox={onOpenRewardInbox} />))}
       </div>
       <div className="v45q-cap">
         <span className="v45q-cap-l"><IconStar size={13} /><span>{weekend ? '주말 보너스 2개 다 달성하면 보너스' : '오늘 3개 다 달성하면 보너스'}</span></span>
@@ -268,7 +271,9 @@ function PreviewTrack({ view, loading, error, date, members, memberId, viewingOt
             <span className="v45q-cap-r"><IconTrend size={11} />+5% 목표</span>
           </div>
           <div className="v45q-quests">
-            {view.quests.map((q) => <V46Card key={q.id} q={q} onOpenRewardInbox={onOpenRewardInbox} />)}
+            {view.quests.map((q) => (q.special === 'participation'
+              ? <ParticipationCard key={q.id} q={q} part={view.participation} preview={true} onOpenRewardInbox={onOpenRewardInbox} />
+              : <V46Card key={q.id} q={q} onOpenRewardInbox={onOpenRewardInbox} />))}
           </div>
           <div className="v45q-cap">
             <span className="v45q-cap-l"><IconStar size={13} /><span>오늘 3개 다 달성하면 보너스</span></span>
@@ -279,7 +284,9 @@ function PreviewTrack({ view, loading, error, date, members, memberId, viewingOt
           </div>
           <div className="v45q-auto-note">
             <IconRefresh size={14} />
-            <span>1월 4일(월)부터 <b>실제로 받을 수 있어요</b> · 지금은 미리보기</span>
+            {String(date || '') < V46_DAILY_START
+              ? <span>1월 4일(월)부터 <b>실제로 받을 수 있어요</b> · 지금은 미리보기</span>
+              : <span>미리보기예요 · 실제 참여는 그날 <b>일간 미션</b>에서 해요</span>}
           </div>
         </>
       )}
@@ -288,10 +295,12 @@ function PreviewTrack({ view, loading, error, date, members, memberId, viewingOt
 }
 
 /**
- * v48 일간 탭 — 초간결 1장 요약 카드(첫 시작 튜토리얼 완료) + 1/4~ 개인 맞춤 +5% 일간 미션.
+ * v48 일간 탭 — 초간결 1장 요약 카드(첫 시작 튜토리얼 완료) + 1/4~ 개인 맞춤 일간 미션.
  *  · 튜토리얼은 독립 원트(One-shot) 온보딩: 웰컴 카드/요약 카드 '시작하기 · 이어하기' 한 번으로
  *    Step 1 → 8 → 축하 모달 → 보상함 [모두 받기] 논스탑 코치마크 체인(TutorialOverlay)이 진행된다.
- *  · 1/1~1/3 기간에는 요약 카드 아래에 '1/4(월) 맞춤 미션 미리보기'가 서브 토글 없이 바로 보인다.
+ *  · v77: 튜토리얼 날짜 제한 제거(첫 시작 1회 · 상시 진행) — 신입이 언제 합류해도 요약 카드가 열려 있다.
+ *  · 1/4 이전에는 요약 카드 아래에 '1/4(월) 맞춤 미션 미리보기'가 서브 토글 없이 바로 보이고, 1/4 이후에는 오늘 미션이 바로 보인다.
+ *  · v77: 평일 슬롯 3 '오늘의 3초 재미 미션'(월~금 5종)은 ParticipationCard 로 렌더링한다.
  * 모든 판정·지급은 서버 RPC(get_my_daily_missions · preview_daily_missions · complete_tutorial_mission)가 결정한다.
  */
 export default function DailyMissionTrack({
@@ -303,18 +312,21 @@ export default function DailyMissionTrack({
   preview = { date: '', memberId: '', loading: false, board: null, error: '' },
   previewMembers = [], previewMemberId = '',
   onPreviewMember, onRequestPreview, onRefreshDaily, onOpenRewardInbox,
-  onOptInWeekend,
+  onOptInWeekend, onSubmitParticipation,
 }) {
   const [optInBusy, setOptInBusy] = useState(false);
-  const tutorialWindow = isV46TutorialWindow(todayKst);
+  // v77: 튜토리얼 날짜 마감 제거(계정당 1회 상시 오픈) → 일간 미션 시작일(1/4) 전에는 1/4 미리보기, 시작 후에는 오늘 미션
+  const dailyStarted = isV46DailyActive(todayKst);
+  const todayDateStr = String(todayKst || '').slice(0, 10);
+  const explicitPreview = !!initialPreviewDate && initialPreviewDate !== todayDateStr;
   const tutorialView = useMemo(() => buildTutorialView(tutorialKeys, tutorialInbox), [tutorialKeys, tutorialInbox]);
-  const activeTab = viewingOther ? 'preview' : (tutorialWindow ? 'tutorial' : 'daily');
+  const activeTab = viewingOther ? 'preview' : ((dailyStarted && !explicitPreview) ? 'daily' : 'tutorial');
   const previewDate = viewingOther
-    ? (String(todayKst || '') >= V46_DAILY_START ? String(todayKst).slice(0, 10) : V46_PREVIEW_DATE)
-    : (initialPreviewDate || (tutorialWindow ? V46_PREVIEW_DATE : String(todayKst || '').slice(0, 10)));
+    ? (dailyStarted ? todayDateStr : V46_PREVIEW_DATE)
+    : (initialPreviewDate || (dailyStarted ? todayDateStr : V46_PREVIEW_DATE));
   // v76: 하위 팀원 보유 리더도 이름 칩으로 하위 팀원 미리보기 조회 — 범위 검증은 서버 RPC(preview_daily_missions)가 최종 판정
   const targetMember = viewingOther ? (dashUserId || '') : (previewMemberId || '');
-  const showPreview = viewingOther || tutorialWindow;
+  const showPreview = viewingOther || !dailyStarted || explicitPreview;
 
   useEffect(() => {
     if (!showPreview || !onRequestPreview) return;
@@ -335,7 +347,7 @@ export default function DailyMissionTrack({
     ? Math.max(0, Number(tutorialRemaining))
     : Math.max(0, 8 - tutorialView.doneCount);
 
-  if (dailyMissing && !tutorialWindow && activeTab === 'daily') {
+  if (dailyMissing && activeTab === 'daily') {
     return (
       <div className="v45q-empty">
         <b>일간 미션 준비 중이에요.</b>
@@ -353,7 +365,7 @@ export default function DailyMissionTrack({
         <>
           {!viewingOther && (
             <div className="v45q-cap v48-prev-cap">
-              <span className="v45q-cap-l"><IconCalendar size={13} /><span>1/4(월) 맞춤 미션 미리보기</span></span>
+              <span className="v45q-cap-l"><IconCalendar size={13} /><span>{previewDate === V46_PREVIEW_DATE ? '1/4(월) 맞춤 미션 미리보기' : (v46DateLabel(previewDate) + ' 미리보기')}</span></span>
               <span className="v45q-cap-r">보상 없음</span>
             </div>
           )}
@@ -368,6 +380,7 @@ export default function DailyMissionTrack({
           view={dailyView} loading={dailyLoading} error={dailyError}
           name={dailyView.name || dashName} dateLabel={v46DateLabel(dailyView.date || todayKst)}
           onOpenRewardInbox={onOpenRewardInbox}
+          onSubmitParticipation={onSubmitParticipation}
           optInBusy={optInBusy}
           onOptInWeekend={onOptInWeekend ? async () => {
             if (optInBusy) return;

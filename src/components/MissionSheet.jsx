@@ -112,7 +112,7 @@ function QuestCard({ q, viewingOther, onOpenRewardInbox, milestone = null, miles
 }
 
 /** v45 미션 탭 — 내 퀘스트 (2안 세로 점선 트랙 · 일간/주간/월간 · 보상함 일원화)
- *  v46: 일간 탭은 DailyMissionTrack(1/1~1/3 튜토리얼 + 1/4~ 개인 맞춤 +5% 일간 미션)으로 자동 전환된다. */
+ *  v46/v77: 일간 탭은 DailyMissionTrack(첫 시작 튜토리얼 상시 1회 + 1/4~ 개인 맞춤 일간 미션 + 평일 3초 재미 미션)으로 자동 전환된다. */
 export default function MissionSheet({
   viewingOther, missions = [], pointsLoading, pointsReady, pointsReason,
   epochOk, daysToEpoch, myBalance, onOpenPoints, onGoOkr, onOpenRewardInbox, questBoard = null, onClose,
@@ -203,6 +203,7 @@ export default function MissionSheet({
           preview={v46.preview} previewMembers={v46.previewMembers || []} previewMemberId={v46.previewMemberId || ''}
           onPreviewMember={v46.onPreviewMember} onRequestPreview={v46.onRequestPreview} onRefreshDaily={v46.onRefreshDaily}
           onOpenRewardInbox={onOpenRewardInbox} onOptInWeekend={v46.onOptInWeekend}
+          onSubmitParticipation={v46.onSubmitParticipation}
         />
       ) : (
         <>

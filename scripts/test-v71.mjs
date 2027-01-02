@@ -1,7 +1,7 @@
 // v71 — O2·O3 공통 KR 누적형(0% → 100%) 전환 + DB 마이그레이션 202701020010
 //  · O2: 탈제로 성공일 152인·일 · 정상 유지 390건 · 건당 평균 19,000원+ 달성일 15일
 //  · O3: 업무일지 등록 200회 · 평일 출근 완료 200회 (v72 단위 '회' 통일)
-//  · sw team-okr-v77 · 점검 모드 ON 유지 · 기존 개인 KR/initiatives/O1/보상 테이블 무변경
+//  · sw team-okr-v78 · 점검 모드 ON 유지 · 기존 개인 KR/initiatives/O1/보상 테이블 무변경
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,11 +30,11 @@ const pkg = read('package.json');
 const mig = read('supabase/migrations/202701020010_v71_o2_o3_targets.sql');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw.js team-okr-v77');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v78'"), 'sw.js team-okr-v78');
 assert.ok(!sw.includes('team-okr-v70'), 'sw.js v70 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v71.mjs'), 'package.json test 에 v71 포함');
-assert.equal(readdirSync('supabase/migrations').length, 44, '마이그레이션 39개 (v71 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 45, '마이그레이션 39개 (v71 1개 추가)');
 
 // ---------- 1) 마이그레이션 — 누적형 제목/목표/지표, 삭제 없음 ----------
 for (const needle of [
@@ -154,4 +154,4 @@ for (const old of ['22,000', '15% 이하', '1% 미만', "개발액 18,500", 'dat
 assert.ok(goal.includes("calc.o2s.pending ? '집계 전'") && goal.includes("calc.o2s.pending ? '—'"), 'O2 pending 표시 유지');
 assert.ok(goal.includes('o3Milestone(o3s.reportPd, o3s.reportTarget)'), 'O3 누적 이정표 연결');
 
-console.log('✓ v71 tests passed: O2 3건·O3 2건 누적형(0%→100%) · DB 202701020010 · krAuto↔kr_auto_eval 5지표 1:1 · 1/2 0 클린 시작 · 단조 증가 · 구수치 0 · sw team-okr-v77');
+console.log('✓ v71 tests passed: O2 3건·O3 2건 누적형(0%→100%) · DB 202701020010 · krAuto↔kr_auto_eval 5지표 1:1 · 1/2 0 클린 시작 · 단조 증가 · 구수치 0 · sw team-okr-v78');

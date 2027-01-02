@@ -1,10 +1,13 @@
-// v46 — 1/1~1/3 앱 튜토리얼 미션 + 1/4~ 개인 맞춤 +5% 자동 일간 미션 순수 계산 라이브러리
+// v46 — 첫 시작 튜토리얼(계정당 1회 · 상시 오픈) + 1/4~ 개인 맞춤 일간 미션 순수 계산 라이브러리
+//  · v77: 튜토리얼 날짜 마감(1/1~1/3) 제거 → 신입이 언제 합류해도 1회 완주 가능 · 평일 참여형 미션(월~금 5종) 추가
 //  - 화면 표시용 카드 모델(퀘스트 트랙)과 RPC 응답 정규화만 담당한다. 서버 판정·지급은 DB(SECURITY DEFINER)가 최종 결정.
 //  - 새 보상은 모두 reward_inbox(보상함)로 적립되고, 수령은 기존 claim_reward_inbox(모두 받기) 하나로 일원화한다.
 import { formatPoints } from './points';
 
 export const V46_TUTORIAL_START = '2027-01-01';
-export const V46_TUTORIAL_END = '2027-01-03';
+// v77: 튜토리얼은 날짜에 묶이지 않는다 — 계정당 1회, 언제든 열려 있다 (신입이 중간에 합류해도 동일)
+export const V46_TUTORIAL_ALWAYS_NOTE = '첫 시작 1회 · 상시 진행';
+export const V46_TUTORIAL_ALWAYS_TITLE = '첫 시작 1회 · 상시 진행';
 export const V46_DAILY_START = '2027-01-04';
 export const V46_PREVIEW_DATE = '2027-01-04';
 
@@ -39,7 +42,7 @@ export const V46_TUTORIAL_ALL_CLEAR: V46TutorialDef = {
   key: 'tut_all_clear', step: 9, day: 3, title: '튜토리얼 올클리어 보너스', action: '8개 모두 완료하면 자동 적립', points: 0, diamonds: 50, icon: 'diamond',
 };
 
-/** 상단 배너 문구 — 하루 완주(3분) 안내 */
+/** 상단 배너 문구 — 첫 시작 1회(3분) 안내 (v77: 날짜 제한 없음) */
 export const V46_TUTORIAL_BANNER = '첫 시작 튜토리얼 · 3분이면 사용법을 다 볼 수 있어요';
 export const V46_TUTORIAL_BANNER_MAIN = '첫 시작 튜토리얼';
 export const V46_TUTORIAL_BANNER_SUB = '3분이면 다 볼 수 있고, 400P와 다이아 110을 받아요';
@@ -106,9 +109,17 @@ export function dailyMissionEventKey(uid: string, date: string, slot: number): s
   return 'daily_m:' + String(uid || '') + ':' + String(date || '') + ':' + String(slot);
 }
 
+/**
+ * v77: 튜토리얼 날짜 제한 제거 — 계정당 1회 상시 오픈.
+ *   · 과거 1/1~1/3 한정 로직을 없애 날짜와 무관하게 항상 열려 있다 (2027-01-04 이후·미래 날짜 합류 신입도 동일).
+ *   · 완료·수령 여부는 tutorial_mission_progress(user_id, mission_key) + reward_inbox 멱등 키가 결정한다.
+ */
+export function isV46TutorialOpen(_todayKst?: string): boolean {
+  return true;
+}
+/** 이전 이름 호환 — v77 부터는 항상 true (날짜 만료 없음) */
 export function isV46TutorialWindow(todayKst: string): boolean {
-  const d = String(todayKst || '').slice(0, 10);
-  return d >= V46_TUTORIAL_START && d <= V46_TUTORIAL_END;
+  return isV46TutorialOpen(todayKst);
 }
 
 export function isV46DailyActive(todayKst: string): boolean {
@@ -163,6 +174,8 @@ export function dailyPaidDates(rows: any[], uid: string): Set<string> {
 export interface V46QuestCard {
   id: string;
   slot?: number;
+  /** v77: 참여형 3초 미션 카드(슬롯 3) — ParticipationCard 로 렌더링 */
+  special?: 'participation' | '';
   key?: string;
   step?: number;
   status: 'done' | 'now' | 'locked';
@@ -330,8 +343,58 @@ export interface V46DailyAssignment {
   progress_value: number; achieved: boolean; pct: number; event_key: string;
   inbox_status: 'pending' | 'claimed' | null;
 }
+/** v77: 요일별 참여형 3초 미션 (월 다짐 · 화 퀴즈 · 수 스탬프 · 목 노하우 · 금 MVP) */
+export interface V77ParticipationTarget { id: string; name: string }
+export interface V77Participation {
+  kind: string;
+  title: string;
+  subtitle: string;
+  reason: string;
+  weekday: string;
+  done: boolean;
+  payload: Record<string, any>;
+  reward_points: number;
+  reward_diamonds: number;
+  presets?: string[];
+  emojis?: string[];
+  targets?: V77ParticipationTarget[];
+  quiz?: { id: string; question: string; options: string[] } | null;
+  min_len?: number;
+  max_len?: number;
+  message_max_len?: number;
+}
+export function normalizeParticipation(raw: any): V77Participation | null {
+  if (!raw || typeof raw !== 'object' || !raw.kind) return null;
+  const targets = Array.isArray(raw.targets)
+    ? raw.targets.map((t: any) => ({ id: String(t?.id || ''), name: String(t?.name || '팀원') })).filter((t: V77ParticipationTarget) => t.id)
+    : [];
+  const quiz = raw.quiz && typeof raw.quiz === 'object' && raw.quiz.id
+    ? { id: String(raw.quiz.id), question: String(raw.quiz.question || ''), options: Array.isArray(raw.quiz.options) ? raw.quiz.options.map((o: any) => String(o)) : [] }
+    : null;
+  return {
+    kind: String(raw.kind),
+    title: String(raw.title || ''),
+    subtitle: String(raw.subtitle || ''),
+    reason: String(raw.reason || ''),
+    weekday: String(raw.weekday || ''),
+    done: raw.done === true,
+    payload: raw.payload && typeof raw.payload === 'object' ? raw.payload : {},
+    reward_points: Math.max(0, Number(raw.reward_points) || 0),
+    reward_diamonds: Math.max(0, Number(raw.reward_diamonds) || 0),
+    presets: Array.isArray(raw.presets) ? raw.presets.map((x: any) => String(x)) : [],
+    emojis: Array.isArray(raw.emojis) ? raw.emojis.map((x: any) => String(x)) : [],
+    targets,
+    quiz,
+    min_len: Number(raw.min_len) || 8,
+    max_len: Number(raw.max_len) || 120,
+    message_max_len: Number(raw.message_max_len) || 60,
+  };
+}
+
 export interface V46DailyBoard {
   ok: boolean; active: boolean; preview: boolean;
+  /** v77: 오늘의 참여형 3초 미션 설정 (평일만 · 주말/미리보기 전 inactive 는 null) */
+  participation?: V77Participation | null;
   date: string; today?: string; name?: string; new_hire?: boolean;
   window?: { from: string; to: string; days: number };
   granted?: number; all_clear_done?: boolean;
@@ -361,6 +424,7 @@ export function normalizeDailyBoard(raw: any): V46DailyBoard {
     rest_day: p.rest_day === true,
     weekend_optin: p.weekend_optin === true,
     weekend_bonus: p.weekend_bonus === true,
+    participation: normalizeParticipation(p.participation),
     assignments: list.map((a: any) => ({
       slot: Number(a.slot) || 0,
       mission_key: String(a.mission_key || ''),
@@ -396,6 +460,8 @@ function dailyValueParts(a: V46DailyAssignment): { main: string; rest: string; e
 export interface V46DailyView {
   active: boolean; preview: boolean; date: string; name: string; newHire: boolean;
   windowDays: number; granted: number; allClearDone: boolean;
+  /** v77: 오늘의 참여형 3초 미션 설정 */
+  participation: V77Participation | null;
   /** v52: 주말 휴식 카드 */ restDay: boolean;
   /** v53 #6: 주말 [오늘 나가요] 보너스 모드 */ weekendBonus: boolean;
   /** v52: 필드 시간 목표 모드 — grow(+5%, 상한 4.0h) / hold(평균 4.0h 이상 지금 페이스 유지) */
@@ -412,12 +478,14 @@ export function buildDailyView(board: V46DailyBoard | null | undefined): V46Dail
   for (const a of b.assignments || []) {
     const v = dailyValueParts(a);
     const inboxStatus: 'pending' | 'claimed' | '' = a.achieved ? (a.inbox_status || (a.slot === 1 ? '' : 'pending')) : '';
+    const isPart = a.metric === 'participation';
     const card: V46QuestCard = {
       id: a.mission_key || ('slot' + a.slot), slot: a.slot, key: a.mission_key,
       status: a.achieved ? 'done' : 'now', statusLabel: a.achieved ? '완료' : '진행 중',
-      title: a.title, valueMain: v.main, valueRest: v.rest, valueEm: v.em, pct: a.achieved ? 100 : a.pct, bar: true,
+      title: a.title, valueMain: v.main, valueRest: v.rest, valueEm: v.em, pct: a.achieved ? 100 : a.pct,
+      bar: !isPart,
       hint: a.reason, rewardPoints: a.reward_points, rewardDiamonds: a.reward_diamonds,
-      bonus: a.slot === 4, inboxStatus,
+      bonus: a.slot === 4, inboxStatus, special: isPart ? 'participation' : '',
       note: a.achieved ? (inboxStatus === 'claimed' ? '받았어요' : (inboxStatus === 'pending' ? '받으러 가기' : '오늘 일지 보상 받았어요')) : '',
       icon: (a.meta && (a.meta.icon as V46RewardIconKey)) || (a.slot === 1 ? 'check' : a.slot === 2 ? 'bolt' : a.slot === 3 ? 'target' : 'sparkle'),
     };
@@ -436,6 +504,7 @@ export function buildDailyView(board: V46DailyBoard | null | undefined): V46Dail
   return {
     active: b.active, preview: b.preview, date: b.date, name: b.name || '', newHire: b.new_hire === true,
     windowDays: Number(b.window?.days) || 0, granted: Number(b.granted) || 0, allClearDone: bonus.status === 'done',
+    participation: b.participation || null,
     restDay: b.rest_day === true,
     weekendBonus: b.rest_day !== true && b.weekend_bonus === true,
     fieldMode: (() => {

@@ -3,7 +3,7 @@ import { selectRepresentativeTitle } from './titles';
 import { getAvatar } from './avatars';
 import { salesCountLabel } from './v45';
 
-export type HomeFeedKind = 'bigday' | 'monthly' | 'shop' | 'title';
+export type HomeFeedKind = 'bigday' | 'monthly' | 'shop' | 'title' | 'stamp' | 'knowhow' | 'mvp';
 
 export interface HomeFeedItem {
   key: string;
@@ -17,6 +17,8 @@ export interface HomeFeedItem {
   date: number;
   dateLabel: string;
   dateIso: string;
+  /** v77: 참여 글(동료 인정·한 줄 노하우·이번 주 한마디) 따뜻한 카드 태그 */
+  tag?: string;
 }
 
 interface BuildArgs {
@@ -187,8 +189,8 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
     push('bigday', v.userId, '🔥', `하루 ${v.sales}건 세일즈 — ${label}!`, dayEpoch(v.date), key);
   }
 
-  const rank: Record<HomeFeedKind, number> = { bigday: 0, monthly: 1, shop: 2, title: 3 };
-  // 같은 날이면: 대박 → 목표 돌파 → 샵 → 칭호(등급 높은 순) → 텍스트 가나다순
+  const rank: Record<HomeFeedKind, number> = { bigday: 0, monthly: 1, shop: 2, stamp: 3, knowhow: 3, mvp: 3, title: 4 };
+  // 같은 날이면: 대박 → 목표 돌파 → 샵 → 참여 글(동료 인정·노하우·한마디) → 칭호(등급 높은 순) → 텍스트 가나다순
   const sorted = events.sort((a, b) => b.date - a.date || rank[a.kind] - rank[b.kind] || b.rarityRank - a.rarityRank || a.text.localeCompare(b.text, 'ko'));
   // 같은 사람·같은 날 같은 종류의 중복 방지
   const seen = new Set<string>();
@@ -218,17 +220,29 @@ export function publicFeedToHomeItems(rows: Array<Record<string, any>> | null | 
     if (!uid || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) continue;
     const roster = rosterById?.[uid] || {};
     const kindRaw = String(ev?.kind || '');
-    const kind: HomeFeedKind = kindRaw === 'sales_3plus' ? 'bigday' : kindRaw === 'monthly_goal_hit' ? 'monthly' : 'title';
-    const emoji = kind === 'bigday' ? '🔥' : kind === 'monthly' ? '🎯' : '🏆';
-    const fallbackText = kind === 'bigday' ? PUBLIC_BIGDAY_MASKED_TEXT : kind === 'monthly' ? PUBLIC_MONTHLY_MASKED_TEXT : (ev?.title_name ? `'${ev.title_name}' 칭호를 받았어요` : '칭호를 받았어요');
+    const kind: HomeFeedKind = kindRaw === 'sales_3plus' ? 'bigday'
+      : kindRaw === 'monthly_goal_hit' ? 'monthly'
+      : kindRaw === 'peer_stamp' ? 'stamp'
+      : kindRaw === 'knowhow' ? 'knowhow'
+      : kindRaw === 'weekly_mvp' ? 'mvp'
+      : 'title';
+    const emoji = kind === 'bigday' ? '🔥' : kind === 'monthly' ? '🎯'
+      : kind === 'stamp' ? '👏' : kind === 'knowhow' ? '💡' : kind === 'mvp' ? '🌟' : '🏆';
+    const fallbackText = kind === 'bigday' ? PUBLIC_BIGDAY_MASKED_TEXT
+      : kind === 'monthly' ? PUBLIC_MONTHLY_MASKED_TEXT
+      : kind === 'stamp' ? '동료에게 응원을 보냈어요'
+      : kind === 'knowhow' ? '오늘의 한 줄 노하우를 남겼어요'
+      : kind === 'mvp' ? '이번 주 한마디를 남겼어요'
+      : (ev?.title_name ? `'${ev.title_name}' 칭호를 받았어요` : '칭호를 받았어요');
     // v70: 서버 공개 소식의 옛 문구('하루 3건 이상 대박!') 대신 현장 용어(공 스매셔) 문구로 통일한다
     const text = kind === 'bigday' ? PUBLIC_BIGDAY_MASKED_TEXT : (String(ev?.message || fallbackText).trim() || fallbackText);
+    const tag = kind === 'stamp' ? '동료 인정' : kind === 'knowhow' ? '한 줄 노하우' : kind === 'mvp' ? '이번 주 한마디' : undefined;
     const date = dayEpoch(dateStr);
     const name = String(ev?.full_name || roster.full_name || '팀원');
     const avatarId = String(ev?.avatar_id || roster.avatar_id || 'shiba');
     out.push({
       key: `public:${kindRaw}:${uid}:${dateStr}`, userId: uid, name, avatarId, kind, emoji, text,
-      accent: getAvatar(avatarId).accent, date, dateLabel: homeFeedDateLabel(date, now), dateIso: new Date(date).toISOString(),
+      tag, accent: getAvatar(avatarId).accent, date, dateLabel: homeFeedDateLabel(date, now), dateIso: new Date(date).toISOString(),
     });
   }
   return out;
@@ -237,7 +251,7 @@ export function publicFeedToHomeItems(rows: Array<Record<string, any>> | null | 
 /** 로컬 소식(내 권한으로 읽은 데이터) + 서버 공개 소식(RPC)을 합치고 중복을 제거해 최신 limit건을 돌려준다 */
 export function mergeHomeFeeds(localItems: HomeFeedItem[], publicItems: HomeFeedItem[], opts: { viewerId?: string | null; isAdmin?: boolean; limit?: number } = {}): HomeFeedItem[] {
   const { viewerId, isAdmin = false, limit = 5 } = opts;
-  const rank: Record<HomeFeedKind, number> = { bigday: 0, monthly: 1, shop: 2, title: 3 };
+  const rank: Record<HomeFeedKind, number> = { bigday: 0, monthly: 1, shop: 2, stamp: 3, knowhow: 3, mvp: 3, title: 4 };
   const merged: HomeFeedItem[] = [];
   const seen = new Set<string>();
   const add = (it: HomeFeedItem) => {

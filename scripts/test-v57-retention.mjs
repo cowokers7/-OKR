@@ -36,7 +36,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'") || sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw.js v57 이상 캐시 이름');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v78'") || sw.includes("CACHE_NAME = 'team-okr-v78'"), 'sw.js v57 이상 캐시 이름');
 assert.ok(main.includes("import './style-v57.css';") && existsSync('src/style-v57.css'), 'v57 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010009_v57_retention_engine.sql'), 'v57 DB 마이그레이션 존재');
 assert.ok(pkg.scripts.test.includes('test-v57-retention.mjs'), 'npm test 에 v57 테스트 포함');
@@ -299,4 +299,4 @@ const rewardInboxSrc = read('src/lib/rewardInbox.ts');
 assert.equal(rewardInboxSrc.includes('frame_neon') || rewardInboxSrc.includes('frame_gold'), false, 'rewardInbox: 프레임 보상 항목 제거');
 assert.ok(rewardInboxSrc.includes('{ level: 50, diamonds: 100, itemId: null, itemName: null }') && rewardInboxSrc.includes('{ level: 100, diamonds: 500, itemId: null, itemName: null }'), 'rewardInbox: Lv.50·100 다이아 보상 유지');
 
-console.log('✓ v57 retention tests passed: 연속 칭호 배지 ×2·×3+·×6+ · Lv.100 오버레벨 상자(300 XP) · 시즌 XP 140(20% 완화) · 주말 스페셜 칭호 2종(75종) · sw team-okr-v77');
+console.log('✓ v57 retention tests passed: 연속 칭호 배지 ×2·×3+·×6+ · Lv.100 오버레벨 상자(300 XP) · 시즌 XP 140(20% 완화) · 주말 스페셜 칭호 2종(75종) · sw team-okr-v78');

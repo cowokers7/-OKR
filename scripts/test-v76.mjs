@@ -4,7 +4,7 @@
 //          ④ 구매 확인/장착 모달(.dc-preview) 배경·캐릭터 미리보기 레이어 버그 수정
 //  · DB 202701020015: cosmetic_items.bubble 9종 · user_cosmetic_store 무변경 · buy/equip/migrate 슬롯 확장
 //    · get_branch_public_roster bubble text · preview_daily_missions 권한 확장 · get_daily_mission_preview_members RPC
-//  · sw team-okr-v77 · 점검 모드 ON 유지 · 불변 테이블 무변경
+//  · sw team-okr-v78 · 점검 모드 ON 유지 · 불변 테이블 무변경
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,11 +32,11 @@ const css = read('src/style-v76.css');
 const css3 = read('src/style-v3.css');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v77'"), 'sw.js team-okr-v77');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v78'"), 'sw.js team-okr-v78');
 assert.ok(!sw.includes('team-okr-v76'), 'sw.js v76 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v76.mjs'), 'package.json test 에 v76 포함');
-assert.equal(readdirSync('supabase/migrations').length, 44, '마이그레이션 44개 (v76 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 45, '마이그레이션 44개 (v76 1개 추가)');
 assert.ok(main.includes("import './style-v76.css';"), 'main.jsx: style-v76.css import');
 assert.ok(existsSync('src/components/Bubble.jsx') && existsSync('src/style-v76.css') && existsSync('scripts/test-v76.mjs'), 'v76 신규 파일 존재');
 
@@ -220,4 +220,4 @@ for (const mm of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
   assert.ok(!/\b(width|height|top|left|right|bottom|margin|padding)\s*:/.test(body), '키프레임 ' + mm[1] + ': layout 속성 애니메이션 0');
 }
 
-console.log('✓ v76 tests passed: 말풍선 9종(무료 1=클래식 화이트 현행 그대로 + 유료 8 · 200/500/1000/2000💎 · EPIC/LG 시머·스파클·크라운) · 공개 로스터 bubble · 하위 팀원 미리보기 권한(관리자·팀장·리더 재귀) · get_daily_mission_preview_members · 보관함 7탭·스토어 6탭 횡스크롤 · dc-preview 배경/캐릭터 레이어 수정 · sw team-okr-v77');
+console.log('✓ v76 tests passed: 말풍선 9종(무료 1=클래식 화이트 현행 그대로 + 유료 8 · 200/500/1000/2000💎 · EPIC/LG 시머·스파클·크라운) · 공개 로스터 bubble · 하위 팀원 미리보기 권한(관리자·팀장·리더 재귀) · get_daily_mission_preview_members · 보관함 7탭·스토어 6탭 횡스크롤 · dc-preview 배경/캐릭터 레이어 수정 · sw team-okr-v78');
