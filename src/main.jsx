@@ -39,7 +39,7 @@ import {applyAutoKeyResults} from './lib/krAuto';
 import {DEFAULT_POINT_SETTINGS,POINTS_EPOCH,buildMissions,getTitleRewardPoints,claimedKeysOfUser,baselineTitleIdsOfUser,balanceOfUserId,fetchPointsData,formatPoints,kstDateString,kstMonthString,daysBetween,normalizePointSettings,pointErrorMessage,pointEventKey,EMPTY_POINTS_DATA,hasAffordableItem} from './lib/points';
 import MissionSheet from './components/MissionSheet';
 import GoalBoard from './components/GoalBoard';
-import {buildQuestBoard,findO1PersonalKr,getWeeklyPace,addDaysStr,kstQuarterOf,resolveCoreObjectives,normalizeGoalMilestones} from './lib/v45';
+import {buildQuestBoard,findO1PersonalKr,getWeeklyPace,addDaysStr,kstQuarterOf,resolveCoreObjectives,normalizeGoalMilestones,salesCountLabel} from './lib/v45';
 import {normalizeDailyBoard,isMissingV46Error,tutorialInboxStatusMap,dailyPaidDates,parseV46PreviewDate,nextTutorialKey,tutorialRemainingCount,tutorialStepOf,isDailyMissionUnseen,missionAlertCount,V47_DAILY_SEEN_KEY,V46_TUTORIAL_MISSIONS,V46_TUTORIAL_CORE_KEYS,V46_TUTORIAL_GUIDE,V49_GUIDED_LABELS,V49_STEP_CONFIRM_MS,V48_WELCOME_DISMISS_KEY,V48_ADVANCE_MS,V48_DONE_DELAY_MS,V48_WELCOME_TITLE,V48_WELCOME_SUB,V48_WELCOME_CTA,V48_WELCOME_META,V48_WELCOME_LATER,V48_REWARD_CHIP} from './lib/v46';
 import NewsSheet from './components/NewsSheet';
 import ShopTab from './components/ShopTab';
@@ -156,7 +156,7 @@ function PlayerCard({member,rows,previousRows,titles=[],onOpenTitles,preferredTi
   <div className="player-stat-coaching">{attendance<3?'출근 3일 이상 쌓이면 맞춤 코칭이 열려요':(()=>{const lowest=valid.reduce((a,b)=>a.value<=b.value?a:b);const boundary=next(lowest.value);return boundary?<>지금 가장 올리기 좋은 스탯은 <b>{lowest.name}({lowest.value}점)</b>이에요. 현재 {lowest.detail} · {lowest.coach} <b>{lowest.value}점 → {boundary}점({tier(boundary)})</b> 구간까지 한 끗 올려봐요.</>:'현재 모든 스탯이 최고 점수 구간입니다.'})()}</div>
   <div className="player-pattern-heading"><h3>🕵️ 나도 몰랐던 숨은 패턴</h3><span>이번 달 플레이 스타일</span></div>
   <div className="player-patterns">
-   <article><small>🏆 이번 달 최고의 하루</small>{patternLocked?<b>🔒 출근 3일 이상 쌓이면 열려요</b>:best?<><strong>{bestDate} · {n(best.sales)}건</strong><span>전환율 {n(best.contacts)>0?(n(best.closes)/n(best.contacts)*100).toFixed(1)+'%':'—'} · 개발액 {fmt(n(best.development_amount))}만원</span></>:<b>기록이 더 필요해요</b>}</article>
+   <article><small>🏆 이번 달 최고의 하루</small>{patternLocked?<b>🔒 출근 3일 이상 쌓이면 열려요</b>:best?<><strong>{bestDate} · {n(best.sales)}건{salesCountLabel(n(best.sales))?' · '+salesCountLabel(n(best.sales)):''}</strong><span>전환율 {n(best.contacts)>0?(n(best.closes)/n(best.contacts)*100).toFixed(1)+'%':'—'} · 개발액 {fmt(n(best.development_amount))}만원</span></>:<b>기록이 더 필요해요</b>}</article>
    <article><small>📍 찰떡 지역</small>{patternLocked?<b>🔒 출근 3일 이상 쌓이면 열려요</b>:regions[0]?<><strong>{regions[0].name}</strong><span>평균 {fmt(regions[0].sales/regions[0].visits)}건 · 컨택 {fmt(regions[0].contacts/regions[0].visits)}회</span></>:mostVisited?<><strong>{mostVisited.name}</strong><span>최다 방문 · {mostVisited.visits}회</span></>:<b>지역 기록이 필요해요</b>}</article>
    <article><small>📅 잘 풀리는 요일</small>{patternLocked?<b>🔒 출근 3일 이상 쌓이면 열려요</b>:weekdays[0]?<><strong>{dayNames[weekdays[0].day]}</strong><span>전환율 {weekdays[0].contacts>0?(weekdays[0].closes/weekdays[0].contacts*100).toFixed(1)+'%':'—'} · 평균 {fmt(weekdays[0].sales/weekdays[0].visits)}건</span></>:<b>같은 요일 기록 2회 이상 필요</b>}</article>
   </div>

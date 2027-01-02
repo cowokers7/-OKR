@@ -123,7 +123,7 @@ const titlesOf = (rows, nowIso = '2026-12-31T09:00:00+09:00', month = '2026-12',
     assert.ok(!/\d+\s*건 (대박|팔았어요|세일즈했어요)/.test(it.text), `타인 소식에 원시 건수 금지: ${it.text}`);
   }
   assert.ok(otherItems.some(it => it.kind === 'monthly' && it.text === '월간 목표 달성!'), '타인 월간 목표 소식은 금액 없는 문구');
-  assert.ok(otherItems.some(it => it.kind === 'bigday' && it.text === '하루 3건 이상 세일즈!'), '타인 하루 대박 소식은 원시 건수 없음');
+  assert.ok(otherItems.some(it => it.kind === 'bigday' && it.text === '하루 3건+ 공 스매셔 세일즈!'), '타인 하루 공 스매셔 소식은 원시 건수 없음');
   // 본인 항목은 금액 유지
   assert.ok(masked.some(it => it.userId === 'u1' && it.kind === 'monthly' && /만원/.test(it.text)), '본인 월간 목표 소식은 금액 유지');
   // 관리자는 타인 금액 유지

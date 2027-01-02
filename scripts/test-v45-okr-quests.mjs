@@ -28,7 +28,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v69'"), 'sw.js team-okr-v69');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v70'"), 'sw.js team-okr-v70');
 assert.ok(main.includes("import './style-v45.css';"), 'v45 CSS 로드');
 assert.ok(existsSync('src/style-v45.css'), 'style-v45.css 존재');
 
@@ -194,7 +194,8 @@ assert.equal(k0.valueMain, '0');
 assert.equal(k0.valueRest, ' / 85만');
 assert.equal(k0.valueEm, ' (0%)');
 const big0 = b0.monthly.find((q) => q.id === 'monthly_bigday');
-assert.equal(big0.title, '빅 데이(하루 3건+) 3회');
+assert.equal(big0.title, '공 스매셔(하루 3건+) 3회');
+assert.equal(b0.weekly[1].title, '이번 주 공 스매셔 도전');
 assert.equal(big0.valueRest, ' / 3회');
 const zero0 = b0.monthly.find((q) => q.id === 'monthly_zero');
 assert.equal(zero0.title, '0건인 날 3일 이하로 지키기');
@@ -251,7 +252,7 @@ assert.equal(k1.bar.pct, 70, '59.5/85 = 70%');
 assert.equal(k1.valueEm, ' (70%)');
 assert.equal(k1.inbox, false);
 const big1 = b1.monthly.find((q) => q.id === 'monthly_bigday');
-assert.equal(big1.valueMain, '1', '빅 데이 1회');
+assert.equal(big1.valueMain, '1', '공 스매셔 1회');
 assert.equal(big1.bar.pct, 33);
 const zero1 = b1.monthly.find((q) => q.id === 'monthly_zero');
 assert.equal(zero1.valueMain, '0건인 날 1일');

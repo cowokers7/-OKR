@@ -4,6 +4,7 @@ import { X, Zap, Lock } from 'lucide-react';
 import { avatarHeadUrl } from '../lib/avatars';
 import RewardIcon from './RewardIcon';
 import { kstHourOf } from '../lib/characterQuotes';
+import { salesCountLabel } from '../lib/v45';
 
 const fmt = (v) => Math.max(0, Math.round(Number(v) || 0)).toLocaleString('ko-KR');
 
@@ -58,11 +59,14 @@ export default function DailyRewardModal({ open, data, onClose, onGoCharacter })
   const salesCount = Math.max(0, Math.round(Number(data.salesCount ?? xp.salesCount ?? 0)));
   const hourKst = Number.isFinite(Number(data.hourKst)) ? Number(data.hourKst) : kstHourOf(new Date());
   const nameRaw = String(data.memberName || '').replace(/님$/, '') || '플레이어';
+  // v70: 링커스 현장 하루 세일즈 별칭 — 2건=벨링어 · 3건=공 스매셔 · 4건=4공 · 5건=혼 · 6건+=N혼
+  const countLabel = salesCountLabel(salesCount);
+  const cheer = countLabel ? `오늘 하루 ${salesCount}건 — ${countLabel}! ` : '';
   const closingLine = salesCount <= 0
     ? '오늘은 세일즈가 없었어요. 내일 한 건이면 충분해요.'
     : hourKst >= 22
-      ? '오늘은 여기까지예요. 일찍 쉬세요.'
-      : '오늘 일지 남겼어요. 수고 많았어요, ' + nameRaw + '님.';
+      ? cheer + '오늘은 여기까지예요. 일찍 쉬세요.'
+      : cheer + '오늘 일지 남겼어요. 수고 많았어요, ' + nameRaw + '님.';
 
   const modal = (
     <div className="drw-bg" role="presentation" onClick={onClose}>

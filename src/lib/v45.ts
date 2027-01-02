@@ -3,7 +3,7 @@
 //  - 화면에 타인의 금액·건수·포인트를 만들지 않는다. O1 팀원 보드 % 는 서버 RPC(get_branch_o1_progress_pct)만 사용.
 //  - 포인트: DB 룰이 있는 것(일지 +100P · 실행 과제 +500P · KR +3,000P)만 coin 배지를 단다.
 //           주간 페이스·월간 KR 은 v66 마일스톤(evaluate_goal_milestones RPC)이 단계별 보상을 지급한다.
-//           빅 데이·제로일·지점 돌파는 지급 룰이 아직 없으므로 soon(준비중)로 표시만 한다.
+//           공 스매셔·제로일·지점 돌파는 지급 룰이 아직 없으므로 soon(준비중)로 표시만 한다.
 import { detectAutoMetric, countWeekdays } from './krAuto';
 import { KR_REWARD_DIAMONDS, INITIATIVE_REWARD_DIAMONDS } from './points';
 
@@ -97,6 +97,16 @@ export const fmtMan = (v: number): string => {
   return Number.isInteger(r) ? String(r) : r.toFixed(1);
 };
 export const fmtWon = (v: number): string => Math.round(num(v)).toLocaleString('en-US');
+/** v70: 링커스 현장 하루 세일즈 건수 별칭 — 2건=벨링어 · 3건=공 스매셔 · 4건=4공 · 5건=혼 · 6건+=N혼 */
+export function salesCountLabel(v: any): string {
+  const n = Math.floor(num(v));
+  if (n === 2) return '벨링어';
+  if (n === 3) return '공 스매셔';
+  if (n === 4) return '4공';
+  if (n === 5) return '혼';
+  if (n >= 6) return n + '혼';
+  return '';
+}
 
 export function kstTodayOf(now: Date = new Date()): string {
   return new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -423,7 +433,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
     id: 'weekly_bigday',
     status: wBig >= 1 ? 'done' : 'now',
     statusLabel: wBig >= 1 ? '완료' : '진행 중',
-    title: '이번 주 빅 데이 도전',
+    title: '이번 주 공 스매셔 도전',
     coin: null,
     soon: true,
     bonus: false,
@@ -511,7 +521,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
     id: 'monthly_bigday',
     status: mBig >= 3 ? 'done' : 'now',
     statusLabel: mBig >= 3 ? '완료' : '진행 중',
-    title: '빅 데이(하루 3건+) 3회',
+    title: '공 스매셔(하루 3건+) 3회',
     coin: null,
     soon: true,
     bonus: false,

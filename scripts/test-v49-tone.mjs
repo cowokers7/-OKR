@@ -40,7 +40,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v69'"), 'sw.js team-okr-v69');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v70'"), 'sw.js team-okr-v70');
 assert.ok(main.includes("import './style-v49.css';"), 'v49 CSS 로드');
 assert.ok(existsSync('src/style-v49.css'), 'v49 CSS 파일 존재');
 assert.ok(main.includes("import './style-v48.css';") && main.includes("import './style-v47.css';"), '이전 CSS 유지');
@@ -148,7 +148,7 @@ assert.ok(v46.includes('처음이시죠? 반가워요!') && v46.includes('3분�
 assert.ok(v46.includes("'아직 차례 전'") && v46.includes("'진행 중'") && v46.includes("'받았어요'") && v46.includes("'받으러 가기'"), 'v46 상태 라벨 최종안');
 assert.ok(v46.includes("hint: '여기를 누르면 우리 지점 목표가 펼쳐져요'") && v46.includes("hint: '말풍선을 세 번 누르면 다음 팁으로 바뀌어요'"), 'v46 코치마크 최종안');
 assert.ok(v45.includes('0건인 날 3일 이하로 지키기') && v45.includes('우리 지점 \' + fmtMan(branchTarget) + \'만원 돌파') && v45.includes("'월 목표를 4등분한 이번 주 몫이에요'"), 'v45 최종안');
-assert.ok(feed.includes("PUBLIC_MONTHLY_MASKED_TEXT = '월간 목표 달성!'") && feed.includes("PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 세일즈!'") && feed.includes('칭호를 받았어요') && feed.includes('를 샀어요') && feed.includes('건 세일즈했어요'), 'homeFeed 최종안');
+assert.ok(feed.includes("PUBLIC_MONTHLY_MASKED_TEXT = '월간 목표 달성!'") && feed.includes("PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건+ 공 스매셔 세일즈!'") && feed.includes('칭호를 받았어요') && feed.includes('를 샀어요') && feed.includes('건 세일즈 — '), 'homeFeed 최종안');
 assert.ok(points.includes("'아직 도전 중'") && points.includes("'내 화면에서만 받을 수 있어요'") && points.includes("'1월 1일부터 받을 수 있어요'") && points.includes("'받을 포인트 없음'") && points.includes("'실적 집계 중'"), 'points 최종안');
 assert.ok(rewardInbox.includes('캐릭터를 얻었어요') && rewardInbox.includes("n + '개 받았어요!'"), 'rewardInbox 최종안');
 assert.ok(diamonds.includes('에서 \' + item.speciesName + \' 캐릭터가 열려요.') && diamonds.includes('💎 더 있으면 살 수 있어요'), 'diamonds 최종안');

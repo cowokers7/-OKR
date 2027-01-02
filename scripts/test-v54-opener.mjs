@@ -15,7 +15,7 @@ const indexHtml = read('index.html');
 const sql = read('supabase/migrations/202701010008_v53_architecture_and_weekend.sql');
 
 // ---------- 0) sw 캐시 이름 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v69'") && !sw.includes('team-okr-v53'), 'sw.js team-okr-v69');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v70'") && !sw.includes('team-okr-v53'), 'sw.js team-okr-v70');
 assert.ok(sw.includes("'/icon-192.png?v=6'") && sw.includes("'/icon-512.png?v=6'") && sw.includes("'/apple-touch-icon.png?v=6'"), 'v54 포우 아이콘 프리캐시');
 
 // ---------- 1) 오프너 JSX (v55 4종 시간대 이미지 + 실시간 골드 게이지로 교체 · v53 장식은 여전히 0) ----------
@@ -98,4 +98,4 @@ for (const w of BANNED) {
   assert.ok(!openerBlock.includes(w), 'v54 오프너 금지어 0건: ' + w);
 }
 
-console.log('✓ v54 tests passed: 3안 포우 아이콘 5종(#133382) · v55 오프너 게이지 · sw team-okr-v69');
+console.log('✓ v54 tests passed: 3안 포우 아이콘 5종(#133382) · v55 오프너 게이지 · sw team-okr-v70');

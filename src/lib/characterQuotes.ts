@@ -4,6 +4,7 @@
 // - 기본 대사: 동물 성격별 5개씩 (밝고 자연스러운 1줄 존댓말 · 금지어 0건)
 // - 실데이터 대사: 본인(isSelf)일 때만! 확인할 미션 → 받을 보상(보상함) → 오늘 일지(17시 이후 우선) → 어제 세일즈 3건+ → 월간 목표 80~99%
 // - 타인 캐릭터 구경 중(!isSelf)에는 그 동물의 성격별 일반 인사만 노출 (보상·일지 넛지·금액·건수 0건)
+import { salesCountLabel } from './v45';
 
 export type QuoteAction = 'missions' | 'rewards' | 'upload' | 'okr' | null;
 export type QuoteSource = 'data' | 'greeting';
@@ -246,7 +247,7 @@ export function buildQuoteCandidates(input: QuoteInput): CharacterQuote[] {
   if (yesterdaySales >= 3) {
     data.push({
       id: 'data-sales',
-      text: '어제 ' + yesterdaySales + '건 세일즈했어요. 오늘도 이 페이스로 가요.',
+      text: '어제 ' + yesterdaySales + '건 세일즈 — ' + salesCountLabel(yesterdaySales) + '. 오늘도 이 페이스로 가요.',
       action: null,
       source: 'data',
       avatarId: id,

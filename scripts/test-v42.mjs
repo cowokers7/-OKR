@@ -14,7 +14,7 @@ const css = read('src/style-v3.css');
 
 // 0) 절대 불변: 점검 모드 ON 유지 · 관리자 1억 P/원장/보상함은 마이그레이션에서 미변경
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v69'"), 'sw.js team-okr-v69');
+assert.ok(read('public/sw.js').includes("CACHE_NAME = 'team-okr-v70'"), 'sw.js team-okr-v70');
 
 // 1) 보상함 초기 sync 레이스 (#1)
 assert.ok(main.includes('createRewardSyncRunner'), '보상함 sync 직렬 실행기 사용');

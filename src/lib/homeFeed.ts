@@ -1,6 +1,7 @@
 // 홈 '최근 소식' 자동 생성 피드 — 업무일지·칭호·샵 주문 데이터에서 100% 자동 생성 (수동 입력 0, DB 변경 없음)
 import { selectRepresentativeTitle } from './titles';
 import { getAvatar } from './avatars';
+import { salesCountLabel } from './v45';
 
 export type HomeFeedKind = 'bigday' | 'monthly' | 'shop' | 'title';
 
@@ -84,7 +85,7 @@ export function homeFeedDateLabel(epoch: number, now: Date = new Date()): string
 }
 
 export const PUBLIC_MONTHLY_MASKED_TEXT = '월간 목표 달성!';
-export const PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 세일즈!';
+export const PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건+ 공 스매셔 세일즈!';
 
 /** 본인·관리자가 아닌 타인의 소식에서 금액 괄호·원시 건수를 제거한다 */
 export function maskHomeFeedItemForViewer<T extends HomeFeedItem>(item: T, viewerId: string | null | undefined, isAdmin: boolean): T {
@@ -170,7 +171,7 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
     push('shop', uid, '🛍️', `샵에서 '${itemName}'를 샀어요`, t, String(o?.id || t));
   }
 
-  // 4) 하루 3건+ 대박 — 하루 합산 세일즈 3건 이상
+  // 4) 하루 3건+ 공 스매셔 — 하루 합산 세일즈 3건 이상 (4건=4공 · 5건=혼 · 6건+=N혼)
   const daySales = new Map<string, { userId: string; date: string; sales: number }>();
   for (const r of rows) {
     const uid = r?.author_id; const d = String(r?.report_date || '').slice(0, 10);
@@ -182,7 +183,8 @@ export function buildHomeFeed({ members, reports, titlesByMember, orders, avatar
   }
   for (const [key, v] of daySales) {
     if (v.sales < 3) continue;
-    push('bigday', v.userId, '🔥', `하루 ${v.sales}건 세일즈했어요`, dayEpoch(v.date), key);
+    const label = salesCountLabel(v.sales);
+    push('bigday', v.userId, '🔥', `하루 ${v.sales}건 세일즈 — ${label}!`, dayEpoch(v.date), key);
   }
 
   const rank: Record<HomeFeedKind, number> = { bigday: 0, monthly: 1, shop: 2, title: 3 };
@@ -219,7 +221,8 @@ export function publicFeedToHomeItems(rows: Array<Record<string, any>> | null | 
     const kind: HomeFeedKind = kindRaw === 'sales_3plus' ? 'bigday' : kindRaw === 'monthly_goal_hit' ? 'monthly' : 'title';
     const emoji = kind === 'bigday' ? '🔥' : kind === 'monthly' ? '🎯' : '🏆';
     const fallbackText = kind === 'bigday' ? PUBLIC_BIGDAY_MASKED_TEXT : kind === 'monthly' ? PUBLIC_MONTHLY_MASKED_TEXT : (ev?.title_name ? `'${ev.title_name}' 칭호를 받았어요` : '칭호를 받았어요');
-    const text = String(ev?.message || fallbackText).trim() || fallbackText;
+    // v70: 서버 공개 소식의 옛 문구('하루 3건 이상 대박!') 대신 현장 용어(공 스매셔) 문구로 통일한다
+    const text = kind === 'bigday' ? PUBLIC_BIGDAY_MASKED_TEXT : (String(ev?.message || fallbackText).trim() || fallbackText);
     const date = dayEpoch(dateStr);
     const name = String(ev?.full_name || roster.full_name || '팀원');
     const avatarId = String(ev?.avatar_id || roster.avatar_id || 'shiba');

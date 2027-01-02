@@ -39,14 +39,14 @@ const diamonds = read('src/lib/diamonds.ts');
 const sw = read('public/sw.js');
 
 // ---------- 0) 배포·기본 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v69'") && !sw.includes('team-okr-v62'), 'sw.js CACHE_NAME = team-okr-v69');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v70'") && !sw.includes('team-okr-v62'), 'sw.js CACHE_NAME = team-okr-v70');
 assert.ok(main.includes("import './style-v63.css';"), 'main.jsx: style-v63.css import');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'MAINTENANCE_LOCK_NON_ADMIN=true 유지');
 
 // ---------- 1) 필수 교체 11곳 (+ placeholder) ----------
-assert.ok(feed.includes("PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건 이상 세일즈!'"), 'homeFeed: 타인 하루 대박 = 세일즈');
-assert.ok(feed.includes('`하루 ${v.sales}건 세일즈했어요`') && !feed.includes('팔았어요'), 'homeFeed: 하루 N건 세일즈했어요');
-assert.ok(quotes.includes("'어제 ' + yesterdaySales + '건 세일즈했어요. 오늘도 이 페이스로 가요.'"), 'characterQuotes: 어제 N건 세일즈했어요');
+assert.ok(feed.includes("PUBLIC_BIGDAY_MASKED_TEXT = '하루 3건+ 공 스매셔 세일즈!'"), 'homeFeed: 타인 하루 공 스매셔 = 세일즈');
+assert.ok(feed.includes('`하루 ${v.sales}건 세일즈 — ${label}!`') && !feed.includes('팔았어요'), 'homeFeed: 하루 N건 세일즈 — 현장 별칭');
+assert.ok(quotes.includes("'어제 ' + yesterdaySales + '건 세일즈 — ' + salesCountLabel(yesterdaySales) + '. 오늘도 이 페이스로 가요.'"), 'characterQuotes: 어제 N건 세일즈 — 현장 별칭');
 assert.ok(quotes.includes("'결정은 시민이, 시도는 내가! 자신 있게!'"), 'characterQuotes: 결정은 시민이');
 assert.ok(titles.includes('어떤 시민을 만나도'), 'titles: 백전노장 — 어떤 시민을 만나도');
 assert.ok(titles.includes('결정은 시민이,'), 'titles: 클로징 러버 — 결정은 시민이');
@@ -64,16 +64,16 @@ assert.ok(main.includes('placeholder="이 목표를 달성하면 팀과 시민·
   const reports = [row('u1', '2026-12-30', { sales: 4 }), row('u2', '2026-12-30', { sales: 4 }), row('u3', '2026-12-30', { sales: 2 })];
   const now = new Date('2026-12-30T20:00:00+09:00');
   const mine = F.buildHomeFeed({ members, reports, titlesByMember: {}, orders: [], avatarIdOf: () => 'shiba', now, limit: 20, viewerId: 'u1', isAdmin: false });
-  assert.ok(mine.some((it) => it.userId === 'u1' && it.kind === 'bigday' && it.text === '하루 4건 세일즈했어요'), '본인 하루 대박 = "하루 4건 세일즈했어요"');
+  assert.ok(mine.some((it) => it.userId === 'u1' && it.kind === 'bigday' && it.text === '하루 4건 세일즈 — 4공!'), '본인 하루 대박 = "하루 4건 세일즈 — 4공!"');
   const masked = F.buildHomeFeed({ members, reports, titlesByMember: {}, orders: [], avatarIdOf: () => 'shiba', now, limit: 20, viewerId: 'u1', isAdmin: false });
   const otherBig = masked.filter((it) => it.userId === 'u2' && it.kind === 'bigday');
-  assert.ok(otherBig.length >= 1 && otherBig.every((it) => it.text === '하루 3건 이상 세일즈!'), '타인 하루 대박 = "하루 3건 이상 세일즈!"(원시 건수 0)');
-  assert.equal(F.PUBLIC_BIGDAY_MASKED_TEXT, '하루 3건 이상 세일즈!');
+  assert.ok(otherBig.length >= 1 && otherBig.every((it) => it.text === '하루 3건+ 공 스매셔 세일즈!'), '타인 하루 대박 = "하루 3건+ 공 스매셔 세일즈!"(원시 건수 0)');
+  assert.equal(F.PUBLIC_BIGDAY_MASKED_TEXT, '하루 3건+ 공 스매셔 세일즈!');
 }
 {
   const c = Q.buildQuoteCandidates({ avatarId: 'lion', isSelf: true, now: new Date('2026-12-31T19:30:00+09:00'), missionBadge: 0, hasTodayReport: true, yesterdaySales: 4, monthlyRatePercent: null });
   const byId = Object.fromEntries(c.map((x) => [x.id, x.text]));
-  assert.equal(byId['data-sales'], '어제 4건 세일즈했어요. 오늘도 이 페이스로 가요.');
+  assert.equal(byId['data-sales'], '어제 4건 세일즈 — 4공. 오늘도 이 페이스로 가요.');
   for (const id of Object.keys(Q.CHARACTER_DEFAULT_QUOTES)) {
     for (const line of Q.CHARACTER_DEFAULT_QUOTES[id]) {
       assert.ok(!line.includes('~'), 'characterQuotes ' + id + ' 물결표(~) 제거: ' + line);
@@ -165,4 +165,4 @@ if (fs.existsSync(assetDir)) {
   assert.ok(js.includes('지금은 구할 수 없는 아이템이에요.'), '번들 스토어 미판매 문구 보존');
 }
 
-console.log('✓ v63 tests passed: 현장 용어 통일(판매→세일즈·고객→시민·계약→약정·매출→개발) · 스토어 문구 보존 · 말풍선 고아 줄바꿈 0 · Step 7 툴팁 말풍선 위 · 캐릭터/말풍선 3탭 카운트 · 탭마다 팁 교체 · 포인트 히어로 카드 · sw team-okr-v69');
+console.log('✓ v63 tests passed: 현장 용어 통일(판매→세일즈·고객→시민·계약→약정·매출→개발) · 스토어 문구 보존 · 말풍선 고아 줄바꿈 0 · Step 7 툴팁 말풍선 위 · 캐릭터/말풍선 3탭 카운트 · 탭마다 팁 교체 · 포인트 히어로 카드 · sw team-okr-v70');
