@@ -36,7 +36,7 @@ export default function PointsModal({ open, onClose, loading, ready, reason, led
           <div className="cur-earn-grid cur-earn-grid-points">
             {guide.map((g) => (
               <span key={g.key} className="cur-earn-row">
-                <i>{g.label}</i><span>{formatPoints(g.points)}P</span>
+                <i>{g.label}</i><span>{formatPoints(g.points)}P{Number(g.diamonds) > 0 && <> · <RewardIcon name="diamond" size={11}/> {formatPoints(g.diamonds)}</>}</span>
               </span>
             ))}
           </div>

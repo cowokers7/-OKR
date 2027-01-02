@@ -5,6 +5,7 @@
 //           주간 페이스·월간 KR 은 v66 마일스톤(evaluate_goal_milestones RPC)이 단계별 보상을 지급한다.
 //           빅 데이·제로일·지점 돌파는 지급 룰이 아직 없으므로 soon(준비중)로 표시만 한다.
 import { detectAutoMetric, countWeekdays } from './krAuto';
+import { KR_REWARD_DIAMONDS, INITIATIVE_REWARD_DIAMONDS } from './points';
 
 // v53 B4: O1·O2·O3 고정 UUID 하드코딩 제거 — 현재 KST 분기(YYYY-QN) 또는 최신 활성 목표의
 // 코드·제목·KR 패턴으로 동적 매칭한다 (4/1·7/1·10/1·해 넘김에도 새 목표를 바로 인식).
@@ -281,6 +282,8 @@ export interface QuestView {
   title: string;
   /** DB 룰이 있는 실제 포인트(일지·실행 과제·KR)만 숫자. 없으면 null */
   coin: number | null;
+  /** v68: 같은 보상에 함께 지급되는 전환 다이아 (실행 과제 25 · KR 150) — 없으면 생략 */
+  coinDiamonds?: number;
   /** 지급 룰 미구현 → '준비중' 배지 */
   soon: boolean;
   /** '보너스' 문구 표시(지점 돌파) */
@@ -332,8 +335,8 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
   const missions = Array.isArray(input.missions) ? input.missions : [];
   const summary = input.branchSummary || null;
   const dailyPoints = num(settings.daily_report_points) || 50; // v67: 일지 기본 100P → 50P
-  const initiativePoints = num(settings.initiative_points) || 500;
-  const krPoints = num(settings.kr_points) || 3000;
+  const initiativePoints = num(settings.initiative_points) || 250; // v68: 실행 과제 500P → 250P
+  const krPoints = num(settings.kr_points) || 1500; // v68: KR 3,000P → 1,500P
 
   const myRows = uid ? reports.filter((r) => r && r.author_id === uid) : [];
   const rowsWithDate = myRows.map((r) => ({ ...r, _d: String(r.report_date || '').slice(0, 10) })).filter((r) => r._d);
@@ -448,6 +451,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       statusLabel: completed ? '완료' : '진행 중',
       title: String(i.title || '실행 과제'),
       coin: reward > 0 ? reward : null,
+      coinDiamonds: reward > 0 ? INITIATIVE_REWARD_DIAMONDS : 0, // v68: 과제 완료 💎25
       soon: false,
       bonus: false,
       bar: { pct: progress, big: false },
@@ -488,6 +492,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       statusLabel: done ? '완료' : '진행 중',
       title: name + ' 월 개발 ' + fmtMan(target) + '만원',
       coin: reward > 0 ? reward : null,
+      coinDiamonds: reward > 0 ? KR_REWARD_DIAMONDS : 0, // v68: KR 100% 💎150
       soon: false,
       bonus: false,
       bar: { pct: clampPct(pctRaw), big: true },
@@ -566,24 +571,26 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
 
 // ---------------------------------------------------------------------------
 // v66: 주간·월간 목표 마일스톤 — DB evaluate_goal_milestones(date) RPC 와 1:1 스펙
-//   · 주간(weekly_pace · 기준 = 본인 월 목표 ÷ 4 · 월~일 KST): 25% +50P · 50% +100P · 75% +150P · 100% +300P · 다이아 10
-//   · 월간(monthly_kr · 기준 = 본인 O1 개인 월 목표 · 1일~말일 KST): 25% +150P · 50% +250P · 75% +350P · 100% +500P · 다이아 20 · 120% +400P · 다이아 30
+//   · 주간(weekly_pace · 기준 = 본인 월 목표 ÷ 4 · 월~일 KST) [v68]: 25% +25P·💎5 · 50% +50P·💎5 · 75% +75P·💎10 · 100% +150P·💎25 (주당 300P·💎45)
+//   · 월간(monthly_kr · 기준 = 본인 O1 개인 월 목표 · 1일~말일 KST) [v68]: 25% +75P·💎10 · 50% +125P·💎15 · 75% +175P·💎20 · 100% +250P·💎45 · 120% +200P·💎50 (월간 825P·💎140)
 //   · 상태: locked(잠금) / reached(수령 가능 — 보상함 대기) / claimed(수령 완료)
 //   · 서버 RPC 응답이 정본. RPC 미적용·타인 화면(viewingOther)에서는 같은 스펙으로 로컬 진행 상태만 계산한다(source 'local').
 // ---------------------------------------------------------------------------
 export interface MilestoneTierSpec { tier: number; points: number; diamonds: number }
 export const WEEKLY_MILESTONE_SPEC: MilestoneTierSpec[] = [
-  { tier: 25, points: 50, diamonds: 0 },
-  { tier: 50, points: 100, diamonds: 0 },
-  { tier: 75, points: 150, diamonds: 0 },
-  { tier: 100, points: 300, diamonds: 10 },
+  // v68: 포인트 절반 + 다이아 전환 (전: 50/100/150/300P · 💎10)
+  { tier: 25, points: 25, diamonds: 5 },
+  { tier: 50, points: 50, diamonds: 5 },
+  { tier: 75, points: 75, diamonds: 10 },
+  { tier: 100, points: 150, diamonds: 25 },
 ];
 export const MONTHLY_MILESTONE_SPEC: MilestoneTierSpec[] = [
-  { tier: 25, points: 150, diamonds: 0 },
-  { tier: 50, points: 250, diamonds: 0 },
-  { tier: 75, points: 350, diamonds: 0 },
-  { tier: 100, points: 500, diamonds: 20 },
-  { tier: 120, points: 400, diamonds: 30 },
+  // v68: 포인트 절반 + 다이아 전환 (전: 150/250/350/500/400P · 💎20/30)
+  { tier: 25, points: 75, diamonds: 10 },
+  { tier: 50, points: 125, diamonds: 15 },
+  { tier: 75, points: 175, diamonds: 20 },
+  { tier: 100, points: 250, diamonds: 45 },
+  { tier: 120, points: 200, diamonds: 50 },
 ];
 export type MilestoneTierStatus = 'locked' | 'reached' | 'claimed';
 export interface MilestoneTier {

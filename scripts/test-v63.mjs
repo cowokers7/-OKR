@@ -39,7 +39,7 @@ const diamonds = read('src/lib/diamonds.ts');
 const sw = read('public/sw.js');
 
 // ---------- 0) 배포·기본 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'") && !sw.includes('team-okr-v62'), 'sw.js CACHE_NAME = team-okr-v67');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'") && !sw.includes('team-okr-v62'), 'sw.js CACHE_NAME = team-okr-v68');
 assert.ok(main.includes("import './style-v63.css';"), 'main.jsx: style-v63.css import');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'MAINTENANCE_LOCK_NON_ADMIN=true 유지');
 
@@ -165,4 +165,4 @@ if (fs.existsSync(assetDir)) {
   assert.ok(js.includes('지금은 구할 수 없는 아이템이에요.'), '번들 스토어 미판매 문구 보존');
 }
 
-console.log('✓ v63 tests passed: 현장 용어 통일(판매→세일즈·고객→시민·계약→약정·매출→개발) · 스토어 문구 보존 · 말풍선 고아 줄바꿈 0 · Step 7 툴팁 말풍선 위 · 캐릭터/말풍선 3탭 카운트 · 탭마다 팁 교체 · 포인트 히어로 카드 · sw team-okr-v67');
+console.log('✓ v63 tests passed: 현장 용어 통일(판매→세일즈·고객→시민·계약→약정·매출→개발) · 스토어 문구 보존 · 말풍선 고아 줄바꿈 0 · Step 7 툴팁 말풍선 위 · 캐릭터/말풍선 3탭 카운트 · 탭마다 팁 교체 · 포인트 히어로 카드 · sw team-okr-v68');

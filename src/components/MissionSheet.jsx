@@ -15,6 +15,16 @@ const TABS = [
 ];
 const CAPTION = { daily: '오늘의 퀘스트', weekly: '이번 주 퀘스트', monthly: '이번 달 퀘스트' };
 
+/** v68: 전환 다이아 인라인 SVG (이모지 0) — GoalMilestoneTrack 의 보석 아이콘과 동일 도형 */
+function IconGem({ size = 11 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M6.2 3.2h11.6L22 9 12 21 2 9l4.2-5.8Z" fill="#7DD3FC" stroke="#0369A1" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M2 9h20M9.2 3.4 12 9l2.8-5.6M12 9v11.4" fill="none" stroke="#0369A1" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function nodeIcon(q) {
   if (q.status === 'done') return <IconCheck size={16} />;
   if (q.status === 'locked' || q.status === 'over') return <IconLock size={15} />;
@@ -41,7 +51,7 @@ function QuestCard({ q, viewingOther, onOpenRewardInbox, milestone = null, miles
           {q.coin !== null ? (
             <span className="v45q-reward">
               {q.bonus && <span className="bn">보너스</span>}
-              <IconCoinP size={13} />+{formatPoints(q.coin)}P
+              <IconCoinP size={13} />+{formatPoints(q.coin)}P{Number(q.coinDiamonds) > 0 && <em className="v45q-reward-gem" aria-label={'다이아 ' + q.coinDiamonds}><IconGem size={10} />+{formatPoints(q.coinDiamonds)}</em>}
             </span>
           ) : q.bonus ? (
             <span className="v45q-reward"><span className="bn">보너스</span></span>

@@ -32,7 +32,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'"), 'sw.js team-okr-v67');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
 assert.ok(main.includes("import './style-v48.css';"), 'v48 CSS 로드');
 assert.ok(main.includes("import './style-v47.css';") && main.includes("import './style-v46.css';"), '이전 CSS 유지');
 assert.ok(existsSync('src/style-v48.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v48 파일 존재');
@@ -69,7 +69,7 @@ assert.equal(V.V48_TUT_CARD_TITLE, '첫 시작 튜토리얼 완료');
 assert.equal(V.V48_WELCOME_CTA, '둘러보기 시작');
 assert.equal(V.V48_WELCOME_LATER, '나중에 볼게요');
 assert.equal(V.V48_WELCOME_DISMISS_KEY, 'champions-tut-welcome-dismissed');
-assert.ok(V.V48_WELCOME_META.includes('3분') && V.V48_WELCOME_META.includes('800P') && V.V48_WELCOME_META.includes('다이아 70'), '웰컴 메타 문구');
+assert.ok(V.V48_WELCOME_META.includes('3분') && V.V48_WELCOME_META.includes('400P') && V.V48_WELCOME_META.includes('다이아 110'), '웰컴 메타 문구');
 assert.ok(V.V48_WELCOME_TITLE.includes('반가워요') && V.V48_WELCOME_SUB.includes('보상함에서 받아요'), 'v49 웰컴 문구');
 
 // ---------- 3) 미션 빨간 배지 = 1 또는 2 ----------

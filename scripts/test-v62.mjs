@@ -49,7 +49,7 @@ const css62 = read('src/style-v62.css');
 const sw = read('public/sw.js');
 
 // ---------- 0) 배포·기본 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'") && !sw.includes('team-okr-v61'), 'sw.js CACHE_NAME = team-okr-v67');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'") && !sw.includes('team-okr-v61'), 'sw.js CACHE_NAME = team-okr-v68');
 assert.ok(main.includes("import './style-v62.css';"), 'main.jsx: style-v62.css import');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'MAINTENANCE_LOCK_NON_ADMIN=true 유지');
 
@@ -185,8 +185,8 @@ assert.equal(cmp.best.ym, '2026-12'); assert.equal(cmp.best.actual, 80);
 assert.equal(V.monthlyComparison([], '2027-01').hasRecord, false, '기록 없음 = 첫 달');
 assert.equal(V.shiftYm('2027-01', -1), '2026-12'); assert.equal(V.shiftYm('2027-01', -7), '2026-06');
 const rw = V.monthlyRewardPreview(P.DEFAULT_POINT_SETTINGS, {});
-assert.equal(rw.points, 3000); assert.equal(rw.diamonds, 500); assert.equal(rw.title.name, '월간 완주자'); assert.ok(rw.title.emoji.length > 0, '월간 칭호 아이콘 = TITLE_DEFS 데이터');
-assert.equal(rw.over.points, 4500); assert.equal(rw.over.diamonds, 1000);
+assert.equal(rw.points, 1500); assert.equal(rw.diamonds, 650); assert.equal(rw.title.name, '월간 완주자'); assert.ok(rw.title.emoji.length > 0, '월간 칭호 아이콘 = TITLE_DEFS 데이터'); // v68: 3,000→1,500P · 등급 500+전환 150=650💎
+assert.equal(rw.over.points, 2250); assert.equal(rw.over.diamonds, 1225); // v68: 4,500→2,250P · 등급 1,000+전환 225=1,225💎
 
 // ---------- ⑫ 이번 주 목표 전용 팝업 ----------
 assert.ok(weeklyModal.includes('이번 주 목표') && weeklyModal.includes('요일별 기록') && weeklyModal.includes('주간 미션'), '이번 주 목표 팝업: 목표·요일별 기록·주간 미션');
@@ -262,4 +262,4 @@ for (const f of [...newFiles, 'src/components/CharacterTab.jsx', 'src/components
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어 ' + w + ' in ' + f);
 }
 
-console.log('✓ v62 tests passed: 13대 패치 — 보관함(옷장) 4탭 · 기본 배경 소프트 그레이 · 첫눈/함박눈 · 축소 잔상 0 · 1P=1원 · 알약 팝업 대칭 · O1 달성률 기준 · 도감 팀원 필터 삭제 · O1→프로필 · 말풍선 귀 위 18px · 월간 리뉴얼 · 주간 전용 팝업 · 도감 4탭/보유 대비 · sw team-okr-v67');
+console.log('✓ v62 tests passed: 13대 패치 — 보관함(옷장) 4탭 · 기본 배경 소프트 그레이 · 첫눈/함박눈 · 축소 잔상 0 · 1P=1원 · 알약 팝업 대칭 · O1 달성률 기준 · 도감 팀원 필터 삭제 · O1→프로필 · 말풍선 귀 위 18px · 월간 리뉴얼 · 주간 전용 팝업 · 도감 4탭/보유 대비 · sw team-okr-v68');

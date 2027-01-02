@@ -362,10 +362,10 @@ export default function TutorialOverlay({
             <span className="v47-celebrate-spark s3" aria-hidden="true" />
             <span className="v47-celebrate-ico" aria-hidden="true"><IconStar size={26} /></span>
             <h3>{celebrate.title || '튜토리얼 끝!'}</h3>
-            <p>{celebrate.sub || '800P · 다이아 70이 보상함에 있어요'}</p>
+            <p>{celebrate.sub || '400P · 다이아 110이 보상함에 있어요'}</p>
             <div className="v47-celebrate-chips">
-              <span className="v47-celebrate-chip p"><IconBolt size={13} />800P</span>
-              <span className="v47-celebrate-chip d"><RewardIcon name="diamond" size={13} />다이아 70</span>
+              <span className="v47-celebrate-chip p"><IconBolt size={13} />400P</span>
+              <span className="v47-celebrate-chip d"><RewardIcon name="diamond" size={13} />다이아 110</span>
             </div>
             <div className="v47-celebrate-btns">
               <button type="button" className="v47-celebrate-btn primary" data-v48-celebrate-cta="1" onClick={() => onOpenRewardInbox && onOpenRewardInbox()}>

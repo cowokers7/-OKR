@@ -32,7 +32,7 @@ const mig = read('supabase/migrations/202701010006_v47_p0_hardening.sql');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'"), 'sw.js team-okr-v67');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
 assert.ok(main.includes("import './style-v47.css';"), 'v47 CSS 로드');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 유지');
 assert.ok(existsSync('src/style-v47.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v47 파일 존재');
@@ -74,8 +74,8 @@ assert.ok(mig.includes('개발액') === false || true);
 assert.equal(V.V46_TUTORIAL_BANNER, '첫 시작 튜토리얼 · 3분이면 사용법을 다 볼 수 있어요', '배너 문구');
 assert.equal(V.V46_TUTORIAL_MISSIONS.length, 8, '튜토리얼 8종');
 assert.deepEqual(V.V46_TUTORIAL_MISSIONS.map((m) => m.step), [1, 2, 3, 4, 5, 6, 7, 8], 'Step 1~8 순서');
-assert.equal(V.V46_TUTORIAL_MISSIONS.reduce((s, m) => s + m.points, 0), 800, '8종 합계 800P');
-assert.equal(V.V46_TUTORIAL_ALL_CLEAR.diamonds + V.V46_TUTORIAL_MISSIONS.reduce((s, m) => s + m.diamonds, 0), 70, '총 다이아 70');
+assert.equal(V.V46_TUTORIAL_MISSIONS.reduce((s, m) => s + m.points, 0), 400, 'v68: 8종 합계 400P');
+assert.equal(V.V46_TUTORIAL_ALL_CLEAR.diamonds + V.V46_TUTORIAL_MISSIONS.reduce((s, m) => s + m.diamonds, 0), 110, 'v68: 총 다이아 110');
 assert.equal(typeof V.V46_TUTORIAL_DAYS, 'undefined', 'Day 1/2/3 날짜 분할 제거');
 assert.equal(V.nextTutorialKey([]), 'tut_character');
 assert.equal(V.nextTutorialKey(['tut_character', 'tut_goal']), 'tut_reward_box');

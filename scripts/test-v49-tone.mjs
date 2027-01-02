@@ -40,7 +40,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'"), 'sw.js team-okr-v67');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
 assert.ok(main.includes("import './style-v49.css';"), 'v49 CSS 로드');
 assert.ok(existsSync('src/style-v49.css'), 'v49 CSS 파일 존재');
 assert.ok(main.includes("import './style-v48.css';") && main.includes("import './style-v47.css';"), '이전 CSS 유지');
@@ -144,7 +144,7 @@ assert.ok(track.includes('자동으로 세어요') && track.includes('오늘 3�
 assert.ok(mission.includes('오늘 일지를 남기면 퀘스트가 채워져요.') && mission.includes('1월 1일 0시부터 포인트가 쌓여요') && mission.includes("'아직 받을 보상이 없어요'"), 'MissionSheet 최종안');
 assert.ok(inbox.includes('아직 받을 보상이 없어요.') && inbox.includes('최근 받은 보상') && inbox.includes('받음') && inbox.includes('아직은 받을 수 없어요. 조건이 채워지면 보상함에 올라와요.'), 'RewardInboxSheet 최종안');
 assert.ok(v46.includes("title: '캐릭터 돌려보기'") && v46.includes("title: '우리 지점 목표 보기'") && v46.includes("title: '보상함 열어보기'") && v46.includes("title: '내 강점·보완 팁 보기'") && v46.includes("title: '스토어 구경하기'") && v46.includes("title: '도감에서 다음 칭호 보기'") && v46.includes("title: '말풍선 팁 보기'") && v46.includes("title: '+ 일지 창 미리 보기'"), 'v46 튜토리얼 8단계 제목 최종안');
-assert.ok(v46.includes('처음이시죠? 반가워요!') && v46.includes('3분이면 앱 사용법을 다 볼 수 있어요. 다 마치면 800P와 다이아 70을 보상함에서 받아요.') && v46.includes("V48_WELCOME_CTA = '둘러보기 시작'"), 'v46 웰컴 카드 최종안');
+assert.ok(v46.includes('처음이시죠? 반가워요!') && v46.includes('3분이면 앱 사용법을 다 볼 수 있어요. 다 마치면 400P와 다이아 110을 보상함에서 받아요.') && v46.includes("V48_WELCOME_CTA = '둘러보기 시작'"), 'v46 웰컴 카드 최종안');
 assert.ok(v46.includes("'아직 차례 전'") && v46.includes("'진행 중'") && v46.includes("'받았어요'") && v46.includes("'받으러 가기'"), 'v46 상태 라벨 최종안');
 assert.ok(v46.includes("hint: '여기를 누르면 우리 지점 목표가 펼쳐져요'") && v46.includes("hint: '말풍선을 세 번 누르면 다음 팁으로 바뀌어요'"), 'v46 코치마크 최종안');
 assert.ok(v45.includes('0건인 날 3일 이하로 지키기') && v45.includes('우리 지점 \' + fmtMan(branchTarget) + \'만원 돌파') && v45.includes("'월 목표를 4등분한 이번 주 몫이에요'"), 'v45 최종안');

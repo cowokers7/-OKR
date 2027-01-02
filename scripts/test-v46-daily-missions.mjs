@@ -28,7 +28,7 @@ const mig = read('supabase/migrations/202701010005_v46_tutorial_and_dynamic_dail
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'"), 'sw.js team-okr-v67');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 로드');
 assert.ok(existsSync('src/style-v46.css') && existsSync('src/components/DailyMissionTrack.jsx') && existsSync('src/lib/v46.ts'), 'v46 파일 존재');
 
@@ -72,11 +72,11 @@ assert.equal(V.V46_TUTORIAL_MISSIONS.length, 8, '튜토리얼 8종');
 assert.deepEqual(V.V46_TUTORIAL_MISSIONS.map((m) => m.key), [
   'tut_character', 'tut_goal', 'tut_reward_box', 'tut_stats', 'tut_store', 'tut_titles', 'tut_quotes', 'tut_upload',
 ]);
-assert.equal(V.V46_TUTORIAL_MISSIONS.reduce((s, m) => s + m.points, 0), 800, '8종 합계 +800P');
-assert.equal(V.V46_TUTORIAL_MISSIONS.reduce((s, m) => s + m.diamonds, 0), 20, '보상함 열기 +20다이아');
+assert.equal(V.V46_TUTORIAL_MISSIONS.reduce((s, m) => s + m.points, 0), 400, 'v68: 8종 합계 +400P');
+assert.equal(V.V46_TUTORIAL_MISSIONS.reduce((s, m) => s + m.diamonds, 0), 60, 'v68: 단계별 다이아 합 60 (3단계 25 포함)');
 assert.equal(V.V46_TUTORIAL_ALL_CLEAR.diamonds, 50, '올클리어 +50다이아');
-assert.equal(V.V46_TUTORIAL_TOTAL.points, 800);
-assert.equal(V.V46_TUTORIAL_TOTAL.diamonds, 70, '총 💎70');
+assert.equal(V.V46_TUTORIAL_TOTAL.points, 400, 'v68: 총 400P');
+assert.equal(V.V46_TUTORIAL_TOTAL.diamonds, 110, 'v68: 총 💎110');
 assert.equal(V.V46_TUTORIAL_MISSIONS.filter((m) => m.day === 1).length, 3, 'Day1 3종');
 assert.equal(V.V46_TUTORIAL_MISSIONS.filter((m) => m.day === 2).length, 3, 'Day2 3종');
 assert.equal(V.V46_TUTORIAL_MISSIONS.filter((m) => m.day === 3).length, 2, 'Day3 2종');
@@ -104,8 +104,8 @@ assert.equal(V.isMissingV46Error({ code: '23505', message: 'duplicate key' }), f
   assert.equal(v0.quests.length, 8, '퀘스트 8종 단일 트랙');
   assert.equal(v0.doneCount, 0);
   assert.equal(v0.complete, false);
-  assert.equal(v0.totalPoints, 800);
-  assert.equal(v0.totalDiamonds, 70);
+  assert.equal(v0.totalPoints, 400);
+  assert.equal(v0.totalDiamonds, 110);
   assert.equal(v0.activeKey, 'tut_character', 'Step 1 활성');
   assert.equal(v0.activeStep, 1);
   assert.equal(v0.progressPct, 0);
@@ -137,8 +137,8 @@ assert.equal(V.isMissingV46Error({ code: '23505', message: 'duplicate key' }), f
   assert.equal(rb.status, 'done');
   assert.equal(rb.inboxStatus, 'claimed');
   assert.equal(rb.note, '받았어요', '이미 수령한 보상은 받았어요 표시');
-  assert.equal(rb.rewardPoints, 100);
-  assert.equal(rb.rewardDiamonds, 20);
+  assert.equal(rb.rewardPoints, 50); // v68: 100P → 50P
+  assert.equal(rb.rewardDiamonds, 25); // v68: 기존 20 + 전환 5 = 25
   const nc = v2.quests.find((q) => q.key === 'tut_character');
   assert.equal(nc.inboxStatus, 'pending');
   assert.equal(nc.note, '받으러 가기');

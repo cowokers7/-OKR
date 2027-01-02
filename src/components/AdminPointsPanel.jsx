@@ -121,8 +121,8 @@ export default function AdminPointsPanel({ db, admin, loading, ready, reason, se
     } finally { setBusy(''); }
   }
 
-  const krBase = Number(settings?.kr_points ?? 3000);
-  const taskBase = Number(settings?.initiative_points ?? 500);
+  const krBase = Number(settings?.kr_points ?? 1500); // v68: KR 1,500P · 💎150
+  const taskBase = Number(settings?.initiative_points ?? 250); // v68: 실행 과제 250P · 💎25
   const activeObjectives = (objectives || []).filter(o => o && o.objective_status !== 'completed');
 
   async function saveReward(kind, id, basePoints) {

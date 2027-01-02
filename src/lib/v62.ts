@@ -1,7 +1,7 @@
 // v62 UX·비주얼 완성 패치 — 순수 계산 헬퍼 (칭호 도감 4탭 · 월간 목표 최근 기록 비교 · 이번 주 목표 요일별 기록 · 보상 미리보기)
 //  · 모두 기존 데이터(업무일지 행 · 칭호 목록 · 포인트 설정)만 읽어 계산한다 (DB 변경 0)
 import { normalizeDevelopmentAmount } from './monthly';
-import { getTitleRewardPoints } from './points';
+import { getTitleRewardPoints, getTitleRewardDiamonds, KR_REWARD_DIAMONDS, INITIATIVE_REWARD_DIAMONDS } from './points';
 import { TITLE_DEFS } from './titles';
 
 // ---------------------------------------------------------------------------
@@ -199,21 +199,25 @@ export function monthlyRewardPreview(settings: any, titleRewards?: Record<string
   const defOf = (id: string) => TITLE_DEFS.find((d: any) => d.id === id) || null;
   const fin = defOf('monthly_finisher');
   const over = defOf('overachiever');
+  // v68: 기존 등급별 다이아(DIAMOND_RULES.titleRarity) + 전환 다이아(reward_diamonds · 10P = 1💎) 합산
+  const newDia = getTitleRewardDiamonds('monthly_finisher', 'EPIC', st, titleRewards || null);
+  const overDia = getTitleRewardDiamonds('overachiever', 'LEGEND', st, titleRewards || null);
   return {
     title: { id: 'monthly_finisher', name: fin ? fin.name : '월간 완주자', emoji: fin ? fin.icon : '', rarity: fin ? fin.rarity : 'EPIC' },
     points: pts,
-    diamonds: 500, // EPIC 칭호 다이아 (DIAMOND_RULES.titleRarity.EPIC)
-    over: { id: 'overachiever', name: over ? over.name : '초과 달성자', emoji: over ? over.icon : '', rarity: over ? over.rarity : 'LEGEND', points: overPts, diamonds: 1000 },
+    diamonds: 500 + newDia, // v68: EPIC 등급 다이아 500 + 전환 다이아(150) = 650💎
+    over: { id: 'overachiever', name: over ? over.name : '초과 달성자', emoji: over ? over.icon : '', rarity: over ? over.rarity : 'LEGEND', points: overPts, diamonds: 1000 + overDia },
   };
 }
 
 /** 포인트 내역·안내 모달의 '이렇게 쌓여요' 요약 (포인트 설정값 기준) */
-export function pointsEarnGuide(settings: any): Array<{ key: string; label: string; points: number }> {
+export function pointsEarnGuide(settings: any): Array<{ key: string; label: string; points: number; diamonds: number }> {
   const s = settings || {};
   const n = (v: any, def: number) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v)) : def);
+  // v68: 포인트 절반 + 다이아 전환 (initiative 250P·💎25 / KR 1,500P·💎150)
   return [
-    { key: 'daily_report', label: '일지 쓰기', points: n(s.daily_report_points, 50) },
-    { key: 'initiative', label: '실행 과제 완료', points: n(s.initiative_points, 500) },
-    { key: 'kr', label: '핵심 결과 달성', points: n(s.kr_points, 3000) },
+    { key: 'daily_report', label: '일지 쓰기', points: n(s.daily_report_points, 50), diamonds: 0 },
+    { key: 'initiative', label: '실행 과제 완료', points: n(s.initiative_points, 250), diamonds: INITIATIVE_REWARD_DIAMONDS },
+    { key: 'kr', label: '핵심 결과 달성', points: n(s.kr_points, 1500), diamonds: KR_REWARD_DIAMONDS },
   ];
 }

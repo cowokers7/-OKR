@@ -37,10 +37,10 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v67'"), 'sw.js team-okr-v67');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
 assert.ok(main.includes("import './style-v53.css';") && existsSync('src/style-v53.css'), 'v53 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010008_v53_architecture_and_weekend.sql'), 'v53 DB 마이그레이션 존재');
-assert.equal(readdirSync('supabase/migrations').length, 35, '마이그레이션 35개(v67 다이아 전환 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 36, '마이그레이션 36개(v68 전 보상 다이아 전환 1개 추가)');
 
 // ---------- 1) 금지어 · 신규 UI 유니코드 이모지 0건 ----------
 for (const w of BANNED) {
@@ -245,7 +245,8 @@ assert.ok(!/O1_OBJECTIVE_ID|O2_OBJECTIVE_ID|O3_OBJECTIVE_ID/.test(v45Src + goalB
 
 // ---------- 5) #4: title_earn_history + 반복 25% ----------
 {
-  const want = [[100, 100], [200, 200], [250, 250], [300, 250], [500, 250], [600, 250], [800, 250], [1000, 250], [1500, 375], [1800, 450], [2000, 500], [3000, 750], [4500, 1125], [5000, 1250], [10000, 2500], [150000, 37500]];
+  // v68: 칭호 포인트 절반 → 재도전 보너스 하한도 250P → 125P (25% · 최소 125P · 기본값 상한)
+  const want = [[100, 100], [200, 125], [250, 125], [300, 125], [500, 125], [600, 150], [800, 200], [1000, 250], [1500, 375], [1800, 450], [2000, 500], [3000, 750], [4500, 1125], [5000, 1250], [10000, 2500], [150000, 37500]];
   for (const [base, rep] of want) {
     assert.equal(P.titleRepeatPoints(base), rep, `#4: titleRepeatPoints(${base}) = ${rep} (SQL 동일)`);
     assert.equal(P.titleAwardPoints(base, true), rep, `#4: 반복 ${base} → ${rep}`);
@@ -255,7 +256,11 @@ assert.ok(!/O1_OBJECTIVE_ID|O2_OBJECTIVE_ID|O3_OBJECTIVE_ID/.test(v45Src + goalB
 }
 assert.ok(sql.includes('create table if not exists public.title_earn_history') && sql.includes('unique (user_id, title_id, period_key)'), '#4: title_earn_history UNIQUE(user_id, title_id, period_key)');
 assert.ok(sql.includes("period_key text not null check (period_key = 'lifetime' or period_key ~ '^[0-9]{4}-[0-9]{2}$')"), '#4: period_key YYYY-MM | lifetime');
-assert.ok(sql.includes('create or replace function public.point_title_repeat_amount(p_base integer)') && sql.includes('least(greatest(coalesce(p_base, 0), 0),\n               greatest(250, round(coalesce(p_base, 0) * 0.25)::int))'), '#4: point_title_repeat_amount SQL = JS(25%·최소 250·상한)');
+assert.ok(sql.includes('create or replace function public.point_title_repeat_amount(p_base integer)'), '#4: point_title_repeat_amount v53 정의 존재(역사)');
+{
+  const mig68 = read('supabase/migrations/202701020007_v68_all_rewards_diamond_split.sql');
+  assert.ok(mig68.includes('create or replace function public.point_title_repeat_amount(p_base integer)') && mig68.includes('greatest(125, round(coalesce(p_base, 0) * 0.25)::int)'), '#4/v68: point_title_repeat_amount SQL = JS(25%·최소 125·상한)');
+}
 assert.ok(sql.includes('public.point_title_amount_for(v_tid, v_uid, v_period_key)') && sql.includes('public.point_title_amount_for(p_title_id, v_uid, v_period_key)'), '#4: reward_inbox_sync · claim_title_point 모두 서버 반복 재계산');
 assert.ok(sql.includes('insert into public.title_earn_history (user_id, title_id, period_key, is_repeat, points_awarded, earned_at)') && sql.includes('on conflict (user_id, title_id, period_key) do update'), '#4: 이력 기록 + 멱등 upsert');
 assert.ok(sql.includes('create or replace function public.get_my_title_earn_history()') && sql.includes("'repeat_count', t.rep"), '#4: 향후 ×2·×3·×6 배지용 이력 조회 RPC');

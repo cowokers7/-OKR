@@ -22,15 +22,17 @@ export interface V46TutorialDef {
 }
 
 /** 첫 시작 튜토리얼 — 순차 단계별 해금(Step 1 → … → 8 → 올클리어), 서버 스펙(private.v46_tutorial_spec)과 1:1 */
+// v68: 포인트 절반(100P → 50P) + 다이아 전환(단계마다 💎5 · 3단계 tut_reward_box 는 기존 💎20 + 💎5 = 💎25)
+//      합계 8×50P = 400P · 💎(5×7 + 25 + 50) = 💎110 (DB private.v46_tutorial_spec 과 1:1)
 export const V46_TUTORIAL_MISSIONS: V46TutorialDef[] = [
-  { key: 'tut_character', step: 1, day: 1, title: '캐릭터 돌려보기', action: '캐릭터 화면에서 좌우로 돌려보기', points: 100, diamonds: 0, icon: 'unlock' },
-  { key: 'tut_goal', step: 2, day: 1, title: '우리 지점 목표 보기', action: '목표 화면 열기', points: 100, diamonds: 0, icon: 'target' },
-  { key: 'tut_reward_box', step: 3, day: 1, title: '보상함 열어보기', action: '보상함 열기', points: 100, diamonds: 20, icon: 'gift' },
-  { key: 'tut_stats', step: 4, day: 2, title: '내 강점·보완 팁 보기', action: '캐릭터 화면에서 스탯 열기', points: 100, diamonds: 0, icon: 'bolt' },
-  { key: 'tut_store', step: 5, day: 2, title: '스토어 구경하기', action: '스토어 열기', points: 100, diamonds: 0, icon: 'coin' },
-  { key: 'tut_titles', step: 6, day: 2, title: '도감에서 다음 칭호 보기', action: '칭호 도감 열기', points: 100, diamonds: 0, icon: 'trophy' },
-  { key: 'tut_quotes', step: 7, day: 3, title: '말풍선 팁 보기', action: '로비 말풍선·캐릭터를 3번 탭하기', points: 100, diamonds: 0, icon: 'sparkle' },
-  { key: 'tut_upload', step: 8, day: 3, title: '+ 일지 창 미리 보기', action: '+ 일지 버튼 누르기', points: 100, diamonds: 0, icon: 'check' },
+  { key: 'tut_character', step: 1, day: 1, title: '캐릭터 돌려보기', action: '캐릭터 화면에서 좌우로 돌려보기', points: 50, diamonds: 5, icon: 'unlock' },
+  { key: 'tut_goal', step: 2, day: 1, title: '우리 지점 목표 보기', action: '목표 화면 열기', points: 50, diamonds: 5, icon: 'target' },
+  { key: 'tut_reward_box', step: 3, day: 1, title: '보상함 열어보기', action: '보상함 열기', points: 50, diamonds: 25, icon: 'gift' },
+  { key: 'tut_stats', step: 4, day: 2, title: '내 강점·보완 팁 보기', action: '캐릭터 화면에서 스탯 열기', points: 50, diamonds: 5, icon: 'bolt' },
+  { key: 'tut_store', step: 5, day: 2, title: '스토어 구경하기', action: '스토어 열기', points: 50, diamonds: 5, icon: 'coin' },
+  { key: 'tut_titles', step: 6, day: 2, title: '도감에서 다음 칭호 보기', action: '칭호 도감 열기', points: 50, diamonds: 5, icon: 'trophy' },
+  { key: 'tut_quotes', step: 7, day: 3, title: '말풍선 팁 보기', action: '로비 말풍선·캐릭터를 3번 탭하기', points: 50, diamonds: 5, icon: 'sparkle' },
+  { key: 'tut_upload', step: 8, day: 3, title: '+ 일지 창 미리 보기', action: '+ 일지 버튼 누르기', points: 50, diamonds: 5, icon: 'check' },
 ];
 
 export const V46_TUTORIAL_ALL_CLEAR: V46TutorialDef = {
@@ -40,7 +42,7 @@ export const V46_TUTORIAL_ALL_CLEAR: V46TutorialDef = {
 /** 상단 배너 문구 — 하루 완주(3분) 안내 */
 export const V46_TUTORIAL_BANNER = '첫 시작 튜토리얼 · 3분이면 사용법을 다 볼 수 있어요';
 export const V46_TUTORIAL_BANNER_MAIN = '첫 시작 튜토리얼';
-export const V46_TUTORIAL_BANNER_SUB = '3분이면 다 볼 수 있고, 800P와 다이아 70을 받아요';
+export const V46_TUTORIAL_BANNER_SUB = '3분이면 다 볼 수 있고, 400P와 다이아 110을 받아요';
 export const V46_TUTORIAL_LOCKED_HINT = '이전 단계를 완료하면 열려요';
 
 /** 스포트라이트 가이드 — 튜토리얼 카드 탭 시 이동할 화면과 하이라이트 대상(data-v47-guide) */
@@ -61,7 +63,7 @@ export const V46_TUTORIAL_GUIDE: Record<string, V46TutorialGuideDef> = {
 
 export const V46_TUTORIAL_CORE_KEYS = V46_TUTORIAL_MISSIONS.map((m) => m.key);
 export const V46_TUTORIAL_ALL_KEYS = [...V46_TUTORIAL_CORE_KEYS, V46_TUTORIAL_ALL_CLEAR.key];
-export const V46_TUTORIAL_TOTAL = { points: 800, diamonds: 70 };
+export const V46_TUTORIAL_TOTAL = { points: 400, diamonds: 110 }; // v68: 800P·💎70 → 400P·💎110
 
 /** v47: 미션 빨간 알림 배지 — 마지막으로 확인한 일간 미션 날짜(localStorage) */
 export const V47_DAILY_SEEN_KEY = 'last_seen_daily_mission_date';
@@ -82,9 +84,9 @@ export const V49_GUIDED_LABELS: Record<string, string> = {
 };
 export const V49_STEP_CONFIRM_MS = 650;
 export const V48_WELCOME_TITLE = '처음이시죠? 반가워요!';
-export const V48_WELCOME_SUB = '3분이면 앱 사용법을 다 볼 수 있어요. 다 마치면 800P와 다이아 70을 보상함에서 받아요.';
+export const V48_WELCOME_SUB = '3분이면 앱 사용법을 다 볼 수 있어요. 다 마치면 400P와 다이아 110을 보상함에서 받아요.';
 export const V48_WELCOME_CTA = '둘러보기 시작';
-export const V48_WELCOME_META = '3분 · 800P + 다이아 70';
+export const V48_WELCOME_META = '3분 · 400P + 다이아 110';
 export const V48_WELCOME_LATER = '나중에 볼게요';
 export const V48_TUT_CARD_TITLE = '첫 시작 튜토리얼 완료';
 export const V48_GUIDE_MULTI_TOTAL = 3;
@@ -92,9 +94,9 @@ export const V48_REWARD_CHIP = '누르면 받을 보상을 한 번에 받아요'
 // v53 #6: 주말 [오늘 나가요] 자율 보너스 모드 — 기본은 휴식 카드, 누른 사람만 보너스 3종 오픈
 export const V53_WEEKEND_OPTIN_LABEL = '오늘 나가요';
 export const V53_WEEKEND_OPTIN_BUSY = '여는 중…';
-export const V53_WEEKEND_OPTIN_HINT = '나가면 주말 보너스 3종(+150P · +300P · 다이아 10)이 열려요';
+export const V53_WEEKEND_OPTIN_HINT = '나가면 주말 보너스 3종(+75P · 💎10 · +150P · 💎15 · +💎10)이 열려요'; // v67 실배점 정합
 export const V53_WEEKEND_BONUS_TITLE = '주말 보너스 미션';
-export const V53_WEEKEND_BONUS_SUB = '주말 출석 +150P · 1건+ +300P · 올클리어 다이아 +10';
+export const V53_WEEKEND_BONUS_SUB = '주말 출석 +75P·💎10 · 1건+ +150P·💎15 · 올클리어 💎10'; // v67 실배점 정합
 
 export function tutorialEventKey(uid: string, key: string): string {
   return 'tutorial:' + String(uid || '') + ':' + String(key || '');

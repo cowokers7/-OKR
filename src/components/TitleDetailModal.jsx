@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { X, Coins, Check } from 'lucide-react';
-import { formatPoints, getTitleRewardPoints, titleRewardState } from '../lib/points';
+import { formatPoints, getTitleRewardPoints, getTitleRewardDiamonds, titleRewardState } from '../lib/points';
 
 export const PREVIEW_TITLE_KEY = id => 'preview:title:' + id;
 
@@ -97,11 +97,22 @@ export function TitleClaimAction({
   return <span className="title-claim-state muted">{st.reason || '대기'}</span>;
 }
 
+/** v68: 전환 다이아 인라인 SVG (이모지 0) — 칭호 보상 배지 공용 */
+function IconGem({ size = 10 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M6.2 3.2h11.6L22 9 12 21 2 9l4.2-5.8Z" fill="#7DD3FC" stroke="#0369A1" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M2 9h20M9.2 3.4 12 9l2.8-5.6M12 9v11.4" fill="none" stroke="#0369A1" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function RewardBadge({ title, settings, titleRewards }) {
   const pts = getTitleRewardPoints(title?.id, title?.rarity, settings, titleRewards);
+  const dia = getTitleRewardDiamonds(title?.id, title?.rarity, settings, titleRewards);
   return (
-    <span className={'title-reward-badge r-' + String(title?.rarity || 'NORMAL').toLowerCase()} title={'칭호 보상 ' + formatPoints(pts) + 'P'}>
-      <Coins size={11}/> +{formatPoints(pts)}P
+    <span className={'title-reward-badge r-' + String(title?.rarity || 'NORMAL').toLowerCase()} title={'칭호 보상 ' + formatPoints(pts) + 'P · 다이아 ' + formatPoints(dia)}>
+      <Coins size={11}/> +{formatPoints(pts)}P{dia > 0 && <em className="title-reward-gem"><IconGem size={10} />+{formatPoints(dia)}</em>}
     </span>
   );
 }
