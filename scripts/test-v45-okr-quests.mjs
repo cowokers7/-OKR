@@ -28,7 +28,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v65'"), 'sw.js team-okr-v65');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v66'"), 'sw.js team-okr-v66');
 assert.ok(main.includes("import './style-v45.css';"), 'v45 CSS 로드');
 assert.ok(existsSync('src/style-v45.css'), 'style-v45.css 존재');
 
@@ -177,8 +177,8 @@ assert.equal(b0.daily[0].inbox, false, '미완료는 보상함 버튼 없음');
 assert.equal(b0.weekly[0].id, 'weekly_pace');
 assert.equal(b0.weekly[0].title, '주간 페이스 달성');
 assert.equal(b0.weekly[0].valueRest, ' / 21만', '85만 ÷ 4 = 21만');
-assert.equal(b0.weekly[0].coin, null, '주간 페이스는 지급 룰 미구현 → 준비중');
-assert.equal(b0.weekly[0].soon, true);
+assert.equal(b0.weekly[0].coin, null, '주간 페이스 코인 배지 없음 — v66 마일스톤 트랙에서 단계별 보상');
+assert.equal(b0.weekly[0].soon, false, 'v66: 주간 마일스톤 지급 룰 구현');
 assert.equal(b0.weekly[1].id, 'weekly_bigday');
 assert.equal(b0.weekly[1].valueMain, '0');
 assert.equal(b0.weekly[1].valueRest, ' / 1일');

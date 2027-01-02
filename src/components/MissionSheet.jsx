@@ -5,6 +5,8 @@ import {
   IconInbox, IconArrowRight, IconClose, IconCalendar, IconCheckCircle, IconCoinP,
 } from './V45Icons';
 import DailyMissionTrack from './DailyMissionTrack';
+import GoalMilestoneTrack, { MilestoneEmptyNote } from './GoalMilestoneTrack';
+import { buildLocalGoalMilestones } from '../lib/v45';
 
 const TABS = [
   { id: 'daily', label: '일간' },
@@ -23,9 +25,10 @@ function nodeIcon(q) {
   return <IconTrend size={16} />;
 }
 
-function QuestCard({ q, viewingOther, onOpenRewardInbox }) {
+function QuestCard({ q, viewingOther, onOpenRewardInbox, milestone = null, milestoneSource = 'local' }) {
   const [showSub2, showInbox] = [true, !!q.inbox];
   const hintCls = 'v45q-hint' + (String(q.hint || '').length > 14 ? ' is-long' : '');
+  const msScope = q.id === 'weekly_pace' ? 'week' : q.id === 'monthly_kr' ? 'month' : '';
   return (
     <article className={'v45q-quest ' + q.status} data-quest-id={q.id} data-quest-status={q.status}>
       <div className="v45q-rail">
@@ -84,6 +87,15 @@ function QuestCard({ q, viewingOther, onOpenRewardInbox }) {
             <span className="v45q-done-note"><IconCheck size={11} />{q.note}</span>
           </div>
         )}
+        {msScope && (
+          <GoalMilestoneTrack
+            scope={msScope}
+            board={milestone}
+            source={milestoneSource}
+            viewingOther={viewingOther}
+            onOpenRewardInbox={onOpenRewardInbox}
+          />
+        )}
       </div>
     </article>
   );
@@ -94,7 +106,7 @@ function QuestCard({ q, viewingOther, onOpenRewardInbox }) {
 export default function MissionSheet({
   viewingOther, missions = [], pointsLoading, pointsReady, pointsReason,
   epochOk, daysToEpoch, myBalance, onOpenPoints, onGoOkr, onOpenRewardInbox, questBoard = null, onClose,
-  v46 = null, inboxSummary = null,
+  v46 = null, inboxSummary = null, goalMilestones = null,
 }) {
   const [tab, setTab] = useState('daily');
   const v46Ready = !!(v46 && !v46.missing);
@@ -106,6 +118,11 @@ export default function MissionSheet({
   }, [tab, v46Ready, viewingOther, v46 && v46.onDailySeen]);
   const list = (questBoard && questBoard[tab]) || [];
   const doneCount = list.filter((q) => q.status === 'done').length;
+  // v66: 마일스톤 보드 — 본인 화면은 서버 RPC 응답(정본), 타인 미리보기·RPC 미적용 시엔 같은 스펙의 로컬 진행 상태
+  const localMilestones = useMemo(() => buildLocalGoalMilestones(questBoard), [questBoard]);
+  const msView = (!viewingOther && goalMilestones && goalMilestones.source === 'rpc') ? goalMilestones : localMilestones;
+  const hasWeeklyPace = list.some((q) => q && q.id === 'weekly_pace');
+  const hasMonthlyKr = list.some((q) => q && q.id === 'monthly_kr');
   const readySum = useMemo(() => {
     return (missions || []).filter((m) => m && m.claimable).reduce((s, m) => s + Number(m.reward || 0), 0);
   }, [missions]);
@@ -185,8 +202,14 @@ export default function MissionSheet({
           </div>
 
           <div className="v45q-quests" data-v45q-tab={tab}>
+            {tab === 'weekly' && !hasWeeklyPace && <MilestoneEmptyNote scope="week" />}
+            {tab === 'monthly' && !hasMonthlyKr && <MilestoneEmptyNote scope="month" />}
             {list.map((q) => (
-              <QuestCard key={q.id} q={q} viewingOther={viewingOther} onOpenRewardInbox={onOpenRewardInbox} />
+              <QuestCard
+                key={q.id} q={q} viewingOther={viewingOther} onOpenRewardInbox={onOpenRewardInbox}
+                milestone={q.id === 'weekly_pace' ? msView.weekly : q.id === 'monthly_kr' ? msView.monthly : null}
+                milestoneSource={msView.source}
+              />
             ))}
             {!list.length && (
               <div className="v45q-empty">

@@ -28,7 +28,7 @@ const mig = read('supabase/migrations/202701010005_v46_tutorial_and_dynamic_dail
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v65'"), 'sw.js team-okr-v65');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v66'"), 'sw.js team-okr-v66');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 로드');
 assert.ok(existsSync('src/style-v46.css') && existsSync('src/components/DailyMissionTrack.jsx') && existsSync('src/lib/v46.ts'), 'v46 파일 존재');
 

@@ -37,10 +37,10 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v65'"), 'sw.js team-okr-v65');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v66'"), 'sw.js team-okr-v66');
 assert.ok(main.includes("import './style-v53.css';") && existsSync('src/style-v53.css'), 'v53 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010008_v53_architecture_and_weekend.sql'), 'v53 DB 마이그레이션 존재');
-assert.equal(readdirSync('supabase/migrations').length, 33, '마이그레이션 33개(v65 스토어 안전 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 34, '마이그레이션 34개(v66 마일스톤 1개 추가)');
 
 // ---------- 1) 금지어 · 신규 UI 유니코드 이모지 0건 ----------
 for (const w of BANNED) {

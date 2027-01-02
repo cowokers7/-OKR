@@ -2,7 +2,8 @@
 //  - 2027 Q1 O1(매출 900만 분산) · O2(퀄리티) · O3(운영) 마일스톤과 내 퀘스트(일간/주간/월간)를 계산한다.
 //  - 화면에 타인의 금액·건수·포인트를 만들지 않는다. O1 팀원 보드 % 는 서버 RPC(get_branch_o1_progress_pct)만 사용.
 //  - 포인트: DB 룰이 있는 것(일지 +100P · 실행 과제 +500P · KR +3,000P)만 coin 배지를 단다.
-//           신규 퀘스트(주간 페이스·빅 데이·제로일·지점 돌파)는 지급 룰이 아직 없으므로 soon(준비중)로 표시만 한다.
+//           주간 페이스·월간 KR 은 v66 마일스톤(evaluate_goal_milestones RPC)이 단계별 보상을 지급한다.
+//           빅 데이·제로일·지점 돌파는 지급 룰이 아직 없으므로 soon(준비중)로 표시만 한다.
 import { detectAutoMetric, countWeekdays } from './krAuto';
 
 // v53 B4: O1·O2·O3 고정 UUID 하드코딩 제거 — 현재 KST 분기(YYYY-QN) 또는 최신 활성 목표의
@@ -293,6 +294,8 @@ export interface QuestView {
   /** 완료 시 '보상함으로 →' 버튼 노출 */
   inbox: boolean;
   note: string;
+  /** v66: 주간 페이스·월간 KR 마일스톤 트랙의 기준값(목표·실적·달성률) */
+  msMeta?: { target: number; actual: number; pct: number } | null;
 }
 
 export interface QuestBoardInput {
@@ -314,6 +317,8 @@ export interface QuestBoard {
   daily: QuestView[];
   weekly: QuestView[];
   monthly: QuestView[];
+  /** v66: 본인 O1 개인 월 목표(만원) — 없으면 null(마일스톤 '목표 미설정' 안내) */
+  monthlyTarget: number | null;
 }
 
 export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
@@ -397,7 +402,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       statusLabel: done ? '완료' : '진행 중',
       title: '주간 페이스 달성',
       coin: null,
-      soon: true,
+      soon: false,
       bonus: false,
       bar: { pct: clampPct(pctRaw), big: false },
       dots: null,
@@ -407,6 +412,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       hint: '월 목표를 4등분한 이번 주 몫이에요',
       inbox: false,
       note: '',
+      msMeta: { target: weeklyTarget, actual: weekActual, pct: pctRaw },
     });
   }
   const wBig = bigDayCount(weekSalesDays);
@@ -492,6 +498,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
       hint: '',
       inbox: done,
       note: done ? '받으러 가기' : '',
+      msMeta: { target, actual: cur, pct: pctRaw },
     });
   }
   const mBig = bigDayCount(monthSalesDays);
@@ -554,5 +561,118 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
     note: '',
   });
 
-  return { today, month: ym, daily, weekly, monthly };
+  return { today, month: ym, daily, weekly, monthly, monthlyTarget: monthTarget > 0 ? monthTarget : null };
+}
+
+// ---------------------------------------------------------------------------
+// v66: 주간·월간 목표 마일스톤 — DB evaluate_goal_milestones(date) RPC 와 1:1 스펙
+//   · 주간(weekly_pace · 기준 = 본인 월 목표 ÷ 4 · 월~일 KST): 25% +50P · 50% +100P · 75% +150P · 100% +300P · 다이아 10
+//   · 월간(monthly_kr · 기준 = 본인 O1 개인 월 목표 · 1일~말일 KST): 25% +150P · 50% +250P · 75% +350P · 100% +500P · 다이아 20 · 120% +400P · 다이아 30
+//   · 상태: locked(잠금) / reached(수령 가능 — 보상함 대기) / claimed(수령 완료)
+//   · 서버 RPC 응답이 정본. RPC 미적용·타인 화면(viewingOther)에서는 같은 스펙으로 로컬 진행 상태만 계산한다(source 'local').
+// ---------------------------------------------------------------------------
+export interface MilestoneTierSpec { tier: number; points: number; diamonds: number }
+export const WEEKLY_MILESTONE_SPEC: MilestoneTierSpec[] = [
+  { tier: 25, points: 50, diamonds: 0 },
+  { tier: 50, points: 100, diamonds: 0 },
+  { tier: 75, points: 150, diamonds: 0 },
+  { tier: 100, points: 300, diamonds: 10 },
+];
+export const MONTHLY_MILESTONE_SPEC: MilestoneTierSpec[] = [
+  { tier: 25, points: 150, diamonds: 0 },
+  { tier: 50, points: 250, diamonds: 0 },
+  { tier: 75, points: 350, diamonds: 0 },
+  { tier: 100, points: 500, diamonds: 20 },
+  { tier: 120, points: 400, diamonds: 30 },
+];
+export type MilestoneTierStatus = 'locked' | 'reached' | 'claimed';
+export interface MilestoneTier {
+  tier: number; points: number; diamonds: number;
+  threshold: number | null;
+  status: MilestoneTierStatus;
+  eventKey: string;
+}
+export interface GoalMilestoneBoard {
+  scope: 'week' | 'month';
+  enabled: boolean;
+  periodKey: string;
+  target: number | null;
+  actual: number;
+  pct: number;
+  tiers: MilestoneTier[];
+}
+export interface GoalMilestones {
+  source: 'rpc' | 'local';
+  reason: string | null;
+  granted: number;
+  weekly: GoalMilestoneBoard | null;
+  monthly: GoalMilestoneBoard | null;
+  date?: string;
+}
+
+/** 소수 둘째 자리까지 — 값이 깔끔하면 정수, 아니면 최대 2자리(예: 6.25만) */
+export const fmtMan2 = (v: number): string => String(Math.round(num(v) * 100) / 100);
+
+function normMilestoneBoard(scope: 'week' | 'month', b: any): GoalMilestoneBoard | null {
+  if (!b || typeof b !== 'object') return null;
+  const spec = scope === 'week' ? WEEKLY_MILESTONE_SPEC : MONTHLY_MILESTONE_SPEC;
+  const enabled = b.enabled === true;
+  if (!enabled) return { scope, enabled: false, periodKey: '', target: null, actual: 0, pct: 0, tiers: [] };
+  const raw = Array.isArray(b.tiers) ? b.tiers : [];
+  const tiers: MilestoneTier[] = spec.map((s) => {
+    const t = raw.find((x: any) => x && Number(x.tier) === s.tier) || {};
+    const st: MilestoneTierStatus = t.status === 'claimed' ? 'claimed' : t.status === 'reached' ? 'reached' : 'locked';
+    return {
+      tier: s.tier,
+      points: t.points === undefined || t.points === null ? s.points : num(t.points),
+      diamonds: t.diamonds === undefined || t.diamonds === null ? s.diamonds : num(t.diamonds),
+      threshold: t.threshold === undefined || t.threshold === null ? null : num(t.threshold),
+      status: st,
+      eventKey: String(t.event_key || ''),
+    };
+  });
+  return {
+    scope, enabled: true,
+    periodKey: String(b.period_key || b.ym || b.week_start || ''),
+    target: num(b.target), actual: num(b.actual), pct: Math.round(num(b.pct)), tiers,
+  };
+}
+
+/** evaluate_goal_milestones() 응답 정규화 — ok:true 가 아니면 null(호출부는 로컬 폴백) */
+export function normalizeGoalMilestones(raw: any): GoalMilestones | null {
+  const d = Array.isArray(raw) ? raw[0] : raw;
+  if (!d || typeof d !== 'object' || d.ok !== true) return null;
+  return {
+    source: 'rpc',
+    reason: d.reason ? String(d.reason) : null,
+    granted: Math.max(0, Math.round(num(d.granted))),
+    weekly: normMilestoneBoard('week', d.weekly),
+    monthly: normMilestoneBoard('month', d.monthly),
+    date: String(d.date || ''),
+  };
+}
+
+function localMilestoneBoard(scope: 'week' | 'month', meta: any): GoalMilestoneBoard | null {
+  if (!meta || !(num(meta.target) > 0)) return null;
+  const spec = scope === 'week' ? WEEKLY_MILESTONE_SPEC : MONTHLY_MILESTONE_SPEC;
+  const target = num(meta.target), actual = num(meta.actual), pct = Math.round(num(meta.pct));
+  const tiers: MilestoneTier[] = spec.map((s) => {
+    const thr = target * s.tier / 100;
+    return {
+      tier: s.tier, points: s.points, diamonds: s.diamonds,
+      threshold: round2(thr),
+      status: (actual + 1e-9 >= thr ? 'reached' : 'locked') as MilestoneTierStatus,
+      eventKey: '',
+    };
+  });
+  return { scope, enabled: true, periodKey: '', target, actual, pct, tiers };
+}
+
+/** RPC 를 못 쓸 때(미적용 DB · 타인 미리보기) 퀘스트 보드의 진행률만으로 그리는 로컬 폴백 */
+export function buildLocalGoalMilestones(questBoard: any): GoalMilestones {
+  const weeklyQ = Array.isArray(questBoard?.weekly) ? questBoard.weekly.find((q: any) => q && q.id === 'weekly_pace') : null;
+  const monthlyQ = Array.isArray(questBoard?.monthly) ? questBoard.monthly.find((q: any) => q && q.id === 'monthly_kr') : null;
+  const weekly = localMilestoneBoard('week', weeklyQ && weeklyQ.msMeta);
+  const monthly = localMilestoneBoard('month', monthlyQ && monthlyQ.msMeta);
+  return { source: 'local', reason: (weekly || monthly) ? null : 'no_target', granted: 0, weekly, monthly };
 }

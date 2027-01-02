@@ -1,0 +1,297 @@
+/* ==========================================================================
+   v66 — 주간·월간 목표 마일스톤 트랙 (미션 시트의 주간 weekly_pace / 월간 monthly_kr 카드 내부)
+   · 밝은 로열 블루·화이트 카드 톤 유지 · 320/360/390/412 4해상도 겹침·넘침·말줄임 0
+   · 상태: claimed(초록 체크) · reached(황금 강조 + 보상함에서 받기) · next(다음 목표 진한 테두리) · locked(연회색)
+   ========================================================================== */
+
+.v66-ms{
+  margin:11px -1px 0;
+  padding:10px 1px 0;
+  border-top:1.5px dashed #DBEAFE;
+  min-width:0;
+}
+.v66-ms *{box-sizing:border-box}
+
+.v66-ms-head{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:3px 6px;
+  min-height:22px;
+  min-width:0;
+}
+.v66-ms-name{
+  font-size:11.5px;
+  font-weight:900;
+  color:#1E3A8A;
+  letter-spacing:-.2px;
+  line-height:1.1;
+  white-space:nowrap;
+  flex:none;
+}
+.v66-ms-target{
+  font-size:10.5px;
+  font-weight:800;
+  color:#64748B;
+  letter-spacing:-.1px;
+  line-height:1.1;
+  white-space:nowrap;
+  flex:none;
+}
+.v66-ms-cta{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  height:22px!important;
+  min-height:0!important;
+  min-width:0!important;
+  padding:0 8px;
+  border-radius:999px;
+  background:linear-gradient(180deg,#FEF08A 0%,#FACC15 100%);
+  border:1.5px solid #CA8A04;
+  color:#713F12;
+  font-size:10.5px;
+  font-weight:900;
+  letter-spacing:-.2px;
+  line-height:1;
+  white-space:nowrap;
+  cursor:pointer;
+  flex:none;
+  box-shadow:0 1.5px 0 rgba(161,98,7,.35),0 0 0 3px rgba(250,204,21,.22);
+}
+.v66-ms-cta svg{stroke:#713F12}
+.v66-ms-cta:active{transform:translateY(1px);box-shadow:0 0 0 3px rgba(250,204,21,.22)}
+.v66-ms-alldone{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  font-size:10.5px;
+  font-weight:800;
+  color:#047857;
+  letter-spacing:-.1px;
+  line-height:1.1;
+  white-space:nowrap;
+  flex:none;
+}
+.v66-ms-alldone svg{stroke:#047857;stroke-width:3.4}
+
+/* ---------- 트랙(바 + 원형 체크포인트 + 보상) ---------- */
+.v66-ms-track{
+  position:relative;
+  height:64px;
+  margin:7px 21px 0;
+  min-width:0;
+}
+.v66-ms-rail{
+  position:absolute;
+  left:0;
+  right:0;
+  top:18px;
+  height:8px;
+  border-radius:999px;
+  background:#E2E8F0;
+  box-shadow:inset 0 0 0 1.5px #CBD5E1;
+  overflow:hidden;
+  z-index:1;
+}
+.v66-ms-rail i{
+  display:block;
+  height:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg,#22C55E 0%,#10B981 38%,#2563EB 100%);
+  transition:width .35s ease;
+}
+
+.v66-ms-stop{
+  position:absolute;
+  top:0;
+  transform:translateX(-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  white-space:nowrap;
+  z-index:2;
+}
+
+.v66-ms-pct{
+  font-size:10.5px;
+  font-weight:900;
+  line-height:11px;
+  height:11px;
+  letter-spacing:-.2px;
+  color:#94A3B8;
+  white-space:nowrap;
+}
+
+.v66-ms-node{
+  width:18px;
+  height:18px;
+  flex:none;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  background:#F1F5F9;
+  border:2px solid #CBD5E1;
+}
+.v66-ms-node i{
+  display:block;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:#CBD5E1;
+}
+.v66-ms-node svg{display:block;flex:none}
+
+/* 수령 완료(달성 체크) — 초록 */
+.v66-ms-stop.is-claimed .v66-ms-pct{color:#047857}
+.v66-ms-stop.is-claimed .v66-ms-node{
+  background:linear-gradient(180deg,#34D399 0%,#10B981 100%);
+  border-color:#fff;
+  box-shadow:0 0 0 1.5px #10B981,0 2px 4px rgba(6,78,59,.26);
+}
+.v66-ms-stop.is-claimed .v66-ms-node svg{stroke:#fff;stroke-width:3.8}
+.v66-ms-stop.is-claimed .v66-ms-rw b{color:#047857}
+.v66-ms-stop.is-claimed .v66-ms-gem{color:#0369A1}
+
+/* 수령 가능 — 황금 강조 */
+.v66-ms-stop.is-reached .v66-ms-pct{color:#B45309}
+.v66-ms-stop.is-reached .v66-ms-node{
+  background:linear-gradient(180deg,#FEF08A 0%,#F59E0B 100%);
+  border-color:#fff;
+  box-shadow:0 0 0 2px #F59E0B,0 0 0 5px rgba(251,191,36,.30),0 2px 4px rgba(120,53,15,.28);
+  animation:v66-ms-glow 1.6s ease-in-out infinite;
+}
+.v66-ms-stop.is-reached .v66-ms-node svg{stroke:#7C2D12;stroke-width:2.6;fill:#FEF9C3}
+.v66-ms-stop.is-reached .v66-ms-rw b{color:#B45309}
+.v66-ms-stop.is-reached .v66-ms-gem{color:#0369A1}
+@keyframes v66-ms-glow{
+  0%,100%{box-shadow:0 0 0 2px #F59E0B,0 0 0 4px rgba(251,191,36,.24),0 2px 4px rgba(120,53,15,.28)}
+  50%{box-shadow:0 0 0 2px #F59E0B,0 0 0 6px rgba(251,191,36,.38),0 2px 4px rgba(120,53,15,.28)}
+}
+
+/* 다음 목표 — 진한 테두리 */
+.v66-ms-stop.is-next .v66-ms-pct{color:#1D4ED8}
+.v66-ms-stop.is-next .v66-ms-node{
+  background:#fff;
+  border:2.5px solid #1D4ED8;
+  box-shadow:0 2px 0 rgba(30,64,175,.32);
+}
+.v66-ms-stop.is-next .v66-ms-node i{background:#1D4ED8;width:6px;height:6px}
+.v66-ms-stop.is-next .v66-ms-rw b{color:#1D4ED8}
+
+/* 잠금 — 연회색 */
+.v66-ms-stop.is-locked .v66-ms-rw b{color:#94A3B8}
+.v66-ms-stop.is-locked .v66-ms-gem{color:#94A3B8}
+
+.v66-ms-rw{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  gap:1px;
+  height:28px;
+  margin-top:1px;
+  white-space:nowrap;
+  line-height:12px;
+}
+.v66-ms-rw b{
+  font-size:10px;
+  font-weight:900;
+  color:#475569;
+  letter-spacing:-.2px;
+  line-height:12px;
+  height:12px;
+  white-space:nowrap;
+}
+.v66-ms-gem{
+  display:inline-flex;
+  align-items:center;
+  gap:1.5px;
+  height:12px;
+  font-style:normal;
+  font-size:9.5px;
+  font-weight:900;
+  color:#0369A1;
+  letter-spacing:-.1px;
+  line-height:12px;
+  white-space:nowrap;
+}
+.v66-ms-gem svg{display:block;flex:none}
+.v66-ms-gem.is-empty{visibility:hidden}
+
+@media(prefers-reduced-motion:reduce){
+  .v66-ms-stop.is-reached .v66-ms-node{animation:none}
+  .v66-ms-rail i{transition:none}
+}
+
+/* ---------- O1 개인 월 목표 없음(관리자 등) — 따뜻한 안내 카드 ---------- */
+.v66-ms-empty{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:3px;
+  margin-top:7px;
+  padding:13px 14px 14px;
+  background:linear-gradient(180deg,#FFFFFF 0%,#F7FBFF 100%);
+  border:2px solid #BFDBFE;
+  border-radius:18px;
+  box-shadow:0 3px 0 rgba(15,23,42,.18),0 6px 12px rgba(2,8,23,.12);
+  min-width:0;
+}
+.v66-ms-empty-tag{
+  display:inline-flex;
+  align-items:center;
+  height:20px;
+  padding:0 8px;
+  border-radius:999px;
+  background:#EAF3FF;
+  border:1.5px solid #93C5FD;
+  color:#1D4ED8;
+  font-size:10.5px;
+  font-weight:900;
+  letter-spacing:-.1px;
+  line-height:1;
+}
+.v66-ms-empty b{
+  font-size:13.5px;
+  font-weight:900;
+  color:#0F172A;
+  letter-spacing:-.3px;
+  line-height:1.3;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+.v66-ms-empty span:last-child{
+  font-size:11.5px;
+  font-weight:700;
+  color:#64748B;
+  letter-spacing:-.1px;
+  line-height:1.4;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+
+/* ---------- 좁은 화면(320~359px) — 25/50/75/100(120)% 5단계도 겹침 0 ---------- */
+@media(max-width:359px){
+  .v66-ms-track{margin:7px 18px 0;height:60px}
+  .v66-ms-rail{top:17px;height:7px}
+  .v66-ms-pct{font-size:9.5px;line-height:10px;height:10px}
+  .v66-ms-node{width:16px;height:16px}
+  .v66-ms-node svg{width:9px;height:9px}
+  .v66-ms-rw{height:25px;margin-top:1px}
+  .v66-ms-rw b{font-size:9px;line-height:11px;height:11px}
+  .v66-ms-gem{font-size:8.5px;line-height:11px;height:11px;gap:1px}
+  .v66-ms-gem svg{width:8px;height:8px}
+  .v66-ms-name{font-size:11px}
+  .v66-ms-target{font-size:10px}
+  .v66-ms-cta{font-size:10px;padding:0 7px;height:21px!important}
+  .v66-ms-alldone{font-size:10px}
+  .v66-ms-empty{padding:12px 12px 13px}
+  .v66-ms-empty b{font-size:13px}
+  .v66-ms-empty span:last-child{font-size:11px}
+}
