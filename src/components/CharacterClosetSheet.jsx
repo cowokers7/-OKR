@@ -39,6 +39,8 @@ export default function CharacterClosetSheet({
   avatarId, memberName, seasonStats, maxLevelEver, isAdmin = false, shortLabel,
   onPickAvatar, diamondStore, uid, equipped, onToggle, onGoStore,
   nameplateText = '', teamName = '', onSaveNameplateText,
+  // v75.1: 로비 명패 위치가 옮겨진 상태와 '기본 위치로' 되돌리기 핸들러
+  nameplatePos = null, onSaveNameplatePos,
 }) {
   const [tab, setTab] = useState(initialTab || 'skin');
   const cat = tab === 'character' ? 'skin' : tab;
@@ -49,8 +51,9 @@ export default function CharacterClosetSheet({
   const tapSeqRef = useRef(0);
   const [npDraft, setNpDraft] = useState('');
   const [npBusy, setNpBusy] = useState(false);
+  const [npPosBusy, setNpPosBusy] = useState(false);
 
-  useEffect(() => { if (open) { setTab(initialTab || 'skin'); setFlash(null); setBusyId(''); setNpBusy(false); } }, [open, initialTab]);
+  useEffect(() => { if (open) { setTab(initialTab || 'skin'); setFlash(null); setBusyId(''); setNpBusy(false); setNpPosBusy(false); } }, [open, initialTab]);
   // v74: 문구 저장 후 nameplateText 가 갱신돼도 탭을 초기화하지 않는다 — 입력값만 저장된 값으로 동기화
   useEffect(() => { if (open) setNpDraft(sanitizeNameplateText(nameplateText)); }, [open, nameplateText]);
   useEffect(() => () => { if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current); }, []);
@@ -134,6 +137,22 @@ export default function CharacterClosetSheet({
       showFlash('잠시 문제가 생겼어요. 다시 시도해 주세요.', false);
     } finally {
       setNpBusy(false);
+    }
+  };
+
+  // v75.1: 로비에서 명패를 옮겨 둔 상태면 '기본 위치로' 로 언제든 하단 중앙 기본 자리로 되돌린다
+  const npHasCustomPos = !!(nameplatePos && nameplatePos.x != null && nameplatePos.y != null);
+  const resetNameplatePos = async () => {
+    if (npPosBusy) return;
+    setNpPosBusy(true);
+    try {
+      const res = await Promise.resolve(onSaveNameplatePos ? onSaveNameplatePos(null, null) : null);
+      if (res && res.ok === false) { showFlash((res && res.message) || '기본 위치로 되돌리지 못했어요', false); return; }
+      showFlash('명패를 기본 위치로 되돌렸어요', true);
+    } catch (e) {
+      showFlash('잠시 문제가 생겼어요. 다시 시도해 주세요.', false);
+    } finally {
+      setNpPosBusy(false);
     }
   };
 
@@ -230,6 +249,12 @@ export default function CharacterClosetSheet({
               onClick={saveNameplateText}
             >{npBusy ? '저장 중' : '저장'}</button>
           </div>
+          {npHasCustomPos && (
+            <div className="np-editor-pos" data-np-pos-reset="1">
+              <span>지금은 로비에서 옮긴 위치에 있어요</span>
+              <button type="button" className="np-editor-pos-reset" disabled={npPosBusy} onClick={resetNameplatePos}>{npPosBusy ? '되돌리는 중' : '기본 위치로'}</button>
+            </div>
+          )}
         </section>
       )}
 

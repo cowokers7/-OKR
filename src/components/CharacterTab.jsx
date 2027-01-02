@@ -428,6 +428,8 @@ export default function CharacterTab({
   //  · 상단 HUD 아래 · 하단 도크 위 · 좌우 화면 안쪽 + 레일 버튼·말풍선 장애물을 피해 안전 클램프
   const NP_LONG_PRESS_MS = 450;
   const [npEditing, setNpEditing] = useState(false);
+  const [npToast, setNpToast] = useState('');
+  const npToastTimerRef = useRef(0);
   const [npDragPos, setNpDragPos] = useState(null);
   const [npBox, setNpBox] = useState(null);
   const npLayerRef = useRef(null);
@@ -524,7 +526,13 @@ export default function CharacterTab({
     window.addEventListener('resize', run);
     return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); window.removeEventListener('resize', run); };
   }, [nameplateItem && nameplateItem.id, measureNpSafe]);
-  useEffect(() => () => { const p = npPressRef.current; if (p && p.timer) clearTimeout(p.timer); }, []);
+  useEffect(() => () => { const p = npPressRef.current; if (p && p.timer) clearTimeout(p.timer); if (npToastTimerRef.current) clearTimeout(npToastTimerRef.current); }, []);
+  // v75.1: 저장 확인 토스트 — 말풍선을 가리지 않도록 상단 알림(notice)과 별개로 로비 안에 잠깐 띄운다
+  const showNpToast = useCallback((text) => {
+    setNpToast(text);
+    if (npToastTimerRef.current) clearTimeout(npToastTimerRef.current);
+    npToastTimerRef.current = setTimeout(() => setNpToast(''), 1600);
+  }, []);
 
   const npStopPress = useCallback(() => {
     const p = npPressRef.current;
@@ -611,29 +619,24 @@ export default function CharacterTab({
     if (!wasDragging) return;
     const b = npBoxRef.current;
     const cur = npDragPosRef.current;
+    // v75.1: 손을 떼는 순간(pointerup) 편집 모드를 바로 끝낸다 — 점선 가이드·안내 알약이 사라지고 말풍선이 돌아온다
+    npExitEditing();
     if (b && cur && typeof onSaveNameplatePos === 'function') {
       const xPct = Math.round(Math.max(0, Math.min(100, (cur.x / b.W) * 100)) * 100) / 100;
       const yPct = Math.round(Math.max(0, Math.min(100, (cur.y / b.H) * 100)) * 100) / 100;
-      onSaveNameplatePos(xPct, yPct);
+      Promise.resolve(onSaveNameplatePos(xPct, yPct)).then((r) => {
+        if (r && r.ok === false) return; // 실패 시 이전 위치 복귀 + 오류 알림은 main 이 처리
+        showNpToast('명패 위치를 저장했어요');
+      }).catch(() => { /* noop */ });
     }
-    // v75: 손을 떼면 즉시 저장하되 편집 모드는 유지 — '기본 위치로' 버튼을 누르거나 바깥을 탭하면 끝난다
-    npSetDrag(null);
   };
-  const npFinishEditing = () => {
-    npStopPress();
-    npExitEditing();
-  };
+  // v75.1: pointercancel·캡처 상실 같은 예외에도 편집 모드를 남기지 않는다 (저장하지 않고 마지막 저장 위치로 복귀)
   const onNpPointerCancel = (e) => {
     const p = npPressRef.current;
     if (!p || p.pointerId !== e.pointerId) return;
     if (p.timer) clearTimeout(p.timer);
     npPressRef.current = null;
     if (p.dragging) npExitEditing();
-  };
-  const npResetPos = () => {
-    npStopPress();
-    npExitEditing();
-    if (typeof onSaveNameplatePos === 'function') onSaveNameplatePos(null, null);
   };
   const npPosPx = (() => {
     if (!npBox) return null;
@@ -1012,9 +1015,6 @@ export default function CharacterTab({
 
         {/* v74 팀 이름 명패 — 캐릭터·버튼·말풍선을 가리지 않는 하단 도크 바로 위 센터 */}
         {/* v75: 꾹 눌러서(450ms) 이동 모드 → 드래그로 위치 변경 · 놓으면 저장 · 배경·날씨 레이어 위(z25) */}
-        {npEditingNow && (
-          <div className="np-edit-backdrop" data-np-backdrop="1" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); npFinishEditing(); }} />
-        )}
         {npEditingNow && npBox && (
           <div className="np-safe-guide" aria-hidden="true" data-np-guide="1" style={{ left: '8px', top: npBox.topBound + 'px', width: Math.max(0, npBox.W - 16) + 'px', height: Math.max(0, npBox.bottomBound - npBox.topBound) + 'px' }} />
         )}
@@ -1030,6 +1030,7 @@ export default function CharacterTab({
             onPointerMove={npEditable ? onNpPointerMove : undefined}
             onPointerUp={npEditable ? onNpPointerUp : undefined}
             onPointerCancel={npEditable ? onNpPointerCancel : undefined}
+            onLostPointerCapture={npEditable ? onNpPointerCancel : undefined}
             onContextMenu={npEditable ? (e) => e.preventDefault() : undefined}
           >
             <Nameplate item={nameplateItem} text={nameplateText} fallback={nameplateFallback} variant="lobby" />
@@ -1038,9 +1039,9 @@ export default function CharacterTab({
         {npEditingNow && (
           <div className={'np-edit-hint' + (npHintPos ? '' : ' is-fallback')} role="status" data-np-hint="1" style={npHintPos ? { left: npHintPos.left + 'px', top: npHintPos.top + 'px' } : { left: '50%', top: (npBox ? Math.max(6, npBox.topBound - 2) : 60) + 'px' }}>
             <span className="np-edit-hint-text">원하는 곳으로 옮기고 놓아주세요</span>
-            <button type="button" className="np-edit-reset" onPointerDown={(e) => e.stopPropagation()} onClick={npResetPos} disabled={!npHasCustomPos}>기본 위치로</button>
           </div>
         )}
+        {npToast && <div className="np-save-toast" role="status" data-np-toast="1">{npToast}</div>}
 
       <TapFxOverlay burst={tapFx} onDone={(k) => setTapFx((prev) => (prev && prev.key === k ? null : prev))} />
 

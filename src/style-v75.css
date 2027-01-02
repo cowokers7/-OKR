@@ -1,5 +1,7 @@
 /* v75 — 로비 팀 이름 명패 꾹 눌러서(long-press) 드래그 위치 변경 + DB 저장
-   + 명패 레이어를 배경 라이브 효과·날씨효과(안개광·서리 비네트·눈/컨페티 입자)·스테이지 그라데이션보다 위로 */
+   + 명패 레이어를 배경 라이브 효과·날씨효과(안개광·서리 비네트·눈/컨페티 입자)·스테이지 그라데이션보다 위로
+   v75.1 — 손을 놓는 즉시(pointerup) 편집 모드 종료: 가이드·안내 알약은 드래그 중에만 보이고 놓으면 바로 사라진다
+           + 저장 확인 토스트 + 보관함 → 명패 탭 '기본 위치로' 되돌리기 */
 
 /* ==========================================================================
    1) 명패 레이어 스택 상승 — .char-stage 밖(로비 직속 자식)으로 꺼내 z25
@@ -16,28 +18,19 @@
 }
 .lobby-nameplate-layer.is-np-editing .np-label{text-shadow:0 1px 2px rgba(2,8,23,.35)}
 
-/* 이동 모드 안내 — 상단 HUD 바로 아래 (말풍선은 잠시 숨김) */
+/* 이동 모드 안내 — 손가락을 누르고 있는 동안(드래그 중)에만 잠깐 보인다. 놓으면 바로 사라짐 (v75.1) */
 .np-edit-hint{
   position:absolute;left:50%;transform:translateX(-50%);z-index:30;transition:left .12s ease,top .12s ease;
   display:inline-flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);
-  padding:7px 9px 7px 14px;border-radius:999px;
+  padding:8px 14px;border-radius:999px;
   border:1.5px solid rgba(253,224,71,.95);background:rgba(9,20,54,.93);color:#FFFFFF;
   font-size:11.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;
   box-shadow:0 4px 0 rgba(2,8,23,.45),0 10px 22px rgba(2,8,23,.36);
   pointer-events:none;
 }
 .np-edit-hint-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.np-edit-reset{
-  pointer-events:auto;flex:none;height:28px;padding:0 11px;border-radius:999px;
-  border:1.5px solid #FDE047;background:linear-gradient(180deg,#FEF08A,#FACC15);color:#422006;
-  font-size:11px;font-weight:900;font-family:inherit;letter-spacing:-.02em;
-  box-shadow:0 2px 0 #B45309;
-}
-.np-edit-reset:active{transform:translateY(1px);box-shadow:none}
-.np-edit-reset:disabled{opacity:.45;box-shadow:none}
 @media (max-width:359px){
-  .np-edit-hint{font-size:10.5px;padding:6px 8px 6px 11px;gap:6px}
-  .np-edit-reset{height:26px;padding:0 9px;font-size:10.5px}
+  .np-edit-hint{font-size:10.5px;padding:6px 11px}
 }
 
 /* 안전 영역 점선 가이드 — 상단 HUD 아래 · 하단 도크 위 · 좌우 화면 안쪽 */
@@ -55,6 +48,28 @@
   .lobby-nameplate-layer.is-np-editing .nameplate{transition:none}
 }
 
-/* 편집 모드 바깥 탭 = 편집 종료 (명패·안내·가이드보다 아래, 스테이지 안만 덮는다) */
-.np-edit-backdrop{position:absolute;inset:0;z-index:21;background:transparent;pointer-events:auto}
+/* v75.1: 손을 뗀 직후 짧게 뜨는 저장 확인 토스트 — 상단 알림과 달리 말풍선을 숨기지 않는다 */
+.np-save-toast{
+  position:absolute;left:50%;bottom:calc(var(--lobby-bottom-safe,132px) + env(safe-area-inset-bottom,0px) + 12px);
+  transform:translateX(-50%);z-index:26;pointer-events:none;
+  padding:8px 14px;border-radius:999px;border:1.5px solid rgba(74,222,128,.95);
+  background:rgba(6,26,20,.92);color:#DCFCE7;font-size:12px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;
+  box-shadow:0 4px 0 rgba(2,8,23,.45),0 10px 22px rgba(2,8,23,.36);
+  animation:npToastIn .16s ease-out;
+}
+@keyframes npToastIn{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* v75.1: 보관함 → 명패 탭의 '기본 위치로' 되돌리기 줄 (옮긴 위치일 때만 노출) */
+.np-editor-pos{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding-top:2px}
+.np-editor-pos span{min-width:0;font-size:10.5px;font-weight:800;color:#BFDBFE;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-editor-pos-reset{
+  flex:none;height:28px;padding:0 11px;border-radius:999px;
+  border:1.5px solid #FDE047;background:linear-gradient(180deg,#FEF08A,#FACC15);color:#422006;
+  font-size:11px;font-weight:900;font-family:inherit;letter-spacing:-.02em;box-shadow:0 2px 0 #B45309;
+}
+.np-editor-pos-reset:active{transform:translateY(1px);box-shadow:none}
+.np-editor-pos-reset:disabled{opacity:.45;box-shadow:none}
+@media (max-width:359px){ .np-editor-pos-reset{height:26px;padding:0 9px;font-size:10.5px} }
+
+/* v75.1: 편집 모드는 드래그 중에만 유지된다 — 바깥 탭으로 닫는 백드롭 없음 */
 .np-edit-hint{z-index:30}

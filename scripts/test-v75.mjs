@@ -4,7 +4,7 @@
 //  · DB 202701020014: user_cosmetic_store.nameplate_x/y + CHECK(0~100·쌍) · private.cosmetic_state_json(nameplateX/Y)
 //    · public.set_nameplate_pos(p_x, p_y) RPC(둘 다 NULL 리셋·서버 클램프·PT422) · get_branch_public_roster nameplate {id,text,x,y}
 //    · private.v46_tutorial_spec 표시 문구 '로비에서' 정비
-//  · sw team-okr-v75 · 점검 모드 ON 유지 · 불변 테이블 무변경
+//  · sw team-okr-v76 · 점검 모드 ON 유지 · 불변 테이블 무변경
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,6 +24,7 @@ const sw = read('public/sw.js');
 const pkg = read('package.json');
 const mig = read('supabase/migrations/202701020014_v75_nameplate_position.sql');
 const charTab = read('src/components/CharacterTab.jsx');
+const closet = read('src/components/CharacterClosetSheet.jsx');
 const css = read('src/style-v75.css');
 const css74 = read('src/style-v74.css');
 const cosmeticLib = read('src/lib/cosmetics.ts');
@@ -31,14 +32,14 @@ const v46 = read('src/lib/v46.ts');
 const v74test = read('scripts/test-v74.mjs');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v75'"), 'sw.js team-okr-v75');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v76'"), 'sw.js team-okr-v76');
 assert.ok(!sw.includes('team-okr-v74'), 'sw.js v74 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(pkg.includes('node scripts/test-v75.mjs'), 'package.json test 에 v75 포함');
 assert.equal(readdirSync('supabase/migrations').length, 43, '마이그레이션 43개 (v75 1개 추가)');
 assert.ok(main.includes("import './style-v75.css';"), 'main.jsx: style-v75.css import');
 assert.ok(existsSync('src/style-v75.css') && existsSync('scripts/test-v75.mjs'), 'v75 CSS·테스트 존재');
-assert.ok(v74test.includes("CACHE_NAME = 'team-okr-v75'"), '기존 테스트 sw 버전 동기화');
+assert.ok(v74test.includes("CACHE_NAME = 'team-okr-v76'"), '기존 테스트 sw 버전 동기화');
 
 // ---------- 1) 마이그레이션 — 위치 컬럼·RPC·공개 로스터·표시 문구 ----------
 for (const needle of [
@@ -148,16 +149,12 @@ for (const needle of [
   'root.querySelectorAll(\'.lobby-rail .lobby-rail-btn\')',
   'const xPct = Math.round(Math.max(0, Math.min(100, (cur.x / b.W) * 100)) * 100) / 100;',
   'const yPct = Math.round(Math.max(0, Math.min(100, (cur.y / b.H) * 100)) * 100) / 100;',
-  'onSaveNameplatePos(xPct, yPct);',
-  'onSaveNameplatePos(null, null);',
+  'Promise.resolve(onSaveNameplatePos(xPct, yPct)).then((r) => {',
   'const collectNpObstacles = useCallback(() => {',
   'if (npRemeasureRef.current) npRemeasureRef.current();',
-  'className="np-edit-backdrop"',
   'data-np-safe={npBox ?',
-  'const npFinishEditing = () => {',
   'data-np-editing={npEditing ? \'1\' : \'0\'}',
   'data-np-pos={npHasCustomPos ? nameplatePos.x + \',\' + nameplatePos.y : \'\'}',
-  '>기본 위치로</button>',
   'className="np-safe-guide"',
   'const npHintPos = (() => {',
   '원하는 곳으로 옮기고 놓아주세요',
@@ -166,6 +163,30 @@ for (const needle of [
 ]) assert.ok(charTab.includes(needle), 'CharacterTab: ' + needle.slice(0, 64));
 assert.ok(charTab.includes('<Nameplate item={nameplateItem} text={nameplateText} fallback={nameplateFallback} variant="lobby" />'), '기존 Nameplate 렌더 유지');
 assert.ok(!charTab.includes('캐릭터 화면에서만'), '주석 문구 정비');
+
+// ---------- 5b) v75.1 — 드롭(pointerup) 즉시 편집 모드 종료 · 토스트 · 보관함 기본 위치로 ----------
+const upBlock = charTab.slice(charTab.indexOf('const onNpPointerUp = (e) => {'), charTab.indexOf('// v75.1: pointercancel'));
+assert.ok(upBlock.includes('if (!wasDragging) return;'), 'pointerup: 드래그 아니면 종료');
+assert.ok(upBlock.includes('npExitEditing();'), 'pointerup: 즉시 편집 모드 종료');
+assert.ok(upBlock.indexOf('npExitEditing();') < upBlock.indexOf('onSaveNameplatePos(xPct, yPct)'), 'pointerup: 편집 종료가 저장보다 먼저(같은 틱)');
+assert.ok(upBlock.includes('showNpToast(\'명패 위치를 저장했어요\')'), 'pointerup: 저장 확인 토스트');
+assert.ok(upBlock.includes('if (r && r.ok === false) return;'), '저장 실패 시에는 성공 토스트 안 띄움');
+assert.ok(!charTab.includes('npFinishEditing'), '바깥 탭 백드롭 종료 핸들러 제거');
+assert.ok(!charTab.includes('np-edit-backdrop'), 'CharacterTab: 백드롭 렌더 제거');
+assert.ok(!charTab.includes('np-edit-reset') && !charTab.includes('npResetPos'), 'CharacterTab: 안내 알약의 기본 위치로 버튼 제거');
+assert.ok(charTab.includes('onLostPointerCapture={npEditable ? onNpPointerCancel : undefined}'), '캡처 상실도 편집 종료');
+assert.ok(charTab.includes('if (p.dragging) npExitEditing();'), 'pointercancel 시 편집 종료');
+assert.ok(charTab.includes('const [npToast, setNpToast] = useState(\'\');') && charTab.includes('className="np-save-toast" role="status" data-np-toast="1"'), '로비 저장 토스트 렌더');
+assert.ok(main.includes('nameplatePos={selectedGrowthMemberId===diamondUid?nameplatePosFor(selectedGrowthMemberId):null} onSaveNameplatePos={handleSaveNameplatePos}'), 'main: 보관함에 위치·되돌리기 핸들러 전달');
+for (const needle of [
+  'nameplatePos = null, onSaveNameplatePos,',
+  'const npHasCustomPos = !!(nameplatePos && nameplatePos.x != null && nameplatePos.y != null);',
+  'onSaveNameplatePos(null, null)',
+  'data-np-pos-reset="1"',
+  "'기본 위치로'}</button>",
+  'showFlash(\'명패를 기본 위치로 되돌렸어요\', true);',
+]) assert.ok(closet.includes(needle), 'CharacterClosetSheet(v75.1): ' + needle.slice(0, 60));
+assert.ok(closet.includes('{npHasCustomPos && (') && closet.indexOf('{npHasCustomPos && (') < closet.indexOf('data-np-pos-reset="1"'), '기본 위치로 줄은 옮긴 위치일 때만');
 
 // ---------- 6) CSS — z-index 상승(배경·날씨 위, 레일·시트 아래) + 이동 모드 스타일 ----------
 const zMatch = /\.character-tab\.lobby > \.lobby-nameplate-layer\{z-index:(\d+)\}/.exec(css);
@@ -180,7 +201,9 @@ assert.ok(charTab.includes('      </section>\n\n        {/* v74 팀 이름 명�
 assert.ok(css.includes('.lobby-nameplate-layer.is-np-editable{pointer-events:auto;cursor:grab;touch-action:none;'), 'CSS: 편집 가능 커서·터치 스크롤 차단');
 assert.ok(css.includes('.lobby-nameplate-layer.is-np-editing .nameplate{') && css.includes('0 0 0 2.5px #FDE047'), 'CSS: 이동 모드 골드 강조·그림자');
 assert.ok(css.includes('.np-safe-guide{') && css.includes('border:1.5px dashed rgba(253,224,71,.92)'), 'CSS: 점선 골드 가이드');
-assert.ok(css.includes('.np-edit-hint{') && css.includes('.np-edit-reset{') && css.includes('.np-edit-reset:disabled{'), 'CSS: 안내·기본 위치로 버튼');
+assert.ok(css.includes('.np-edit-hint{') && css.includes('.np-editor-pos-reset{') && css.includes('.np-editor-pos-reset:disabled{') && css.includes('.np-save-toast{'), 'CSS: 안내·저장 토스트·보관함 기본 위치로 버튼');
+assert.ok(!css.includes('.np-edit-reset') && !css.includes('.np-edit-backdrop'), 'CSS: v75 고정 알약 버튼·백드롭 제거');
+assert.ok(css.includes('.np-edit-hint{') && css.includes('pointer-events:none;') && !css.includes('.np-edit-reset'), 'CSS: 드래그 중 안내는 입력을 가로채지 않는다');
 assert.ok(css.includes('.character-tab.lobby.is-np-editing .lobby-quote{visibility:hidden!important'), 'CSS: 이동 중 말풍선 숨김');
 assert.ok(css74.includes('.lobby-nameplate-layer{') && css74.includes('z-index:8'), 'v74 기본 레이어 규칙 유지(위에서 z12 로 덮음)');
 for (const mm of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
@@ -197,4 +220,4 @@ for (const f of ['src/style-v75.css', 'supabase/migrations/202701020014_v75_name
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어 ' + w + ' in ' + f);
 }
 
-console.log('✓ v75 tests passed: 명패 꾹 눌러서(450ms) 이동 모드·10px 취소·pointer capture·안전 클램프(HUD/도크/레일/말풍선)·놓으면 set_nameplate_pos 저장·실패 복귀·타인 로비 읽기 전용 · 공개 로스터 nameplate{x,y} · 명패 z25(로비 직속 · 배경·날씨·말풍선 위, 시트 아래) · 보관함 라벨 문구 정비 · sw team-okr-v75');
+console.log('✓ v75 tests passed: 명패 꾹 눌러서(450ms) 이동 모드·10px 취소·pointer capture·안전 클램프(HUD/도크/레일/말풍선)·놓으면 set_nameplate_pos 저장·실패 복귀·타인 로비 읽기 전용 · 공개 로스터 nameplate{x,y} · 명패 z25(로비 직속 · 배경·날씨·말풍선 위, 시트 아래) · 보관함 라벨 문구 정비 · v75.1 드롭 즉시 편집 종료·저장 토스트·보관함 기본 위치로 · sw team-okr-v76');
