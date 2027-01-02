@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, Check, Lock, LogOut } from 'lucide-react';
+import { X, Search, Check, LogOut } from 'lucide-react';
 import AvatarTurntable from './AvatarTurntable';
 import SeasonRoadmapModal from './SeasonRoadmapModal';
 import TitleDetailModal from './TitleDetailModal';
@@ -810,17 +810,14 @@ export default function CharacterTab({
           <span className="char-xp-track" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, ss.maxed ? (ss.boxProgressPct ?? 0) : ss.progressPct)) + '%' }} /></span>
           <small>{ss.maxed ? '다음 보너스 상자까지 ' + (ss.xpToNextBox ?? 0) + ' XP' : 'XP ' + ss.currentInLevel + ' / ' + ss.stepXp}</small>
         </button>
-        {publicMode ? (
-          <div className="char-public-mode" role="note">
-            <Lock size={12} aria-hidden="true"/>
-            <span>캐릭터와 칭호만 보여요 · 금액은 서로 보지 않아요</span>
-          </div>
-        ) : (
+        {!publicMode && (
           <div className="char-gauges lobby-gauges">
             <button type="button" className="char-gauge char-gauge-monthly" onClick={() => onOpenGoalBasis && onOpenGoalBasis()} aria-haspopup="dialog" title="월간 목표 보기">
               <div className="char-gauge-head">
                 <span className="char-gauge-label">{monthlyGaugeLabel}</span>
-                <b className="char-gauge-value">{mp.actual ?? 0}/{mp.target ?? '-'}만원 · {mp.ratePercent ?? 0}%</b>
+                {mp.target != null && Number(mp.target) > 0
+                  ? <b className="char-gauge-value">{mp.actual ?? 0}/{mp.target}만원 · {mp.ratePercent ?? 0}%</b>
+                  : <b className="char-gauge-value">월 목표 미설정</b>}
               </div>
               <div className={'char-gauge-track' + (Number(mp.ratePercent || 0) >= 100 ? ' is-complete' : '')}><i style={{ width: Math.max(0, Math.min(100, Number(mp.ratePercent || 0))) + '%' }}/></div>
             </button>
@@ -834,7 +831,7 @@ export default function CharacterTab({
               </button>
             ) : (
               <button type="button" className="char-gauge char-gauge-weekly is-empty" onClick={() => onOpenWeekly && onOpenWeekly()} aria-haspopup="dialog" title="이번 주 목표 보기">
-                <div className="char-gauge-head"><span className="char-gauge-label">{weeklyGaugeLabel}</span><b className="char-gauge-value">이번 주 첫 기록을 기다려요</b></div>
+                <div className="char-gauge-head"><span className="char-gauge-label">{weeklyGaugeLabel}</span><b className="char-gauge-value">첫 기록을 기다려요</b></div>
                 <div className="char-gauge-track"><i style={{ width: '0%' }}/></div>
               </button>
             )}
@@ -975,9 +972,10 @@ export default function CharacterTab({
                 </div>
               </div>
 
+              {!topStat && <p className="char-stat-empty-note">아직 기록이 없어요. 첫 일지를 남기면 채워져요.</p>}
               <div className="char-stat-basis">
                 <div className="char-stat-basis-head"><b>월간 목표 산출 근거</b><span>{mp.targetStageLabel || '첫 일지 기다리는 중'}</span></div>
-                <p>{mp.targetDetail || mp.targetBasis || '첫 업무일지를 남기면 다음 달 목표를 계산해요.'}</p>
+                <p>{mp.targetDetail || mp.targetBasis || '첫 일지를 남기면 내 실적이 여기 쌓여요.'}</p>
                 <button type="button" className="char-stat-link" onClick={() => { setStatSheet(false); if (onOpenGoalBasis) onOpenGoalBasis(); }}>월간 목표 보기 →</button>
               </div>
               <div className="char-stat-titles">

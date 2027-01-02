@@ -32,7 +32,7 @@ export function AvatarPickerBody({ currentId, onPick, memberName, seasonStats, m
         <div className={'aps-track' + (maxed ? ' is-max' : '')}><i style={{ width: progressPct + '%' }} /></div>
         <span className="aps-note">
           {isAdmin
-            ? '관리자 미리보기 · 10종 모두 선택 가능 (회색 = 아직 해금 레벨 전)'
+            ? '관리자 전체 미리보기 · 10종 모두 선택 가능 (회색 = 아직 해금 레벨 전)'
             : '시즌 최고 Lv.' + maxLv + ' 기준 · 한 번 해금한 캐릭터는 계속 써요'}
         </span>
       </div>

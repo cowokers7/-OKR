@@ -38,19 +38,26 @@ const numOf = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /** 전역 리더보드에서 월별 '이달의 에이스'(전체 실적 1위 1명)와 '필드의 왕'(필드시간 상위 2명)을 판정한다 */
 export function globalRankWinners(titleLeaderboard?: Array<Record<string, any>> | null) {
-  const byYm = new Map<string, Array<{ userId: string; sales: number; dev: number; hours: number }>>();
+  const byYm = new Map<string, Array<{ userId: string; sales: number; dev: number; hours: number; salesRank: number; fieldRank: number }>>();
   for (const row of titleLeaderboard || []) {
     const ym = String(row?.ym || '').slice(0, 7);
     const uid = String(row?.user_id || '');
     if (!/^\d{4}-\d{2}$/.test(ym) || !uid) continue;
     if (numOf(row?.report_days) <= 0) continue;
     const list = byYm.get(ym) || [];
-    list.push({ userId: uid, sales: numOf(row?.sales), dev: numOf(row?.development_amount), hours: numOf(row?.field_hours) });
+    list.push({ userId: uid, sales: numOf(row?.sales), dev: numOf(row?.development_amount), hours: numOf(row?.field_hours), salesRank: numOf(row?.sales_rank), fieldRank: numOf(row?.field_rank) });
     byYm.set(ym, list);
   }
   const ace = new Map<string, string>();
   const fieldTop2 = new Map<string, Set<string>>();
   for (const [ym, list] of byYm) {
+    // v64: 서버가 내려준 순위(sales_rank·field_rank)를 우선 사용 — 일반 팀원은 금액이 마스킹돼 있어도 판정이 맞는다
+    if (list.some(x => x.salesRank > 0)) {
+      const aceRow = list.find(x => x.salesRank === 1);
+      if (aceRow) ace.set(ym, aceRow.userId);
+      fieldTop2.set(ym, new Set(list.filter(x => x.fieldRank > 0 && x.fieldRank <= 2).map(x => x.userId)));
+      continue;
+    }
     const ordered = [...list].sort((a, b) => b.sales - a.sales || b.dev - a.dev || b.hours - a.hours || a.userId.localeCompare(b.userId));
     if (ordered.length) ace.set(ym, ordered[0].userId);
     const byHours = [...list].sort((a, b) => b.hours - a.hours || a.userId.localeCompare(b.userId));

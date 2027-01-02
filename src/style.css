@@ -1499,7 +1499,6 @@ body{background:#F8FAFC}
 .title-book-filters button{flex:1 1 0;min-width:0;min-height:40px;padding:0 7px}
 .title-book-list{flex:1 1 auto;min-height:0;overflow-y:auto}
 .title-book-grid:empty{display:grid;min-height:160px;place-items:center}
-.title-book-grid:empty::after{content:"해당 조건의 칭호가 아직 없어요";color:#526071;font-size:13px;font-weight:700;text-align:center;padding:20px}
 .title-hint{color:#526071!important}
 .title-progress b,.my-title-main small{color:#5B6575!important}
 .title-book-card.locked .title-book-card-head b{color:#475569!important}
@@ -3501,9 +3500,6 @@ main:has(.content.page-weekly){padding-top:0!important;padding-bottom:0!importan
 button.char-title-badge{border:0;cursor:pointer;font-family:inherit}
 button.char-title-badge:active{transform:scale(.96)}
 button.char-title-badge:focus-visible{outline:2px solid #67e8f9;outline-offset:2px}
-.char-public-mode{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:10px;border:1px solid rgba(125,211,252,.22);background:rgba(15,30,54,.55);color:#cbd5e1;font-size:10.5px;line-height:1.3}
-.char-public-mode b{color:#7dd3fc}
-.char-public-mode svg{color:#7dd3fc;flex:0 0 auto}
 
 /* ---- 스탯 시트: 다크 네이비 글래스 + FIFA 육각형 레이더 ---- */
 .stat-sheet-bg{background:rgba(4,9,20,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}

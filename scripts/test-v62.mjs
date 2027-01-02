@@ -49,7 +49,7 @@ const css62 = read('src/style-v62.css');
 const sw = read('public/sw.js');
 
 // ---------- 0) 배포·기본 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v63'") && !sw.includes('team-okr-v61'), 'sw.js CACHE_NAME = team-okr-v63');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v64'") && !sw.includes('team-okr-v61'), 'sw.js CACHE_NAME = team-okr-v64');
 assert.ok(main.includes("import './style-v62.css';"), 'main.jsx: style-v62.css import');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'MAINTENANCE_LOCK_NON_ADMIN=true 유지');
 
@@ -142,12 +142,12 @@ assert.ok(charTab.includes('onOpenDiamonds={()=>setDiamondModal(true)}') === fal
 assert.ok(main.includes("setCoinModal(false);setStoreTab('points');Page('shop');") && main.includes("setDiamondModal(false);setStoreCat('skin');setStoreTab('diamonds');Page('shop');"), '[스토어 가기] → 각 스토어 탭 이동');
 
 // ---------- ⑦ 목표 O1 캡션 ----------
-assert.ok(goalBoard.includes('달성률 기준') && !goalBoard.includes('진척률만 함께 봐요') && !goalBoard.includes('금액은 서로 보지 않아요'), 'O1 캡션 = 달성률 기준 (방어적 멘트 제거)');
+assert.ok(goalBoard.includes('O1 월 목표 달성률 순') && !goalBoard.includes('진척률만 함께 봐요') && !goalBoard.includes('금액은 서로 보지 않아요'), 'O1 캡션 = O1 월 목표 달성률 순 (v64 Y-8)');
 
 // ---------- ⑧ 도감 팀원 필터 삭제 ----------
 assert.ok(!titleBook.includes('title-panel-member') && !titleBook.includes('onSelectMember'), 'TitleBookPanel: 팀원 필터·선택 삭제');
 assert.ok(!titleBook.includes('<select'), 'TitleBookPanel: select 0');
-assert.ok(main.includes('const openTitleBook=()=>{TitleDetailId(\'\');TitleBookMemberId(session?.user?.id||\'\');'), 'openTitleBook: 항상 로그인한 내 id');
+assert.ok(main.includes('const openTitleBook=(memberId)=>{TitleDetailId(\'\');TitleBookMemberId(memberId||session?.user?.id||\'\');'), 'openTitleBook: 보고 있는 팀원(없으면 내) id (v64 Y-15)');
 assert.ok(!main.includes('visibleTitleBookTitles'), '죽은 팀원별 도감 목록 코드 제거');
 
 // ---------- ⑨ O1 팀원 카드 → MemberProfileModal ----------
@@ -262,4 +262,4 @@ for (const f of [...newFiles, 'src/components/CharacterTab.jsx', 'src/components
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어 ' + w + ' in ' + f);
 }
 
-console.log('✓ v62 tests passed: 13대 패치 — 보관함(옷장) 4탭 · 기본 배경 소프트 그레이 · 첫눈/함박눈 · 축소 잔상 0 · 1P=1원 · 알약 팝업 대칭 · O1 달성률 기준 · 도감 팀원 필터 삭제 · O1→프로필 · 말풍선 귀 위 18px · 월간 리뉴얼 · 주간 전용 팝업 · 도감 4탭/보유 대비 · sw team-okr-v63');
+console.log('✓ v62 tests passed: 13대 패치 — 보관함(옷장) 4탭 · 기본 배경 소프트 그레이 · 첫눈/함박눈 · 축소 잔상 0 · 1P=1원 · 알약 팝업 대칭 · O1 달성률 기준 · 도감 팀원 필터 삭제 · O1→프로필 · 말풍선 귀 위 18px · 월간 리뉴얼 · 주간 전용 팝업 · 도감 4탭/보유 대비 · sw team-okr-v64');

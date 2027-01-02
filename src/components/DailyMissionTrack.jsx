@@ -177,6 +177,14 @@ function DailyTrack({ view, loading, error, name, dateLabel, onOpenRewardInbox, 
   }
   const days = view.windowDays || 14;
   const weekend = !!view.weekendBonus;
+  if (!view.quests || view.quests.length === 0) {
+    return (
+      <div className="v45q-empty">
+        <b>오늘의 퀘스트가 아직 없어요.</b>
+        <span>잠시 뒤 다시 확인해 주세요.</span>
+      </div>
+    );
+  }
   return (
     <div className={'v46-daily' + (weekend ? ' v53-weekend-bonus' : '')} data-v46-daily="1" data-v53-weekend-bonus={weekend ? '1' : undefined}>
       <div className={'v46-banner' + (weekend ? ' v53-weekend-banner' : '')}>

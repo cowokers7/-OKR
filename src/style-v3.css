@@ -229,10 +229,6 @@ button.lobby-quote:focus-visible{outline:2px solid #1D4ED8;outline-offset:2px}
  .lobby .lobby-gauges .char-gauge-head .char-gauge-label{font-size:8.5px}
  .lobby .lobby-gauges .char-gauge-head .char-gauge-value{font-size:9px}
 }
-.char-public-mode{display:flex;align-items:center;justify-content:center;gap:5px;height:38px;padding:0 10px;border-radius:12px;border:1.5px solid #93C5FD;background:#EFF6FF;color:#1E3A8A;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.char-public-mode b{color:#1D4ED8}
-.lobby .char-public-mode{border:1.5px solid var(--lb-edge);background:linear-gradient(180deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.05) 100%);color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.22);text-shadow:0 1px 2px rgba(2,8,23,.60)}
-.lobby .char-public-mode b{color:var(--lb-sub)}
 
 /* 로비 알림 토스트 */
 /* 로비 상단 알림: 슬림 1줄 토스트(높이 34px · 말풍선 영역과 동일 대역 → 겹침 0 · 2초 자동 페이드아웃) */

@@ -19,7 +19,7 @@ const SETTING_FIELDS = [
   ['title_legend_points', '칭호 LEGEND', '회'],
 ];
 
-export default function AdminPointsPanel({ db, admin, loading, ready, reason, settings, members, ledger, balances, objectives, onRefresh, onReloadAll, notify, onRewardsRefresh }) {
+export default function AdminPointsPanel({ db, admin, loading, ready, reason, settings, members, ledger, balances, objectives, titleRewards, onRefresh, onReloadAll, notify, onRewardsRefresh }) {
   const [form, setForm] = useState(() => normalizePointSettings(settings || DEFAULT_POINT_SETTINGS));
   const [giftTarget, setGiftTarget] = useState('');
   const [giftTitle, setGiftTitle] = useState('');
@@ -178,7 +178,7 @@ export default function AdminPointsPanel({ db, admin, loading, ready, reason, se
       {!loading && !ready && (
         <div className="points-setup-banner" role="status">
           <b>포인트·샵 DB 준비 중입니다 (마이그레이션 적용 필요)</b>
-          <span>{reason || 'Supabase SQL Editor에서 supabase/migrations/202612300002_points_and_shop.sql 을 실행하면 포인트 관리가 열립니다.'}</span>
+          <span>{reason || '포인트 설정을 불러오지 못했어요. 잠시 뒤 다시 확인해 주세요.'}</span>
         </div>
       )}
 
@@ -196,7 +196,7 @@ export default function AdminPointsPanel({ db, admin, loading, ready, reason, se
               </label>
             ))}
           </div>
-          <p className="admin-title-tier-note">※ 현재 73종 개별 배점표가 우선 적용되며, 아래 등급별 값은 신규 기본값입니다.</p>
+          <p className="admin-title-tier-note">※ 현재 {(Object.keys(titleRewards || {}).length || 75)}종 개별 배점표가 우선 적용되며, 아래 등급별 값은 신규 기본값입니다.</p>
           <div className="admin-settings-grid admin-settings-title-grid">
             {SETTING_FIELDS.slice(3).map(([key, label, unit]) => (
               <label key={key}>
@@ -314,7 +314,7 @@ export default function AdminPointsPanel({ db, admin, loading, ready, reason, se
             {manualRows.map(r => (
               <div key={r.id} className="admin-manual-item">
                 <span className={'delta ' + (Number(r.delta) >= 0 ? 'plus' : 'minus')}>{Number(r.delta) > 0 ? '+' : ''}{formatPoints(r.delta)}P</span>
-                <div><b>{memberName(r.user_id)} · {r.meta?.reason || r.title}</b><small>{dateText(r.created_at)} · 처리 {memberName(r.created_by)}</small></div>
+                <div><b>{memberName(r.user_id)} · {r.meta?.reason || r.title}</b><small>{dateText(r.created_at)} · 발생 {memberName(r.created_by)}</small></div>
               </div>
             ))}
           </div>

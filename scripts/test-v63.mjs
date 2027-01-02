@@ -39,7 +39,7 @@ const diamonds = read('src/lib/diamonds.ts');
 const sw = read('public/sw.js');
 
 // ---------- 0) 배포·기본 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v63'") && !sw.includes('team-okr-v62'), 'sw.js CACHE_NAME = team-okr-v63');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v64'") && !sw.includes('team-okr-v62'), 'sw.js CACHE_NAME = team-okr-v64');
 assert.ok(main.includes("import './style-v63.css';"), 'main.jsx: style-v63.css import');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'MAINTENANCE_LOCK_NON_ADMIN=true 유지');
 
@@ -115,7 +115,7 @@ for (const f of srcFiles) {
 const edge = read('supabase/functions/analyze-daily-report/index.ts');
 for (const w of [...FIELD_WORDS, '매출']) assert.equal(edge.includes(w), false, 'Edge Function 잔여 용어 "' + w + '"');
 // 스토어 정상 문구 보존
-assert.ok(diamonds.includes("'지금은 판매하지 않는 아이템이에요.'"), '스토어 미판매 문구 보존');
+assert.ok(diamonds.includes("'지금은 구할 수 없는 아이템이에요.'"), '스토어 미판매 문구 보존');
 assert.ok(read('src/components/DiamondStorePanel.jsx').includes('구매 ('), '다이아 스토어 구매 버튼 보존');
 assert.ok(read('src/components/ShopTab.jsx').includes('상품') && read('src/lib/points.ts').includes("purchase: '샵 구매'"), '포인트 샵 상품·구매 문구 보존');
 assert.ok(read('src/lib/v45.ts').includes('/매출|체급|월\\s*개발|성장/'), 'v45 O1 KR 제목 매칭 정규식 보존');
@@ -162,7 +162,7 @@ if (fs.existsSync(assetDir)) {
   for (const w of forbidden) assert.equal(js.includes(w), false, '번들 잔여 현장 용어: ' + w);
   assert.equal(js.includes('고객'), false, '번들 "고객" 0건');
   // 스토어 판매 문구는 그대로 남아 있어야 한다
-  assert.ok(js.includes('지금은 판매하지 않는 아이템이에요.'), '번들 스토어 미판매 문구 보존');
+  assert.ok(js.includes('지금은 구할 수 없는 아이템이에요.'), '번들 스토어 미판매 문구 보존');
 }
 
-console.log('✓ v63 tests passed: 현장 용어 통일(판매→세일즈·고객→시민·계약→약정·매출→개발) · 스토어 문구 보존 · 말풍선 고아 줄바꿈 0 · Step 7 툴팁 말풍선 위 · 캐릭터/말풍선 3탭 카운트 · 탭마다 팁 교체 · 포인트 히어로 카드 · sw team-okr-v63');
+console.log('✓ v63 tests passed: 현장 용어 통일(판매→세일즈·고객→시민·계약→약정·매출→개발) · 스토어 문구 보존 · 말풍선 고아 줄바꿈 0 · Step 7 툴팁 말풍선 위 · 캐릭터/말풍선 3탭 카운트 · 탭마다 팁 교체 · 포인트 히어로 카드 · sw team-okr-v64');

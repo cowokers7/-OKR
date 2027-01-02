@@ -634,7 +634,7 @@ export function purchaseDiamondItem(
   const item = STORE_ITEM_MAP[itemId];
   if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
   if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
-  if (!isActiveDiamondItem(itemId) && item.slot !== 'skin') return { ok: false, message: '지금은 판매하지 않는 아이템이에요.', state, item };
+  if (!isActiveDiamondItem(itemId) && item.slot !== 'skin') return { ok: false, message: '지금은 구할 수 없는 아이템이에요.', state, item };
   const locked = skinLockFailure(state, item, opts);
   if (locked) return locked;
   if (isDiamondOwned(state, uid, itemId)) return { ok: false, message: '이미 보유한 아이템이에요.', state, item };
@@ -660,7 +660,7 @@ export function equipDiamondItem(
   const item = STORE_ITEM_MAP[itemId];
   if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
   if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
-  if (!isActiveDiamondItem(itemId) && item.slot !== 'skin') return { ok: false, message: '지금은 판매하지 않는 아이템이에요.', state, item };
+  if (!isActiveDiamondItem(itemId) && item.slot !== 'skin') return { ok: false, message: '지금은 구할 수 없는 아이템이에요.', state, item };
   const locked = skinLockFailure(state, item, opts);
   if (locked) return locked;
   if (!isDiamondOwned(state, uid, itemId)) return { ok: false, message: '먼저 구매해 주세요.', state, item };
@@ -683,7 +683,7 @@ export function toggleDiamondItem(
   const item = STORE_ITEM_MAP[itemId];
   if (!uid) return { ok: false, message: '로그인 정보를 확인할 수 없어요.', state };
   if (!item) return { ok: false, message: '알 수 없는 아이템이에요.', state };
-  if (!isActiveDiamondItem(itemId) && item.slot !== 'skin') return { ok: false, message: '지금은 판매하지 않는 아이템이에요.', state, item };
+  if (!isActiveDiamondItem(itemId) && item.slot !== 'skin') return { ok: false, message: '지금은 구할 수 없는 아이템이에요.', state, item };
   const locked = skinLockFailure(state, item, opts);
   if (locked) return locked;
   if (!isDiamondOwned(state, uid, itemId)) return { ok: false, message: '먼저 구매해 주세요.', state, item };

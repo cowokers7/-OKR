@@ -34,7 +34,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v63'"), 'sw.js team-okr-v63');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v64'"), 'sw.js team-okr-v64');
 assert.ok(main.includes("import './style-v52.css';") && existsSync('src/style-v52.css'), 'v52 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010007_v52_rookie_fixes.sql'), 'v52 DB 마이그레이션 존재');
 
@@ -213,7 +213,7 @@ assert.ok(!main.includes('Math.trunc(Number(parsed.sales)||0)') || main.includes
 
 // ---------- 9) #3 다이아 누적 보존 구조 + #4 기준 월 ----------
 assert.ok(main.includes('const selectedGrowthMonth=growthMonth||kstMonthNow;'), '기준 월 = 이번 달(KST)');
-assert.ok(read('src/components/CharacterTab.jsx').includes("{mp.actual ?? 0}/{mp.target ?? '-'}만원 · {mp.ratePercent ?? 0}%"), '새 달 첫 화면 게이지 0/목표 · 0%');
+{const ct=read('src/components/CharacterTab.jsx');assert.ok(ct.includes('mp.target != null && Number(mp.target) > 0')&&ct.includes('{mp.actual ?? 0}/{mp.target}만원 · {mp.ratePercent ?? 0}%')&&ct.includes('월 목표 미설정'), '새 달 첫 화면 게이지 · v64 Y-1 목표 미설정 분기');}
 assert.ok(main.includes('const krMonthlyTargetOf=uid=>'), '개인 월 목표 단일 소스 헬퍼');
 assert.ok(main.includes('getEffectiveMonthlyProgress(monthlyPerformanceReports,selectedGrowthMonth,memberReportRows,krMonthlyTargetOf(selectedGrowthMemberId))'), '로비 월간 목표 = KR 단일 소스');
 assert.ok(main.includes('const wp=getWeeklyPace({reports:memberReportRows,uid:selectedGrowthMemberId,today:refDate,monthTarget:target})'), '로비 주간 게이지 = getWeeklyPace');

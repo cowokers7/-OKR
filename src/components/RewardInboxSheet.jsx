@@ -24,7 +24,7 @@ function RewardChips({ item }) {
   const isUnlock = item.reward_type === 'unlock';
   return (
     <span className="rib-chips">
-      {pts > 0 && <em className="rib-chip pts"><RewardIcon name="coin" size={13}/> +{formatPoints(pts)} P</em>}
+      {pts > 0 && <em className="rib-chip pts"><RewardIcon name="coin" size={13}/> +{formatPoints(pts)}P</em>}
       {dia > 0 && <em className="rib-chip dia">{isUnlock ? '보너스 ' : ''}<RewardIcon name="diamond" size={13}/> +{formatDiamonds(dia)}</em>}
       {item.item_name && <em className="rib-chip item"><RewardIcon name={isUnlock ? 'unlock' : 'frame'} size={13}/> {item.item_name}</em>}
       {pts === 0 && dia === 0 && !item.item_name && <em className="rib-chip"><RewardIcon name="gift" size={13}/> 보상</em>}

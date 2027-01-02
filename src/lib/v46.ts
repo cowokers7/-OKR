@@ -199,7 +199,7 @@ export function missionUnit(metric: string): string {
   switch (metric) {
     case 'field_hours': return 'h';
     case 'contacts': return '명';
-    case 'development_amount': return '만';
+    case 'development_amount': return '만원';
     case 'sales': return '건';
     case 'report_exists': return '건';
     default: return '';

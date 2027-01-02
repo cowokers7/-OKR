@@ -40,7 +40,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v63'"), 'sw.js team-okr-v63');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v64'"), 'sw.js team-okr-v64');
 assert.ok(main.includes("import './style-v49.css';"), 'v49 CSS 로드');
 assert.ok(existsSync('src/style-v49.css'), 'v49 CSS 파일 존재');
 assert.ok(main.includes("import './style-v48.css';") && main.includes("import './style-v47.css';"), '이전 CSS 유지');
@@ -85,7 +85,7 @@ assert.ok(main.includes('잠깐 쉬어갈까요?') && main.includes('기록은 �
 assert.ok(main.includes('function askConfirm(opts)') && main.includes('data-v49-confirm="1"'), '인앱 확인 모달');
 // 승인 대기 화면
 assert.ok(!main.includes('계정 상태: {profile?profile.status') && !main.includes('관리자 승인을 기다리고 있습니다.'), '원시 pending 상태값 제거');
-assert.ok(main.includes('<h1>곧 함께할 수 있어요</h1>') && main.includes("profile&&profile.status==='rejected'?'승인되지 않았어요':'확인 중'"), '승인 대기 한국어 매핑');
+assert.ok(main.includes("rejected?'지금은 함께하기 어려워요':'곧 함께할 수 있어요'") && main.includes("rejected?'승인되지 않았어요':'확인 중'"), '승인 대기·거절 한국어 매핑 (v64 Y-9)');
 // 점검 화면
 assert.ok(!main.includes('시스템 점검 중입니다') && !main.includes('최종 오픈 준비'), '점검 화면 내부 개발 문구 제거');
 assert.ok(main.includes('잠시 점검 중이에요') && main.includes('조금 뒤에 다시 들어와 주세요.'), '점검 화면 v49 문구');
@@ -95,7 +95,7 @@ assert.ok(!shop.includes("'부족'"), 'ShopTab 부족 라벨 0건');
 assert.ok(diamondStore.includes('💎 더 있으면 살 수 있어요') && !diamondStore.includes('부족'), 'DiamondStorePanel 부족 낙인 제거');
 // 기록 없음/집계 대기
 assert.ok(!character.includes("'기록 없음'") && character.includes('아직 첫 기록 전') && character.includes('아직 기록 없음'), 'CharacterTab 기록 없음 → 첫 기록 전');
-assert.ok(character.includes('첫 업무일지를 남기면 다음 달 목표를 계산해요.'), 'CharacterTab 목표 계산 안내');
+assert.ok(character.includes('첫 일지를 남기면 내 실적이 여기 쌓여요.'), 'CharacterTab 목표 계산 안내 (v64 Y-19)');
 assert.ok(goal.includes('실적 기다리는 중') && krAuto.includes('실적 기다리는 중'), 'GoalBoard 집계 대기 → 실적 기다리는 중');
 // 목표 탭 상태 1줄 + 동적 인원 + 금액 비공개 문구
 assert.ok(goal.includes('goalStatusLine(calc.o1.pct, nowDate)') && goal.includes('goalStatusLine(calc.o2.pct, nowDate)') && goal.includes('goalStatusLine(calc.o3.pctRaw, nowDate)'), '목표 상태 1줄 O1/O2/O3');
@@ -103,7 +103,7 @@ for (const line of ['이번 달은 아직 0%예요. 일지를 남기면 여기�
   assert.ok(goal.includes(line), '목표 상태 문구: ' + line);
 }
 assert.ok(goal.includes("'팀원 ' + board.length + '명 진행률'") && !goal.includes('팀원 10명'), '목표 보드 인원 동적');
-assert.ok(goal.includes('달성률 기준') && !goal.includes('진척률만 함께 봐요') && !goal.includes('금액 비공개 · %만'), 'v62: 목표 보드 캡션 달성률 기준');
+assert.ok(goal.includes('O1 월 목표 달성률 순') && !goal.includes('진척률만 함께 봐요') && !goal.includes('금액 비공개 · %만'), 'v64: 목표 보드 캡션 O1 월 목표 달성률 순 (Y-8)');
 assert.ok(goal.includes('일지에서 자동 집계') && goal.includes('낮을수록 좋아요. 오늘 한 건을 정확히 마무리하는 것부터 챙겨요.'), 'GoalBoard 배지·O2 안내');
 
 // ---------- 4) 내부 문구(마이그레이션 경로·raw 오류) 팀원 노출 0건 ----------

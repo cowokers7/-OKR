@@ -25,6 +25,7 @@ function nodeIcon(q) {
 
 function QuestCard({ q, viewingOther, onOpenRewardInbox }) {
   const [showSub2, showInbox] = [true, !!q.inbox];
+  const hintCls = 'v45q-hint' + (String(q.hint || '').length > 14 ? ' is-long' : '');
   return (
     <article className={'v45q-quest ' + q.status} data-quest-id={q.id} data-quest-status={q.status}>
       <div className="v45q-rail">
@@ -50,7 +51,7 @@ function QuestCard({ q, viewingOther, onOpenRewardInbox }) {
                 {Array.from({ length: q.dots.total }).map((_, i) => <i key={i} className={i < q.dots.on ? 'on' : ''} />)}
               </span>
               <span className="v45q-val">{q.valueMain}</span>
-              {q.hint && <span className="v45q-hint">{q.hint}</span>}
+              {q.hint && <span className={hintCls}>{q.hint}</span>}
             </>
           ) : q.bar ? (
             <>
@@ -58,12 +59,12 @@ function QuestCard({ q, viewingOther, onOpenRewardInbox }) {
               <span className="v45q-val">
                 <b>{q.valueMain}</b>{q.valueRest}{q.valueEm && <em>{q.valueEm}</em>}
               </span>
-              {q.hint && !showInbox && <span className="v45q-hint">{q.hint}</span>}
+              {q.hint && !showInbox && <span className={hintCls}>{q.hint}</span>}
             </>
           ) : (
             <>
               <span className="v45q-val">{q.valueMain}</span>
-              {q.hint && <span className="v45q-hint">{q.hint}</span>}
+              {q.hint && <span className={hintCls}>{q.hint}</span>}
             </>
           )}
         </div>

@@ -35,10 +35,12 @@ export default function MonthlyGoalModal({ name, periodText, eff, month, compari
         <div className="goal-basis-body">
           <div className="goal-basis-hero">
             <span>목표</span>
-            <strong>{target ?? '-'}<small>만원</small></strong>
+            {target != null
+              ? <strong>{target}<small>만원</small></strong>
+              : <strong className="goal-basis-unset">목표 미설정</strong>}
             <div className="goal-basis-metrics">
               <em>현재 실측 {actual}만원</em>
-              <em>달성률 {rate}%</em>
+              <em>달성률 {target != null ? rate + '%' : '—'}</em>
             </div>
             <div className={'goal-renew-track' + (rate >= 100 ? ' is-complete' : '')}><i style={{ width: Math.max(0, Math.min(100, Number(rate) || 0)) + '%' }}/></div>
           </div>
@@ -46,7 +48,9 @@ export default function MonthlyGoalModal({ name, periodText, eff, month, compari
           <section className="goal-renew-card goal-renew-record" data-goal-renew-record="1">
             <b className="goal-renew-title">내 최근 기록</b>
             {!cmp.hasRecord ? (
-              <p className="goal-renew-first">첫 달이에요. 오늘 남긴 첫 일지가 내 기록의 시작이에요. 이번 달 목표 {target ?? '-'}만원을 향해 한 걸음씩 가요.</p>
+              <p className="goal-renew-first">{target != null
+                ? '첫 달이에요. 오늘 남긴 첫 일지가 내 기록의 시작이에요. 이번 달 목표 ' + target + '만원을 향해 한 걸음씩 가요.'
+                : '첫 달이에요. 오늘 남긴 첫 일지가 내 기록의 시작이에요. 이번 달 목표가 정해지면 여기서 함께 살펴봐요.'}</p>
             ) : (
               <>
                 <div className="goal-cmp-row"><span>지난 달 실적</span><b>{cmp.lastMonth ? fmtManwon(cmp.lastMonth.actual) + '만원' : '기록 없음'}</b></div>

@@ -122,7 +122,7 @@ function UnlockStage({ entry, total, safeIdx, isLast, animKey, onClose, onViewCh
         <div className="cu-meta">
           <span className="cu-level">Lv.{level} 해금</span>
           {diamonds > 0 && <span className="cu-chip bonus">보너스 <RewardIcon name="diamond" size={14}/> +{formatDiamonds(diamonds)}</span>}
-          {points > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> +{formatPoints(points)} P</span>}
+          {points > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> +{formatPoints(points)}P</span>}
         </div>
       </div>
 
@@ -251,7 +251,7 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
       <div className="rv-info" key={'in' + animKey} aria-live="polite">
         {kind === 'points' && (
           <>
-            <b className="rv-amount rv-amount-pts">+{formatPoints(ptsShown)} P</b>
+            <b className="rv-amount rv-amount-pts">+{formatPoints(ptsShown)}P</b>
             {entry.title && <span className="rv-name">{entry.title}</span>}
             <span className="rv-say" data-rv-say="1">{formatPoints(targetPts)} P 받았어요.</span>
           </>
@@ -269,7 +269,7 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
             {(entry.itemName || entry.title) && <span className="rv-name">{entry.itemName || entry.title}</span>}
             {(targetPts > 0 || targetDia > 0) && (
               <div className="rv-meta">
-                {targetPts > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> +{formatPoints(ptsShown)} P</span>}
+                {targetPts > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> +{formatPoints(ptsShown)}P</span>}
                 {targetDia > 0 && <span className="cu-chip bonus"><RewardIcon name="diamond" size={14}/> +{formatDiamonds(diaShown)}</span>}
               </div>
             )}
@@ -278,7 +278,7 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
         {kind === 'bundle' && (
           <>
             <div className="rv-amount rv-amount-bundle">
-              {targetPts > 0 && <b className="rv-amt-pts">+{formatPoints(ptsShown)} P</b>}
+              {targetPts > 0 && <b className="rv-amt-pts">+{formatPoints(ptsShown)}P</b>}
               {targetPts > 0 && targetDia > 0 && <em className="rv-dot" aria-hidden="true">·</em>}
               {targetDia > 0 && <b className="rv-amt-dia">+{formatDiamonds(diaShown)}<RewardIcon name="diamond" size={34}/></b>}
               {targetPts === 0 && targetDia === 0 && <b className="rv-amt-gift"><RewardIcon name="gift" size={44}/></b>}
@@ -303,8 +303,8 @@ function RewardStage({ entry, total, safeIdx, isLast, animKey, onClose, onEquip,
             {entry.itemName && <span className="rv-name">{entry.itemName}</span>}
             <span className="rv-say" data-rv-say="1">확인되는 대로 보내드려요.</span>
             <div className="rv-meta">
-              {Number(entry.price) > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> -{formatPoints(entry.price)} P</span>}
-              {Number.isFinite(Number(entry.balanceAfter)) && <span className="cu-chip bonus">잔액 {formatPoints(entry.balanceAfter)} P</span>}
+              {Number(entry.price) > 0 && <span className="cu-chip pts"><RewardIcon name="coin" size={14}/> -{formatPoints(entry.price)}P</span>}
+              {Number.isFinite(Number(entry.balanceAfter)) && <span className="cu-chip bonus">잔액 {formatPoints(entry.balanceAfter)}P</span>}
             </div>
           </>
         )}

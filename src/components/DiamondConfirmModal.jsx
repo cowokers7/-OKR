@@ -35,7 +35,7 @@ export default function DiamondConfirmModal({ open, kind = 'buy', item, balance 
         data-confirm-item={item.id}
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="dc-kicker">CHAMPIONS · SKIN SHOP</span>
+        <span className="dc-kicker">CHAMPIONS · STYLE SHOP</span>
         <h3 className="dc-title">{title}</h3>
         <div className={'dc-preview rarity-' + rarity}>
           {preview || (item.thumb || item.image ? <img src={item.thumb || item.image} alt="" loading="lazy" decoding="async" draggable="false"/> : null)}

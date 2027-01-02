@@ -58,6 +58,25 @@ const SHEET360_SPECIES_SET: ReadonlySet<string> = new Set(SHEET360_SPECIES);
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
+/** v64 Y-13: 100벌 모두 같은 문구 대신 옷 이름에 맞는 한 줄 특징 */
+const SKIN_LOOK_NOTES: Array<[RegExp, string]> = [
+  [/턱시도|스모킹/, '격식 있는 포멀 룩'],
+  [/수트|블레이저|3피스|더블/, '단정한 재킷 라인'],
+  [/코트|트렌치|파카|초어|헌팅|필드 재킷|와스드/, '길게 떨어지는 아우터 룩'],
+  [/푸퍼|다운|보머|플리스|캐시미어|니트|가디건|하프집업|스웨트/, '포근한 레이어드 룩'],
+  [/바시티|후드|러닝|트랙|트레이닝|애슬레저|레이싱|F1|MA-1|봄버/, '활동감 있는 스트릿 룩'],
+  [/바이커|라이더|레더/, '묵직한 레더 룩'],
+  [/고프코어|테크|셸|유틸리티|카고|사파리|베스트/, '실용적인 고프코어 룩'],
+  [/트위드|체크|스트라이프|핀스트라이프|코듀로이|벨벳|린넨|폴로|셔츠/, '클래식 패브릭 룩'],
+  [/데님|트러커|오버올|윈드브레이커|윈드/, '빈티지 데님·바람막이 룩'],
+  [/리조트|썸머|테니스|마린|요트/, '가벼운 리조트 룩'],
+  [/미니멀|모던|클래식|아키텍트|라운지/, '담백한 미니멀 룩'],
+];
+function skinLookNote(name: string): string {
+  for (const [re, note] of SKIN_LOOK_NOTES) if (re.test(name)) return note;
+  return '깔끔한 데일리 룩';
+}
+
 function makeSkins(): SkinItem[] {
   const out: SkinItem[] = [];
   for (const sp of SKIN_SPECIES) {
@@ -78,7 +97,7 @@ function makeSkins(): SkinItem[] {
         price,
         image: '/skins/' + sp.id + '/' + code + '.webp',
         thumb: '/skins/' + sp.id + '/' + code + '_thumb.webp',
-        desc: sp.name + ' 전용 트렌디 3D 스킨',
+        desc: skinLookNote(name),
         unlockLevel: sp.unlockLevel,
         hasSheet360,
         sheetUrl: hasSheet360 ? '/skins/' + sp.id + '/' + code + '_sheet.webp' : null,

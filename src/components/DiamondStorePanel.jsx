@@ -174,7 +174,7 @@ export default function DiamondStorePanel({
   return (
     <div className="diamond-store" data-equipped-count={equippedCount} data-store-tab={cat}>
       <section className="diamond-balance-card" aria-label="보유 다이아와 적립 내역">
-        <span className="diamond-shop-kicker">CHAMPIONS · SKIN SHOP</span>
+        <span className="diamond-shop-kicker">CHAMPIONS · STYLE SHOP</span>
         <div className="diamond-balance-top">
           <div>
             <span>보유 다이아</span>
@@ -194,7 +194,7 @@ export default function DiamondStorePanel({
         </div>
         <p className="diamond-balance-note">
           {isAdmin
-            ? '관리자 테스트 계정 · 테스트용 전체 해금 중(10종·100벌)'
+            ? '관리자 전체 미리보기 · 10종·100벌 모두 선택 가능'
             : '일지·칭호·시즌 레벨 실적에 따라 다이아가 쌓여요. 캐릭터 꾸미는 데 써요.'}
         </p>
       </section>

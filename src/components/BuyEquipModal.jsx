@@ -45,7 +45,7 @@ export default function BuyEquipModal({ open, item, preview = null, balance = 0,
         data-buy-equip-slot={item.slot}
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="beq-kicker">CHAMPIONS · SKIN SHOP</span>
+        <span className="beq-kicker">CHAMPIONS · STYLE SHOP</span>
         <div className={'beq-preview rarity-' + rar}>
           {preview || (isSkin && (item.thumb || item.image)
             ? <img src={item.thumb || item.image} alt="" loading="lazy" decoding="async" draggable="false"/>

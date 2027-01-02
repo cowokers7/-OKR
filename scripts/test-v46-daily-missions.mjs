@@ -28,7 +28,7 @@ const mig = read('supabase/migrations/202701010005_v46_tutorial_and_dynamic_dail
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v63'"), 'sw.js team-okr-v63');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v64'"), 'sw.js team-okr-v64');
 assert.ok(main.includes("import './style-v46.css';"), 'v46 CSS 로드');
 assert.ok(existsSync('src/style-v46.css') && existsSync('src/components/DailyMissionTrack.jsx') && existsSync('src/lib/v46.ts'), 'v46 파일 존재');
 
@@ -194,8 +194,8 @@ const sampleBoard = {
   assert.equal(q2.valueMain, '0명');
   assert.equal(q2.valueRest, ' / 30명');
   assert.ok(q2.hint.includes('최근 14일 평균 28.0명'), '친절한 한 줄 이유 표기');
-  assert.equal(q3.valueMain, '0만');
-  assert.equal(q3.valueRest, ' / 8.8만');
+  assert.equal(q3.valueMain, '0만원');
+  assert.equal(q3.valueRest, ' / 8.8만원');
   assert.equal(v.bonus.valueMain, '0 / 3개');
   assert.equal(v.bonus.rewardDiamonds, 5);
 }

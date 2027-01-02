@@ -60,10 +60,10 @@ export default function TitleBookPanel({
           <span>잠시 뒤 다시 확인해 주세요.</span>
         </div>
       )}
-      {filter === '달성임박' && view.fallback && (
+      {filter === '달성임박' && view.fallback && visible.length > 0 && (
         <div className="title-near-notice" role="status" data-near-fallback="1">
           <b>아직 {NEAR_TITLE_MIN}% 넘는 칭호가 없어요</b>
-          <span>가장 가까운 진행 중 Top {visible.length}</span>
+          <span>가장 가까운 진행 중 {visible.length}개</span>
         </div>
       )}
       <div className="title-book-grid title-panel-grid">
@@ -111,7 +111,9 @@ export default function TitleBookPanel({
           );
         })}
       </div>
-      {!visible.length && <p className="weekly-empty">조건에 맞는 칭호가 없어요. 필터를 바꿔 보세요.</p>}
+      {!visible.length && (filter === '달성임박'
+        ? <p className="weekly-empty" data-near-empty="1">아직 달성임박 칭호가 없어요. 가까워지면 여기 모여요.</p>
+        : <p className="weekly-empty">조건에 맞는 칭호가 없어요. 필터를 바꿔 보세요.</p>)}
 
       {detail && (
         <TitleDetailModal
