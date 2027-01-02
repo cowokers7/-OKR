@@ -43,7 +43,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
 assert.ok(!sw.includes('team-okr-v67'), 'sw.js v67 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(readdirSync('supabase/migrations').length, 36, '마이그레이션 36개(v68 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 37, '마이그레이션 37개(v68 2개 추가: 보상 전환 + 월간 칭호 1/4 집계·baseline 정리)');
 assert.ok(pkg.includes('node scripts/test-v68.mjs'), 'package.json test 에 v68 포함');
 
 // ---------- 1) 마이그레이션 계약 ----------
@@ -76,6 +76,34 @@ for (const needle of [
   // v67 일간 미션 규칙은 유지(회귀 방지)
   '이 마이그레이션은 건드리지 않는다',
 ]) assert.ok(mig.includes(needle), 'migration: ' + needle.slice(0, 80));
+
+// ---------- 1-b) 마이그레이션 008 — 평생 칭호 baseline 등록·소급 pending 정리 + 2027-01 월간 칭호 1/4 집계 ----------
+const migPath8 = 'supabase/migrations/202701020008_v68_monthly_title_jan4_and_baseline_cleanup.sql';
+assert.ok(existsSync(migPath8), 'v68 008 마이그레이션 존재');
+const mig8 = read(migPath8);
+for (const needle of [
+  'insert into public.baseline_unlocked_titles (user_id, title_id, scope, captured_at)',
+  'on conflict (user_id, title_id) do nothing',
+  "('fd1bdd48-fc0e-4884-82cd-4e2f6696acd5'::uuid, 'hours_1000', 'lifetime', date '2026-12-31')",
+  "('b4880c85-45b2-4aa5-aae0-3f9ad6be7382'::uuid, 'veteran', 'lifetime', date '2026-12-31')",
+  'delete from public.reward_inbox r',
+  "and r.category = 'title'",
+  "and r.status = 'pending'",
+  'delete from public.title_earn_history h',
+  "and h.period_key = 'lifetime'",
+  'create or replace function private.branch_member_titles',
+  "if v_month = '2027-01' then",
+  "v_from := greatest(v_from, date '2027-01-04');",
+  "and (v_month <> '2027-01' or r.report_date >= date '2027-01-04')",
+  'create or replace function private.v52_branch_report_days',
+  'create or replace function public.reward_inbox_sync',
+  "if v_period_key = '2027-01' and public.point_kst_today() < date '2027-01-04' then",
+  'and exists (select 1 from public.baseline_unlocked_titles b where b.user_id = v_uid and b.title_id = v_tid) then',
+]) assert.ok(mig8.toLowerCase().includes(needle.toLowerCase()), 'migration 008: ' + needle.slice(0, 80));
+// 008 은 지정된 8행(event_key/user_id/id)만 삭제한다 · point_ledger 쓰기 0
+assert.equal((mig8.match(/^delete from public\./gm) || []).length, 2, '008 DELETE 는 reward_inbox · title_earn_history 2문장뿐');
+assert.ok(!/update\s+public\.point_ledger/i.test(mig8) && !/delete\s+from\s+public\.point_ledger/i.test(mig8), '008: point_ledger 무변경');
+assert.ok(!/delete\s+from\s+public\.reward_inbox\s*;/.test(mig8), '008: reward_inbox 전체 삭제 없음');
 
 // 칭호 75종 배점표 — 파싱 검증 (포인트 절반 · 다이아 = 포인트/10 · 최소 10💎 · 합계)
 {
@@ -216,6 +244,36 @@ assert.deepEqual(V62.pointsEarnGuide({}), [
   assert.equal(rw.diamonds, 650, 'EPIC 등급 다이아 500 + 전환 150 = 650💎');
   assert.equal(rw.over.points, 2250, 'overachiever 4,500 → 2,250P');
   assert.equal(rw.over.diamonds, 1225, 'LEGEND 등급 다이아 1,000 + 전환 225 = 1,225💎');
+}
+
+// ---------- 5-b) titles.ts — 2027-01 월간 칭호는 1/4부터 집계 (1/1~1/3 보고서 제외 · 2월 이후·다른 달은 1일부터) ----------
+{
+  const outT = join(tmpdir(), 'okr-v68-titles-' + process.pid + '.mjs');
+  await build({ entryPoints: ['src/lib/titles.ts'], bundle: true, format: 'esm', platform: 'node', outfile: outT });
+  const T = await import(pathToFileURL(outT).href + '?t=' + Date.now());
+  rmSync(outT, { force: true });
+  const mk = (date, extra = {}) => ({ author_id: 'u1', report_date: date, sales: 1, development_amount: 5, contacts: 5, closes: 1, field_hours: 4, location: 'A', ...extra });
+  const mem = [{ id: 'u1', full_name: 'u1', created_at: '2025-01-01' }];
+  const calc = (rows, month) => T.calculateFieldTitles(mem[0], [], rows, mem, [], rows, [], new Date('2027-01-20T09:00:00+09:00'), month, null);
+  // 1/1~1/3 보고서만 → 2027-01 월간 칭호 미해금
+  const early = [mk('2027-01-02', { sales: 1 })];
+  const tEarly = calc(early, '2027-01');
+  assert.equal(tEarly.find((t) => t.id === 'rocket_start').unlocked, false, '2027-01: 1/2 보고서는 월간 칭호(로켓 스타트) 집계 제외');
+  assert.equal(tEarly.find((t) => t.id === 'weekend_warrior').unlocked, false, '2027-01: 1/2(토) 보고서도 월간 칭호(주말 전사) 제외');
+  assert.equal(tEarly.find((t) => t.id === 'first_step').unlocked, true, '평생 칭호(첫 발걸음)는 1/2 보고서도 정상 집계');
+  // 1/4 보고서 추가 → 2027-01 월간 칭호 해금
+  const with4 = [...early, mk('2027-01-04', { sales: 1 })];
+  const t4 = calc(with4, '2027-01');
+  assert.equal(t4.find((t) => t.id === 'rocket_start').unlocked, true, '2027-01: 1/4 보고서부터 월간 칭호(로켓 스타트) 정상 집계');
+  assert.equal(t4.find((t) => t.id === 'weekend_warrior').unlocked, false, '2027-01: 1/2(토)는 여전히 제외 · 1/4(월) 이후 주말만 인정');
+  const tSat = calc([...with4, mk('2027-01-09')], '2027-01');
+  assert.equal(tSat.find((t) => t.id === 'weekend_warrior').unlocked, true, '2027-01: 1/9(토) 보고서부터 주말 전사 해금');
+  // 2027-02 는 기존대로 1일부터 집계
+  const tFeb = calc([mk('2027-02-01')], '2027-02');
+  assert.equal(tFeb.find((t) => t.id === 'rocket_start').unlocked, true, '2027-02: 1일 보고서부터 정상 집계');
+  // 2026-12 도 기존대로
+  const tDec = calc([mk('2026-12-01')], '2026-12');
+  assert.equal(tDec.find((t) => t.id === 'rocket_start').unlocked, true, '2026-12: 기존 규칙 유지');
 }
 
 // ---------- 6) 화면 표시 — 다이아 인라인 SVG · 이모지 0 · 옛 값 0 ----------

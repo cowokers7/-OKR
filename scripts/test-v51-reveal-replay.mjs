@@ -24,7 +24,7 @@ assert.ok(main.includes("import './style-v51.css';") && existsSync('src/style-v5
 assert.ok(main.includes("import './style-v49.css';") && existsSync('src/style-v49.css'), 'v49 CSS 로드 유지');
 assert.ok(!existsSync('supabase/migrations/202701010007_v51.sql') && !existsSync('supabase/migrations/202701010008_v51.sql'), 'v51 DB 마이그레이션 0건');
 // v52: 202701010007_v52_rookie_fixes.sql 추가 → 26개 · v53 → 27개 · v57 → 28개 · v58 → 29개 · v64 → 32개 · v65 → 33개 (v51 파일은 0건 유지)
-assert.equal(readdirSync('supabase/migrations').length, 36, '마이그레이션 36개(v68 전 보상 다이아 전환 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 37, '마이그레이션 37개(v68 전 보상 다이아 전환 + 월간 칭호 1/4 집계·baseline 정리)');
 assert.equal((main.match(/complete_tutorial_mission/g) || []).length, 3, 'complete_tutorial_mission 언급 = 주석 2 + RPC 1 (연습 모드 RPC 추가 0)');
 assert.equal((main.match(/\.rpc\('complete_tutorial_mission'/g) || []).length, 1, 'complete_tutorial_mission RPC 호출 지점 1곳뿐');
 

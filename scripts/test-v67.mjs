@@ -38,7 +38,7 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
 assert.ok(!sw.includes('team-okr-v66'), 'sw.js v66 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(readdirSync('supabase/migrations').length, 36, '마이그레이션 36개(v68 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 37, '마이그레이션 37개(v68 2개 추가)');
 assert.ok(pkg.includes('node scripts/test-v67.mjs'), 'package.json test 에 v67 포함');
 
 // ---------- 1) 마이그레이션 계약 ----------

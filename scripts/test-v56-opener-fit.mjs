@@ -77,7 +77,7 @@ assert.ok(openerBlock.includes('className="opener-greeting"'), '하단 시간대
 // ---------- 5) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.equal(readdirSync('supabase/migrations').length, 36, '마이그레이션 36개(v68 전 보상 다이아 전환 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 37, '마이그레이션 37개(v68 전 보상 다이아 전환 + 월간 칭호 1/4 집계·baseline 정리)');
 for (const w of BANNED) assert.ok(!css.includes(w), 'style-v55 금지어 0건: ' + w);
 assert.ok(pkg.scripts.test.includes('scripts/test-v56-opener-fit.mjs'), 'package.json npm test 에 test-v56-opener-fit 포함');
 assert.ok(main.indexOf("import './style-v55.css';") > main.indexOf("import './style-v53.css';"), 'style-v55 로드 순서 유지');

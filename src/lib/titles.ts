@@ -217,7 +217,9 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const id=member.id, month=selectedMonth||`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
   const weekendOptinDays=Math.max(0,Math.floor(Number(extras?.weekendOptinDays)||0));
   const ownRaw=reports.filter(r=>r.author_id===id);
-  const ownAll=aggregate(ownRaw), monthly=ownAll.filter(r=>r.report_date.startsWith(month));
+  // v68: 2027-01 월간 칭호는 1/4(월)부터 집계 — 1/1~1/3 보고서는 2027-01 월간 칭호 판정에서 제외 (SQL private.branch_member_titles 와 동일)
+  const inTitleMonth=(d:string)=>d.startsWith(month)&&!(month==="2027-01"&&d<"2027-01-04");
+  const ownAll=aggregate(ownRaw), monthly=ownAll.filter(r=>inTitleMonth(r.report_date));
   const ownKR=keyResults.filter(k=>k.owner_id===id);
   const sales=monthly.reduce((s,r)=>s+r.sales,0),contacts=monthly.reduce((s,r)=>s+r.contacts,0),closes=monthly.reduce((s,r)=>s+r.closes,0),hours=monthly.reduce((s,r)=>s+r.field_hours,0),dev=monthly.reduce((s,r)=>s+r.development_amount,0);
   const validDevRows=monthly.filter(r=>!r.hasOutlierDevAmount),validSales=validDevRows.reduce((s,r)=>s+r.sales,0),validDev=validDevRows.reduce((s,r)=>s+r.development_amount,0),avgWon=validSales>0?validDev*10000/validSales:0;
@@ -226,7 +228,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const boardMasked=boardRows.some(r=>r&&(r.masked===true||r.sales===null||r.sales===undefined));
   const selfBoardRow=boardRows.find(r=>r.user_id===id)||null;
   const boardActive=boardRows.filter(r=>toNum(r.report_days)>0).map(r=>({id:r.user_id,sales:toNum(r.sales),dev:toNum(r.development_amount),hours:toNum(r.field_hours),has:true}));
-  const activeMembers=boardRows.length?boardActive:allMembers.map(m=>{const rows=aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month)));const v=rows.reduce((s,r)=>s+r.sales,0),d=rows.reduce((s,r)=>s+r.development_amount,0),h=rows.reduce((s,r)=>s+r.field_hours,0);return{id:m.id,sales:v,dev:d,hours:h,has:rows.length>0};}).filter(x=>x.has);
+  const activeMembers=boardRows.length?boardActive:allMembers.map(m=>{const rows=aggregate(allReports.filter(r=>r.author_id===m.id&&inTitleMonth(day(r.report_date))));const v=rows.reduce((s,r)=>s+r.sales,0),d=rows.reduce((s,r)=>s+r.development_amount,0),h=rows.reduce((s,r)=>s+r.field_hours,0);return{id:m.id,sales:v,dev:d,hours:h,has:rows.length>0};}).filter(x=>x.has);
   const salesRank=activeMembers.filter(x=>x.sales>sales).length+1,devRank=activeMembers.filter(x=>x.dev>dev).length+1;
   // '이달의 에이스'(전체 월 실적 1위)는 세일즈→개발액→필드시간→id 순으로 유일한 1위 1명만 (동률 시 개발액·필드시간으로 판정)
   const overallOrdered=[...activeMembers].sort((a,b)=>b.sales-a.sales||b.dev-a.dev||b.hours-a.hours||String(a.id).localeCompare(String(b.id)));
@@ -242,19 +244,19 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const maxContactsPerHour=Math.max(0,...monthly.filter(r=>r.field_hours>0&&r.field_hours>=6).map(r=>r.contacts/r.field_hours));
   const oneShotRows=monthly.filter(r=>r.sales===1&&!r.hasOutlierDevAmount);
   const oneShotDev=Math.max(0,...oneShotRows.map(r=>r.development_amount));
-  const monthRaw=ownRaw.filter(r=>day(r.report_date).startsWith(month));
+  const monthRaw=ownRaw.filter(r=>inTitleMonth(day(r.report_date)));
   const personalTarget=personalMonthlyTargetOf(id,keyResults);
   const monthlyProgress=getEffectiveMonthlyProgress(monthRaw as any,month,ownRaw as any,personalTarget);
   const monthlyRate=monthlyProgress.target!==null&&monthlyProgress.target>0?monthlyProgress.ratio:0;
   const priorRows=ownAll.filter(r=>r.report_date.startsWith(getPrevYearMonth(month)));
   const monthDevOutlier=monthly.some(r=>r.hasOutlierDevAmount);
-  const fieldRank=boardMasked?(selfBoardRow?toNum(selfBoardRow.field_rank):0):(boardRows.length?boardActive.filter(x=>x.hours>hours).length+1:allMembers.map(m=>({id:m.id,h:aggregate(allReports.filter(r=>r.author_id===m.id&&day(r.report_date).startsWith(month))).reduce((s,r)=>s+r.field_hours,0)})).sort((a,b)=>b.h-a.h).findIndex(x=>x.id===id)+1);
+  const fieldRank=boardMasked?(selfBoardRow?toNum(selfBoardRow.field_rank):0):(boardRows.length?boardActive.filter(x=>x.hours>hours).length+1:allMembers.map(m=>({id:m.id,h:aggregate(allReports.filter(r=>r.author_id===m.id&&inTitleMonth(day(r.report_date)))).reduce((s,r)=>s+r.field_hours,0)})).sort((a,b)=>b.h-a.h).findIndex(x=>x.id===id)+1);
   const monthLocationCount=(()=>{const s=new Set<string>();monthly.forEach(r=>r.locations.forEach((loc:string)=>s.add(loc)));return s.size;})();
   const first=monthly[0],rocketSales=monthly.reduce((s,r)=>s+r.sales,0);
   const ordered=monthly;
   const zeroIndex=ordered.findIndex(r=>r.sales===0),zeroBreak=zeroIndex>=0&&ordered.slice(zeroIndex+1).some(r=>r.sales>=1);
   const lastTwo=monthly.slice(-2),curveGain=lastTwo.length===2&&lastTwo[0].sales>0?(lastTwo[1].sales-lastTwo[0].sales)/lastTwo[0].sales*100:0;
-  const prevMonthlyProgress=lastTwo.length===2?getEffectiveMonthlyProgress(ownRaw.filter(r=>{const d=day(r.report_date);return d.startsWith(month)&&d<day(lastTwo[1].report_date);}) as any,month,ownRaw as any,personalTarget):null;
+  const prevMonthlyProgress=lastTwo.length===2?getEffectiveMonthlyProgress(ownRaw.filter(r=>{const d=day(r.report_date);return inTitleMonth(d)&&d<day(lastTwo[1].report_date);}) as any,month,ownRaw as any,personalTarget):null;
   const curveRateGain=lastTwo.length===2&&prevMonthlyProgress&&prevMonthlyProgress.target!==null&&monthlyProgress.target!==null?(monthlyProgress.ratio-prevMonthlyProgress.ratio)*100:0;
   const cleanKR=ownKR.find(k=>/(비고|즉탈)/i.test(String(k.title||"")+" "+String(k.description||"")));
   const cleanRate=cleanKR?pctKR(cleanKR):0;
@@ -267,7 +269,7 @@ export function calculateFieldTitles(member:TitleMember,keyResults:any[],reports
   const multikillDays=ownAll.filter(r=>r.sales>=3).length;
   const longDayCount=ownAll.filter(r=>r.field_hours>=8).length;
   // v52: 그 달 지점(승인 팀원) 보고일 수 — 순위형 월간 칭호(ace · field_king) 잠금 판정
-  const branchReportDays=(()=>{const okIds=new Set((allMembers||[]).filter(m=>m&&(!m.status||m.status==='approved')).map(m=>m.id));const set=new Set<string>();(allReports||[]).forEach(r=>{if(!r||!okIds.has(r.author_id))return;const d=day(r.report_date);if(d.slice(0,7)===month)set.add(d);});return set.size;})();
+  const branchReportDays=(()=>{const okIds=new Set((allMembers||[]).filter(m=>m&&(!m.status||m.status==='approved')).map(m=>m.id));const set=new Set<string>();(allReports||[]).forEach(r=>{if(!r||!okIds.has(r.author_id))return;const d=day(r.report_date);if(inTitleMonth(d))set.add(d);});return set.size;})();
   const rankLocked=!isMonthlyCutoffClosed(month,now)&&branchReportDays<RANK_MONTHLY_MIN_BRANCH_DAYS;
   const rankLockHint='집계 중 · 지점 보고일 '+branchReportDays+'/'+RANK_MONTHLY_MIN_BRANCH_DAYS+'일';
   const rankLockProgress=clamp(branchReportDays/RANK_MONTHLY_MIN_BRANCH_DAYS*100);

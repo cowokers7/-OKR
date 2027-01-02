@@ -50,7 +50,7 @@ assert.ok(iBase > -1 && i53 > iBase, 'style-v53.css 가 style.css 뒤에 로드�
 // ---------- 3) 절대 건드리지 말 것 (v53 기능·점검 ON·DB 0건) ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.equal(readdirSync('supabase/migrations').length, 36, '마이그레이션 36개(v68 전 보상 다이아 전환 1개 추가)');
+assert.equal(readdirSync('supabase/migrations').length, 37, '마이그레이션 37개(v68 전 보상 다이아 전환 + 월간 칭호 1/4 집계·baseline 정리)');
 assert.ok(sql.includes('title_earn_history') && sql.includes('reward_inbox'), 'v53 마이그레이션 유지');
 assert.ok(main.includes('fetchPendingRewardInbox') && main.includes('migrateMyCosmetics') && main.includes('buildRewardCandidates'), 'v53 보상함·꾸미기 DB 이관 코드 유지');
 assert.ok(css53.includes('.v53-weekend-optin{') && read('src/components/DailyMissionTrack.jsx').includes('v53-weekend-optin'), 'v53 주말 [오늘 나가요] 보너스 유지');
