@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   resolveCoreObjectives, sharedKrsOfObjective, findO1CommonKr,
-  kstTodayOf, kstQuarterOf, monthRowOf, o1Milestone, o2Milestone, o2Summary, o3Summary, fmtMan, clampPct, num,
+  kstTodayOf, kstQuarterOf, monthRowOf, o1Milestone, o2Milestone, o3Milestone, o2Summary, o3Summary, fmtMan, clampPct, num,
 } from '../lib/v45';
 import {
   IconClose, IconRefresh, IconCheck, IconStar, IconUsers, IconLock, IconCoinP, IconBolt,
@@ -132,9 +132,10 @@ export default function GoalBoard({
     const branchRow = monthRowOf(branchSummary, ym);
     const o1 = o1Milestone(branchRow.dev_sum, commonKr ? num(commonKr.target_value) : 900);
     const o2s = o2Summary(branchSummary, ym, objectives, nowDate);
-    const o2 = o2Milestone(o2s.avgWon);
+    const o2 = o2Milestone(o2s.avgDays, o2s.avgTarget);
     const o3s = o3Summary(branchSummary, today, o3obj?.start_date || (ym + '-01'), objectives, nowDate);
-    return { o1, o2, o2s, o3: o3s };
+    const o3m = o3Milestone(o3s.reportPd, o3s.reportTarget);
+    return { o1, o2, o2s, o3: o3s, o3m };
   }, [objectives, branchSummary, ym, today, nowDate, core]);
 
   const board = useMemo(() => {
@@ -221,26 +222,27 @@ export default function GoalBoard({
         <>
           <MilestoneCard
             code="O2" areaId="v45-ms-O2"
-            title={monthNum + '월 지점 건당 평균 이정표'}
+            title={monthNum + '월 건당 평균 19,000원+ 달성일'}
             curText={calc.o2s.pending ? '집계 전' : calc.o2.curText} pctRaw={calc.o2.pct} barPct={calc.o2s.pending ? 0 : calc.o2.barPct}
             nodes={calc.o2.nodes} coins={null} pending={calc.o2s.pending}
-            statusText={calc.o2s.pending ? '아직 이번 달 일지가 없어요. 첫 일지가 올라오면 집계돼요.' : goalStatusLine(calc.o2.pct, nowDate)}
+            statusText={calc.o2s.pending ? '이번 달 평일이 시작되면 집계돼요.' : goalStatusLine(calc.o2.pct, nowDate)}
           />
           <div className="v45-gauge-grid">
-            <div className="v45-gauge" data-v45-gauge="zero">
-              <small>지점 제로율</small>
-              <b>{calc.o2s.pending ? '—' : fmtMan(calc.o2s.zeroRate) + '%'}</b>
-              <span>목표 {fmtMan(calc.o2s.zeroTarget)}% 이하</span>
-              <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o2s.zeroPct) + '%' }} /></div>
+            <div className="v45-gauge" data-v45-gauge="clear">
+              <small>탈제로 성공일</small>
+              <b>{calc.o2s.pending ? '—' : fmtValue(calc.o2s.zeroClear) + '인·일'}</b>
+              <span>목표 {fmtValue(calc.o2s.zeroClearTarget)}인·일</span>
+              <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o2s.zeroClearPct) + '%' }} /></div>
             </div>
-            <div className="v45-gauge" data-v45-gauge="quit">
-              <small>즉탈·비고율</small>
-              <b>{fmtMan(calc.o2s.qCurrent)}%</b>
-              <span>목표 {fmtMan(calc.o2s.qTarget)}% 미만</span>
-              <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o2s.qPct) + '%' }} /></div>
+            <div className="v45-gauge" data-v45-gauge="normal">
+              <small>정상 유지 누적</small>
+              <b>{calc.o2s.pending ? '—' : fmtValue(calc.o2s.normalSales) + '건'}</b>
+              <span>목표 {fmtValue(calc.o2s.normalTarget)}건</span>
+              <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o2s.normalPct) + '%' }} /></div>
             </div>
           </div>
-          <p className="v45-o2-note">낮을수록 좋아요. 오늘 한 건을 정확히 마무리하는 것부터 챙겨요.</p>
+          <p className="v45-o2-note">매일 쌓이는 누적 기준이에요. 일지가 올라올수록 0%부터 차오르고, 목표를 채우면 달성이에요.</p>
+          <p className="v45-o2-note v45-o2-basis" data-v45-o2-basis="true">정상 유지 누적은 비고·즉탈 구분 기록이 없어 일지의 세일즈 건수 기준으로 집계해요.</p>
           <div className="v45-sec-cap"><IconBolt size={13} /><span>지점 공통 핵심 결과</span></div>
           <div className="v45-kr-list">
             {o2Shared.map((k) => <KrCard key={k.id} k={k} />)}
@@ -253,17 +255,33 @@ export default function GoalBoard({
         <>
           <MilestoneCard
             code="O3" areaId="v45-ms-O3"
-            title={monthNum + '월 일지 등록률 이정표'}
-            curText={calc.o3.pending ? '집계 전' : calc.o3.rateText} pctRaw={calc.o3.pctRaw} barPct={calc.o3.pending ? 0 : calc.o3.pct}
-            nodes={calc.o3.nodes} coins={null} pending={calc.o3.pending}
-            statusText={calc.o3.pending ? '아직 이번 달 일지가 없어요. 첫 일지가 올라오면 집계돼요.' : goalStatusLine(calc.o3.pctRaw, nowDate)}
+            title={monthNum + '월 업무일지 등록 인·일'}
+            curText={calc.o3.pending ? '집계 전' : calc.o3m.curText} pctRaw={calc.o3m.pct} barPct={calc.o3.pending ? 0 : calc.o3m.barPct}
+            nodes={calc.o3m.nodes} coins={null} pending={calc.o3.pending}
+            statusText={calc.o3.pending ? '이번 달 평일이 시작되면 집계돼요.' : goalStatusLine(calc.o3.pctRaw, nowDate)}
           />
+          <div className="v45-gauge-grid">
+            <div className="v45-gauge" data-v45-gauge="report">
+              <small>업무일지 등록</small>
+              <b>{calc.o3.pending ? '—' : fmtValue(calc.o3.reportPd) + '인·일'}</b>
+              <span>목표 {fmtValue(calc.o3.reportTarget)}인·일</span>
+              <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o3.reportPct) + '%' }} /></div>
+            </div>
+            <div className="v45-gauge" data-v45-gauge="attend">
+              <small>평일 출근 완료</small>
+              <b>{calc.o3.pending ? '—' : fmtValue(calc.o3.attendPd) + '인·일'}</b>
+              <span>목표 {fmtValue(calc.o3.attendTarget)}인·일</span>
+              <div className="v45-gauge-bar"><i style={{ width: clampPct(calc.o3.attendPct) + '%' }} /></div>
+            </div>
+          </div>
+          <p className="v45-o2-note">매일 쌓이는 누적 기준이에요. 일지가 올라올수록 0%부터 차오르고, 목표를 채우면 달성이에요.</p>
+          <p className="v45-o2-note v45-o2-basis" data-v45-o2-basis="true">평일 출근 완료는 현장 근무시간이 기록된 업무일지 기준으로 집계해요.</p>
           <div className="v45-o3-sum" data-v45-o3-sum="true">
             <div>
-              <small>이번 달 지점 누적 일지</small>
-              <b>{calc.o3.reportCount}건</b>
+              <small>이번 달 평일 경과</small>
+              <b>{calc.o3.weekdays}일</b>
             </div>
-            <span>{calc.o3.reportCount > 0 ? '이번 달 평일 ' + calc.o3.weekdays + '일 · 대상 ' + calc.o3.eligible + '명 · 등록된 일지 ' + calc.o3.registered + '건' : '아직 이번 달 일지가 없어요'}</span>
+            <span>{calc.o3.weekdays > 0 ? '대상 ' + calc.o3.eligible + '명 · 등록된 일지 ' + calc.o3.registered + '건' : '아직 이번 달 평일이 없어요'}</span>
           </div>
           <div className="v45-sec-cap"><IconBolt size={13} /><span>지점 공통 핵심 결과</span></div>
           <div className="v45-kr-list">

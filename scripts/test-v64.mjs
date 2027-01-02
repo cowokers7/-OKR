@@ -1,6 +1,6 @@
 // v64 — 오픈 전 마감 패치 회귀 테스트
 //  R-1 월간 미션 카드 줄바꿈 · R-2~R-5 RLS 축소(지점 전광판 RPC·리더보드 마스킹) · G-1 publicMode 배너 삭제
-//  + Y-1~Y-21 주요 UI/UX 수정 · sw team-okr-v70 · 점검 모드 유지
+//  + Y-1~Y-21 주요 UI/UX 수정 · sw team-okr-v71 · 점검 모드 유지
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,7 +28,7 @@ const mig = fs.existsSync('supabase/migrations/202701020003_v64_prelaunch_securi
 const dist = fs.existsSync('dist/assets') ? fs.readdirSync('dist/assets').map(f => read('dist/assets/' + f)).join('\n') : '';
 
 // 0) 불변 조건
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v70'"), 'sw.js team-okr-v70');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v71'"), 'sw.js team-okr-v71');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'v64: 점검 모드 ON 유지');
 
 // 1) G-1: publicMode 하단 배너 완전 삭제
@@ -104,4 +104,4 @@ assert.ok(mig.includes('지금은 구할 수 없는 아이템이에요.') && mig
 assert.ok(read('src/lib/diamonds.ts').includes('지금은 구할 수 없는 아이템이에요.') && !read('src/lib/diamonds.ts').includes('지금은 판매하지 않는 아이템이에요.'), 'G-11: 판매 표현 정리(클라이언트)');
 assert.ok(css64.includes('.v64-retry-bar{'), 'style-v64 로드');
 
-console.log('✓ v64 tests passed: R-1 월간 카드 줄바꿈 · R-2~R-5 RLS 축소/전광판 RPC/리더보드 마스킹 · G-1 배너 삭제 · Y-1~Y-21 · sw team-okr-v70');
+console.log('✓ v64 tests passed: R-1 월간 카드 줄바꿈 · R-2~R-5 RLS 축소/전광판 RPC/리더보드 마스킹 · G-1 배너 삭제 · Y-1~Y-21 · sw team-okr-v71');

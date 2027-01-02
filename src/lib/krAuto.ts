@@ -13,6 +13,11 @@ export type AutoMetric =
   | 'branch_zero_rate'
   | 'branch_avg_dev_won'
   | 'report_registration'
+  | 'branch_zero_clear_days'
+  | 'branch_normal_sales'
+  | 'branch_avg_target_days'
+  | 'report_registration_person_days'
+  | 'weekday_attendance_person_days'
   | 'sales_sum'
   | 'dev_sum'
   | 'avg_dev_won'
@@ -35,7 +40,7 @@ export interface AutoComputation {
 export interface BranchAutoKrSummary {
   eligible_count?: number;
   months?: Array<{ ym: string; report_count: number; dev_sum: number; sales_sum: number; zero_count: number }>;
-  days?: Array<{ d: string; n: number }>;
+  days?: Array<{ d: string; n: number; sales_sum?: number; dev_sum?: number; zero_clear?: number; worked?: number }>;
 }
 
 export interface AutoContext {
@@ -112,6 +117,12 @@ export function detectAutoMetric(kr: any): AutoMetric | null {
   const isBranch = kr?.is_shared === true || kr?.is_common === true || /^(공통|팀 공통|지점 공통)/.test(raw);
 
   if (isBranch) {
+    // v71 누적형 O2·O3 공통 KR — 월초 0% → 매일 차오르는 단조 증가 (DB private.kr_auto_detect 와 1:1)
+    if (/탈제로\s*성공일/.test(t)) return 'branch_zero_clear_days';
+    if (/정상\s*유지\s*누적/.test(t)) return 'branch_normal_sales';
+    if (/건당\s*평균.*달성일|달성일\s*누적/.test(t)) return 'branch_avg_target_days';
+    if (/업무일지\s*등록\s*(누적|[0-9]+\s*인)/.test(t)) return 'report_registration_person_days';
+    if (/평일\s*출근\s*(완료|누적)/.test(t)) return 'weekday_attendance_person_days';
     if (/월\s*누적\s*(원금\s*)?개발|원금\s*개발/.test(t)) return 'branch_monthly_dev';
     if (/제로율/.test(t)) return 'branch_zero_rate';
     if (/건당\s*평균/.test(t)) return 'branch_avg_dev_won';
@@ -226,6 +237,79 @@ export function computeAutoKr(kr: any, objective: any, ctx: AutoContext = {}): A
       today < periodStart
         ? `${periodStart} 경과 전 · 실근무 대상 ${eligible.length}명 (평가 시작 후 평일 기준 누적)`
         : `${periodStart}~${periodEnd} 평일 ${weekdays.length}일 × 대상 ${eligible.length}명 중 ${registered}건 등록`);
+  }
+
+  // ---- v71 누적형 O2·O3 공통 KR — 해당 월 평일, 오늘까지 누적 (서버 private.kr_auto_eval 과 동일 규칙) ----
+  if (
+    metric === 'branch_zero_clear_days' || metric === 'branch_normal_sales' || metric === 'branch_avg_target_days' ||
+    metric === 'report_registration_person_days' || metric === 'weekday_attendance_person_days'
+  ) {
+    const eligible = eligibleReportMembers(members);
+    const eligibleCount = ctx.branchSummary && ctx.branchSummary.eligible_count !== undefined && ctx.branchSummary.eligible_count !== null
+      ? num(ctx.branchSummary.eligible_count) : eligible.length;
+    const periodStart = start || `${month}-01`;
+    const periodEnd = end && end < today ? end : today;
+    const weekdays = today < periodStart ? [] : countWeekdays(periodStart, periodEnd).filter((d) => d.slice(0, 7) === month);
+    type DayAgg = { d: string; n: number; sales_sum: number; dev_sum: number; zero_clear: number; worked: number };
+    let dayRows: DayAgg[] = [];
+    if (summary) {
+      dayRows = (ctx.branchSummary!.days || []).filter((r) => String(r?.d || '').slice(0, 7) === month).map((r) => {
+        const n = num(r?.n);
+        return {
+          d: String(r?.d || '').slice(0, 10), n,
+          sales_sum: num(r?.sales_sum), dev_sum: num(r?.dev_sum),
+          zero_clear: r?.zero_clear === undefined || r?.zero_clear === null ? 0 : num(r?.zero_clear),
+          worked: r?.worked === undefined || r?.worked === null ? n : num(r?.worked),
+        };
+      });
+    } else {
+      const allowed = eligible.length ? new Set(eligible.map((m) => String(m.id))) : null;
+      const byDay = new Map<string, { authors: Set<string>; clear: Set<string>; worked: Set<string>; sales: number; dev: number }>();
+      for (const r of monthRows) {
+        const d = String(r.report_date || '').slice(0, 10);
+        if (allowed && !allowed.has(String(r.author_id))) continue;
+        const dow = new Date(d + 'T00:00:00Z').getUTCDay();
+        if (dow < 1 || dow > 5) continue;
+        if (!byDay.has(d)) byDay.set(d, { authors: new Set(), clear: new Set(), worked: new Set(), sales: 0, dev: 0 });
+        const g = byDay.get(d)!;
+        g.authors.add(String(r.author_id));
+        if (num(r.sales) > 0) g.clear.add(String(r.author_id));
+        if (num(r.field_hours) > 0) g.worked.add(String(r.author_id));
+        g.sales += num(r.sales);
+        g.dev += normalizeDevelopmentAmount(r.development_amount);
+      }
+      dayRows = [...byDay.entries()].map(([d, g]) => ({ d, n: g.authors.size, sales_sum: g.sales, dev_sum: round2(g.dev), zero_clear: g.clear.size, worked: g.worked.size }));
+    }
+    let zeroClear = 0, normalSales = 0, avgDays = 0, reportPd = 0, attendPd = 0;
+    for (const r of dayRows) {
+      if (r.d < periodStart || r.d > periodEnd) continue;
+      reportPd += r.n; attendPd += r.worked; zeroClear += r.zero_clear; normalSales += r.sales_sum;
+      if (r.sales_sum > 0 && (r.dev_sum * 10000) / r.sales_sum >= 19000) avgDays += 1;
+    }
+    const pending = weekdays.length === 0 || eligibleCount === 0;
+    if (metric === 'branch_zero_clear_days') {
+      return make(zeroClear, pending,
+        '평일 업무일지 중 세일즈 1건 이상인 (작성자·날짜) 인·일 누적',
+        `${month} 평일 ${weekdays.length}일 경과 · 탈제로 ${zeroClear}인·일`);
+    }
+    if (metric === 'branch_normal_sales') {
+      return make(normalSales, pending,
+        '평일 업무일지 세일즈 합계 누적 (비고·즉탈 구분 컬럼 없음 → 세일즈 건수 기준)',
+        `${month} 평일 ${weekdays.length}일 경과 · 세일즈 ${normalSales}건`);
+    }
+    if (metric === 'branch_avg_target_days') {
+      return make(avgDays, pending,
+        '평일 지점 개발액(원) ÷ 세일즈 합계 ≥ 19,000원 인 날짜 수 누적',
+        `${month} 평일 ${weekdays.length}일 중 ${avgDays}일 달성`);
+    }
+    if (metric === 'report_registration_person_days') {
+      return make(reportPd, pending,
+        '경과 평일 × 대상 인원의 업무일지 등록 (작성자·날짜) 인·일 누적',
+        `${month} 평일 ${weekdays.length}일 × 대상 ${eligibleCount}명 · 등록 ${reportPd}인·일`);
+    }
+    return make(attendPd, pending,
+      '경과 평일 × 대상 인원의 현장 근무 기록(field_hours>0) 인·일 누적',
+      `${month} 평일 ${weekdays.length}일 × 대상 ${eligibleCount}명 · 출근 ${attendPd}인·일`);
   }
 
   // ---- 개인 KR: owner_id 본인 기록만 ----

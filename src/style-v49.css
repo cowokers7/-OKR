@@ -52,3 +52,5 @@ button.lobby-quote.is-next{padding:7px 14px}
 .v48-gest.is-multi.is-corner .v48-tap-dot{opacity:.55!important}
 .v48-gest.is-multi.is-corner .v48-ripple{border-color:rgba(253,224,71,.62)!important;box-shadow:0 0 8px rgba(253,224,71,.34),inset 0 0 6px rgba(254,240,138,.34)!important}
 .v48-guided-hint[data-v48-guided-label]{text-overflow:ellipsis}
+/* v71: O2·O3 누적형 보조 안내(집계 기준) — 본문보다 한 단계 작게 */
+.v45-o2-note.v45-o2-basis{margin-top:3px;font-size:10.5px;color:#BFDBFE;opacity:.95}

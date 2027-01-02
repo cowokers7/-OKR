@@ -28,7 +28,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v70'"), 'sw.js team-okr-v70');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v71'"), 'sw.js team-okr-v71');
 assert.ok(main.includes("import './style-v45.css';"), 'v45 CSS 로드');
 assert.ok(existsSync('src/style-v45.css'), 'style-v45.css 존재');
 
@@ -137,12 +137,12 @@ assert.equal(m900.pct, 100);
 assert.deepEqual(m900.nodes.map((n) => n.done), [true, true, true]);
 
 const o2m0 = V.o2Milestone(0);
-assert.equal(o2m0.curText, '0원');
+assert.equal(o2m0.curText, '0일');
 assert.equal(o2m0.pct, 0);
-assert.deepEqual(o2m0.nodes.map((n) => n.label), ['19,000원', '20,500원', '22,000원']);
-const o2m = V.o2Milestone(20400);
-assert.equal(o2m.pct, 93);
-assert.deepEqual(o2m.nodes.map((n) => n.done), [true, false, false]);
+assert.deepEqual(o2m0.nodes.map((n) => n.label), ['5일', '10일', '15일']);
+const o2m = V.o2Milestone(10);
+assert.equal(o2m.pct, 67);
+assert.deepEqual(o2m.nodes.map((n) => n.done), [true, true, false]);
 
 // ---------- 7) 퀘스트 보드 픽스처 ----------
 const UID = 'u-lee';

@@ -54,10 +54,16 @@ export function resolveCoreObjectives(objectives: any[], now: Date = new Date())
     || list.find((o) => krs(o).some((k: any) => k && k.owner_id && !shared(k) && detectAutoMetric(k) === 'dev_sum'))
     || list.find((o) => /매출|체급|월\s*개발|성장/.test(String(o.title || '')))
     || list[0] || null;
-  const o3 = list.find((o) => o !== o1 && krs(o).some((k: any) => detectAutoMetric(k) === 'report_registration' || /누락|등록률/.test(String(k.title || ''))))
+  const o3 = list.find((o) => o !== o1 && krs(o).some((k: any) => {
+    const m = detectAutoMetric(k);
+    return m === 'report_registration' || m === 'report_registration_person_days' || m === 'weekday_attendance_person_days' || /누락|등록률|업무일지\s*등록|평일\s*출근/.test(String(k.title || ''));
+  }))
     || list.find((o) => o !== o1 && /누락|운영\s*체계|제로/.test(String(o.title || '')))
     || null;
-  const o2 = list.find((o) => o !== o1 && o !== o3 && krs(o).some((k: any) => { const m = detectAutoMetric(k); return m === 'branch_zero_rate' || m === 'branch_avg_dev_won'; }))
+  const o2 = list.find((o) => o !== o1 && o !== o3 && krs(o).some((k: any) => {
+    const m = detectAutoMetric(k);
+    return m === 'branch_zero_rate' || m === 'branch_avg_dev_won' || m === 'branch_zero_clear_days' || m === 'branch_normal_sales' || m === 'branch_avg_target_days';
+  }))
     || list.find((o) => o !== o1 && o !== o3 && /건당|어마운트|퀄리티|품질/.test(String(o.title || '')))
     || list.find((o) => o !== o1 && o !== o3)
     || null;
@@ -77,7 +83,7 @@ export interface BranchMonthRow {
 export interface BranchSummaryLike {
   eligible_count?: number | null;
   months?: Array<Partial<BranchMonthRow>> | null;
-  days?: Array<{ d: string; n: number }> | null;
+  days?: Array<{ d: string; n: number; sales_sum?: number; dev_sum?: number; zero_clear?: number; worked?: number }> | null;
 }
 
 export const num = (v: any): number => {
@@ -171,24 +177,42 @@ export function o1Milestone(devMan: number, target: number) {
   };
 }
 
-export function o2Milestone(avgWon: number) {
-  const cur = Math.max(0, Math.round(num(avgWon)));
-  const pctRaw = Math.round((cur / 22000) * 100);
-  const nodes: MilestoneNode[] = [19000, 20500, 22000].map((v, i) => ({
-    value: v, label: fmtWon(v) + '원', done: cur >= v, goal: i === 2,
+export function o2Milestone(avgDays: number, target: number = 15) {
+  const tgt = num(target) > 0 ? num(target) : 15;
+  const cur = Math.max(0, Math.round(num(avgDays)));
+  const pctRaw = tgt > 0 ? Math.round((cur / tgt) * 100) : 0;
+  const nodes: MilestoneNode[] = [1, 2, 3].map((i) => {
+    const value = Math.round((tgt * i) / 3);
+    return { value, label: fmtMan(value) + '일', done: cur + 1e-9 >= value, goal: i === 3 };
+  });
+  return {
+    cur, target: tgt, pct: Math.max(0, pctRaw), barPct: clampPct(pctRaw),
+    curText: cur + '일', nodes,
+  };
+}
+
+/** v71 O3 누적 이정표 — 업무일지 등록 인·일 (반·3/4·목표) */
+export function o3Milestone(personDays: number, target: number = 200) {
+  const tgt = num(target) > 0 ? num(target) : 200;
+  const cur = Math.max(0, Math.round(num(personDays)));
+  const pctRaw = tgt > 0 ? Math.round((cur / tgt) * 100) : 0;
+  const nodes: MilestoneNode[] = [tgt / 2, (tgt * 3) / 4, tgt].map((value, i) => ({
+    value, label: fmtMan(value) + '인·일', done: cur + 1e-9 >= value, goal: i === 2,
   }));
   return {
-    cur, pct: Math.max(0, pctRaw), barPct: clampPct(pctRaw),
-    curText: fmtWon(cur) + '원', nodes,
+    cur, target: tgt, pct: Math.max(0, pctRaw), barPct: clampPct(pctRaw),
+    curText: cur + '인·일', nodes,
   };
 }
 
 export function o2Summary(branchSummary: BranchSummaryLike | null | undefined, ym: string, objectives: any[], now: Date = new Date()) {
   const row = monthRowOf(branchSummary, ym);
   const pending = row.report_count === 0;
+  const today = kstTodayOf(now);
   const avgWon = !pending && row.sales_sum > 0 ? Math.round((row.dev_sum * 10000) / row.sales_sum) : 0;
   const zeroRate = pending ? 0 : round1((row.zero_count / row.report_count) * 100);
-  const o2Krs = krsOfObjective(resolveCoreObjectives(objectives, now).o2);
+  const coreO2 = resolveCoreObjectives(objectives, now).o2;
+  const o2Krs = krsOfObjective(coreO2);
 
   const zkr = o2Krs.find(
     (k) => k && k.is_shared === true && detectAutoMetric(k) === 'branch_zero_rate'
@@ -212,9 +236,40 @@ export function o2Summary(branchSummary: BranchSummaryLike | null | undefined, y
     if (qCurrent <= qTarget) qPct = 100;
     else if (qBaseline > qTarget) qPct = clampPct(((qBaseline - qCurrent) / (qBaseline - qTarget)) * 100);
   }
+
+  // v71 누적형 — 해당 월 평일 days[] 를 오늘까지 합산 (0% → 100% 단조 증가)
+  let zeroClear = 0, normalSales = 0, avgDays = 0;
+  for (const r of (branchSummary?.days || [])) {
+    const d = String(r?.d || '').slice(0, 10);
+    if (d.slice(0, 7) !== ym || d > today) continue;
+    const ss = num(r?.sales_sum);
+    const dev = num(r?.dev_sum);
+    zeroClear += r?.zero_clear === undefined || r?.zero_clear === null ? 0 : num(r?.zero_clear);
+    normalSales += ss;
+    if (ss > 0 && (dev * 10000) / ss >= 19000) avgDays += 1;
+  }
+  const zckr = o2Krs.find((k) => k && k.is_shared === true && detectAutoMetric(k) === 'branch_zero_clear_days') || null;
+  const nkr = o2Krs.find((k) => k && k.is_shared === true && detectAutoMetric(k) === 'branch_normal_sales') || null;
+  const ackr = o2Krs.find((k) => k && k.is_shared === true && detectAutoMetric(k) === 'branch_avg_target_days') || null;
+  const zeroClearTarget = zckr ? num(zckr.target_value) : 152;
+  const normalTarget = nkr ? num(nkr.target_value) : 390;
+  const avgTarget = ackr ? num(ackr.target_value) : 15;
+  const zeroClearPct = zeroClearTarget > 0 ? clampPct((zeroClear / zeroClearTarget) * 100) : 0;
+  const normalPct = normalTarget > 0 ? clampPct((normalSales / normalTarget) * 100) : 0;
+  const avgPct = avgTarget > 0 ? clampPct((avgDays / avgTarget) * 100) : 0;
+  const pstart = String(coreO2?.start_date || ym + '-01').slice(0, 10);
+  const pstartM = pstart > ym + '-01' ? pstart : ym + '-01';
+  const elapsedWeekdays = today >= pstartM ? countWeekdays(pstartM, today).length : 0;
+  const eligibleN = branchSummary && branchSummary.eligible_count !== undefined && branchSummary.eligible_count !== null ? num(branchSummary.eligible_count) : 10;
+  const cumPending = elapsedWeekdays === 0 || eligibleN === 0;
+
   return {
-    row, pending, avgWon, zeroRate, zeroTarget, zeroBaseline, zeroPct,
+    row, pending: cumPending, avgWon, zeroRate, zeroTarget, zeroBaseline, zeroPct,
     qTarget, qCurrent, qBaseline, qPct, qTitle: qkr ? String(qkr.title || '') : '',
+    zeroClear, zeroClearTarget, zeroClearPct,
+    normalSales, normalTarget, normalPct,
+    avgDays, avgTarget, avgPct,
+    cumPending, elapsedWeekdays,
   };
 }
 
@@ -230,14 +285,24 @@ export function o3Summary(
   const o3 = resolveCoreObjectives(objectives, now).o3;
   const pstart0 = String(startDate || o3?.start_date || '').slice(0, 10);
   const eligible = num(branchSummary?.eligible_count) || 10;
-  const pstart = pstart0 || ym + '-01';
-  const weekdays = /^\d{4}-\d{2}-\d{2}$/.test(today) && today >= pstart ? countWeekdays(pstart, today) : [];
-  const dayMap = new Map<string, number>();
+  const monthFirst = ym + '-01';
+  const pstart = pstart0 && pstart0 > monthFirst ? pstart0 : monthFirst;
+  const endStr = String(o3?.end_date || '').slice(0, 10);
+  const pend = endStr && endStr < today ? endStr : today;
+  const weekdays = /^\d{4}-\d{2}-\d{2}$/.test(today) && today >= pstart && pend >= pstart ? countWeekdays(pstart, pend) : [];
+  const dayMap = new Map<string, { n: number; worked: number }>();
   for (const d of (branchSummary?.days || [])) {
-    if (d && d.d) dayMap.set(String(d.d).slice(0, 10), num(d.n));
+    if (!d || !d.d) continue;
+    const n = num(d.n);
+    dayMap.set(String(d.d).slice(0, 10), { n, worked: d.worked === undefined || d.worked === null ? n : num(d.worked) });
   }
-  let registered = 0;
-  for (const d of weekdays) registered += dayMap.get(d) || 0;
+  let registered = 0, reportPd = 0, attendPd = 0;
+  for (const d of weekdays) {
+    const got = dayMap.get(d);
+    registered += got ? got.n : 0;
+    reportPd += got ? got.n : 0;
+    attendPd += got ? got.worked : 0;
+  }
   const slots = weekdays.length * eligible;
   const pending = slots === 0;
   const rate = pending ? 0 : round1((registered / slots) * 100);
@@ -245,11 +310,20 @@ export function o3Summary(
   const nodes: MilestoneNode[] = [80, 90, 100].map((v, i) => ({
     value: v, label: v + '%', done: !pending && rate + 1e-9 >= v, goal: i === 2,
   }));
+  // v71 누적형 KR 목표
+  const o3Krs = krsOfObjective(o3);
+  const rkr = o3Krs.find((k) => k && k.is_shared === true && detectAutoMetric(k) === 'report_registration_person_days') || null;
+  const akr = o3Krs.find((k) => k && k.is_shared === true && detectAutoMetric(k) === 'weekday_attendance_person_days') || null;
+  const reportTarget = rkr ? num(rkr.target_value) : 200;
+  const attendTarget = akr ? num(akr.target_value) : 200;
+  const reportPct = reportTarget > 0 ? clampPct((reportPd / reportTarget) * 100) : 0;
+  const attendPct = attendTarget > 0 ? clampPct((attendPd / attendTarget) * 100) : 0;
   return {
     row, eligible, weekdays: weekdays.length, registered, slots, pending, rate, rateText,
-    pct: clampPct(rate), pctRaw: Math.round(rate),
+    pct: reportPct, pctRaw: Math.round(reportPct),
     reportCount: row.report_count, devSum: row.dev_sum, nodes,
     periodStart: pstart,
+    reportPd, attendPd, reportTarget, attendTarget, reportPct, attendPct,
   };
 }
 
