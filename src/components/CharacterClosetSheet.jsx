@@ -50,7 +50,9 @@ export default function CharacterClosetSheet({
   const [npDraft, setNpDraft] = useState('');
   const [npBusy, setNpBusy] = useState(false);
 
-  useEffect(() => { if (open) { setTab(initialTab || 'skin'); setFlash(null); setBusyId(''); setNpDraft(sanitizeNameplateText(nameplateText)); setNpBusy(false); } }, [open, initialTab, nameplateText]);
+  useEffect(() => { if (open) { setTab(initialTab || 'skin'); setFlash(null); setBusyId(''); setNpBusy(false); } }, [open, initialTab]);
+  // v74: 문구 저장 후 nameplateText 가 갱신돼도 탭을 초기화하지 않는다 — 입력값만 저장된 값으로 동기화
+  useEffect(() => { if (open) setNpDraft(sanitizeNameplateText(nameplateText)); }, [open, nameplateText]);
   useEffect(() => () => { if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current); }, []);
   useEffect(() => {
     if (!open) return undefined;
