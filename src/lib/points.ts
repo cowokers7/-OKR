@@ -19,18 +19,20 @@ export interface PointSettings {
 }
 
 export const DEFAULT_POINT_SETTINGS: PointSettings = {
-  // v67: 일간 미션 포인트 절반 → 다이아 전환 (DB point_settings.daily_report_points = 50)
+  // v67: 일간 미션 포인트 절반 → 다이아 전환 (DB point_settings.daily_report_points = 50) — v69 유지
   daily_report_points: 50,
-  // v68: 모든 보상 포인트 50% + 다이아 전환 (DB point_settings 와 동일)
+  // v68: 실행 과제 250P·💎25 — v69 유지
   initiative_points: 250,
-  kr_points: 1500,
-  title_normal_points: 250,
-  title_rare_points: 750,
-  title_epic_points: 2000,
-  title_legend_points: 5000,
+  // v69: KR 100% 1,500P → 3,000P (×2.0 · 💎150 유지 · DB point_settings 와 동일)
+  kr_points: 3000,
+  // v69: 칭호 등급 폴백 기본값 ×1.35 (5P 단위 반올림 · DB point_settings 와 동일)
+  title_normal_points: 340,
+  title_rare_points: 1015,
+  title_epic_points: 2700,
+  title_legend_points: 6750,
 };
 
-/** v68: KR 100% 달성 · 실행 과제 완료의 전환 다이아 (DB reward_inbox_sync 상수와 동일) */
+/** v68/v69: KR 100% 달성 · 실행 과제 완료의 전환 다이아 (DB reward_inbox_sync 상수와 동일 · v69 다이아 유지) */
 export const KR_REWARD_DIAMONDS = 150;
 export const INITIATIVE_REWARD_DIAMONDS = 25;
 
@@ -68,85 +70,85 @@ export function titleRewardPoints(rarity: string, settings: PointSettings = DEFA
  * - 나머지 62종은 기존 배점 그대로. DB public.point_title_rewards 와 100% 동일한 폴백 표시값이다.
  */
 /**
- * 75종 칭호 개별 배정표 — v68: 전 칭호 포인트 50% (DB public.point_title_rewards.reward_points 와 100% 동일한 폴백)
- *  · 2026-12-30 확정 배점(합계 813,800P)의 절반 = 합계 406,900P · 줄어든 포인트분은 다이아(10P = 1💎)로 전환.
+ * 75종 칭호 개별 배정표 — v69: 전 칭호 포인트 ×1.35 (DB public.point_title_rewards.reward_points 와 100% 동일한 폴백)
+ *  · v68 배점(합계 406,900P)의 1.35배를 5P 단위로 반올림 = 합계 549,375P · 다이아 배정표는 v68 그대로.
  */
 export const TITLE_REWARD_MAP: Record<string, number> = {
-  ace: 2500,
-  alley_captain: 6000,
-  amount_sniper: 1750,
-  bulldozer: 250,
-  centurion: 4000,
-  clean_finisher: 750,
-  closing_lover: 150,
-  closing_master: 100,
-  club_100h: 600,
-  contact_10k: 5000,
-  contact_collector: 500,
-  contact_monster: 2500,
-  field_king: 1000,
-  first_harvest: 1000,
-  first_step: 500,
-  focus_king: 1000,
-  four_seasons: 3000,
-  half_century: 2250,
-  half_hundred_days: 3000,
-  half_year_runner: 5000,
-  handshake_god: 500,
-  hat_trick: 200,
-  hours_1000: 11000,
-  hours_300: 3500,
-  hundred_battles: 6000,
-  iron_stamina: 1250,
-  iron_streak: 250,
-  legend_200: 7500,
-  local_boss: 2500,
-  machine_gun: 250,
-  map_master: 4000,
-  million_field: 1250,
-  month_contact_500: 150,
-  month_dev_100: 1750,
-  month_dev_30: 400,
-  month_dev_60: 900,
-  month_hours_150: 2000,
-  month_hours_50: 400,
-  month_regions_5: 350,
-  month_sales_10: 400,
-  month_sales_20: 750,
-  month_sales_30: 1250,
-  monthly_finisher: 1500,
-  multikill_artisan: 1000,
-  no_zero_week: 300,
-  nomad: 2000,
-  one_shot: 600,
-  openrun_killer: 300,
-  overachiever: 2250,
-  perfect_attendance: 900,
-  phoenix: 5000,
-  rising_curve: 1500,
-  rocket_start: 500,
-  rookie_grad: 1250,
-  sales_1000: 75000,
-  sales_300: 11000,
-  sales_400: 15000,
-  sales_500: 21000,
-  sales_600: 27500,
-  sales_700: 35000,
-  sales_800: 45000,
-  sales_900: 60000,
-  sharpshooter: 750,
-  sniper: 500,
-  talk_rookie: 150,
-  thousand_contacts: 250,
-  three_million_club: 3500,
-  time_wizard: 250,
-  town_explorer: 750,
-  veteran: 2000,
-  weekend_artisan: 1250,
-  weekend_champion: 2000,
-  weekend_pioneer: 750,
-  weekend_warrior: 500,
-  zero_breaker: 250,
+  ace: 3375,
+  alley_captain: 8100,
+  amount_sniper: 2365,
+  bulldozer: 340,
+  centurion: 5400,
+  clean_finisher: 1015,
+  closing_lover: 205,
+  closing_master: 135,
+  club_100h: 810,
+  contact_10k: 6750,
+  contact_collector: 675,
+  contact_monster: 3375,
+  field_king: 1350,
+  first_harvest: 1350,
+  first_step: 675,
+  focus_king: 1350,
+  four_seasons: 4050,
+  half_century: 3040,
+  half_hundred_days: 4050,
+  half_year_runner: 6750,
+  handshake_god: 675,
+  hat_trick: 270,
+  hours_1000: 14850,
+  hours_300: 4725,
+  hundred_battles: 8100,
+  iron_stamina: 1690,
+  iron_streak: 340,
+  legend_200: 10125,
+  local_boss: 3375,
+  machine_gun: 340,
+  map_master: 5400,
+  million_field: 1690,
+  month_contact_500: 205,
+  month_dev_100: 2365,
+  month_dev_30: 540,
+  month_dev_60: 1215,
+  month_hours_150: 2700,
+  month_hours_50: 540,
+  month_regions_5: 475,
+  month_sales_10: 540,
+  month_sales_20: 1015,
+  month_sales_30: 1690,
+  monthly_finisher: 2025,
+  multikill_artisan: 1350,
+  no_zero_week: 405,
+  nomad: 2700,
+  one_shot: 810,
+  openrun_killer: 405,
+  overachiever: 3040,
+  perfect_attendance: 1215,
+  phoenix: 6750,
+  rising_curve: 2025,
+  rocket_start: 675,
+  rookie_grad: 1690,
+  sales_1000: 101250,
+  sales_300: 14850,
+  sales_400: 20250,
+  sales_500: 28350,
+  sales_600: 37125,
+  sales_700: 47250,
+  sales_800: 60750,
+  sales_900: 81000,
+  sharpshooter: 1015,
+  sniper: 675,
+  talk_rookie: 205,
+  thousand_contacts: 340,
+  three_million_club: 4725,
+  time_wizard: 340,
+  town_explorer: 1015,
+  veteran: 2700,
+  weekend_artisan: 1690,
+  weekend_champion: 2700,
+  weekend_pioneer: 1015,
+  weekend_warrior: 675,
+  zero_breaker: 340,
 };
 
 /** v68: 칭호 75종 전환 다이아 배정표 (DB public.point_title_rewards.reward_diamonds 와 동일 · reward_points / 10 · 최소 10💎) */
@@ -254,12 +256,12 @@ export function getTitleRewardDiamonds(titleId: string | null | undefined, rarit
 }
 
 /**
- * v53 #4 / v68: 반복 월간 칭호 재도전 보너스 — 기본값의 25%, 최소 125P, 기본값 상한.
- * v68 에서 칭호 포인트가 절반이 된 만큼 하한도 250P → 125P 로 절반(DB public.point_title_repeat_amount 와 JS·SQL 일치).
+ * v53 #4 / v69: 반복 월간 칭호 재도전 보너스 — 기본값의 25%(5P 단위 반올림), 최소 170P, 기본값 상한.
+ * v69 에서 칭호 포인트가 ×1.35 가 된 만큼 하한도 125P × 1.35 → 170P (DB public.point_title_repeat_amount 와 JS·SQL 일치).
  */
 export function titleRepeatPoints(base: number): number {
   const b = Math.max(0, Math.round(Number(base) || 0));
-  return Math.min(b, Math.max(125, Math.round(b * 0.25)));
+  return Math.min(b, Math.max(170, Math.round((b * 0.25) / 5) * 5));
 }
 
 /** v68: 반복 월간 칭호 재도전 보너스 다이아 — 기본값의 25%, 최소 5💎, 5💎 단위 반올림, 기본값 상한 (DB point_title_diamonds_for 동일) */
@@ -442,7 +444,7 @@ export function buildMissions(input: {
     });
   }
 
-  // 2) 실행 과제 완료 (+250P · 💎25 기본 · 과제별 reward_points) [v68]
+  // 2) 실행 과제 완료 (+250P · 💎25 기본 · 과제별 reward_points) [v68 유지]
   for (const i of initiatives || []) {
     const eventKey = pointEventKey.task(i.id);
     if (claimed.has(eventKey)) continue;
@@ -464,7 +466,7 @@ export function buildMissions(input: {
     });
   }
 
-  // 3) KR 100% 달성 (+1,500P · 💎150 기본 · KR별 reward_points) [v68]
+  // 3) KR 100% 달성 (+3,000P · 💎150 기본 · KR별 reward_points) [v69]
   for (const k of krs || []) {
     const period = String(k.period || '2027-Q1');
     if (period < '2027') continue;

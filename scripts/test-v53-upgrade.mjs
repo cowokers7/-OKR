@@ -37,10 +37,10 @@ const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
 assert.ok(main.includes("const MAINTENANCE_LOCK_UID_ALLOW='fed717e4-71cd-4838-af6a-4869ed1e03f0';"), '박동주님 점검 예외 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v69'"), 'sw.js team-okr-v69');
 assert.ok(main.includes("import './style-v53.css';") && existsSync('src/style-v53.css'), 'v53 CSS 로드');
 assert.ok(existsSync('supabase/migrations/202701010008_v53_architecture_and_weekend.sql'), 'v53 DB 마이그레이션 존재');
-assert.equal(readdirSync('supabase/migrations').length, 37, '마이그레이션 37개(v68 전 보상 다이아 전환 + 월간 칭호 1/4 집계·baseline 정리)');
+assert.equal(readdirSync('supabase/migrations').length, 38, '마이그레이션 38개(v68 2개 + v69 예산 재설계 1개)');
 
 // ---------- 1) 금지어 · 신규 UI 유니코드 이모지 0건 ----------
 for (const w of BANNED) {
@@ -245,8 +245,8 @@ assert.ok(!/O1_OBJECTIVE_ID|O2_OBJECTIVE_ID|O3_OBJECTIVE_ID/.test(v45Src + goalB
 
 // ---------- 5) #4: title_earn_history + 반복 25% ----------
 {
-  // v68: 칭호 포인트 절반 → 재도전 보너스 하한도 250P → 125P (25% · 최소 125P · 기본값 상한)
-  const want = [[100, 100], [200, 125], [250, 125], [300, 125], [500, 125], [600, 150], [800, 200], [1000, 250], [1500, 375], [1800, 450], [2000, 500], [3000, 750], [4500, 1125], [5000, 1250], [10000, 2500], [150000, 37500]];
+  // v69: 칭호 포인트 ×1.35 → 재도전 보너스 25%(5P 반올림) · 하한 170P (170P × 1.35 = 168.75 → 170) · 기본값 상한
+  const want = [[100, 100], [135, 135], [200, 170], [250, 170], [340, 170], [675, 170], [810, 205], [1015, 255], [1350, 340], [1690, 425], [2025, 505], [3040, 760], [3375, 845], [6750, 1690], [10125, 2530], [101250, 25315]];
   for (const [base, rep] of want) {
     assert.equal(P.titleRepeatPoints(base), rep, `#4: titleRepeatPoints(${base}) = ${rep} (SQL 동일)`);
     assert.equal(P.titleAwardPoints(base, true), rep, `#4: 반복 ${base} → ${rep}`);

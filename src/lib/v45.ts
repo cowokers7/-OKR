@@ -336,7 +336,7 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
   const summary = input.branchSummary || null;
   const dailyPoints = num(settings.daily_report_points) || 50; // v67: 일지 기본 100P → 50P
   const initiativePoints = num(settings.initiative_points) || 250; // v68: 실행 과제 500P → 250P
-  const krPoints = num(settings.kr_points) || 1500; // v68: KR 3,000P → 1,500P
+  const krPoints = num(settings.kr_points) || 3000; // v69: KR 100% 3,000P (x2.0)
 
   const myRows = uid ? reports.filter((r) => r && r.author_id === uid) : [];
   const rowsWithDate = myRows.map((r) => ({ ...r, _d: String(r.report_date || '').slice(0, 10) })).filter((r) => r._d);
@@ -571,26 +571,26 @@ export function buildQuestBoard(input: QuestBoardInput): QuestBoard {
 
 // ---------------------------------------------------------------------------
 // v66: 주간·월간 목표 마일스톤 — DB evaluate_goal_milestones(date) RPC 와 1:1 스펙
-//   · 주간(weekly_pace · 기준 = 본인 월 목표 ÷ 4 · 월~일 KST) [v68]: 25% +25P·💎5 · 50% +50P·💎5 · 75% +75P·💎10 · 100% +150P·💎25 (주당 300P·💎45)
-//   · 월간(monthly_kr · 기준 = 본인 O1 개인 월 목표 · 1일~말일 KST) [v68]: 25% +75P·💎10 · 50% +125P·💎15 · 75% +175P·💎20 · 100% +250P·💎45 · 120% +200P·💎50 (월간 825P·💎140)
+//   · 주간(weekly_pace · 기준 = 본인 월 목표 ÷ 4 · 월~일 KST) [v69]: 25% +65P·💎5 · 50% +125P·💎5 · 75% +190P·💎10 · 100% +375P·💎25 (주당 755P·💎45)
+//   · 월간(monthly_kr · 기준 = 본인 O1 개인 월 목표 · 1일~말일 KST) [v69]: 25% +190P·💎10 · 50% +315P·💎15 · 75% +440P·💎20 · 100% +625P·💎45 · 120% +500P·💎50 (월간 2,070P·💎140)
 //   · 상태: locked(잠금) / reached(수령 가능 — 보상함 대기) / claimed(수령 완료)
 //   · 서버 RPC 응답이 정본. RPC 미적용·타인 화면(viewingOther)에서는 같은 스펙으로 로컬 진행 상태만 계산한다(source 'local').
 // ---------------------------------------------------------------------------
 export interface MilestoneTierSpec { tier: number; points: number; diamonds: number }
 export const WEEKLY_MILESTONE_SPEC: MilestoneTierSpec[] = [
-  // v68: 포인트 절반 + 다이아 전환 (전: 50/100/150/300P · 💎10)
-  { tier: 25, points: 25, diamonds: 5 },
-  { tier: 50, points: 50, diamonds: 5 },
-  { tier: 75, points: 75, diamonds: 10 },
-  { tier: 100, points: 150, diamonds: 25 },
+  // v69: 포인트 ×2.5 (다이아 배점은 v68 그대로) — 풀 755P·💎45
+  { tier: 25, points: 65, diamonds: 5 },
+  { tier: 50, points: 125, diamonds: 5 },
+  { tier: 75, points: 190, diamonds: 10 },
+  { tier: 100, points: 375, diamonds: 25 },
 ];
 export const MONTHLY_MILESTONE_SPEC: MilestoneTierSpec[] = [
-  // v68: 포인트 절반 + 다이아 전환 (전: 150/250/350/500/400P · 💎20/30)
-  { tier: 25, points: 75, diamonds: 10 },
-  { tier: 50, points: 125, diamonds: 15 },
-  { tier: 75, points: 175, diamonds: 20 },
-  { tier: 100, points: 250, diamonds: 45 },
-  { tier: 120, points: 200, diamonds: 50 },
+  // v69: 포인트 ×2.5 (다이아 배점은 v68 그대로) — 풀 2,070P·💎140
+  { tier: 25, points: 190, diamonds: 10 },
+  { tier: 50, points: 315, diamonds: 15 },
+  { tier: 75, points: 440, diamonds: 20 },
+  { tier: 100, points: 625, diamonds: 45 },
+  { tier: 120, points: 500, diamonds: 50 },
 ];
 export type MilestoneTierStatus = 'locked' | 'reached' | 'claimed';
 export interface MilestoneTier {

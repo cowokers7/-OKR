@@ -32,7 +32,7 @@ const sw = read('public/sw.js');
 
 // ---------- 0) 불변 조건 ----------
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v69'"), 'sw.js team-okr-v69');
 assert.ok(main.includes("import './style-v48.css';"), 'v48 CSS 로드');
 assert.ok(main.includes("import './style-v47.css';") && main.includes("import './style-v46.css';"), '이전 CSS 유지');
 assert.ok(existsSync('src/style-v48.css') && existsSync('src/components/TutorialOverlay.jsx'), 'v48 파일 존재');

@@ -1067,7 +1067,7 @@ async function approve(id,status){const{error}=await db.rpc('admin_set_member_st
  const pointReady=pointsData.ready===true;
  const pointsLoading=pointsData.loading===true;
  const myPointBalance=balanceOfUserId(pointsData,session?.user?.id)+Number(previewGained||0);
- const previewKrMission=previewKr?{key:previewKrEventKey,kind:'kr',categoryLabel:'KR 달성',eventKey:previewKrEventKey,title:previewKr.title||'핵심 결과',condition:'🧪 보상 미리보기 · KR 100% 달성',progress:100,reward:Number(pointSettings?.kr_points)||1500,claimable:true,waitLabel:'',krId:previewKr.id,period:String(previewKr.objective?.period||'2027-Q1'),krCurrent:Number.isFinite(Number(previewKr.current_value))?Number(previewKr.current_value):null,preview:true}:null;
+ const previewKrMission=previewKr?{key:previewKrEventKey,kind:'kr',categoryLabel:'KR 달성',eventKey:previewKrEventKey,title:previewKr.title||'핵심 결과',condition:'🧪 보상 미리보기 · KR 100% 달성',progress:100,reward:Number(pointSettings?.kr_points)||3000,claimable:true,waitLabel:'',krId:previewKr.id,period:String(previewKr.objective?.period||'2027-Q1'),krCurrent:Number.isFinite(Number(previewKr.current_value))?Number(previewKr.current_value):null,preview:true}:null;
  const previewTitleMissions=previewTitles.map(t=>({key:PREVIEW_TITLE_KEY(t.id),kind:'title',categoryLabel:'칭호 해금',eventKey:PREVIEW_TITLE_KEY(t.id),title:`${t.emoji||t.icon||'🏅'} ${t.name}`,condition:'🧪 보상 미리보기 · 칭호 해금',progress:100,reward:getTitleRewardPoints(t.id,t.rarity,pointSettings,pointsData.titleRewards||{}),claimable:true,waitLabel:'',titleId:t.id,scope:t.scope==='lifetime'?'lifetime':'monthly',month:null,preview:true}));
  const pToday=kstDateString(new Date());
  const pMonth=pToday.slice(0,7);

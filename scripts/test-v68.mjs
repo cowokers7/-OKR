@@ -3,7 +3,7 @@
 //      칭호 75종 절반(406,900P) + reward_diamonds(💎40,690 · 10P=1💎) · point_settings 절반
 //      주간/월간 마일스톤 · KR 1,500P·💎150 · 과제 250P·💎25 · 튜토리얼 400P·💎110 · v53 반복 하한 125P
 //  · 프론트: points.ts · v45.ts · v46.ts · v62.ts · MissionSheet · TitleDetailModal · TutorialOverlay · main.jsx · AdminPointsPanel
-//  · sw team-okr-v68 · 점검 모드 유지 · 과거 보상 행 불변(마이그레이션에 UPDATE/DELETE 없음)
+//  · sw team-okr-v69 · 점검 모드 유지 · 과거 보상 행 불변(마이그레이션에 UPDATE/DELETE 없음)
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,10 +40,10 @@ const mig = read(migPath);
 const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]/u;
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v68'"), 'sw.js team-okr-v68');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v69'"), 'sw.js team-okr-v69');
 assert.ok(!sw.includes('team-okr-v67'), 'sw.js v67 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), '점검 모드 ON 유지');
-assert.equal(readdirSync('supabase/migrations').length, 37, '마이그레이션 37개(v68 2개 추가: 보상 전환 + 월간 칭호 1/4 집계·baseline 정리)');
+assert.equal(readdirSync('supabase/migrations').length, 38, '마이그레이션 38개(v68 2개 + v69 1개 추가)');
 assert.ok(pkg.includes('node scripts/test-v68.mjs'), 'package.json test 에 v68 포함');
 
 // ---------- 1) 마이그레이션 계약 ----------
@@ -116,8 +116,9 @@ assert.ok(!/delete\s+from\s+public\.reward_inbox\s*;/.test(mig8), '008: reward_i
     assert.ok(p % 50 === 0, id + ' 포인트 50 단위');
     assert.equal(d, p / 10, id + ' 다이아 = 포인트 / 10');
     assert.ok(d >= 10 && d % 5 === 0, id + ' 다이아 최소 10💎 · 5 단위');
-    assert.equal(P.TITLE_REWARD_MAP[id], p, id + ' 프론트 TITLE_REWARD_MAP = DB');
-    assert.equal(P.TITLE_DIAMOND_MAP[id], d, id + ' 프론트 TITLE_DIAMOND_MAP = DB');
+    // v69: 프론트 TITLE_REWARD_MAP = v68 값 ×1.35 (5P 단위 반올림) · 다이아 배정표는 v68 그대로
+    assert.equal(P.TITLE_REWARD_MAP[id], Math.round((p * 1.35) / 5) * 5, id + ' 프론트 TITLE_REWARD_MAP = v68×1.35');
+    assert.equal(P.TITLE_DIAMOND_MAP[id], d, id + ' 프론트 TITLE_DIAMOND_MAP = DB (v69 유지)');
   }
   assert.equal(Object.keys(P.TITLE_REWARD_MAP).length, 75, '프론트 칭호 배점표 75종');
   assert.equal(Object.keys(P.TITLE_DIAMOND_MAP).length, 75, '프론트 다이아 배정표 75종');
@@ -140,27 +141,27 @@ assert.ok(!/delete\s+from\s+public\.reward_inbox\s*;/.test(mig8), '008: reward_i
 
 // ---------- 2) points.ts — 절반 배점 · 다이아 전환 헬퍼 ----------
 assert.deepEqual(P.DEFAULT_POINT_SETTINGS, {
-  daily_report_points: 50, initiative_points: 250, kr_points: 1500,
-  title_normal_points: 250, title_rare_points: 750, title_epic_points: 2000, title_legend_points: 5000,
-}, 'points.ts 기본 단가 v68');
-assert.deepEqual(P.normalizePointSettings(null), P.DEFAULT_POINT_SETTINGS, 'normalize 기본값 v68');
+  daily_report_points: 50, initiative_points: 250, kr_points: 3000,
+  title_normal_points: 340, title_rare_points: 1015, title_epic_points: 2700, title_legend_points: 6750,
+}, 'points.ts 기본 단가 v69 (KR 3,000 · 칭호 등급 기본값 ×1.35)');
+assert.deepEqual(P.normalizePointSettings(null), P.DEFAULT_POINT_SETTINGS, 'normalize 기본값 v69');
 assert.equal(P.KR_REWARD_DIAMONDS, 150, 'KR 다이아 150');
 assert.equal(P.INITIATIVE_REWARD_DIAMONDS, 25, '실행 과제 다이아 25');
-assert.equal(P.getTitleRewardPoints('sales_1000', 'LEGEND'), 75000, 'sales_1000 150,000 → 75,000P');
+assert.equal(P.getTitleRewardPoints('sales_1000', 'LEGEND'), 101250, 'sales_1000 75,000 → 101,250P (v69 ×1.35)');
 assert.equal(P.getTitleRewardDiamonds('sales_1000', 'LEGEND'), 7500, 'sales_1000 💎7,500');
-assert.equal(P.getTitleRewardPoints('closing_master', 'NORMAL'), 100, 'closing_master 200 → 100P');
+assert.equal(P.getTitleRewardPoints('closing_master', 'NORMAL'), 135, 'closing_master 100 → 135P (v69 ×1.35)');
 assert.equal(P.getTitleRewardDiamonds('closing_master', 'NORMAL'), 10, 'closing_master 💎10 (최소 10💎)');
-assert.equal(P.getTitleRewardPoints('perfect_attendance', 'RARE'), 900, 'perfect_attendance 1,800 → 900P');
+assert.equal(P.getTitleRewardPoints('perfect_attendance', 'RARE'), 1215, 'perfect_attendance 900 → 1,215P (v69 ×1.35)');
 assert.equal(P.getTitleRewardDiamonds('perfect_attendance', 'RARE'), 90, 'perfect_attendance 💎90');
 // 프론트 배점표와 DB 값이 다르면 DB 우선
 assert.equal(P.getTitleRewardPoints('ace', 'LEGEND', P.DEFAULT_POINT_SETTINGS, { ace: 2500 }), 2500, 'DB 우선 포인트');
-// v53 반복 월간 칭호 — 신규 포인트 기준 하한 125P (옛 250P 의 절반)
-assert.equal(P.titleRepeatPoints(600), 150, '600 → 150 (25%)');
-assert.equal(P.titleRepeatPoints(1000), 250, '1000 → 250 (25%)');
-assert.equal(P.titleRepeatPoints(500), 125, '500 → 125 (25%)');
-assert.equal(P.titleRepeatPoints(400), 125, '400 → 125 (하한 125P)');
-assert.equal(P.titleRepeatPoints(200), 125, '200 → 125 (하한 125P)');
-assert.equal(P.titleRepeatPoints(100), 100, '100 → 100 (기본값 상한)');
+// v53 반복 월간 칭호 — v69: 25%(5P 반올림) · 하한 170P (125P × 1.35 = 168.75 → 170) · 기본값 상한
+assert.equal(P.titleRepeatPoints(675), 170, '675 → 170 (하한 170P)');
+assert.equal(P.titleRepeatPoints(810), 205, '810 → 205 (25% 5P 반올림)');
+assert.equal(P.titleRepeatPoints(1015), 255, '1015 → 255 (25% 5P 반올림)');
+assert.equal(P.titleRepeatPoints(1350), 340, '1350 → 340 (25%)');
+assert.equal(P.titleRepeatPoints(200), 170, '200 → 170 (하한 170P)');
+assert.equal(P.titleRepeatPoints(135), 135, '135 → 135 (기본값 상한)');
 assert.equal(P.titleAwardPoints(900, true), 225, '900 반복 → 225');
 assert.equal(P.titleRepeatDiamonds(90), 25, '💎90 반복 → 25 (25% 5단위)');
 assert.equal(P.titleRepeatDiamonds(1100), 275, '💎1100 반복 → 275');
@@ -169,17 +170,17 @@ assert.equal(P.titleAwardDiamonds(1100, false), 1100, '최초 100%');
 
 // ---------- 3) v45.ts — 마일스톤 스펙 · 퀘스트 보드 ----------
 assert.deepEqual(V45.WEEKLY_MILESTONE_SPEC, [
-  { tier: 25, points: 25, diamonds: 5 }, { tier: 50, points: 50, diamonds: 5 },
-  { tier: 75, points: 75, diamonds: 10 }, { tier: 100, points: 150, diamonds: 25 },
-], '주간 마일스톤 스펙 v68 · 주당 300P·💎45');
+  { tier: 25, points: 65, diamonds: 5 }, { tier: 50, points: 125, diamonds: 5 },
+  { tier: 75, points: 190, diamonds: 10 }, { tier: 100, points: 375, diamonds: 25 },
+], '주간 마일스톤 스펙 v69 · 주당 755P·💎45');
 assert.deepEqual(V45.MONTHLY_MILESTONE_SPEC, [
-  { tier: 25, points: 75, diamonds: 10 }, { tier: 50, points: 125, diamonds: 15 }, { tier: 75, points: 175, diamonds: 20 },
-  { tier: 100, points: 250, diamonds: 45 }, { tier: 120, points: 200, diamonds: 50 },
-], '월간 마일스톤 스펙 v68 · 월간 825P·💎140');
-assert.equal(V45.WEEKLY_MILESTONE_SPEC.reduce((s, t) => s + t.points, 0), 300, '주간 풀클리어 300P');
-assert.equal(V45.WEEKLY_MILESTONE_SPEC.reduce((s, t) => s + t.diamonds, 0), 45, '주간 풀클리어 💎45');
-assert.equal(V45.MONTHLY_MILESTONE_SPEC.reduce((s, t) => s + t.points, 0), 825, '월간 풀클리어 825P');
-assert.equal(V45.MONTHLY_MILESTONE_SPEC.reduce((s, t) => s + t.diamonds, 0), 140, '월간 풀클리어 💎140');
+  { tier: 25, points: 190, diamonds: 10 }, { tier: 50, points: 315, diamonds: 15 }, { tier: 75, points: 440, diamonds: 20 },
+  { tier: 100, points: 625, diamonds: 45 }, { tier: 120, points: 500, diamonds: 50 },
+], '월간 마일스톤 스펙 v69 · 월간 2,070P·💎140');
+assert.equal(V45.WEEKLY_MILESTONE_SPEC.reduce((s, t) => s + t.points, 0), 755, '주간 풀클리어 755P');
+assert.equal(V45.WEEKLY_MILESTONE_SPEC.reduce((s, t) => s + t.diamonds, 0), 45, '주간 풀클리어 💎45 유지');
+assert.equal(V45.MONTHLY_MILESTONE_SPEC.reduce((s, t) => s + t.points, 0), 2070, '월간 풀클리어 2,070P');
+assert.equal(V45.MONTHLY_MILESTONE_SPEC.reduce((s, t) => s + t.diamonds, 0), 140, '월간 풀클리어 💎140 유지');
 
 {
   const UID = 'u-lee';
@@ -195,12 +196,12 @@ assert.equal(V45.MONTHLY_MILESTONE_SPEC.reduce((s, t) => s + t.diamonds, 0), 140
   assert.equal(task.coin, 250, '실행 과제 기본 250P (설정 누락 폴백)');
   assert.equal(task.coinDiamonds, 25, '실행 과제 전환 다이아 25');
   const kr = b.monthly.find((q) => q.id === 'monthly_kr');
-  assert.equal(kr.coin, 1500, 'KR 기본 1,500P (설정 누락 폴백)');
+  assert.equal(kr.coin, 3000, 'KR 기본 3,000P (설정 누락 폴백)');
   assert.equal(kr.coinDiamonds, 150, 'KR 전환 다이아 150');
   const local = V45.buildLocalGoalMilestones(b);
   assert.equal(local.source, 'local');
-  assert.deepEqual(local.weekly.tiers.map((t) => [t.points, t.diamonds]), [[25, 5], [50, 5], [75, 10], [150, 25]], '로컬 폴백 주간 배점 v68');
-  assert.deepEqual(local.monthly.tiers.map((t) => [t.points, t.diamonds]), [[75, 10], [125, 15], [175, 20], [250, 45], [200, 50]], '로컬 폴백 월간 배점 v68');
+  assert.deepEqual(local.weekly.tiers.map((t) => [t.points, t.diamonds]), [[65, 5], [125, 5], [190, 10], [375, 25]], '로컬 폴백 주간 배점 v69');
+  assert.deepEqual(local.monthly.tiers.map((t) => [t.points, t.diamonds]), [[190, 10], [315, 15], [440, 20], [625, 45], [500, 50]], '로컬 폴백 월간 배점 v69');
 }
 
 // ---------- 4) v46.ts — 튜토리얼 400P·💎110 ----------
@@ -236,14 +237,14 @@ assert.ok(!V46.V53_WEEKEND_OPTIN_HINT.includes('+300P') && !V46.V53_WEEKEND_BONU
 assert.deepEqual(V62.pointsEarnGuide({}), [
   { key: 'daily_report', label: '일지 쓰기', points: 50, diamonds: 0 },
   { key: 'initiative', label: '실행 과제 완료', points: 250, diamonds: 25 },
-  { key: 'kr', label: '핵심 결과 달성', points: 1500, diamonds: 150 },
-], '안내 기본 50P / 250P·💎25 / 1,500P·💎150');
+  { key: 'kr', label: '핵심 결과 달성', points: 3000, diamonds: 150 },
+], '안내 기본 50P / 250P·💎25 / 3,000P·💎150 (v69)');
 {
   const rw = V62.monthlyRewardPreview({}, {});
-  assert.equal(rw.points, 1500, 'monthly_finisher 3,000 → 1,500P');
-  assert.equal(rw.diamonds, 650, 'EPIC 등급 다이아 500 + 전환 150 = 650💎');
-  assert.equal(rw.over.points, 2250, 'overachiever 4,500 → 2,250P');
-  assert.equal(rw.over.diamonds, 1225, 'LEGEND 등급 다이아 1,000 + 전환 225 = 1,225💎');
+  assert.equal(rw.points, 2025, 'monthly_finisher 1,500 → 2,025P (v69 ×1.35)');
+  assert.equal(rw.diamonds, 650, 'EPIC 등급 다이아 500 + 전환 150 = 650💎 (유지)');
+  assert.equal(rw.over.points, 3040, 'overachiever 2,250 → 3,040P (v69 ×1.35 · 5P 반올림)');
+  assert.equal(rw.over.diamonds, 1225, 'LEGEND 등급 다이아 1,000 + 전환 225 = 1,225💎 (유지)');
 }
 
 // ---------- 5-b) titles.ts — 2027-01 월간 칭호는 1/4부터 집계 (1/1~1/3 보고서 제외 · 2월 이후·다른 달은 1일부터) ----------
@@ -284,10 +285,10 @@ assert.ok(titleDetail.includes('getTitleRewardDiamonds') && titleDetail.includes
 assert.ok(!EMOJI_RE.test(titleDetail), 'TitleDetailModal 유니코드 이모지 0');
 assert.ok(tutorialOverlay.includes('400P') && tutorialOverlay.includes('다이아 110') && !tutorialOverlay.includes('800P') && !tutorialOverlay.includes('다이아 70'), 'TutorialOverlay 400P·다이아 110');
 assert.ok(main.includes('400P') && main.includes('다이아 110') && !main.includes('800P') && !main.includes('다이아 70'), 'main.jsx 웰컴·연출 400P·다이아 110');
-assert.ok(main.includes("||1500"), 'main.jsx KR 미리보기 폴백 1,500P');
-assert.ok(adminPanel.includes('settings?.kr_points ?? 1500') && adminPanel.includes('initiative_points ?? 250'), 'AdminPointsPanel 폴백 1,500 / 250');
+assert.ok(main.includes("||3000"), 'main.jsx KR 미리보기 폴백 3,000P (v69)');
+assert.ok(adminPanel.includes('settings?.kr_points ?? 3000') && adminPanel.includes('initiative_points ?? 250'), 'AdminPointsPanel 폴백 3,000 / 250');
 assert.ok(pointsModal.includes('g.diamonds') && pointsModal.includes('RewardIcon name="diamond"'), 'PointsModal: 획득 안내에 다이아 SVG 병기');
 assert.ok(goalTrack.includes('IconGem') && !EMOJI_RE.test(goalTrack), 'GoalMilestoneTrack 다이아 인라인 SVG');
 assert.ok(read('src/style-v68.css').includes('.v45q-reward-gem') && main.includes("import './style-v68.css'"), 'style-v68.css 로드');
 
-console.log('✓ v68 tests passed: 전 보상 포인트 50% + 다이아 통일 (칭호 406,900P·💎40,690 · 주간 300P·💎45 · 월간 825P·💎140 · KR 1,500P·💎150 · 과제 250P·💎25 · 튜토리얼 400P·💎110) · sw team-okr-v68');
+console.log('✓ v68 tests passed (v69 갱신): v69 칭호 549,375P·💎40,690 · 주간 755P·💎45 · 월간 2,070P·💎140 · KR 3,000P·💎150 · 과제 250P·💎25 · 튜토리얼 400P·💎110 · sw team-okr-v69');

@@ -2,7 +2,7 @@
 //  · evaluate_goal_milestones RPC(서버 판정 · 멱등 키 · 소급 차단 · anon 차단)
 //  · v45.ts 마일스톤 스펙(JS ↔ SQL 1:1) · 정규화 · 로컬 폴백
 //  · GoalMilestoneTrack 4상태(claimed/reached/next/locked) + 목표 미설정 안내 + main 훅(로드·미션 열기·일지 저장)
-//  · sw team-okr-v68 · 점검 모드 유지 · v64 R-1 줄바꿈 문구 유지 · 금지어/이모지 0
+//  · sw team-okr-v69 · 점검 모드 유지 · v64 R-1 줄바꿈 문구 유지 · 금지어/이모지 0
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,7 +31,7 @@ const pkg = read('package.json');
 const mig = read('supabase/migrations/202701020005_v66_goal_milestones.sql');
 
 // ---------- 0) 불변 조건 ----------
-assert.ok(sw.includes("const CACHE_NAME = 'team-okr-v68';"), 'sw.js team-okr-v68');
+assert.ok(sw.includes("const CACHE_NAME = 'team-okr-v69';"), 'sw.js team-okr-v69');
 assert.ok(!sw.includes('team-okr-v65'), 'sw.js v65 제거');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'v66: 점검 모드 ON 유지');
 assert.ok(main.includes("import './style-v66.css';"), 'main.jsx: style-v66.css import');
@@ -83,24 +83,24 @@ const migCode = mig.split('\n').filter((l) => !l.trim().startsWith('--')).join('
 assert.ok(!migCode.includes("'kr'") && !migCode.includes(", 'kr',"), "migration: milestone 은 category 'special' 만 사용(기존 'kr' 완료 보상과 분리)");
 
 // ---------- 2) v45.ts 스펙 ↔ SQL 1:1 + 정규화/로컬 폴백 ----------
-// v68: 포인트 절반 + 다이아 전환 (JS 스펙 = v68 마이그레이션 evaluate_goal_milestones)
+// v69: 포인트 ×2.5 (JS 스펙 = v69 마이그레이션 evaluate_goal_milestones · 다이아 배점은 v68 그대로)
 assert.deepEqual(V.WEEKLY_MILESTONE_SPEC, [
-  { tier: 25, points: 25, diamonds: 5 }, { tier: 50, points: 50, diamonds: 5 },
-  { tier: 75, points: 75, diamonds: 10 }, { tier: 100, points: 150, diamonds: 25 },
-], '주간 스펙 v68');
+  { tier: 25, points: 65, diamonds: 5 }, { tier: 50, points: 125, diamonds: 5 },
+  { tier: 75, points: 190, diamonds: 10 }, { tier: 100, points: 375, diamonds: 25 },
+], '주간 스펙 v69');
 assert.deepEqual(V.MONTHLY_MILESTONE_SPEC, [
-  { tier: 25, points: 75, diamonds: 10 }, { tier: 50, points: 125, diamonds: 15 },
-  { tier: 75, points: 175, diamonds: 20 }, { tier: 100, points: 250, diamonds: 45 },
-  { tier: 120, points: 200, diamonds: 50 },
-], '월간 스펙 v68');
-assert.equal(V.WEEKLY_MILESTONE_SPEC.reduce((a, t) => a + t.points, 0), 300, '주간 풀클리어 300P (600P의 50%)');
-assert.equal(V.WEEKLY_MILESTONE_SPEC.reduce((a, t) => a + t.diamonds, 0), 45, '주간 풀클리어 다이아 45');
-assert.equal(V.MONTHLY_MILESTONE_SPEC.reduce((a, t) => a + t.points, 0), 825, '월간 풀클리어 825P (1,650P의 50%)');
-assert.equal(V.MONTHLY_MILESTONE_SPEC.reduce((a, t) => a + t.diamonds, 0), 140, '월간 풀클리어 다이아 140');
+  { tier: 25, points: 190, diamonds: 10 }, { tier: 50, points: 315, diamonds: 15 },
+  { tier: 75, points: 440, diamonds: 20 }, { tier: 100, points: 625, diamonds: 45 },
+  { tier: 120, points: 500, diamonds: 50 },
+], '월간 스펙 v69');
+assert.equal(V.WEEKLY_MILESTONE_SPEC.reduce((a, t) => a + t.points, 0), 755, '주간 풀클리어 755P (×2.5)');
+assert.equal(V.WEEKLY_MILESTONE_SPEC.reduce((a, t) => a + t.diamonds, 0), 45, '주간 풀클리어 다이아 45 유지');
+assert.equal(V.MONTHLY_MILESTONE_SPEC.reduce((a, t) => a + t.points, 0), 2070, '월간 풀클리어 2,070P (×2.5)');
+assert.equal(V.MONTHLY_MILESTONE_SPEC.reduce((a, t) => a + t.diamonds, 0), 140, '월간 풀클리어 다이아 140 유지');
 {
-  const mig68 = read('supabase/migrations/202701020007_v68_all_rewards_diamond_split.sql');
-  assert.ok(mig68.includes('select * from (values (25, 25, 5), (50, 50, 5), (75, 75, 10), (100, 150, 25)) as t(tier, pts, dia)'), 'v68 SQL 주간 = JS 스펙');
-  assert.ok(mig68.includes('select * from (values (25, 75, 10), (50, 125, 15), (75, 175, 20), (100, 250, 45), (120, 200, 50)) as t(tier, pts, dia)'), 'v68 SQL 월간 = JS 스펙');
+  const mig69 = read('supabase/migrations/202701020009_v69_budget_4m_redesign.sql');
+  assert.ok(mig69.includes('select * from (values (25, 65, 5), (50, 125, 5), (75, 190, 10), (100, 375, 25)) as t(tier, pts, dia)'), 'v69 SQL 주간 = JS 스펙');
+  assert.ok(mig69.includes('select * from (values (25, 190, 10), (50, 315, 15), (75, 440, 20), (100, 625, 45), (120, 500, 50)) as t(tier, pts, dia)'), 'v69 SQL 월간 = JS 스펙');
 }
 assert.equal(V.fmtMan2(6.25), '6.25');
 assert.equal(V.fmtMan2(25), '25');
@@ -240,4 +240,4 @@ if (existsSync('dist/assets')) {
 // ---------- 8) 패키지 test 체인 ----------
 assert.ok(pkg.includes('node scripts/test-v66.mjs'), 'package.json: test-v66 체인 등록');
 
-console.log('✓ v66 tests passed: 주간·월간 마일스톤 스펙(JS↔SQL 1:1) · evaluate_goal_milestones 멱등/소급 차단 · GoalMilestoneTrack 4상태 · 목표 미설정 안내 · sw team-okr-v68');
+console.log('✓ v66 tests passed: 주간·월간 마일스톤 스펙(JS↔SQL 1:1) · evaluate_goal_milestones 멱등/소급 차단 · GoalMilestoneTrack 4상태 · 목표 미설정 안내 · sw team-okr-v69');

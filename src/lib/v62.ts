@@ -199,7 +199,7 @@ export function monthlyRewardPreview(settings: any, titleRewards?: Record<string
   const defOf = (id: string) => TITLE_DEFS.find((d: any) => d.id === id) || null;
   const fin = defOf('monthly_finisher');
   const over = defOf('overachiever');
-  // v68: 기존 등급별 다이아(DIAMOND_RULES.titleRarity) + 전환 다이아(reward_diamonds · 10P = 1💎) 합산
+  // v68/v69: 기존 등급별 다이아(DIAMOND_RULES.titleRarity) + 전환 다이아(reward_diamonds 유지) 합산
   const newDia = getTitleRewardDiamonds('monthly_finisher', 'EPIC', st, titleRewards || null);
   const overDia = getTitleRewardDiamonds('overachiever', 'LEGEND', st, titleRewards || null);
   return {
@@ -214,10 +214,10 @@ export function monthlyRewardPreview(settings: any, titleRewards?: Record<string
 export function pointsEarnGuide(settings: any): Array<{ key: string; label: string; points: number; diamonds: number }> {
   const s = settings || {};
   const n = (v: any, def: number) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v)) : def);
-  // v68: 포인트 절반 + 다이아 전환 (initiative 250P·💎25 / KR 1,500P·💎150)
+  // v69: KR 100% 3,000P·💎150 (×2.0) / 실행 과제 250P·💎25 유지
   return [
     { key: 'daily_report', label: '일지 쓰기', points: n(s.daily_report_points, 50), diamonds: 0 },
     { key: 'initiative', label: '실행 과제 완료', points: n(s.initiative_points, 250), diamonds: INITIATIVE_REWARD_DIAMONDS },
-    { key: 'kr', label: '핵심 결과 달성', points: n(s.kr_points, 1500), diamonds: KR_REWARD_DIAMONDS },
+    { key: 'kr', label: '핵심 결과 달성', points: n(s.kr_points, 3000), diamonds: KR_REWARD_DIAMONDS },
   ];
 }
