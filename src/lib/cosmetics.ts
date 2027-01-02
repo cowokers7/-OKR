@@ -54,11 +54,16 @@ export function equipCosmeticItemDb(db: any, itemId: string, toggle = false): Pr
   return callCosmeticsRpc(db, 'equip_cosmetic_item', { p_item_id: String(itemId || ''), p_toggle: !!toggle });
 }
 
+/** v74: 명패 직접 기입 문구 저장 (서버 set_nameplate_text — 최대 12자 검증 · DB nameplate_text 정본) */
+export function setNameplateTextDb(db: any, text: string): Promise<CosmeticsRpcResult> {
+  return callCosmeticsRpc(db, 'set_nameplate_text', { p_text: String(text == null ? '' : text) });
+}
+
 /** 서버 꾸미기 RPC 오류 → 사용자용 문구 (PT402/403/404/409 한국어 메시지 우선) */
 export function cosmeticErrorMessage(err: any): string {
   const code = String(err?.code || '');
   const raw = String(err?.message || err || '').trim();
-  if (code === 'PT402' || code === 'PT403' || code === 'PT404' || code === 'PT409') {
+  if (code === 'PT402' || code === 'PT403' || code === 'PT404' || code === 'PT409' || code === 'PT422' || code === 'PT423') {
     return /[가-힣]/.test(raw) ? raw : '꾸미기를 구매할 수 없어요.';
   }
   if (isMissingCosmeticsError(err)) return '지금 준비 중이에요. 잠시 뒤 다시 확인해 주세요.';

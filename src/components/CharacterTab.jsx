@@ -6,6 +6,8 @@ import SeasonRoadmapModal from './SeasonRoadmapModal';
 import TitleDetailModal from './TitleDetailModal';
 import AmbientWeatherLayer from './AmbientWeatherLayer';
 import TapFxOverlay from './TapFxOverlay';
+import Nameplate from './Nameplate';
+import BgLiveFx from './BgLiveFx';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
 import { skinFit, fitVars, CHAR_SCALE_TARGET } from '../lib/charScale';
 import { formatDiamonds, compactNumber } from '../lib/diamonds';
@@ -176,6 +178,7 @@ export default function CharacterTab({
   titles, representative, ovr, rows, avatarId, isSelf, onPickAvatar, onOpenTitleBook,
   monthlyProgress, weeklyGoalProgress, onOpenGoalBasis, equipped,
   selectedGrowthMonth, availableMonths, onSelectMonth, memberName, diamondBalance,
+  nameplateText = '',
   seasonStats, isAdmin = false, isTeamLeader = false,
   pointsReady = false, pointSettings, titleRewards, claimedKeys, baselineIds,
   todayMonth = '', onClaimTitle, claimBusy, onEquipTitle,
@@ -256,6 +259,8 @@ export default function CharacterTab({
   };
   const ambientItem = (equipped && equipped.ambient) || null;
   const tapFxItem = (equipped && equipped.tap_fx) || null;
+  const nameplateItem = (equipped && equipped.nameplate) || null;
+  const nameplateFallback = (selected && selected.teamName) || displayName || 'CHAMPIONS';
   const bgLive = (bgItem && BG_LIVE[bgItem.id]) || '';
   const arenaTone = ARENA_TONES[suffix(bgItem?.id || 'bg_default', 'bg')] || 'blue';
 
@@ -640,7 +645,7 @@ export default function CharacterTab({
   const diamondText = compactNumber(Number(diamondBalance) || 0);
 
   return (
-    <div className="character-tab lobby" data-arena-tone={arenaTone} ref={lobbyRootRef}>
+    <div className={'character-tab lobby' + (nameplateItem ? ' has-nameplate' : '')} data-arena-tone={arenaTone} ref={lobbyRootRef}>
       <header className="lobby-top" ref={lobbyTopRef}>
         <button
           type="button"
@@ -709,12 +714,8 @@ export default function CharacterTab({
         data-bg-id={bgItem ? bgItem.id : ''}
         aria-label={displayName + ' 캐릭터 스테이지'}
       >
-        {/* v60 LEGEND 배경 라이브 모션 — 핀조명 스윕 / 카메라 플래시 / 노을 윤슬 */}
-        {bgLive && (
-          <span className={'bg-live-fx is-' + bgLive} aria-hidden="true">
-            <i /><i /><i /><i /><i />
-          </span>
-        )}
+        {/* v74 LEGEND 배경 라이브 효과 — 핀조명 스윕 / 카메라 플래시 / 노을 윤슬 + 서치라이트·빛내림·스파클 */}
+        {bgLive && <BgLiveFx live={bgLive} variant="lobby" />}
         {/* v60 날씨효과 — 원경·중경(캐릭터 뒤) */}
         <AmbientWeatherLayer item={ambientItem} variant="lobby" part="back" />
         <div
@@ -768,6 +769,12 @@ export default function CharacterTab({
         </div>
         {/* v60 날씨효과 — 전경 아웃포커싱 보케(캐릭터 앞) */}
         <AmbientWeatherLayer item={ambientItem} variant="lobby" part="front" />
+        {/* v74 팀 이름 명패 — 캐릭터·버튼·말풍선을 가리지 않는 하단 도크 바로 위 센터 */}
+        {nameplateItem && (
+          <div className="lobby-nameplate-layer">
+            <Nameplate item={nameplateItem} text={nameplateText} fallback={nameplateFallback} variant="lobby" />
+          </div>
+        )}
       </section>
 
       <TapFxOverlay burst={tapFx} onDone={(k) => setTapFx((prev) => (prev && prev.key === k ? null : prev))} />

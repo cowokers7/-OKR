@@ -10,7 +10,8 @@
 import { SKINS, SKIN_SPECIES_MAP, isSkinUnlocked, skinById } from './skins';
 
 // v60: 활성 슬롯 = skin · bg · ambient(날씨효과) · tap_fx · (레거시 보존용 aura · companion 은 비활성)
-export type DiamondSlot = 'skin' | 'bg' | 'ambient' | 'tap_fx' | 'aura' | 'companion';
+// v74: nameplate(팀 이름 명패) 슬롯 추가
+export type DiamondSlot = 'skin' | 'bg' | 'ambient' | 'tap_fx' | 'nameplate' | 'aura' | 'companion';
 export type DiamondRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGEND';
 
 export interface DiamondItem {
@@ -62,20 +63,34 @@ export const DIAMOND_SLOT_LABEL: Record<DiamondSlot, string> = {
   bg: '배경',
   ambient: '날씨효과',
   tap_fx: '탭이펙트',
+  nameplate: '명패',
   aura: '오라',
   companion: '동반자',
 };
 
-/** 꾸미기 활성 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) · v60: 배경 · 날씨효과 · 탭이펙트 3슬롯 */
-export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'ambient', 'tap_fx'];
+/** 꾸미기 활성 슬롯 순서 (스킨은 종별 1벌씩 — equippedSkinsBySpecies 로 관리) · v60: 배경 · 날씨효과 · 탭이펙트 · v74: 명패 */
+export const DIAMOND_SLOT_ORDER: DiamondSlot[] = ['bg', 'ambient', 'tap_fx', 'nameplate'];
 
-/** 스토어 다이아 탭 — 스킨 · 배경 · 날씨효과 · 탭이펙트 (4탭 · v60) */
-export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'ambient' | 'tap_fx'; label: string }> = [
+/** 스토어 다이아 탭 — 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패 (5탭 · v74) */
+export const DIAMOND_STORE_TABS: Array<{ slot: 'skin' | 'bg' | 'ambient' | 'tap_fx' | 'nameplate'; label: string }> = [
   { slot: 'skin', label: '스킨' },
   { slot: 'bg', label: '배경' },
   { slot: 'ambient', label: '날씨효과' },
   { slot: 'tap_fx', label: '탭이펙트' },
+  { slot: 'nameplate', label: '명패' },
 ];
+
+/** v74: 명패 직접 기입 문구 최대 길이 (서버 set_nameplate_text · DB CHECK 와 동일) */
+export const NAMEPLATE_MAX_LEN = 12;
+
+/** v74: 명패 문구 클라이언트 정리 — 제어문자/개행 → 공백, 연속 공백 1칸, 앞뒤 공백 제거, 12자 상한 */
+export function sanitizeNameplateText(raw: unknown): string {
+  const s = String(raw == null ? '' : raw)
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return Array.from(s).slice(0, NAMEPLATE_MAX_LEN).join('');
+}
 
 /** v60 활성 카탈로그 25종 — 배경 9(기본 무료 1 + 유료 8) · 날씨효과 8 · 탭이펙트 8 */
 export const DIAMOND_ITEMS: DiamondItem[] = [
@@ -123,6 +138,22 @@ export const DIAMOND_ITEMS: DiamondItem[] = [
   // LEGEND 2 (1,700~2,100💎)
   { id: 'tap_fx_champagne_bubble', slot: 'tap_fx', art: 'champagne_bubble', name: '샴페인 버블', price: 1700, rarity: 'LEGEND', desc: '샴페인빛 잔잔한 방울이 보글보글 떠올라요' },
   { id: 'tap_fx_gold_foil', slot: 'tap_fx', art: 'gold_foil', name: '24K 골드 호일', price: 2100, rarity: 'LEGEND', desc: '금박 조각이 반짝이며 고급스럽게 흩어져요' },
+
+  // ===== 팀 이름 명패 9종 (v74 · slot 'nameplate' · 무료 기본 1 + 유료 4등급 각 2종) =====
+  // 무료 기본 1 (COMMON · 0💎)
+  { id: 'np_white_acrylic', slot: 'nameplate', art: 'white_acrylic', name: '화이트 아크릴 명패', price: 0, rarity: 'COMMON', desc: '반투명 매트 화이트 아크릴에 미세한 하이라이트 베벨을 넣은 기본 명패' },
+  // COMMON 2 (200💎)
+  { id: 'np_matte_gray', slot: 'nameplate', art: 'matte_gray', name: '매트 그레이 아크릴', price: 200, rarity: 'COMMON', desc: '차분한 무광 그레이 아크릴에 또렷한 각인을 넣은 명패' },
+  { id: 'np_clean_sand', slot: 'nameplate', art: 'clean_sand', name: '클린 샌드 아크릴', price: 200, rarity: 'COMMON', desc: '따뜻한 샌드 베이지 무광 아크릴의 깔끔한 명패' },
+  // RARE 2 (500💎)
+  { id: 'np_navy_metallic', slot: 'nameplate', art: 'navy_metallic', name: '네이비 메탈릭', price: 500, rarity: 'RARE', desc: '깊은 네이비 금속 광택과 실버 베벨 라인이 도는 명패' },
+  { id: 'np_silver_hairline', slot: 'nameplate', art: 'silver_hairline', name: '실버 헤어라인', price: 500, rarity: 'RARE', desc: '미세한 헤어라인 브러시 질감의 실버 메탈 명패' },
+  // EPIC 2 (1,000💎)
+  { id: 'np_brushed_gold', slot: 'nameplate', art: 'brushed_gold', name: '브러시드 골드', price: 1000, rarity: 'EPIC', desc: '브러시드 골드 메탈 질감에 부드러운 광택 스윕이 흐르는 명패' },
+  { id: 'np_champion_blue_edge', slot: 'nameplate', art: 'champion_blue_edge', name: '챔피언 블루 엣지', price: 1000, rarity: 'EPIC', desc: '로열 블루 페이스에 밝은 엣지 라인이 둘러진 명패' },
+  // LEGEND 2 (2,000💎) — 한눈에 확 티나는 메탈릭 + 광택 스윕 + 골드 스파클
+  { id: 'np_black_gold_ltd', slot: 'nameplate', art: 'black_gold_ltd', name: '블랙×골드 리미티드', price: 2000, rarity: 'LEGEND', desc: '블랙 글로스 위 골드 메탈 테두리, 대각선 광택 스윕과 골드 스파클' },
+  { id: 'np_full_gold_crown', slot: 'nameplate', art: 'full_gold_crown', name: '풀 골드 크라운 플레이트', price: 2000, rarity: 'LEGEND', desc: '전체 골드 메탈 플레이트에 크라운 엠블럼, 광택 스윕과 골드 스파클' },
 ];
 
 /** v60 비활성(보존용) 레거시 카탈로그 — 오라 20 · 동반자 20 · 구 탭이펙트 20 · 구 배경 10.
@@ -257,6 +288,7 @@ export const DIAMOND_DEFAULTS: Record<DiamondSlot, string> = {
   bg: 'bg_default', // v62: 무료 기본 = 소프트 그레이 스튜디오 호리존 사진
   ambient: '', // v60: 기본 날씨효과 없음 (미장착)
   tap_fx: '', // 기본 탭 이펙트 없음 (미장착)
+  nameplate: 'np_white_acrylic', // v74: 무료 기본 = 화이트 아크릴 명패
   aura: '', // v60: 오라 비활성
   companion: '', // v60: 동반자 비활성
 };
@@ -386,6 +418,8 @@ export interface UserDiamondStore {
   equipped: Partial<Record<DiamondSlot, string>>;
   /** 캐릭터(종)별 장착 스킨 기억 — 마루에도 포우에도 각자 코디 보존 */
   equippedSkinsBySpecies: Record<string, string>;
+  /** v74: 명패 직접 기입 문구 (최대 12자 · 빈칸이면 팀명 표시) — DB nameplate_text 가 정본 */
+  nameplateText: string;
 }
 
 export interface DiamondStoreState {
@@ -398,7 +432,7 @@ export function emptyDiamondStore(): DiamondStoreState {
 }
 
 export function emptyUserDiamondStore(): UserDiamondStore {
-  return { owned: [], equipped: {}, equippedSkinsBySpecies: {} };
+  return { owned: [], equipped: {}, equippedSkinsBySpecies: {}, nameplateText: '' };
 }
 
 /**
@@ -410,6 +444,7 @@ const SLOT_ALIASES: Record<string, DiamondSlot> = {
   ambient: 'ambient', weather: 'ambient', weather_fx: 'ambient', ambience: 'ambient',
   tap_fx: 'tap_fx', tapfx: 'tap_fx', tapseffect: 'tap_fx',
   skin: 'skin', outfit: 'skin', costume: 'skin',
+  nameplate: 'nameplate', name_plate: 'nameplate', plaque: 'nameplate',
   // v60: aura · companion 은 비활성(레거시) — 저장값은 알 수 없는 슬롯으로 안전하게 무시한다
   // v58: 구 particle 슬롯은 오라로 편입 · frame 은 v57 에서 삭제
 };
@@ -476,7 +511,7 @@ export function normalizeUserStore(raw: any): UserDiamondStore {
     ...Object.values(equipped).filter(Boolean) as string[],
     ...Object.values(equippedSkinsBySpecies),
   ]);
-  return { owned: [...ownedSet], equipped, equippedSkinsBySpecies };
+  return { owned: [...ownedSet], equipped, equippedSkinsBySpecies, nameplateText: sanitizeNameplateText(raw?.nameplateText ?? raw?.nameplate_text ?? '') };
 }
 
 /** 전체 스토어 상태 정규화 (localStorage 오염·구버전 상태 복구용) */
@@ -564,6 +599,7 @@ function withUser(state: DiamondStoreState, uid: string, updater: (st: UserDiamo
     owned: [...prev.owned],
     equipped: normalizeEquipped(prev.equipped),
     equippedSkinsBySpecies: { ...(prev.equippedSkinsBySpecies || {}) },
+    nameplateText: sanitizeNameplateText(prev.nameplateText || ''),
   });
   return { ...state, version: 1, users: { ...state.users, [uid]: normalizeUserStore(next) } };
 }
@@ -721,8 +757,16 @@ export function mergeDbUserCosmetics(state: DiamondStoreState, uid: string | nul
     equippedSkinsBySpecies: raw.equippedSkins && typeof raw.equippedSkins === 'object'
       ? raw.equippedSkins
       : (raw.equippedSkinsBySpecies && typeof raw.equippedSkinsBySpecies === 'object' ? raw.equippedSkinsBySpecies : {}),
+    nameplateText: raw.nameplateText ?? raw.nameplate_text ?? '',
   });
   return { ...prev, version: 1, users: { ...prev.users, [uid]: user } };
+}
+
+/** v74: 명패 직접 기입 문구를 로컬 스토어에 반영 (DB RPC 실패/로컬 모드 공용) */
+export function withNameplateText(state: DiamondStoreState, uid: string | null | undefined, text: string): DiamondStoreState {
+  if (!uid) return normalizeDiamondStore(state);
+  const clean = sanitizeNameplateText(text);
+  return withUser(state, uid, s => { s.nameplateText = clean; return s; });
 }
 
 /**

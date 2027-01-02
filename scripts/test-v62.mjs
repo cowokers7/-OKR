@@ -49,14 +49,14 @@ const css62 = read('src/style-v62.css');
 const sw = read('public/sw.js');
 
 // ---------- 0) 배포·기본 ----------
-assert.ok(sw.includes("CACHE_NAME = 'team-okr-v73'") && !sw.includes('team-okr-v61'), 'sw.js CACHE_NAME = team-okr-v73');
+assert.ok(sw.includes("CACHE_NAME = 'team-okr-v74'") && !sw.includes('team-okr-v61'), 'sw.js CACHE_NAME = team-okr-v74');
 assert.ok(main.includes("import './style-v62.css';"), 'main.jsx: style-v62.css import');
 assert.ok(main.includes('const MAINTENANCE_LOCK_NON_ADMIN=true;'), 'MAINTENANCE_LOCK_NON_ADMIN=true 유지');
 
 // ---------- ① 캐릭터 → 보관함(옷장) ----------
 assert.ok(exists('src/components/CharacterClosetSheet.jsx'), 'CharacterClosetSheet 존재');
-for (const label of ["label: '스킨'", "label: '배경'", "label: '날씨효과'", "label: '탭이펙트'"]) assert.ok(closet.includes(label), '보관함 4탭: ' + label);
-assert.ok(closet.includes('closet-seg-btn') && closet.includes('const CLOSET_TABS = [') && closet.includes("{ slot: 'character', label: '캐릭터' }") && closet.includes('closet-segment-5'), '보관함 5탭 세그먼트(캐릭터 + 4탭, v73)');
+for (const label of ["label: '스킨'", "label: '배경'", "label: '날씨효과'", "label: '탭이펙트'", "label: '명패'"]) assert.ok(closet.includes(label), '보관함 6탭: ' + label);
+assert.ok(closet.includes('closet-seg-btn') && closet.includes('const CLOSET_TABS = [') && closet.includes("{ slot: 'character', label: '캐릭터' }") && closet.includes('closet-segment-6'), '보관함 6탭 세그먼트(캐릭터 + 5탭, v74)');
 assert.ok(closet.includes('isDiamondOwned(diamondStore, uid, it.id)'), '보유 중인 아이템만 노출(무료 기본 포함)');
 assert.ok(closet.includes('아직 보유한 아이템이 없어요') && closet.includes('스토어 구경하기'), '빈 슬롯 안내 + [스토어 구경하기]');
 assert.ok(closet.includes('<AmbientWeatherLayer item={ambientItem} variant="preview" part="back"') && closet.includes('part="front"'), '보관함 상단 실시간 프리뷰(날씨효과 반영)');
@@ -262,4 +262,4 @@ for (const f of [...newFiles, 'src/components/CharacterTab.jsx', 'src/components
   for (const w of FORBIDDEN) assert.equal(txt.includes(w), false, '금지어 ' + w + ' in ' + f);
 }
 
-console.log('✓ v62 tests passed: 13대 패치 — 보관함(옷장) 4탭 · 기본 배경 소프트 그레이 · 첫눈/함박눈 · 축소 잔상 0 · 1P=1원 · 알약 팝업 대칭 · O1 달성률 기준 · 도감 팀원 필터 삭제 · O1→프로필 · 말풍선 귀 위 18px · 월간 리뉴얼 · 주간 전용 팝업 · 도감 4탭/보유 대비 · sw team-okr-v73');
+console.log('✓ v62 tests passed: 13대 패치 — 보관함(옷장) 4탭 · 기본 배경 소프트 그레이 · 첫눈/함박눈 · 축소 잔상 0 · 1P=1원 · 알약 팝업 대칭 · O1 달성률 기준 · 도감 팀원 필터 삭제 · O1→프로필 · 말풍선 귀 위 18px · 월간 리뉴얼 · 주간 전용 팝업 · 도감 4탭/보유 대비 · sw team-okr-v74');

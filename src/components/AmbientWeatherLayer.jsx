@@ -105,20 +105,26 @@ export default function AmbientWeatherLayer({ item, variant = 'lobby', part = 'a
         }));
       }
     } else if (art === 'gold_confetti') {
-      const mkConf = (count, scaleA, scaleB, durA, durB, opMin) => make(count, (i, r) => ({
-        k: fx(scaleA + r(i, 1) * (scaleB - scaleA), 2), x: fx(2 + r(i, 2) * 96, 1), y: fx(-24 + r(i, 3) * 16, 1),
-        op: fx(opMin + r(i, 4) * (0.96 - opMin)), dur: fx(durA + r(i, 5) * (durB - durA), 1), delay: fx(-r(i, 6) * 10, 1),
-        dx: fx(-70 + r(i, 7) * 140, 0), sw: fx(18 + r(i, 8) * 26, 0), rot: fx(-360 + r(i, 9) * 720, 0),
-        tone: i % 3, // 0 골드 · 1 샴페인 · 2 아이보리
-        shape: r(i, 10) > 0.35 ? 'rect' : 'ribbon',
-      }));
-      far = mkConf(meta.far, 0.42, 0.6, 8, 12, 0.55);
-      mid = mkConf(meta.mid, 0.68, 1.0, 6.4, 10, 0.88);
+      // v74 전설급 리뉴얼 — 밀도 2.5배 · 앞쪽 아웃포커스 보케(큰 rect) · 중간 3D 회전 리본 · 미세 골드 스파클
+      const mkConf = (count, scaleA, scaleB, durA, durB, opMin, sparkMin) => make(count, (i, r) => {
+        const sr = r(i, 11);
+        const spark = sr < sparkMin;
+        return {
+          k: spark ? fx(scaleA + r(i, 1) * (scaleB - scaleA), 2) : fx(scaleA + r(i, 1) * (scaleB - scaleA), 2),
+          x: fx(2 + r(i, 2) * 96, 1), y: fx(-24 + r(i, 3) * 16, 1),
+          op: fx(opMin + r(i, 4) * (0.96 - opMin)), dur: fx(durA + r(i, 5) * (durB - durA), 1), delay: fx(-r(i, 6) * 10, 1),
+          dx: fx(-70 + r(i, 7) * 140, 0), sw: fx(18 + r(i, 8) * 26, 0), rot: fx(-360 + r(i, 9) * 720, 0),
+          tone: i % 4, // 0 골드 · 1 샴페인 · 2 아이보리 · 3 앰버골드
+          shape: spark ? 'spark' : (r(i, 10) > 0.36 ? 'rect' : 'ribbon'),
+        };
+      });
+      far = mkConf(meta.far, 0.42, 0.6, 8, 12, 0.55, 0.3);
+      mid = mkConf(meta.mid, 0.68, 1.0, 6.4, 10, 0.88, 0.22);
       near = make(meta.near, (i, r) => ({
         k: fx(1.4 + r(i, 1) * 0.55, 2), x: i % 2 ? fx(2 + r(i, 2) * 24, 1) : fx(72 + r(i, 2) * 24, 1), y: fx(-14 + r(i, 3) * 30, 1),
         op: fx(0.5 + r(i, 4) * 0.3), dur: fx(7 + r(i, 5) * 4, 1), delay: fx(-r(i, 6) * 8, 1),
         dx: fx(-50 + r(i, 7) * 100, 0), sw: fx(16 + r(i, 8) * 16, 0), rot: fx(-300 + r(i, 9) * 600, 0),
-        tone: i % 3, shape: 'rect',
+        tone: i % 4, shape: 'rect',
       }));
     }
     return { far, mid, near };
@@ -132,6 +138,8 @@ export default function AmbientWeatherLayer({ item, variant = 'lobby', part = 'a
   // v62: first_snow 는 대기광 레이어 없음 (배경 색감 그대로) · winter_snowfall 만 전경 서리·눈안개
   const hasAtmosFront = ['winter_snowfall', 'gold_confetti', 'autumn_leaves'].includes(art);
   const isWinterScene = art === 'winter_snowfall';
+  // v74: 골드 컨페티 샤워 — 설경 함박눈의 겨울 안개광에 대응하는 '따뜻한 샴페인 골드 어워드 무대 조명'
+  const isGoldScene = art === 'gold_confetti';
 
   const renderField = (layer, list) => (list.length ? (
     <span className={'amb-field amb-' + layer} key={layer}>
@@ -222,12 +230,19 @@ export default function AmbientWeatherLayer({ item, variant = 'lobby', part = 'a
     >
       {showBack && hasAtmosBack && <i className="amb-atmos amb-atmos-back" />}
       {showBack && isWinterScene && <i className="amb-winter-mist amb-winter-mist-top" />}
+      {showBack && isGoldScene && <i className="amb-gold-light amb-gold-glow-top" />}
+      {showBack && isGoldScene && <i className="amb-gold-light amb-gold-beam amb-gold-beam-1" />}
+      {showBack && isGoldScene && <i className="amb-gold-light amb-gold-beam amb-gold-beam-2" />}
+      {showBack && isGoldScene && <i className="amb-gold-light amb-gold-beam amb-gold-beam-3" />}
       {showBack && renderField('far', memo.far)}
       {showBack && renderField('mid', memo.mid)}
       {showBack && isWinterScene && <i className="amb-winter-mist amb-winter-mist-ground" />}
+      {showBack && isGoldScene && <i className="amb-gold-light amb-gold-haze amb-gold-haze-ground" />}
       {showFront && renderField('near', memo.near)}
       {showFront && isWinterScene && <i className="amb-winter-mist amb-winter-mist-ground is-front" />}
+      {showFront && isGoldScene && <i className="amb-gold-light amb-gold-haze amb-gold-haze-ground is-front" />}
       {showFront && hasAtmosFront && <i className="amb-atmos amb-atmos-front" />}
+      {showFront && isGoldScene && <i className="amb-gold-light amb-gold-vignette" />}
     </span>
   );
 }

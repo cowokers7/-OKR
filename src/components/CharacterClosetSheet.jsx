@@ -5,10 +5,12 @@ import AvatarTurntable from './AvatarTurntable';
 import { AvatarPickerBody } from './AvatarPickerModal';
 import AmbientWeatherLayer from './AmbientWeatherLayer';
 import TapFxOverlay from './TapFxOverlay';
+import Nameplate from './Nameplate';
+import BgLiveFx from './BgLiveFx';
 import { ItemPreview } from './DiamondStorePanel';
 import { getAvatar, avatarHeadUrl } from '../lib/avatars';
 import { avatarFit, skinFit, fitVars } from '../lib/charScale';
-import { DIAMOND_ITEMS, SKIN_STORE_ITEMS, DIAMOND_SLOT_LABEL, equippedSkinIdFor, isDiamondOwned } from '../lib/diamonds';
+import { DIAMOND_ITEMS, SKIN_STORE_ITEMS, DIAMOND_SLOT_LABEL, equippedSkinIdFor, isDiamondOwned, NAMEPLATE_MAX_LEN, sanitizeNameplateText } from '../lib/diamonds';
 
 // v62: 캐릭터 시트 = [캐릭터](10종 선택) + [보관함](옷장 — 내가 가진 아이템만 갈아입는 곳)
 //   · 보관함 4탭: 스킨 · 배경 · 날씨효과 · 탭이펙트 (보유 중인 아이템만 · 무료 기본 포함)
@@ -17,11 +19,13 @@ import { DIAMOND_ITEMS, SKIN_STORE_ITEMS, DIAMOND_SLOT_LABEL, equippedSkinIdFor,
 // v73: 로비 '보관함' 버튼 → 이 시트 하나로 통합. 상단 세그먼트 5탭 = 캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트
 //   · 캐릭터 탭 = 기존 10종 캐릭터 선택·장착(AvatarPickerBody) 그대로
 //   · 나머지 4탭 = 옷장(보유 아이템만 갈아입기) · 기본 진입 탭은 'skin'
+// v74: '명패' 탭 추가 → 6탭(캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패) + 명패 문구 직접 입력·저장·실시간 미리보기
 const WARDROBE_TABS = [
   { slot: 'skin', label: '스킨' },
   { slot: 'bg', label: '배경' },
   { slot: 'ambient', label: '날씨효과' },
   { slot: 'tap_fx', label: '탭이펙트' },
+  { slot: 'nameplate', label: '명패' },
 ];
 const CLOSET_TABS = [
   { slot: 'character', label: '캐릭터' },
@@ -34,6 +38,7 @@ export default function CharacterClosetSheet({
   open, initialTab = 'skin', onClose,
   avatarId, memberName, seasonStats, maxLevelEver, isAdmin = false, shortLabel,
   onPickAvatar, diamondStore, uid, equipped, onToggle, onGoStore,
+  nameplateText = '', teamName = '', onSaveNameplateText,
 }) {
   const [tab, setTab] = useState(initialTab || 'skin');
   const cat = tab === 'character' ? 'skin' : tab;
@@ -42,8 +47,10 @@ export default function CharacterClosetSheet({
   const flashTimerRef = useRef(0);
   const [tapFx, setTapFx] = useState(null);
   const tapSeqRef = useRef(0);
+  const [npDraft, setNpDraft] = useState('');
+  const [npBusy, setNpBusy] = useState(false);
 
-  useEffect(() => { if (open) { setTab(initialTab || 'skin'); setFlash(null); setBusyId(''); } }, [open, initialTab]);
+  useEffect(() => { if (open) { setTab(initialTab || 'skin'); setFlash(null); setBusyId(''); setNpDraft(sanitizeNameplateText(nameplateText)); setNpBusy(false); } }, [open, initialTab, nameplateText]);
   useEffect(() => () => { if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current); }, []);
   useEffect(() => {
     if (!open) return undefined;
@@ -58,7 +65,9 @@ export default function CharacterClosetSheet({
   const bgItem = st.bg || null;
   const ambientItem = st.ambient || null;
   const tapFxItem = st.tap_fx || null;
+  const nameplateItem = st.nameplate || null;
   const skin = st.skin || null;
+  const npFallback = teamName || memberName || 'CHAMPIONS';
   const bgImage = bgItem && bgItem.image ? bgItem.image : '';
   const bgLive = bgItem && BG_LIVE[bgItem.id] ? BG_LIVE[bgItem.id] : '';
   const skinSheet360 = skin && skin.hasSheet360 && skin.sheetUrl ? skin.sheetUrl : '';
@@ -110,9 +119,25 @@ export default function CharacterClosetSheet({
     setTapFx({ key: tapSeqRef.current, x: e.clientX, y: e.clientY, item: tapFxItem });
   };
 
+  const saveNameplateText = async () => {
+    if (npBusy) return;
+    const clean = sanitizeNameplateText(npDraft);
+    setNpDraft(clean);
+    setNpBusy(true);
+    try {
+      const res = await Promise.resolve(onSaveNameplateText ? onSaveNameplateText(clean) : null);
+      if (res && res.ok === false) { showFlash((res && res.message) || '저장할 수 없어요', false); return; }
+      showFlash(clean ? '명패 문구를 저장했어요' : '명패 문구를 비웠어요 · 팀명이 보여요', true);
+    } catch (e) {
+      showFlash('잠시 문제가 생겼어요. 다시 시도해 주세요.', false);
+    } finally {
+      setNpBusy(false);
+    }
+  };
+
   if (!open) return null;
 
-  const totalOwned = ownedSkins.length + DIAMOND_ITEMS.filter((it) => (it.slot === 'bg' || it.slot === 'ambient' || it.slot === 'tap_fx') && isDiamondOwned(diamondStore, uid, it.id)).length;
+  const totalOwned = ownedSkins.length + DIAMOND_ITEMS.filter((it) => (it.slot === 'bg' || it.slot === 'ambient' || it.slot === 'tap_fx' || it.slot === 'nameplate') && isDiamondOwned(diamondStore, uid, it.id)).length;
 
   const preview = (
     <section
@@ -121,7 +146,7 @@ export default function CharacterClosetSheet({
       style={bgImage ? { backgroundImage: 'url(' + bgImage + ')' } : undefined}
       aria-label={memberName ? memberName + ' 캐릭터 미리보기' : '캐릭터 미리보기'}
     >
-      {bgLive && <span className={'bg-live-fx is-' + bgLive} aria-hidden="true"><i /><i /><i /><i /><i /></span>}
+      {bgLive && <BgLiveFx live={bgLive} variant="preview" />}
       <AmbientWeatherLayer item={ambientItem} variant="preview" part="back" />
       <div
         className={'closet-char-wrap avatar-' + avatar.id + (skin ? (skinSheet360 ? ' has-skin-360' : ' has-skin') : '')}
@@ -148,6 +173,11 @@ export default function CharacterClosetSheet({
       </div>
       <AmbientWeatherLayer item={ambientItem} variant="preview" part="front" />
       <TapFxOverlay burst={tapFx} onDone={(k) => setTapFx((prev) => (prev && prev.key === k ? null : prev))} />
+      {nameplateItem && (
+        <div className="closet-nameplate-layer">
+          <Nameplate item={nameplateItem} text={npDraft || nameplateText} fallback={npFallback} variant="preview" />
+        </div>
+      )}
       <div className="closet-preview-chips" aria-hidden="true">
         <span>{bgItem ? bgItem.name : '기본 배경'}</span>
         {ambientItem && <span>{ambientItem.name}</span>}
@@ -169,6 +199,37 @@ export default function CharacterClosetSheet({
         </button>
       </div>
       {flash && <div className={'closet-flash' + (flash.ok ? '' : ' is-error')} role="status">{flash.text}</div>}
+
+      {cat === 'nameplate' && (
+        <section className="np-editor" data-np-editor="1" aria-label="명패 문구 직접 입력">
+          <div className="np-editor-head">
+            <b>명패 문구</b>
+            <span><em>{npDraft.length}</em>/{NAMEPLATE_MAX_LEN}자 · 비워 두면 팀명이 보여요</span>
+          </div>
+          <div className="np-editor-preview">
+            <Nameplate item={nameplateItem} text={npDraft} fallback={npFallback} variant="editor" />
+          </div>
+          <div className="np-editor-row">
+            <input
+              className="np-editor-input"
+              type="text"
+              value={npDraft}
+              maxLength={NAMEPLATE_MAX_LEN}
+              onChange={(e) => setNpDraft(e.target.value.replace(/[\r\n\t]/g, ' ').slice(0, NAMEPLATE_MAX_LEN))}
+              placeholder={npFallback}
+              aria-label="명패 문구 입력 (최대 12자)"
+              autoComplete="off"
+              spellCheck="false"
+            />
+            <button
+              type="button"
+              className="np-editor-save"
+              disabled={npBusy || sanitizeNameplateText(npDraft) === sanitizeNameplateText(nameplateText)}
+              onClick={saveNameplateText}
+            >{npBusy ? '저장 중' : '저장'}</button>
+          </div>
+        </section>
+      )}
 
       {cat === 'skin' && (
         <div className="closet-grid" data-closet-list="skin">
@@ -224,7 +285,7 @@ export default function CharacterClosetSheet({
             const label = isEquipped ? (isDefault ? '장착 중' : '해제') : '장착';
             return (
               <article key={item.id} className={'closet-card' + (isEquipped ? ' is-equipped' : '') + (isDefault ? ' is-default' : '')} data-item-id={item.id} data-equip-state={isEquipped ? 'equipped' : 'owned'}>
-                <ItemPreview item={item} avatar={avatar}/>
+                <ItemPreview item={item} avatar={avatar} nameplateText={npDraft || nameplateText} nameplateFallback={npFallback}/>
                 <div className="closet-card-info">
                   <span className={'closet-rarity tag-' + rar}>{DIAMOND_SLOT_LABEL[item.slot]}</span>
                   <b>{item.name}</b>
@@ -242,7 +303,7 @@ export default function CharacterClosetSheet({
         </div>
       )}
 
-      {cat !== 'skin' && ownedItems.length === 0 && (
+      {cat !== 'skin' && ownedItems.length === 0 && cat !== 'nameplate' && (
         <div className="closet-empty" role="status">
           <span className="closet-empty-ico" aria-hidden="true"><Lock size={20}/></span>
           <b>아직 보유한 아이템이 없어요</b>
@@ -254,7 +315,7 @@ export default function CharacterClosetSheet({
       )}
 
       <p className="closet-foot">
-        스킨은 동물마다 한 벌씩, 배경·날씨효과·탭이펙트는 종류마다 하나씩 장착돼요. 새 아이템은 <b>스토어</b>에서 사고, 여기서는 가진 아이템만 갈아입어요.
+        스킨은 동물마다 한 벌씩, 배경·날씨효과·탭이펙트·명패는 종류마다 하나씩 장착돼요. 새 아이템은 <b>스토어</b>에서 사고, 여기서는 가진 아이템만 갈아입어요.
       </p>
     </div>
   );
@@ -272,7 +333,7 @@ export default function CharacterClosetSheet({
           </div>
           <button type="button" className="v3-sheet-close" onClick={onClose} aria-label="닫기"><X size={26}/></button>
         </header>
-        <div className="closet-segment closet-segment-5" role="tablist" aria-label="보관함 5탭: 캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트">
+        <div className="closet-segment closet-segment-6" role="tablist" aria-label="보관함 6탭: 캐릭터 · 스킨 · 배경 · 날씨효과 · 탭이펙트 · 명패">
           {CLOSET_TABS.map((t) => (
             <button
               type="button" key={t.slot} role="tab" aria-selected={tab === t.slot}

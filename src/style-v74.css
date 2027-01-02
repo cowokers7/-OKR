@@ -1,0 +1,457 @@
+/* v74 — 팀 이름 명패 9종(무료 기본 1 + 유료 8) + 문구 직접 입력
+   + 골드 컨페티 샤워 전설급 리뉴얼(샴페인 골드 어워드 무대 조명)
+   + 노을 테라스·골드 스테이지 라이브 배경 효과 강화
+   · 순수 CSS(DOM) · 이미지 0KB · transform/opacity/mix-blend-mode 위주 · prefers-reduced-motion 존중 */
+
+/* ==========================================================================
+   1) 명패 (Nameplate) — 9종 아트 · 크기 변형(lobby/preview/card/editor)
+   ========================================================================== */
+.nameplate{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  width:216px;height:40px;border-radius:8px;overflow:hidden;flex:none;
+  font-family:inherit;line-height:1;user-select:none;pointer-events:none;isolation:isolate;
+  box-shadow:0 8px 18px rgba(2,8,23,.42);
+  --np-sheen-op:.9;
+}
+.nameplate .np-inner{
+  position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:5px;
+  width:100%;height:100%;min-width:0;box-sizing:border-box;padding:0 14px;
+}
+.nameplate .np-label{
+  display:block;max-width:100%;font-weight:900;letter-spacing:.01em;white-space:nowrap;
+  font-size:clamp(11px,3.5vw,14px);line-height:1.05;text-align:center;font-variant-numeric:tabular-nums;
+}
+.nameplate .np-edge{
+  position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72),inset 0 -2px 3px rgba(2,6,20,.30),inset 0 0 0 1px rgba(255,255,255,.18);
+}
+.nameplate .np-sheen{
+  position:absolute;top:-34%;bottom:-34%;left:-46%;width:32%;z-index:3;pointer-events:none;opacity:0;
+  background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.78) 46%,rgba(255,255,255,0) 100%);
+  transform:skewX(-20deg) translateX(-140%);
+  animation:npSheenSweep 4.6s cubic-bezier(.35,.02,.25,1) infinite;
+}
+.nameplate.np-epic{--np-sheen-op:.42}
+.nameplate.np-epic .np-sheen{animation-duration:6.8s;animation-delay:.9s}
+.nameplate.np-legend{--np-sheen-op:.95}
+.nameplate.np-legend .np-sheen{animation-duration:4.2s}
+@keyframes npSheenSweep{
+  0%{opacity:0;transform:skewX(-20deg) translateX(-140%)}
+  10%{opacity:var(--np-sheen-op,.9)}
+  44%{opacity:var(--np-sheen-op,.9);transform:skewX(-20deg) translateX(620%)}
+  56%,100%{opacity:0;transform:skewX(-20deg) translateX(620%)}
+}
+.nameplate .np-sparkles{position:absolute;inset:0;z-index:5;pointer-events:none;display:block}
+.nameplate .np-sparkles i{
+  position:absolute;display:block;width:3px;height:3px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,#fffde8 0%,#ffe28a 46%,rgba(250,196,72,0) 100%);
+  box-shadow:0 0 5px 1px rgba(255,236,170,.95),0 0 11px 3px rgba(250,196,72,.55);
+  animation:npTwinkle 2.6s ease-in-out infinite;
+}
+.nameplate.np-epic .np-sparkles i{width:2px;height:2px;box-shadow:0 0 4px 1px rgba(255,236,170,.8);opacity:.0}
+.nameplate .np-sparkles i:nth-child(1){left:9%;top:24%;animation-delay:.2s}
+.nameplate .np-sparkles i:nth-child(2){left:23%;top:70%;animation-delay:-.9s;animation-duration:3.1s}
+.nameplate .np-sparkles i:nth-child(3){left:44%;top:16%;animation-delay:-1.7s;animation-duration:2.9s}
+.nameplate .np-sparkles i:nth-child(4){left:66%;top:76%;animation-delay:-.5s;animation-duration:3.4s}
+.nameplate .np-sparkles i:nth-child(5){left:82%;top:28%;animation-delay:-2.1s}
+.nameplate .np-sparkles i:nth-child(6){left:93%;top:60%;animation-delay:-1.3s;animation-duration:3s}
+@keyframes npTwinkle{
+  0%,100%{opacity:0;transform:scale(.5)}
+  16%{opacity:1;transform:scale(1.25)}
+  34%{opacity:.3;transform:scale(.9)}
+  52%{opacity:.95;transform:scale(1.05)}
+  70%{opacity:0;transform:scale(.6)}
+}
+
+/* --- 9종 아트 --- */
+/* 1. 화이트 아크릴 명패 (무료 기본 · COMMON) — 반투명 매트 화이트 + 미세 하이라이트 베벨 */
+.nameplate.np-art-white_acrylic{
+  background:linear-gradient(180deg,#ffffff 0%,#f5f9fe 34%,#e6eef8 68%,#d2deec 100%);
+  border:1.5px solid #ffffff;
+  box-shadow:0 8px 18px rgba(2,8,23,.38),0 1px 0 rgba(255,255,255,.95) inset,0 -2px 3px rgba(100,116,139,.30) inset;
+}
+.nameplate.np-art-white_acrylic .np-label{color:#16305f;text-shadow:0 1px 0 rgba(255,255,255,.9)}
+/* 2. 매트 그레이 아크릴 (COMMON) */
+.nameplate.np-art-matte_gray{
+  background:linear-gradient(180deg,#7d8898 0%,#5d6877 46%,#454f5d 76%,#353e4a 100%);
+  border:1.5px solid rgba(255,255,255,.34);
+  box-shadow:0 8px 18px rgba(2,8,23,.44),0 1px 0 rgba(255,255,255,.32) inset,0 -2px 4px rgba(0,0,0,.4) inset;
+}
+.nameplate.np-art-matte_gray .np-label{color:#f8fafc;text-shadow:0 1px 1px rgba(0,0,0,.45)}
+/* 3. 클린 샌드 아크릴 (COMMON) */
+.nameplate.np-art-clean_sand{
+  background:linear-gradient(180deg,#fbf5e8 0%,#f1e4cb 44%,#e3cfac 76%,#d0b78f 100%);
+  border:1.5px solid rgba(255,255,255,.85);
+  box-shadow:0 8px 18px rgba(2,8,23,.38),0 1px 0 rgba(255,255,255,.85) inset,0 -2px 3px rgba(120,90,50,.28) inset;
+}
+.nameplate.np-art-clean_sand .np-label{color:#4b3520;text-shadow:0 1px 0 rgba(255,255,255,.65)}
+/* 4. 네이비 메탈릭 (RARE) */
+.nameplate.np-art-navy_metallic{
+  background:linear-gradient(118deg,#08152f 0%,#132c5e 26%,#2b57a5 46%,#17346e 60%,#0b1c3f 82%,#061026 100%);
+  border:1.5px solid #cbd5e1;
+  box-shadow:0 8px 20px rgba(2,8,23,.5),inset 0 1px 0 rgba(226,232,240,.78),inset 0 -2px 4px rgba(0,0,0,.5),0 0 10px rgba(96,165,250,.22);
+}
+.nameplate.np-art-navy_metallic .np-label{color:#f1f5ff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.nameplate.np-art-navy_metallic .np-edge{box-shadow:inset 0 1px 0 rgba(226,232,240,.85),inset 0 -2px 3px rgba(0,0,0,.55),inset 0 0 0 1px rgba(203,213,225,.32)}
+/* 5. 실버 헤어라인 (RARE) */
+.nameplate.np-art-silver_hairline{
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.20) 0 1px,rgba(148,163,184,.06) 1px 3px),
+    linear-gradient(180deg,#f8fafc 0%,#d6dee8 42%,#eef2f7 54%,#b4c0ce 78%,#8e9cab 100%);
+  border:1.5px solid #94a3b8;
+  box-shadow:0 8px 20px rgba(2,8,23,.4),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 3px rgba(71,85,105,.35);
+}
+.nameplate.np-art-silver_hairline .np-label{color:#101c2e;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.nameplate.np-art-silver_hairline .np-edge{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 3px rgba(51,65,85,.35),inset 0 0 0 1px rgba(148,163,184,.45)}
+/* 6. 브러시드 골드 (EPIC) */
+.nameplate.np-art-brushed_gold{
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 1px,rgba(120,70,0,.05) 1px 3px),
+    linear-gradient(115deg,#7a4a0c 0%,#c88d2b 18%,#f4d98a 38%,#dcae4a 52%,#a86c18 70%,#f0cd77 86%,#7a4a0c 100%);
+  border:1.5px solid #f6e3a8;
+  box-shadow:0 8px 20px rgba(2,8,23,.42),0 0 14px rgba(245,200,90,.34),inset 0 1px 0 rgba(255,250,220,.85),inset 0 -2px 4px rgba(92,52,0,.5);
+}
+.nameplate.np-art-brushed_gold .np-label{color:#2b1a02;text-shadow:0 1px 0 rgba(255,246,200,.55)}
+.nameplate.np-art-brushed_gold .np-edge{box-shadow:inset 0 1px 0 rgba(255,250,225,.9),inset 0 -2px 3px rgba(92,52,0,.5),inset 0 0 0 1px rgba(255,238,180,.4)}
+/* 7. 챔피언 블루 엣지 (EPIC) */
+.nameplate.np-art-champion_blue_edge{
+  background:linear-gradient(180deg,#2a63e8 0%,#1d4ed8 38%,#173ea6 70%,#102b78 100%);
+  border:1.5px solid #a5d8ff;
+  box-shadow:0 0 0 1px rgba(37,99,235,.85),0 8px 20px rgba(2,8,23,.45),0 0 18px rgba(96,165,250,.62),inset 0 1px 0 rgba(219,234,254,.8),inset 0 -2px 5px rgba(8,20,66,.6);
+}
+.nameplate.np-art-champion_blue_edge .np-label{color:#ffffff;text-shadow:0 1px 2px rgba(8,20,66,.55)}
+.nameplate.np-art-champion_blue_edge .np-edge{box-shadow:inset 0 1px 0 rgba(219,234,254,.88),inset 0 -2px 3px rgba(8,20,66,.6),inset 0 0 0 1px rgba(165,216,255,.55)}
+/* 8. 블랙×골드 리미티드 (LEGEND) — 블랙 글로스 + 골드 메탈 테두리 + 골드 텍스트 */
+.nameplate.np-art-black_gold_ltd{
+  background:linear-gradient(118deg,#07070a 0%,#1c1812 22%,#3a2c14 36%,#14110d 50%,#2a2214 66%,#100d09 82%,#050507 100%);
+  border:1.5px solid #e9c263;
+  box-shadow:0 0 0 1px rgba(255,224,130,.32),0 0 22px rgba(250,196,72,.46),0 10px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,236,170,.65),inset 0 -2px 4px rgba(0,0,0,.68);
+}
+.nameplate.np-art-black_gold_ltd .np-label{
+  background:linear-gradient(180deg,#fff8da 0%,#f7cf66 42%,#cd931f 68%,#ffeaab 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.75));letter-spacing:.04em;
+}
+.nameplate.np-art-black_gold_ltd .np-edge{box-shadow:inset 0 1px 0 rgba(255,238,180,.7),inset 0 -2px 3px rgba(0,0,0,.72),inset 0 0 0 1px rgba(233,194,99,.5)}
+.nameplate.np-art-black_gold_ltd .np-inner{padding:0 16px}
+.nameplate .np-rivet{
+  position:absolute;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;z-index:3;
+  background:radial-gradient(circle,#fff3c4 0%,#c9972f 70%,#7a5210 100%);
+  box-shadow:0 0 4px rgba(255,214,120,.65);
+}
+.nameplate .np-rivet-l{left:6px}
+.nameplate .np-rivet-r{right:6px}
+/* 9. 풀 골드 크라운 플레이트 (LEGEND) — 전체 골드 메탈 + 크라운 엠블럼 */
+.nameplate.np-art-full_gold_crown{
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 1px,rgba(110,64,0,.06) 1px 3px),
+    linear-gradient(112deg,#9c6412 0%,#e7b544 16%,#fff2ba 32%,#e9bd4f 46%,#b97c1c 62%,#f6dd93 78%,#a36a16 92%,#8a560e 100%);
+  border:1.5px solid #fff3c4;
+  box-shadow:0 0 0 1px rgba(255,232,150,.5),0 0 24px rgba(250,196,72,.52),0 10px 24px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,252,230,.92),inset 0 -2px 4px rgba(98,58,4,.55);
+}
+.nameplate.np-art-full_gold_crown .np-label{color:#2a1800;text-shadow:0 1px 0 rgba(255,248,210,.65);letter-spacing:.03em}
+.nameplate.np-art-full_gold_crown .np-edge{box-shadow:inset 0 1px 0 rgba(255,252,232,.95),inset 0 -2px 3px rgba(98,58,4,.55),inset 0 0 0 1px rgba(255,238,180,.6)}
+.nameplate.np-art-full_gold_crown .np-inner{padding:0 12px 0 30px}
+.nameplate .np-emblem{
+  position:absolute;left:8px;top:50%;width:17px;height:14px;transform:translateY(-50%);z-index:3;
+  background:linear-gradient(180deg,#fff6cf 0%,#c8871c 55%,#7c4a08 100%);
+  -webkit-clip-path:polygon(0% 100%,6% 30%,28% 62%,50% 6%,72% 62%,94% 30%,100% 100%);
+  clip-path:polygon(0% 100%,6% 30%,28% 62%,50% 6%,72% 62%,94% 30%,100% 100%);
+  filter:drop-shadow(0 1px 1px rgba(60,30,0,.55));
+}
+.nameplate .np-emblem i{position:absolute;bottom:2px;display:block;width:2.6px;height:2.6px;border-radius:50%;background:#fffbe6}
+.nameplate .np-emblem i:nth-child(1){left:2.6px}
+.nameplate .np-emblem i:nth-child(2){left:7.2px}
+.nameplate .np-emblem i:nth-child(3){left:11.8px}
+
+/* --- 크기 변형 --- */
+.nameplate.np-v-lobby{width:clamp(176px,54vw,224px);height:40px}
+.nameplate.np-v-lobby .np-label{font-size:clamp(11px,3.5vw,14px)}
+.nameplate.np-v-preview{width:min(62%,184px);height:28px;border-radius:6px}
+.nameplate.np-v-preview .np-inner{padding:0 8px}
+.nameplate.np-v-preview .np-label{font-size:11px}
+.nameplate.np-v-card{width:90%;height:32px;border-radius:7px}
+.nameplate.np-v-card .np-inner{padding:0 8px}
+.nameplate.np-v-card .np-label{font-size:clamp(9.5px,2.8vw,11.5px)}
+.nameplate.np-v-editor{width:min(100%,256px);height:46px;border-radius:9px}
+.nameplate.np-v-editor .np-inner{padding:0 16px}
+.nameplate.np-v-editor .np-label{font-size:17px}
+
+/* ==========================================================================
+   2) 로비 명패 배치 — 하단 도크 바로 위 센터 · 캐릭터/버튼/말풍선 가리지 않음
+   ========================================================================== */
+.lobby-nameplate-layer{
+  position:absolute;left:50%;
+  bottom:calc(var(--lobby-bottom-safe,132px) + env(safe-area-inset-bottom,0px) + 1px);
+  transform:translateX(-50%);
+  z-index:8;display:flex;justify-content:center;pointer-events:none;
+  max-width:calc(100vw - 122px);
+}
+@media (max-height:660px){
+  .nameplate.np-v-lobby{height:34px}
+  .nameplate.np-v-lobby .np-label{font-size:clamp(10px,3.3vw,12.5px)}
+}
+/* 320×568 같은 작은 화면: 명패와 온보딩 도움말 알약이 같은 자리에 겹치지 않도록 짧은 화면에서는 도움말 알약을 숨긴다 */
+@media (max-height:620px){
+  .character-tab.lobby.has-nameplate .avatar-turn-hint{display:none!important}
+}
+
+/* ==========================================================================
+   3) 보관함 — 6탭(캐릭터·스킨·배경·날씨효과·탭이펙트·명패) + 명패 문구 편집기
+   ========================================================================== */
+.closet-segment-6{gap:3px;padding:4px}
+.closet-segment-6 .closet-seg-btn{font-size:11.5px;letter-spacing:-.04em;padding:0 1px}
+@media(max-width:359px){
+  .closet-segment-6{gap:2px;padding:4px 3px}
+  .closet-segment-6 .closet-seg-btn{font-size:10px;letter-spacing:-.05em;height:32px}
+}
+.closet-nameplate-layer{
+  position:absolute;left:50%;bottom:5px;transform:translateX(-50%);z-index:6;
+  display:flex;justify-content:center;width:66%;max-width:224px;pointer-events:none;
+}
+.closet-nameplate-layer .nameplate.np-v-preview{width:100%;max-width:224px}
+.np-editor{
+  display:grid;gap:8px;padding:11px 11px 10px;border-radius:16px;border:1.5px solid #93C5FD;
+  background:linear-gradient(180deg,rgba(15,35,82,.62) 0%,rgba(9,20,54,.72) 100%);
+  box-shadow:0 3px 0 rgba(2,8,23,.35);
+}
+.np-editor-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.np-editor-head b{font-size:13px;font-weight:900;color:#FFFFFF;letter-spacing:-.02em;white-space:nowrap}
+.np-editor-head span{font-size:10.5px;font-weight:800;color:#BFDBFE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.np-editor-head em{font-style:normal;color:#FDE68A;font-weight:900}
+.np-editor-preview{
+  display:flex;align-items:center;justify-content:center;min-height:60px;padding:8px;border-radius:12px;
+  background:radial-gradient(ellipse 80% 90% at 50% 42%,rgba(59,130,246,.32) 0%,rgba(15,23,42,.56) 100%);
+  border:1px solid rgba(147,197,253,.36);overflow:hidden;
+}
+.np-editor-row{display:flex;align-items:center;gap:7px;min-width:0}
+.np-editor-input{
+  flex:1 1 auto;min-width:0;height:42px;padding:0 12px;border-radius:12px;border:1.5px solid #93C5FD;
+  background:#F8FBFF;color:#0F172A;font-size:14px;font-weight:800;font-family:inherit;letter-spacing:-.01em;box-sizing:border-box;
+}
+.np-editor-input::placeholder{color:#94A3B8;font-weight:700}
+.np-editor-input:focus{outline:none;border-color:#FDE047;box-shadow:0 0 0 2px rgba(253,224,71,.45)}
+.np-editor-save{
+  flex:none;height:42px;padding:0 16px;border-radius:12px;border:1.5px solid #1E3A8A;
+  background:linear-gradient(180deg,#60A5FA 0%,#2563EB 50%,#1D4ED8 100%);color:#FFFFFF;
+  font-size:13px;font-weight:900;font-family:inherit;box-shadow:0 2px 0 #1E3A8A;white-space:nowrap;
+}
+.np-editor-save:disabled{opacity:.55}
+@media(max-width:359px){
+  .np-editor{padding:9px 9px 8px;gap:7px}
+  .np-editor-head b{font-size:12px}
+  .np-editor-head span{font-size:9.5px}
+  .np-editor-save{padding:0 12px;font-size:12px}
+  .nameplate.np-v-editor{height:42px}
+  .nameplate.np-v-editor .np-label{font-size:15px}
+}
+
+/* ==========================================================================
+   4) 다이아 스토어 — 5탭 + 명패 미리보기 카드
+   ========================================================================== */
+.diamond-store-tabs[data-tab-count="5"]{gap:5px}
+.diamond-store-tabs[data-tab-count="5"] button{flex:1 1 0;min-width:0;padding:0 4px;height:36px;font-size:12px;letter-spacing:-.03em;white-space:nowrap}
+@media(max-width:359px){
+  .diamond-store-tabs[data-tab-count="5"]{gap:3px}
+  .diamond-store-tabs[data-tab-count="5"] button{font-size:10.5px;padding:0 1px;letter-spacing:-.04em}
+}
+.dp.dp-nameplate-preview,
+.content.is-v3sheet .dp.dp-nameplate-preview{
+  position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:radial-gradient(ellipse 84% 84% at 50% 36%,#1d3a86 0%,#122a63 52%,#0a173a 100%)!important;
+  border:1.5px solid #2f4fa8!important;
+}
+.dp-nameplate-preview .np-prev-glow{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 66% 58% at 50% 48%,rgba(147,197,253,.28),rgba(147,197,253,0) 72%);
+}
+.dp.dp-nameplate-preview.np-prev-rare,
+.content.is-v3sheet .dp.dp-nameplate-preview.np-prev-rare{
+  background:radial-gradient(ellipse 84% 84% at 50% 36%,#1c3a78 0%,#102350 54%,#0a1430 100%)!important;border-color:#5f8fe0!important;
+}
+.dp.dp-nameplate-preview.np-prev-epic,
+.content.is-v3sheet .dp.dp-nameplate-preview.np-prev-epic{
+  background:radial-gradient(ellipse 84% 84% at 50% 34%,#2d2558 0%,#17173a 54%,#0b1230 100%)!important;border-color:#8b7cf0!important;
+}
+.dp.dp-nameplate-preview.np-prev-epic .np-prev-glow{background:radial-gradient(ellipse 70% 62% at 50% 46%,rgba(196,181,253,.30),rgba(139,124,240,0) 74%)}
+.dp.dp-nameplate-preview.np-prev-legend,
+.content.is-v3sheet .dp.dp-nameplate-preview.np-prev-legend{
+  background:radial-gradient(ellipse 86% 86% at 50% 34%,#4d3612 0%,#1d1509 50%,#07060a 100%)!important;border-color:#b8892b!important;
+  box-shadow:inset 0 0 0 1px rgba(251,191,36,.4),0 0 14px rgba(250,196,72,.25)!important;
+}
+.dp.dp-nameplate-preview.np-prev-legend .np-prev-glow{background:radial-gradient(ellipse 72% 64% at 50% 44%,rgba(255,214,120,.36),rgba(255,196,84,0) 74%)}
+.diamond-card[data-slot="nameplate"].rarity-legend .dp{box-shadow:inset 0 0 0 1.5px rgba(251,191,36,.65)}
+.diamond-card[data-slot="nameplate"].rarity-epic .dp{box-shadow:inset 0 0 0 1px rgba(168,85,247,.45)}
+.diamond-slot-badge.slot-nameplate{background:#8a5a12}
+.beq-preview .dp.dp-nameplate-preview{aspect-ratio:16/10;max-width:220px;background:radial-gradient(ellipse 86% 86% at 50% 36%,#3c2c12 0%,#15100a 52%,#06060a 100%)!important;border:1.5px solid #b8892b!important}
+
+/* ==========================================================================
+   5) 골드 컨페티 샤워 (v74 전설급 리뉴얼) — 밀도 2.5배 + 샴페인 골드 어워드 무대 조명
+   ========================================================================== */
+.amb-gold-light{position:absolute;display:block;pointer-events:none}
+/* 상단 부드러운 골드 스포트라이트 글로우 */
+.amb-gold-glow-top{
+  left:0;right:0;top:0;height:46%;
+  background:radial-gradient(ellipse 86% 100% at 50% 0%,rgba(255,234,170,.50) 0%,rgba(253,214,120,.24) 42%,rgba(253,214,120,0) 78%);
+  mix-blend-mode:screen;animation:ambGoldGlow 6.5s ease-in-out infinite alternate;
+}
+/* 상단 골드 스포트라이트 빔 3줄 (살짝 흔들리며 호흡) */
+.amb-gold-beam{
+  top:-16%;width:17%;height:128%;transform-origin:50% 0%;mix-blend-mode:screen;filter:blur(7px);
+  background:linear-gradient(180deg,rgba(255,240,190,.52) 0%,rgba(255,224,148,.22) 40%,rgba(255,224,148,0) 86%);
+  animation:ambGoldBeam 9s ease-in-out infinite alternate;
+}
+.amb-gold-beam-1{left:4%;--gr:19deg;--gy:-6px;animation-delay:-1.5s}
+.amb-gold-beam-2{left:41%;width:19%;--gr:-4deg;--gy:4px;animation-duration:11s}
+.amb-gold-beam-3{left:76%;--gr:-21deg;--gy:-6px;animation-delay:-4.2s;animation-duration:10s}
+@keyframes ambGoldGlow{0%{opacity:.56}100%{opacity:1}}
+@keyframes ambGoldBeam{
+  0%{opacity:.4;transform:rotate(var(--gr,0deg)) translateY(var(--gy,0px)) scaleX(1)}
+  100%{opacity:.92;transform:rotate(var(--gr,0deg)) translateY(calc(var(--gy,0px) * -1)) scaleX(1.1)}
+}
+/* 캐릭터 발밑 은은한 골드 헤이즈 반사 */
+.amb-gold-haze{
+  left:0;right:0;bottom:0;height:26%;mix-blend-mode:screen;filter:blur(7px);
+  background:linear-gradient(180deg,rgba(255,236,180,0) 0%,rgba(255,224,150,.26) 46%,rgba(255,236,190,.5) 100%);
+  animation:ambGoldHaze 8s ease-in-out infinite alternate;
+}
+.amb-gold-haze.is-front{
+  height:14%;opacity:.78;
+  background:radial-gradient(ellipse 86% 100% at 50% 100%,rgba(255,238,186,.66) 0%,rgba(255,220,140,.32) 46%,rgba(255,220,140,0) 82%);
+  filter:blur(8px);
+}
+@keyframes ambGoldHaze{0%{opacity:.55}100%{opacity:1}}
+/* 따뜻한 가장자리 골드 비네트 */
+.amb-gold-vignette{
+  inset:0;
+  background:radial-gradient(ellipse 84% 70% at 50% 46%,rgba(120,70,0,0) 54%,rgba(120,66,0,.16) 78%,rgba(84,44,0,.42) 100%);
+  box-shadow:inset 0 0 68px rgba(255,196,84,.20);
+}
+/* 미세 골드 스파클 + 앰버골드 톤 */
+.amb-p.conf.tone-3{background:linear-gradient(140deg,#ffe8b0 0%,#f0a531 45%,#b8610c 78%,#ffd680 100%)}
+.amb-p.conf.spark{
+  width:5px;height:5px;border-radius:50%;box-shadow:0 0 6px 1px rgba(255,236,170,.95),0 0 12px 3px rgba(253,200,90,.55);
+}
+.amb-p.conf.spark.tone-0{background:radial-gradient(circle,#fffde8 0%,#fbd85c 52%,rgba(245,158,11,.2) 100%)}
+.amb-p.conf.spark.tone-1{background:radial-gradient(circle,#fffdf2 0%,#f5e2b8 56%,rgba(230,205,150,.2) 100%)}
+.amb-p.conf.spark.tone-2{background:radial-gradient(circle,#ffffff 0%,#f8f3e6 58%,rgba(236,224,200,.2) 100%)}
+.amb-p.conf.spark.tone-3{background:radial-gradient(circle,#fff0c0 0%,#f5b342 54%,rgba(184,97,12,.24) 100%)}
+.amb-near .amb-p.conf.spark{filter:blur(1.2px)}
+/* 스토어 미니 프리뷰(작은 카드)에서도 무대 조명이 보이도록 스케일 보정 */
+.amb-layer.variant-preview .amb-gold-beam{filter:blur(3px);width:24%;opacity:.88}
+.amb-layer.variant-preview .amb-gold-glow-top{height:62%;opacity:1}
+.amb-layer.variant-preview .amb-gold-haze{filter:blur(4px);height:38%}
+.amb-layer.variant-preview .amb-gold-haze.is-front{height:18%}
+.amb-layer.variant-preview .amb-gold-vignette{
+  background:radial-gradient(ellipse 86% 72% at 50% 46%,rgba(120,70,0,0) 50%,rgba(140,80,10,.2) 76%,rgba(72,36,0,.5) 100%);
+  box-shadow:inset 0 0 26px rgba(255,186,60,.32);
+}
+
+/* ==========================================================================
+   6) LEGEND 배경 라이브 효과 강화 — 노을 테라스(paris) · 골드 스테이지(award)
+   ========================================================================== */
+/* --- 파리 노을 테라스: 사선 빛내림 3줄 + 상단 석양 광량 변화 + 골드 먼지 8개 --- */
+.bgl-ray{
+  top:-20%;width:18%;height:140%;mix-blend-mode:screen;filter:blur(10px);opacity:0;
+  background:linear-gradient(180deg,rgba(255,222,162,.44) 0%,rgba(255,206,130,.16) 46%,rgba(255,206,130,0) 86%);
+  transform:rotate(var(--rr,19deg));
+  animation:bglRay 8s ease-in-out infinite alternate;
+}
+.bgl-ray-1{left:4%;--rr:21deg;animation-delay:-1s}
+.bgl-ray-2{left:37%;width:14%;--rr:17deg;animation-duration:10s}
+.bgl-ray-3{left:68%;width:22%;--rr:23deg;animation-delay:-4s;animation-duration:11s}
+@keyframes bglRay{
+  0%{opacity:.32;transform:rotate(var(--rr,19deg)) translateY(-2%)}
+  100%{opacity:.8;transform:rotate(var(--rr,19deg)) translateY(2%)}
+}
+.bgl-sunbreath{
+  left:0;right:0;top:0;height:52%;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 78% 90% at 66% 0%,rgba(255,214,148,.5) 0%,rgba(255,190,112,.22) 46%,rgba(255,190,112,0) 80%);
+  animation:bglSun 7s ease-in-out infinite alternate;
+}
+@keyframes bglSun{0%{opacity:.5}100%{opacity:1}}
+.bgl-mote{
+  width:4px;height:4px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,#fff6d8 0%,rgba(255,214,130,.9) 46%,rgba(255,214,130,0) 100%);
+  box-shadow:0 0 6px 1px rgba(255,214,130,.6);
+  animation:bglDust 10s ease-in-out infinite;
+}
+.bgl-m0{left:12%;top:40%;--dx:14px;--dy:-28px;animation-delay:-1s}
+.bgl-m1{left:24%;top:62%;--dx:-12px;--dy:-22px;animation-delay:-3.4s;animation-duration:12s}
+.bgl-m2{left:36%;top:34%;--dx:16px;--dy:-30px;animation-delay:-5.8s;animation-duration:9s}
+.bgl-m3{left:48%;top:56%;--dx:-10px;--dy:-24px;animation-delay:-2.2s;animation-duration:11s}
+.bgl-m4{left:59%;top:38%;--dx:12px;--dy:-26px;animation-delay:-7.1s}
+.bgl-m5{left:69%;top:64%;--dx:-14px;--dy:-20px;animation-delay:-4.3s;animation-duration:12.5s}
+.bgl-m6{left:79%;top:44%;--dx:10px;--dy:-30px;animation-delay:-6.2s;animation-duration:9.5s}
+.bgl-m7{left:89%;top:58%;--dx:-12px;--dy:-24px;animation-delay:-.6s;animation-duration:10.8s}
+@keyframes bglDust{
+  0%{opacity:0;transform:translate3d(0,0,0)}
+  18%{opacity:.82}
+  50%{opacity:.36;transform:translate3d(calc(var(--dx,12px) * .6),calc(var(--dy,-20px) * .6),0)}
+  78%{opacity:.76}
+  100%{opacity:0;transform:translate3d(var(--dx,12px),var(--dy,-20px),0)}
+}
+
+/* --- 시상식 골드 스테이지: 볼류메트릭 서치라이트 빔 2줄 추가 + 미세 골드 스파클 8개 + 바닥 림 라이트 --- */
+.bgl-beam{
+  top:-18%;width:8%;height:136%;opacity:0;mix-blend-mode:screen;filter:blur(9px);
+  background:linear-gradient(90deg,rgba(255,244,214,0) 0%,rgba(255,240,198,.36) 50%,rgba(255,244,214,0) 100%);
+  transform:skewX(-10deg) translateX(-46vw);
+  animation:bglBeamSweep 16s cubic-bezier(.42,.05,.58,.95) 1.2s infinite;
+}
+.bgl-beam-4{left:52%;width:13%;animation-duration:22s;animation-delay:5.6s;filter:blur(12px)}
+@keyframes bglBeamSweep{
+  0%{opacity:0;transform:skewX(-10deg) translateX(-46vw)}
+  10%{opacity:.78}
+  50%{opacity:.78}
+  64%{opacity:0;transform:skewX(-10deg) translateX(72vw)}
+  100%{opacity:0;transform:skewX(-10deg) translateX(72vw)}
+}
+.bgl-spark{
+  width:3px;height:3px;border-radius:50%;opacity:0;
+  background:#fff8dc;
+  box-shadow:0 0 6px 2px rgba(255,240,176,.95),0 0 14px 4px rgba(250,204,100,.55);
+  animation:bglSpark 5.6s ease-in-out infinite;
+}
+.bgl-s0{left:10%;top:30%;animation-delay:.3s}
+.bgl-s1{left:22%;top:52%;animation-delay:-1.4s;animation-duration:6.4s}
+.bgl-s2{left:33%;top:22%;animation-delay:-3.1s;animation-duration:5.2s}
+.bgl-s3{left:46%;top:44%;animation-delay:-2.2s}
+.bgl-s4{left:58%;top:26%;animation-delay:-4.4s;animation-duration:6.8s}
+.bgl-s5{left:70%;top:54%;animation-delay:-.9s;animation-duration:5.9s}
+.bgl-s6{left:81%;top:34%;animation-delay:-3.7s}
+.bgl-s7{left:91%;top:48%;animation-delay:-5.1s;animation-duration:6.6s}
+@keyframes bglSpark{
+  0%,100%{opacity:0;transform:scale(.6)}
+  18%{opacity:.95;transform:scale(1.2)}
+  34%{opacity:.2;transform:scale(.85)}
+  50%{opacity:.85;transform:scale(1)}
+  66%{opacity:0;transform:scale(.6)}
+}
+.bgl-rim{
+  left:0;right:0;bottom:0;height:14%;mix-blend-mode:screen;filter:blur(6px);
+  background:linear-gradient(0deg,rgba(255,226,150,.36) 0%,rgba(255,214,120,.12) 44%,rgba(255,214,120,0) 100%);
+  transform-origin:50% 100%;animation:bglRim 5.5s ease-in-out infinite alternate;
+}
+@keyframes bglRim{0%{opacity:.42;transform:scaleY(.86)}100%{opacity:.95;transform:scaleY(1.06)}}
+
+/* 카드·미니 프리뷰에서 스케일 보정 */
+.bg-live-fx.bgl-v-card .bgl-mote,.bg-live-fx.bgl-v-preview .bgl-mote{width:2.6px;height:2.6px}
+.bg-live-fx.bgl-v-card .bgl-spark,.bg-live-fx.bgl-v-preview .bgl-spark{width:2px;height:2px;box-shadow:0 0 4px 1px rgba(255,240,176,.95)}
+.bg-live-fx.bgl-v-card .bgl-ray,.bg-live-fx.bgl-v-preview .bgl-ray{filter:blur(5px)}
+.bg-live-fx.bgl-v-card .bgl-beam,.bg-live-fx.bgl-v-preview .bgl-beam{filter:blur(5px)}
+
+/* ==========================================================================
+   7) prefers-reduced-motion — 새 모션 정지 (정적 분위기 유지)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce){
+  .nameplate .np-sheen{animation:none!important;opacity:0!important}
+  .nameplate.np-legend .np-sheen{opacity:.35!important;transform:skewX(-20deg) translateX(120%)}
+  .nameplate .np-sparkles i{animation:none!important;opacity:.55}
+  .amb-gold-beam,.amb-gold-glow-top,.amb-gold-haze,.amb-gold-vignette{animation:none!important}
+  .amb-gold-beam{opacity:.4}
+  .bgl-ray,.bgl-sunbreath,.bgl-mote,.bgl-beam,.bgl-spark,.bgl-rim{animation:none!important}
+  .bgl-mote,.bgl-spark{opacity:.5}
+  .bgl-beam{opacity:.25;transform:skewX(-10deg) translateX(3vw)}
+  .bgl-rim{opacity:.6}
+}

@@ -11,11 +11,13 @@ import DiamondConfirmModal from './DiamondConfirmModal';
 import BuyEquipModal from './BuyEquipModal';
 import AmbientWeatherLayer from './AmbientWeatherLayer';
 import { TapFxPreview } from './TapFxOverlay';
+import Nameplate from './Nameplate';
+import BgLiveFx from './BgLiveFx';
 
 const visualIdOf = (item) => item.slot + '-' + (item.art || item.id);
 
-/** 스토어 카드·확인팝업 공용 아이템 미리보기 (v60: 배경 사진 썸네일 · 날씨효과 미니 라이브 · 탭이펙트 미니 프리뷰) */
-export function ItemPreview({ item, avatar }) {
+/** 스토어 카드·확인팝업 공용 아이템 미리보기 (v60: 배경 사진 썸네일 · 날씨효과 미니 라이브 · 탭이펙트 미니 프리뷰 · v74: 명패 아트) */
+export function ItemPreview({ item, avatar, nameplateText = '', nameplateFallback = '' }) {
   const avFit = fitVars(avatarFit(avatar.id).front);
   if (item.slot === 'skin') {
     return (
@@ -26,6 +28,14 @@ export function ItemPreview({ item, avatar }) {
   }
   if (item.slot === 'tap_fx') return <TapFxPreview item={item} avatar={avatar}/>;
   const rar = String(item.rarity || 'COMMON').toLowerCase();
+  if (item.slot === 'nameplate') {
+    return (
+      <div className={'dp dp-nameplate-preview np-prev-' + (item.art || 'white_acrylic') + ' np-prev-' + rar} aria-hidden="true">
+        <span className="np-prev-glow"/>
+        <Nameplate item={item} text={nameplateText} fallback={nameplateFallback || '챔피언 지점'} variant="card"/>
+      </div>
+    );
+  }
   if (item.slot === 'ambient') {
     return (
       <div className={'dp dp-ambient-preview art-' + (item.art || 'soft_dust') + ' tier-' + rar + ' avatar-' + avatar.id} aria-hidden="true">
@@ -41,9 +51,7 @@ export function ItemPreview({ item, avatar }) {
   return (
     <div className={'dp dp-bgcard dp-' + visualIdOf(item) + ' slot-bg' + (hasArt ? ' has-art' : '') + (live ? ' bg-live bg-live-' + live : '') + ' avatar-' + avatar.id} aria-hidden="true">
       {hasArt && <img className="dp-bg-art" src={item.image} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>}
-      {live && (
-        <span className={'bg-live-fx is-' + live} aria-hidden="true"><i /><i /><i /><i /><i /></span>
-      )}
+      {live && <BgLiveFx live={live} variant="card" />}
       {!hasArt && <i className="dp-bg-glow"/>}
       <img className="dp-char is-on-art char-norm" style={avFit} src={avatar.frontUrl} alt="" loading="lazy" decoding="async" fetchpriority="low" draggable="false"/>
       <span className="dp-contact" aria-hidden="true"/>
@@ -61,7 +69,7 @@ export function ItemPreview({ item, avatar }) {
  */
 export default function DiamondStorePanel({
   state, uid, avatarId, earnings, balance, onBuy, onToggle, onEquip, onSkipEquip, isAdmin = false, seasonLevel = 1, maxLevelEver = 1,
-  freeItemIds = [], initialCat = '',
+  freeItemIds = [], initialCat = '', nameplateText = '', nameplateFallback = '',
 }) {
   const [cat, setCat] = useState('skin');
   // v62: 보관함에서 [스토어 구경하기] 로 들어오면 그 슬롯 탭(배경·날씨효과·탭이펙트)을 바로 열어 준다
@@ -120,7 +128,7 @@ export default function DiamondStorePanel({
     if (item.slot === 'skin') {
       return <img className="beq-skin-img char-norm" style={fitVars(skinFit(item.id)?.thumb)} src={item.thumb || item.image} alt="" loading="lazy" decoding="async" draggable="false"/>;
     }
-    return <ItemPreview item={item} avatar={avatar}/>;
+    return <ItemPreview item={item} avatar={avatar} nameplateText={nameplateText} nameplateFallback={nameplateFallback}/>;
   }
 
   async function confirmAction() {
@@ -166,7 +174,7 @@ export default function DiamondStorePanel({
   const confirmPreview = confirmItem
     ? (confirmItem.slot === 'skin'
       ? <img className="char-norm" style={fitVars(skinFit(confirmItem.id)?.thumb)} src={confirmItem.thumb || confirmItem.image} alt="" loading="lazy" decoding="async" draggable="false"/>
-      : <ItemPreview item={confirmItem} avatar={avatar}/>)
+      : <ItemPreview item={confirmItem} avatar={avatar} nameplateText={nameplateText} nameplateFallback={nameplateFallback}/>)
     : null;
   const buyEquipItem = buyEquip ? STORE_ITEM_MAP[buyEquip.itemId] || null : null;
   const buyEquipPreview = buyEquipItem ? buildBuyPreview(buyEquipItem) : null;
@@ -300,7 +308,7 @@ export default function DiamondStorePanel({
                   {item.hasSheet360 && <span className="skin-360-badge" title="360° 회전 스킨" aria-label="360° 회전 스킨">360°</span>}
                 </div>
               ) : (
-                <ItemPreview item={item} avatar={avatar}/>
+                <ItemPreview item={item} avatar={avatar} nameplateText={nameplateText} nameplateFallback={nameplateFallback}/>
               )}
               <div className="diamond-card-info">
                 <div className="diamond-card-slotrow">
@@ -325,7 +333,7 @@ export default function DiamondStorePanel({
           );
         })}
       </div>
-      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·날씨효과·탭이펙트는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
+      <p className="diamond-store-foot">스킨은 동물마다 한 벌씩 따로 장착돼요. 배경·날씨효과·탭이펙트·명패는 종류마다 하나씩 장착돼요. 장착 중인 유료 아이템을 한 번 더 누르면 기본으로 돌아가요.</p>
 
       <DiamondConfirmModal
         open={!!confirm}

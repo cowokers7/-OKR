@@ -57,7 +57,8 @@ export const AMBIENT_META: Record<string, AmbientMeta> = {
   first_snow: { layers: 3, far: 4, mid: 6, near: 2, dur: 18 },
   // LEGEND — 로비 전체 분위기 체인지 (v62: 함박눈 밀도 ~2배 · 느리고 입체적)
   winter_snowfall: { layers: 3, far: 24, mid: 20, near: 6, dur: 16 },
-  gold_confetti: { layers: 3, far: 12, mid: 16, near: 6, dur: 9 },
+  // v74: 골드 컨페티 샤워 전설급 리뉴얼 — 밀도 2.5배(86개) + 샴페인 골드 무대 조명
+  gold_confetti: { layers: 3, far: 28, mid: 42, near: 16, dur: 10 },
 };
 
 export const AMBIENT_DEFAULT_META: AmbientMeta = AMBIENT_META.soft_dust;
