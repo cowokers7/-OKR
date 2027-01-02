@@ -54,3 +54,5 @@ button.lobby-quote.is-next{padding:7px 14px}
 .v48-guided-hint[data-v48-guided-label]{text-overflow:ellipsis}
 /* v71: O2·O3 누적형 보조 안내(집계 기준) — 본문보다 한 단계 작게 */
 .v45-o2-note.v45-o2-basis{margin-top:3px;font-size:10.5px;color:#BFDBFE;opacity:.95}
+/* v71: 한국어 단어 중간 줄바꿈 방지 (O2·O3 누적형 안내·이정표 제목) */
+.v45-o2-note,.v45-ms-title{word-break:keep-all}
