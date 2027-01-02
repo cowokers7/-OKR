@@ -222,7 +222,7 @@ export default function GoalBoard({
         <>
           <MilestoneCard
             code="O2" areaId="v45-ms-O2"
-            title={monthNum + '월 건당 평균 19,000원+ 달성일'}
+            title={monthNum + '월 19,000원+ 달성일'}
             curText={calc.o2s.pending ? '집계 전' : calc.o2.curText} pctRaw={calc.o2.pct} barPct={calc.o2s.pending ? 0 : calc.o2.barPct}
             nodes={calc.o2.nodes} coins={null} pending={calc.o2s.pending}
             statusText={calc.o2s.pending ? '이번 달 평일이 시작되면 집계돼요.' : goalStatusLine(calc.o2.pct, nowDate)}

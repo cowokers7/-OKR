@@ -144,7 +144,7 @@ const o2Pend = V.o2Summary({ eligible_count: 10, months: [], days: [] }, '2026-1
 assert.equal(o2Pend.pending, true, '기간 시작 전 O2 집계 전');
 
 // ---------- 5) GoalBoard 표시 — 누적형 카드·안내, 구수치 0건 ----------
-for (const needle of ['탈제로 성공일', '정상 유지 누적', '건당 평균 19,000원+ 달성일', '업무일지 등록', '평일 출근 완료',
+for (const needle of ['탈제로 성공일', '정상 유지 누적', '19,000원+ 달성일', '업무일지 등록', '평일 출근 완료',
   '매일 쌓이는 누적 기준이에요.', '비고·즉탈 구분 기록이 없어 일지의 세일즈 건수 기준으로 집계해요.', '현장 근무시간이 기록된 업무일지 기준으로 집계해요.']) {
   assert.ok(goal.includes(needle), 'GoalBoard: ' + needle);
 }
